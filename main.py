@@ -28247,7 +28247,8 @@ def _maybe_place_real_swing_exit(conn, symbol, reason: str = None):
         return
 
     _inflight = kotak_real_orders._exit_in_flight(row["kotak_trading_symbol"], "S")
-    if _inflight:  # B-1736: a SELL for this holding went out within EXIT_IN_FLIGHT_WINDOW_S; Kotak may not show it yet
+    if _inflight and not _inflight.get("cancel_mark"):  # B-1736: a SELL went out within EXIT_IN_FLIGHT_WINDOW_S;
+        # B-1782: a cancel_mark is the caller's own pre-close mark (breach / time exit), not a sent SELL
         _log_real_attempt(
             conn, symbol, "S", "skipped_exit_in_flight", kotak_trading_symbol=row["kotak_trading_symbol"],
             qty=row["qty"], strategy=row["strategy"], leg="exit",

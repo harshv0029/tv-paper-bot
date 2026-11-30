@@ -80,6 +80,8 @@ def test_skip_unit_checks_near_expiry_and_iv_rich():
 
 def test_intraday_oi_change_fills_kotak_rows(monkeypatch):
     monkeypatch.setattr(main, "_FNO_OI_DAY_FIRST", {})
+    t_mon = MON.replace(tzinfo=main.dt.timezone(main.dt.timedelta(hours=5, minutes=30))).timestamp()
+    monkeypatch.setattr(main.time, "time", lambda: t_mon)  # B-1782: clock-independent (failed after midnight IST)
     r = _orow(exp=EXP, oi_chg=None)
     main._fno_oi_first_note(r["contract"], 8000.0, time.time() - 600)
     m = main._fno_option_metrics(r, MON)  # openInterest 10000 now
