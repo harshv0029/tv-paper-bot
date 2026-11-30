@@ -22,6 +22,13 @@ one running + one queued.
 - Protection: `/real-protection-status` (any unprotected position = top priority, fix first).
 - Entries: `/entry-funnel` (reject_flags per category), `no_entry_day` rows in the order log.
 - News: `/news-monitor?days=N` (pass_state errors/stuck, open news trades).
+- Market-hour changes (user 2026-11-30, B-1781, every run, on your own): search the news (WebSearch, NSE/MCX
+  circulars, `/news-monitor`) for any change to NSE/BSE/MCX trading hours or days in the coming 30 days: new or
+  shifted holidays, special/Muhurat/mock sessions, a Saturday or Sunday session, extended or shortened hours,
+  pre-open/closing changes, F&O expiry-day moves. Compare with `main.NSE_HOLIDAYS_2026`, `nse_special_session`,
+  `MCX_FULL_HOLIDAYS_2026` and `_CATEGORY_SESSIONS`. A mismatch is a P0 row; fix the calendar on the branch with a
+  test (it decides when the bot protects, enters and squares off) and list it under "Input required" for deploy.
+  Say "market hours: no change found (sources)" in the report when nothing changed.
 - Health: `/health`, `/scheduler-status` (last_error, tick timing, watchdog alarms, restarts/uptime).
 - GitHub Actions runs since the cursor that failed or were cancelled (deploy-gate, kotak-reconcile, journal-sync, research).
 - Git journals: `docs/real_order_log.json`, `docs/real_reconcile_log.json`.

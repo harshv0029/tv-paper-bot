@@ -44463,6 +44463,31 @@ FNO_MOMO_ATM10_TWINS = tuple(dict({k: x for k, x in v.items() if k != "retired"}
                              for v in FNO_MOMO_MOSTACTIVE_B1777)
 _FNO_MOMO_ATMC_SET = tuple(v for v in FNO_MOMO_VARIANTS if v["gate"] == FNO_ATMC_GATE)
 FNO_MOMO_VARIANTS = tuple(v for v in FNO_MOMO_VARIANTS if v["gate"] != FNO_ATMC_GATE) + FNO_MOMO_ATM10_TWINS
+# B-1780 (user 2026-11-30 ~23:45 IST "for a few variants keep plus minus 10 atm AND top 5 most actively traded contracts
+#   of each index for trade entry where premium price is going upward ... permutation combination ... research"): a
+#   PAPER factorial grid on the union universe (every index's ATM +-10 legs + its top-5 most-active contracts, deduped;
+#   premium history from the ATM window else the most-active samples). 3 entry signals x 2 leverage filters x 3 exits =
+#   18 tags, all judged on the same scans so each factor's effect is read off the B-1773 daily matrix:
+#   signal  mom   = premium up over 5 AND 15 min, index day direction confirms the type, |delta| 0.35-0.65, IV <= the
+#                   ATM leg's (atmchain_v1 checks, best score 5m + 15m/3);
+#           fast  = fast_v3 checks (strict trend day, index moved >= 0.05% in 5 min with the type, 5-min premium rise);
+#           pull  = pullback_v4 no-breadth checks (trend day, buy the 5-min index pullback; B-1744 best replay PF 1.11);
+#   lev     none | >= 40 (B-1771: |delta| x spot / premium; 30-Nov: < 40 legs summed -60%, >= 40 summed +47%);
+#   exit    trail2_hold15 (house default) | trail5_hold30 (B-1772: stops outside premium noise, ~30-min time stop) |
+#           trail5_tgt12_hold30 (+ the B-1728 12% target, fixed target for scalps).
+#   Never the most-active rank exit. Forced 15:15 exit, stale-quote exit, sentiment flip as every View 6 variant.
+FNO_U5_SIGNALS = (("mom5m15m_idxdir_delta_ivatm", FNO_ATMC_GATE, {}),
+                  ("fast5m_idxconfirm_delta_ivrel", "fast_v3", {}),
+                  ("trendday_nobreadth_pullback5m_delta_ivrel", "pullback_v4", {"breadth": False}))
+FNO_U5_LEVERAGE = ((None, ""), (FNO_ATMC_MIN_LEVERAGE, "_lev40"))
+FNO_U5_EXITS = (("trail2_hold15", 0.02, None, 15), ("trail5_hold30", 0.05, None, 30),
+                ("trail5_tgt12_hold30", 0.05, 0.12, 30))
+FNO_MOMO_U5_GRID = tuple(
+    dict({"tag": f"fno_atm10top5_momo__{sig}{lsuf}__long_opt__5m__{ex}__v1", "gate": gate, "universe": "atm10_top5",
+          "allow_expiry": True, "trail": tr, "max_hold_s": hold * 60},
+         **kw, **({"min_leverage": lev} if lev else {}), **({"target": tg} if tg else {}))
+    for sig, gate, kw in FNO_U5_SIGNALS for lev, lsuf in FNO_U5_LEVERAGE for ex, tr, tg, hold in FNO_U5_EXITS)
+FNO_MOMO_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_U5_GRID
 # B-1778 (user 2026-11-30 ~23:40 IST "do not retire any trade as of now. make trade entry as per each trade separately so
 #   that you can fill daily net pnL table. so all of them are marked active"): every earlier-retired View 6 tag runs
 #   again as its own independent PAPER variant (its own state, entries and exits), so the B-1773 daily net P&L matrix
@@ -44474,15 +44499,40 @@ FNO_MOMO_ALL_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_RETIRED_VARIANTS
 
 
 def _fno_momo_is_atm10(variant) -> bool:
-    """B-1777: True for a variant whose candidates are the ATM +-10 chain legs (not NSE's most-active lists)."""
-    return (variant or {}).get("universe") == "atm10"
+    """B-1777: True for a variant whose candidates include the ATM +-10 chain legs (B-1780: "atm10_top5" = ATM +-10 plus
+    each index's top-5 most-active); such a variant is never exited by the most-active rank."""
+    return (variant or {}).get("universe") in ("atm10", "atm10_top5")
 
 
-def _fno_atm10_groups(now_ts: float) -> dict:
-    """B-1777: {index: [ATM +-10 legs]} from the tape's cached chain window; {} when older than FNO_ATMC_CHAIN_MAX_AGE_S."""
+def _fno_top5_src(variant, groups):
+    """B-1780: the most-active groups to add for an "atm10_top5" variant, else None."""
+    return groups if (variant or {}).get("universe") == "atm10_top5" else None
+
+
+def _fno_leg_hist(contract):
+    """B-1780: the leg's premium samples - the ATM-window history when it has one, else the most-active history."""
+    return _FNO_ATMC_HIST.get(contract) or _FNO_PX_HIST.get(contract)
+
+
+def _fno_top5_extra(groups: dict, window_groups: dict) -> dict:
+    """B-1780: each index's top-5 most-active rows (by contracts traded) not already in its ATM +-10 window."""
+    out = {}
+    for u, rows in (groups or {}).items():
+        have = {r.get("contract") for r in (window_groups or {}).get(u, [])}
+        out[u] = [r for r in (rows or [])[:5] if r.get("contract") and r.get("contract") not in have]
+    return out
+
+
+def _fno_atm10_groups(now_ts: float, top5_from=None) -> dict:
+    """B-1777: {index: [ATM +-10 legs]} from the tape's cached chain window; {} when older than FNO_ATMC_CHAIN_MAX_AGE_S.
+    B-1780: top5_from = the most-active groups -> each index's top-5 rows outside the window are added."""
     if now_ts - (_FNO_ATMC_CACHE.get("ts") or 0.0) > FNO_ATMC_CHAIN_MAX_AGE_S:
         return {}
-    return {u: list((w or ([], None))[0] or []) for u, w in (_FNO_ATMC_CACHE.get("chains") or {}).items()}
+    g = {u: list((w or ([], None))[0] or []) for u, w in (_FNO_ATMC_CACHE.get("chains") or {}).items()}
+    if top5_from is not None:
+        for u, extra in _fno_top5_extra(top5_from, g).items():
+            g.setdefault(u, []).extend(extra)
+    return g
 _FNO_MOMO_STATES = {v["tag"]: (_FNO_MOMO_STATE if v["tag"] == FNO_MOMO_TAG else {"last_scan_ts": 0.0, "last_scan": None})
                     for v in FNO_MOMO_ALL_VARIANTS}
 
@@ -44757,28 +44807,29 @@ def _fno_momo_v4_skip(row: dict, ot: str, u: str, m: dict, iv_med, pct: dict, de
 
 
 def _fno_momo_pick_v4(groups: dict, pct: dict, detail: dict, now, now_ts: float, day: str = "",
-                      breadth: bool = True, windows=None, allow_expiry: bool = True, atm: bool = False):
+                      breadth: bool = True, windows=None, allow_expiry: bool = True, atm: bool = False,
+                      min_leverage=None):
     """B-1728: v2's checked pick with the pullback checks, ranked by the 5-min premium change (as the B-1727 study)."""
     mins = now.hour * 60 + now.minute
     return _fno_momo_pick_v2(groups, pct, detail, now, now_ts, day,
                              skip_fn=lambda r, ot, u, m, iv, p, d, dy: _fno_momo_v4_skip(r, ot, u, m, iv, p, d, dy,
                                                                                         now_ts, mins, breadth, windows,
                                                                                         allow_expiry),
-                             rank_key="chg5_pct", atm=atm)
+                             rank_key="chg5_pct", atm=atm, min_leverage=min_leverage)
 
 
 def _fno_momo_pick_v3(groups: dict, pct: dict, detail: dict, now, now_ts: float, day: str = "",
-                      allow_expiry: bool = False, atm: bool = False):
+                      allow_expiry: bool = False, atm: bool = False, min_leverage=None):
     """B-1715: as v2's checked pick, with the fast-plan checks, ranked by the 5-min premium rise."""
     mins = now.hour * 60 + now.minute
     return _fno_momo_pick_v2(groups, pct, detail, now, now_ts, day,
                              skip_fn=lambda r, ot, u, m, iv, p, d, dy: _fno_momo_v3_skip(r, ot, u, m, iv, p, d, dy,
                                                                                         now_ts, mins, allow_expiry),
-                             rank_key="chg5_pct", atm=atm)
+                             rank_key="chg5_pct", atm=atm, min_leverage=min_leverage)
 
 
 def _fno_momo_pick_v2(groups: dict, pct: dict, detail: dict, now, now_ts: float, day: str = "", skip_fn=None,
-                      rank_key: str = "chg15_pct", atm: bool = False):
+                      rank_key: str = "chg15_pct", atm: bool = False, min_leverage=None):
     """B-1714: (candidate, metrics, checked) - every top-5 contract per index is checked; the passing one with the
     largest 15-min change wins (ties: more contracts traded). checked = [{"contract", "skip"}] for View 6's why."""
     skip_fn = skip_fn or _fno_momo_v2_skip
@@ -44794,9 +44845,10 @@ def _fno_momo_pick_v2(groups: dict, pct: dict, detail: dict, now, now_ts: float,
                 continue
             m = _fno_option_metrics(r, now)
             if atm:  # B-1777: the ATM legs' own premium samples (_FNO_ATMC_HIST), not the most-active history
-                m["chg15_pct"] = _fno_chg_window(_FNO_ATMC_HIST, r["contract"], px, now_ts, FNO_CHG_WINDOW_S,
+                hk = {r["contract"]: _fno_leg_hist(r["contract"]) or []}  # B-1780: ATM history, else most-active
+                m["chg15_pct"] = _fno_chg_window(hk, r["contract"], px, now_ts, FNO_CHG_WINDOW_S,
                                                  FNO_CHG_MAX_BASE_AGE_S)[0]
-                m["chg5_pct"] = _fno_chg_window(_FNO_ATMC_HIST, r["contract"], px, now_ts, FNO_CHG5_WINDOW_S,
+                m["chg5_pct"] = _fno_chg_window(hk, r["contract"], px, now_ts, FNO_CHG5_WINDOW_S,
                                                 FNO_CHG5_MAX_BASE_AGE_S)[0]
                 m["chg60_pct"] = None
             else:
@@ -44805,9 +44857,13 @@ def _fno_momo_pick_v2(groups: dict, pct: dict, detail: dict, now, now_ts: float,
         ivs = sorted(m["iv_pct"] for *_, m in mets if m.get("iv_pct"))
         iv_med = ivs[len(ivs) // 2] if len(ivs) >= 3 else None
         for rank, r, ot, px, m in mets:
-            skip = ("skipped_stale_quote" if _fno_quote_stale((_FNO_ATMC_HIST if atm else _FNO_PX_HIST).get(r["contract"]),
-                                                              px, now_ts)  # B-1750
+            skip = ("skipped_stale_quote" if _fno_quote_stale(_fno_leg_hist(r["contract"]) if atm
+                                                              else _FNO_PX_HIST.get(r["contract"]), px, now_ts)  # B-1750
                     else skip_fn(r, ot, u, m, iv_med, pct, detail, day))
+            if skip is None and min_leverage:  # B-1780: premium % move per 1% index move
+                lev = _fno_atmc_leverage(r, m, px)
+                if lev is None or lev < float(min_leverage):
+                    skip = "skipped_low_leverage"
             checked.append({"contract": r["contract"], "skip": skip})
             if skip is None:
                 passed.append(({"contract": r["contract"], "underlying": u, "option_type": ot, "lastPrice": px,
@@ -44836,7 +44892,7 @@ def _fno_atmc_leverage(row: dict, m: dict, px: float):
 def _fno_atmc_skip(row: dict, ot: str, u: str, m: dict, atm_iv, pct: dict, now_ts: float, min_leverage=None):
     """B-1757: the first failing check of the ATM-chain plan for one leg (None = passes). B-1771: min_leverage."""
     px = _fno_num(row.get("lastPrice"))
-    if _fno_quote_stale(_FNO_ATMC_HIST.get(row.get("contract")), px, now_ts):
+    if _fno_quote_stale(_fno_leg_hist(row.get("contract")), px, now_ts):
         return "skipped_stale_quote"  # B-1750
     if _fno_num(row.get("numberOfContractsTraded")) < FNO_ATMC_MIN_CONTRACTS:
         return "skipped_low_contracts_traded"
@@ -44865,23 +44921,24 @@ def _fno_atmc_skip(row: dict, ot: str, u: str, m: dict, atm_iv, pct: dict, now_t
     return None
 
 
-def _fno_momo_pick_atmc(chains: dict, pct: dict, now, now_ts: float, min_leverage=None):
+def _fno_momo_pick_atmc(chains: dict, pct: dict, now, now_ts: float, min_leverage=None, extra=None):
     """B-1757: (candidate, metrics, checked) over every index's cached ATM +-10 window (nearest expiry, CE + PE). The
     passing leg with the largest score (5-min change + 15-min change / 3) wins; ties: more contracts traded."""
     checked, passed = [], []
     for u in _FNO_INDEX_UNDERLYINGS:
         w, atm = (chains or {}).get(u) or ([], None)
         legs = []
-        for r in w or []:
+        for r in list(w or []) + list((extra or {}).get(u) or []):  # B-1780: + top-5 most-active outside the window
             px = _fno_num(r.get("lastPrice"))
             ot = _fno_momo_opt_type(r.get("optionType")) or next(
                 (t for t in str(r.get("contract") or "").split() if t in ("CE", "PE")), "")
             if px <= 0 or not ot or not r.get("contract"):
                 continue
             m = _fno_option_metrics(r, now)
-            m["chg15_pct"] = _fno_chg_window(_FNO_ATMC_HIST, r["contract"], px, now_ts, FNO_CHG_WINDOW_S,
+            hk = {r["contract"]: _fno_leg_hist(r["contract"]) or []}  # B-1780: ATM history, else most-active
+            m["chg15_pct"] = _fno_chg_window(hk, r["contract"], px, now_ts, FNO_CHG_WINDOW_S,
                                              FNO_CHG_MAX_BASE_AGE_S)[0]
-            m["chg5_pct"] = _fno_chg_window(_FNO_ATMC_HIST, r["contract"], px, now_ts, FNO_CHG5_WINDOW_S,
+            m["chg5_pct"] = _fno_chg_window(hk, r["contract"], px, now_ts, FNO_CHG5_WINDOW_S,
                                             FNO_CHG5_MAX_BASE_AGE_S)[0]
             legs.append((r, ot, px, m))
         strikes = sorted({_fno_num(r.get("strikePrice")) for r, *_ in legs})
@@ -45044,23 +45101,30 @@ def _fno_momo_step(conn, now=None, snapshot=None, now_ts=None, variant=None, quo
                 chains = _FNO_ATMC_CACHE.get("chains") or {}
                 if now_ts - (_FNO_ATMC_CACHE.get("ts") or 0.0) > FNO_ATMC_CHAIN_MAX_AGE_S:
                     chains = {}
-                cand, v2m, checked = _fno_momo_pick_atmc(chains, pct, now, now_ts, variant.get("min_leverage"))
+                cand, v2m, checked = _fno_momo_pick_atmc(
+                    chains, pct, now, now_ts, variant.get("min_leverage"),
+                    extra=(_fno_top5_extra(groups, {u: (w or ([], None))[0] for u, w in chains.items()})
+                           if variant.get("universe") == "atm10_top5" else None))  # B-1780
                 if not chains:
                     checked = [{"contract": None, "skip": "skipped_atm_chain_unavailable"}]
             elif _fno_momo_is_atm10(variant) and not _fno_atm10_groups(now_ts):
                 cand, v2m, checked = None, None, [{"contract": None, "skip": "skipped_atm_chain_unavailable"}]
             elif variant["gate"] == "pullback_v4":
-                cand, v2m, checked = _fno_momo_pick_v4(_fno_atm10_groups(now_ts) if _fno_momo_is_atm10(variant)
+                cand, v2m, checked = _fno_momo_pick_v4(_fno_atm10_groups(now_ts, _fno_top5_src(variant, groups))
+                                                       if _fno_momo_is_atm10(variant)
                                                        else groups, pct, snap.get("index_detail") or {}, now, now_ts, day,
                                                        breadth=variant.get("breadth", True),
                                                        windows=variant.get("windows"),
                                                        allow_expiry=variant.get("allow_expiry", True),
-                                                       atm=_fno_momo_is_atm10(variant))
+                                                       atm=_fno_momo_is_atm10(variant),
+                                                       min_leverage=variant.get("min_leverage"))
             elif variant["gate"] == "fast_v3":
-                cand, v2m, checked = _fno_momo_pick_v3(_fno_atm10_groups(now_ts) if _fno_momo_is_atm10(variant)
+                cand, v2m, checked = _fno_momo_pick_v3(_fno_atm10_groups(now_ts, _fno_top5_src(variant, groups))
+                                                       if _fno_momo_is_atm10(variant)
                                                        else groups, pct, snap.get("index_detail") or {}, now, now_ts,
                                                        day, allow_expiry=bool(variant.get("allow_expiry")),
-                                                       atm=_fno_momo_is_atm10(variant))
+                                                       atm=_fno_momo_is_atm10(variant),
+                                                       min_leverage=variant.get("min_leverage"))
             else:
                 cand, v2m, checked = _fno_momo_pick_v2(groups, pct, snap.get("index_detail") or {}, now, now_ts, day)
             scan = {"ts": now_ts, "candidate": cand, "entered": False, "skip": None, "checked": checked[:30]}
@@ -45095,7 +45159,7 @@ def _fno_momo_step(conn, now=None, snapshot=None, now_ts=None, variant=None, quo
                     why = (f"{cand['underlying']} ATM +-{FNO_TAPE_ATM_STRIKES} leg (best {om.get('chg5_pct')}% 5-min "
                            f"rise of the passing legs), {_fno_num(cand['row'].get('numberOfContractsTraded')):.0f} "
                            f"contracts, index {pct.get(cand['underlying'])}% / NIFTY {pct.get('NIFTY')}%, "
-                           f"gate {variant['gate']} on ATM +-10")
+                           f"gate {variant['gate']} on {variant.get('universe')}")
                 if variant["gate"] == FNO_ATMC_GATE:  # B-1757: picked by its own score, not by rank
                     why = (f"ATM{cand['rank']:+d} {cand['underlying']} (ATM {cand.get('atm_strike')}) best score "
                            f"{om.get('score')} of all ATM +-{FNO_TAPE_ATM_STRIKES} legs, "

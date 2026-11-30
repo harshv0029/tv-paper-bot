@@ -214,6 +214,7 @@ def build():
                "(premium % move per 1% index move), else skipped_low_leverage. Same exits. PAPER ONLY."),
     ))
     out = _atm10_move(out)  # B-1777
+    out += _u5_grid()  # B-1780
     out = [dataclasses.replace(d, notes=REACTIVATED_X + d.notes) if "RETIRED" in (d.notes or "") else d
            for d in out]  # B-1778
     for knob, desc in ATMCL_GRID:  # B-1772 exit grid on the lev40 twin
@@ -256,3 +257,33 @@ def _atm10_move(out):
         else:
             res.append(d)
     return res
+
+
+U5_SIGNALS = (("mom5m15m_idxdir_delta_ivatm", "premium up over 5 AND 15 min, index day direction confirms the type, "
+               "|delta| 0.35-0.65, IV <= the ATM leg's; best score 5m + 15m/3 (atmchain_v1)"),
+              ("fast5m_idxconfirm_delta_ivrel", "fast_v3 checks: strict trend day, index >= 0.05% in 5 min with the "
+               "type, 5-min premium rise, delta 0.40-0.60, IV vs index median"),
+              ("trendday_nobreadth_pullback5m_delta_ivrel", "pullback_v4 no-breadth checks: trend day, buy the 5-min "
+               "index pullback (B-1744 replay PF 1.11)"))
+U5_EXITS = (("trail2_hold15", "2% trail, 15-min hold"), ("trail5_hold30", "5% trail, 30-min hold"),
+            ("trail5_tgt12_hold30", "5% trail, 12% target, 30-min hold"))
+
+
+def _u5_grid():
+    """B-1780: 3 signals x 2 leverage filters x 3 exits on the ATM +-10 + top-5 most-active union universe (PAPER)."""
+    out = []
+    for sig, sdesc in U5_SIGNALS:
+        for lsuf, ldesc in (("", "no leverage filter"), ("_lev40", "leverage |delta| x spot / premium >= 40")):
+            for ex, edesc in U5_EXITS:
+                out.append(sr.StrategyDef(
+                    name=f"fno_atm10top5_momo__{sig}{lsuf}__long_opt__5m__{ex}__v1", asset_class=sr.AssetClass.OPTIONS,
+                    categories=(sr.TradeCategory.OPTIONS,), timeframe="5m", status=sr.StrategyStatus.RESEARCH,
+                    entry_fn=None, metrics=None, source="main.py FNO_MOMO_U5_GRID universe atm10_top5 (B-1780)",
+                    evidence=("Paper factorial grid (user 2026-11-30). Priors: 30-Nov tape (ATM universe +23% vs "
+                              "most-active -3..-23%; leverage >= 40 legs +47% vs < 40 -60%), B-1744 replay, B-1772 "
+                              "exit research. No replay on this universe yet."),
+                    notes=("ACTIVE paper plan. Candidates: every index's ATM +-10 legs (CE+PE, nearest expiry) plus its "
+                           "top-5 most-active contracts, deduped; premium must be rising. Entry: " + sdesc + "; " +
+                           ldesc + ". Exit: " + edesc + ", sentiment flip, stale quote, 15:15 forced; never the "
+                           "most-active rank exit. Entries 09:15-15:10 IST. Net of 0.8% cost. PAPER ONLY.")))
+    return out

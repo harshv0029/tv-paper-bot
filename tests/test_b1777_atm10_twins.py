@@ -76,3 +76,58 @@ def test_offhours_upstash_slowdowns_removed(monkeypatch):
         assert main._upstash_noncritical_interval(300) == 300
     monkeypatch.setattr(main, "_upstash_budget_level", lambda: 2)
     assert main._upstash_noncritical_interval(300) is None  # the budget guard still applies
+
+
+# ---- B-1780: ATM +-10 + top-5 most-active union grid ----------------------------------------------------------------
+GRID = main.FNO_MOMO_U5_GRID
+
+
+def test_grid_is_full_factorial_and_registered():
+    assert len(GRID) == 18 and len({v["tag"] for v in GRID}) == 18 and all(v in ACTIVE for v in GRID)
+    assert {v["gate"] for v in GRID} == {main.FNO_ATMC_GATE, "fast_v3", "pullback_v4"}
+    assert sum(1 for v in GRID if v.get("min_leverage")) == 9 and sum(1 for v in GRID if v.get("target")) == 6
+    for v in GRID:
+        assert v["universe"] == "atm10_top5" and main._fno_momo_is_atm10(v) and v["tag"].startswith("fno_atm10top5_momo__")
+        d = next(x for x in sr.REGISTRY if x.name == v["tag"])
+        assert d.metrics is None and not d.is_wired() and d.categories == (sr.TradeCategory.OPTIONS,)
+
+
+def test_union_adds_top5_outside_the_window():
+    rows = _nifty()
+    main._FNO_ATMC_CACHE.update(ts=T0 - 60, chains=_chains({"NIFTY": rows}))
+    win = main._fno_atm10_groups(T0)["NIFTY"]
+    far = dict(win[0], strikePrice=27000, contract="NIFTY 27000 CE far")  # most-active but far OTM
+    g = main._fno_atm10_groups(T0, {"NIFTY": [win[0], far] + win[1:6]})
+    assert len(g["NIFTY"]) == 43 and g["NIFTY"][-1]["contract"] == far["contract"]  # deduped: only the new one added
+    assert main._fno_atm10_groups(T0, None)["NIFTY"] == win
+
+
+def test_leg_history_falls_back_to_most_active_samples():
+    main._FNO_PX_HIST["X"] = [(T0 - 60, 10.0)]
+    assert main._fno_leg_hist("X") == [(T0 - 60, 10.0)]
+    main._FNO_ATMC_HIST["X"] = [(T0 - 30, 11.0)]
+    assert main._fno_leg_hist("X") == [(T0 - 30, 11.0)]
+
+
+def test_atmc_union_picks_a_rising_top5_leg_outside_the_window():
+    rows = _nifty()
+    chains = _chains({"NIFTY": rows})
+    far = dict(_get(rows, 25500, "CE"), strikePrice=25600, numberOfContractsTraded=90000)
+    far["contract"] = "NIFTY 25600 CE x"
+    main._FNO_PX_HIST[far["contract"]] = [(T0 - 930, 80.0), (T0 - 330, 90.0), (T0 - 60, 100.0)]
+    cand, m, _ = main._fno_momo_pick_atmc(chains, UP, MON, T0, extra={"NIFTY": [far]})
+    assert cand is not None and cand["contract"] == far["contract"] and m["chg5_pct"] > 0
+    assert main._fno_momo_pick_atmc(chains, UP, MON, T0)[0] is None  # the plain ATM plan never sees it
+
+
+def test_leverage_filter_on_the_v2_path(monkeypatch):
+    rows = _nifty()
+    main._FNO_ATMC_CACHE.update(ts=T0 - 60, chains=_chains({"NIFTY": rows}))
+    g = main._fno_atm10_groups(T0)
+    for r in g["NIFTY"]:
+        _mom(r, 80.0, 90.0)
+    monkeypatch.setattr(main, "_fno_momo_v3_skip", lambda *a, **k: None)
+    monkeypatch.setattr(main, "_fno_atmc_leverage", lambda r, m, px: 10.0)
+    cand, _, checked = main._fno_momo_pick_v3(g, UP, {}, MON, T0, atm=True, min_leverage=40)
+    assert cand is None and {c["skip"] for c in checked} == {"skipped_low_leverage"}
+    assert main._fno_momo_pick_v3(g, UP, {}, MON, T0, atm=True)[0] is not None

@@ -2785,3 +2785,9 @@ Profit-booking / exit takeaway: on a 1-share delivery holding, Rs23.60 DP is pai
 - Change: each of the six most-active variants keeps its exact entry checks, ranking and exits, and only its candidate universe moves to every index's ATM +-10 legs. This isolates the universe effect: compare each twin with its retired original's history and with the atmchain_v1 / lev40 variants on the same days.
 - One day is not evidence; judge after >= 10 trading days covering CE and PE days.
 - Profit-booking / exit takeaway: an exit that fires because a leg left a third-party popularity list is not a price signal; exits should come from the leg's own premium path (trail, target, time stop, sentiment flip).
+
+## 2026-11-30 B-1778..B-1780 View 6 as an open arena: every variant active, open window, union-universe factorial grid
+- User wants paper evidence wide enough to pick real-money candidates: all 28 earlier tags run again independently, entries 09:15-15:10 IST (was 09:30-14:30), plus an 18-tag full factorial on ATM +-10 + top-5 most-active (signal x leverage x exit).
+- Design: one factor changes per comparison on the same scans, so the daily net matrix gives each factor's marginal effect (signal, leverage filter, exit) instead of one tuned winner. Read it as main effects first, interactions only once >= 10 days with CE and PE days exist.
+- Risk of the wide window: 09:15-09:30 premiums are noisy and spreads wide; first-15-min entries will show it. Compare pre/post-09:30 entries per tag before trusting any.
+- Profit-booking / exit takeaway: the exit factor (2% trail/15 min vs 5% trail/30 min vs + 12% target) is tested across all three entry signals, so a better exit must win across signals, not only for one.
