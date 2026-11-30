@@ -151175,7 +151175,31 @@
    "prev_state": "no position",
    "new_state": "long 1 @ Rs245.96",
    "detail": "reason: swing entry signal from strategy reversal__island_none_tfs__long__1d__atr4_within8__nonovl__v2 passed the PFnet gate"
+  },
+  {
+   "id": 12599,
+   "ts": 1796010908.53092,
+   "symbol": "VEDL.NS",
+   "kotak_trading_symbol": "VEDL-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261130000051823",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs221.44",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+   "id": 12600,
+   "ts": 1796010909.7932482,
+   "symbol": "VEDL.NS",
+   "kotak_trading_symbol": null,
+   "leg": "sl",
+   "event": "cleared_no_live_sl_at_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "none",
+   "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
   }
  ],
- "synced_at_utc": "2026-11-30T03:54:49Z"
+ "synced_at_utc": "2026-11-30T03:55:18Z"
 }
