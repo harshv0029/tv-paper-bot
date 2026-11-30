@@ -153059,7 +153059,31 @@
    "prev_state": "long 4 @ Rs1847.60",
    "new_state": "market SELL about to be sent to Kotak",
    "detail": "reason: retry of paper swing exit already recorded: oneil_stop_hit"
+  },
+  {
+   "id": 12756,
+   "ts": 1796032131.7299347,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "exit",
+   "event": "kotak_rejected",
+   "order_id": "261130000563852",
+   "prev_state": "sent to Kotak",
+   "new_state": "rejected",
+   "detail": "reason: real market SELL exit; Kotak rejected it | repeat #4 within 300s: OMS: Trading session is in Transition to CAS session"
+  },
+  {
+   "id": 12757,
+   "ts": 1796032131.779837,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "exit",
+   "event": "failed",
+   "order_id": null,
+   "prev_state": "long 4 @ Rs1847.60",
+   "new_state": "still open (exit attempt failed)",
+   "detail": "reason: retry of paper swing exit already recorded: oneil_stop_hit | order 261130000563852 rejected: OMS: Trading session is in Transition to CAS session"
   }
  ],
- "synced_at_utc": "2026-11-30T09:48:49Z"
+ "synced_at_utc": "2026-11-30T09:49:20Z"
 }
