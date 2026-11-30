@@ -151103,7 +151103,19 @@
    "prev_state": "long 2 @ Rs400.40",
    "new_state": "market SELL about to be sent to Kotak",
    "detail": "reason: reversal__island_none_tfs__long__1d__atr4_within8__nonovl__v2 paper swing exit: island_rule_exit"
+  },
+  {
+   "id": 12593,
+   "ts": 1796010489.6779134,
+   "symbol": "AMBUJACEM.NS",
+   "kotak_trading_symbol": "AMBUJACEM-EQ",
+   "leg": "exit",
+   "event": "confirmed",
+   "order_id": "261130000028369",
+   "prev_state": "long 2 @ Rs400.40",
+   "new_state": "closed",
+   "detail": "reason: reversal__island_none_tfs__long__1d__atr4_within8__nonovl__v2 paper swing exit: island_rule_exit"
   }
  ],
- "synced_at_utc": "2026-11-30T03:48:04Z"
+ "synced_at_utc": "2026-11-30T03:48:20Z"
 }
