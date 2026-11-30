@@ -150599,7 +150599,67 @@
    "prev_state": "live SL at Kotak",
    "new_state": "resting SELL trigger Rs3093.20",
    "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs3093.20 already covers the position (target stop Rs3093.20), adopted, nothing placed"
+  },
+  {
+   "id": 12551,
+   "ts": 1796010365.1092248,
+   "symbol": "NHPC.NS",
+   "kotak_trading_symbol": "NHPC-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261130000012705",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs69.33",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs69.33 already covers the position (target stop Rs69.33), adopted, nothing placed"
+  },
+  {
+   "id": 12552,
+   "ts": 1796010366.041288,
+   "symbol": "SUPREMEIND.NS",
+   "kotak_trading_symbol": "SUPREMEIND-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261130000012657",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs3093.20",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs3093.20 already covers the position (target stop Rs3093.20), adopted, nothing placed"
+  },
+  {
+   "id": 12553,
+   "ts": 1796010368.602406,
+   "symbol": "MAHABANK.NS",
+   "kotak_trading_symbol": "MAHABANK-EQ",
+   "leg": "entry",
+   "event": "confirmed",
+   "order_id": "261130000017260",
+   "prev_state": "no position",
+   "new_state": "long 2 @ Rs97.08",
+   "detail": "reason: swing entry signal from strategy oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2 passed the PFnet gate"
+  },
+  {
+   "id": 12554,
+   "ts": 1796010369.7904725,
+   "symbol": "MAZDOCK.NS",
+   "kotak_trading_symbol": "MAZDOCK-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261130000012768",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs1776.70",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs1776.70 already covers the position (target stop Rs1776.70), adopted, nothing placed"
+  },
+  {
+   "id": 12555,
+   "ts": 1796010370.321718,
+   "symbol": "NHPC.NS",
+   "kotak_trading_symbol": "NHPC-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261130000012705",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs69.33",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs69.33 already covers the position (target stop Rs69.33), adopted, nothing placed"
   }
  ],
- "synced_at_utc": "2026-11-30T03:46:05Z"
+ "synced_at_utc": "2026-11-30T03:46:13Z"
 }
