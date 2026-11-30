@@ -153983,7 +153983,43 @@
    "prev_state": null,
    "new_state": "held with its SL - exit sent at the NSE open",
    "detail": "reason: B-1645 outside NSE session; deferred: retry of paper swing exit already recorded: oneil_stop_hit"
+  },
+  {
+   "id": 12833,
+   "ts": 1796037115.8582287,
+   "symbol": "MEESHO.NS",
+   "kotak_trading_symbol": null,
+   "leg": "sl",
+   "event": "cleared_no_live_sl_at_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "none",
+   "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
+  },
+  {
+   "id": 12834,
+   "ts": 1796037115.8654299,
+   "symbol": "ATGL.NS",
+   "kotak_trading_symbol": null,
+   "leg": "sl",
+   "event": "cleared_no_live_sl_at_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "none",
+   "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
+  },
+  {
+   "id": 12835,
+   "ts": 1796037115.8724234,
+   "symbol": "IRCTC.NS",
+   "kotak_trading_symbol": null,
+   "leg": "sl",
+   "event": "cleared_no_live_sl_at_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "none",
+   "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
   }
  ],
- "synced_at_utc": "2026-11-30T10:00:26Z"
+ "synced_at_utc": "2026-11-30T11:11:57Z"
 }
