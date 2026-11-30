@@ -2752,3 +2752,30 @@ Profit-booking / exit takeaway: on a 1-share delivery holding, Rs23.60 DP is pai
   words is now a soft 0.3 hit, never a hard event (6/6 replayed headlines fixed, IDFC First Bank fraud stays hard).
 - Profit-booking / exit takeaway: on a small account an exit's fixed costs (DP per sell day) decide whether a winner is
   a winner: sell a delivery position once, in full, and do not open positions so small that one DP charge is >1% of them.
+
+## 2026-11-30 B-1765 corporate actions (bonus/split) vs stops and P&L
+- TECHM 1:1 bonus, ex 30-Nov: price 1813.9 -> 906 overnight with no real move (-0.09% on the day). Our stored entry 1847.6 and stop 1764.5 stayed in the old scale, so the position showed -51%, the paper engine logged `oneil_stop_hit`, and the real engine sent 14 market SELLs plus 17 SELL SLs far above the market. All were rejected only because Kotak RMS allowed just 2 of 4 shares to be sold on the ex-date ("T1 holdings ... Available:2").
+- Rule now: on an ex-date multiply every stored price (entry, stop, trail peak, ATR, target) by the factor, and divide paper share counts by it: bonus a:b -> b/(a+b), split FV x->y -> y/x. Kotak governs real share counts (bonus shares credit days later). Data comes from NSE corporate actions, with Yahoo splits as a fallback. A bonus/split-sized gap that no applied action explains holds the exit and raises an alarm instead of selling.
+- P&L: P&L is unchanged by a bonus or split (value = qty x price is preserved). Any "loss" that appears on an ex-date is a bookkeeping error. Backtests on adjusted daily data are already consistent; only live stored state needed the fix.
+- Profit-booking / exit takeaway: never exit on a stop computed in a different price scale than the live quote. Re-base first, then judge the stop. A false stop-out on a bonus day would have sold a winner at a 2% dip and paid 0.8% costs plus a DP charge for nothing.
+
+## 2026-11-30 B-1770 View 6 paper history needs a git read-back, not only a git write
+- A git archive nobody restores from is not a backup: View 6 trades sat in main's docs/tables yet the live table showed 0
+  after a restart with Upstash paused. Every durable table needs both directions (write AND merge-back), like B-1564.
+- Profit-booking / exit takeaway: exit research (trail/target replays) depends on complete closed-trade history; losing
+  closed rows biases the stats toward recent days, so restore must merge closed rows back before any exit analysis.
+
+
+### 2026-11-30 B-1771 View 6: premium leverage decides a 15-min option trade
+- 30-Nov paper tape, 34 unique CE entries. Legs with leverage (|delta| x spot / premium) below 40, i.e. the monthly BANKNIFTY / FINNIFTY / MIDCPNIFTY contracts (~29 DTE, 21-31x), peaked at +0.8% on average and summed -60.2% net over 23 trades, even with the index up 1.2-1.8% that day. Weekly NIFTY / SENSEX legs (1-3 DTE, 73-131x) summed +47.4% over 11.
+- Ties to the research: B-1725/B-1727 said a quick option trade needs an average win far above the 0.8% cost. With a fixed % stop, the possible win in 15 min is leverage x the index move. A 0.15% index move gives about 3.5% on a 23x monthly leg but about 18% on a 120x weekly leg. Since SEBI cut weekly expiries to NIFTY and SENSEX, the other indices offer only low-leverage monthly legs.
+- The pullback twins' replay edge (B-1728, synthetic premiums on the thin FINNIFTY proxy) did not survive real monthly premiums: all four lost about 23% with every entry in a monthly leg.
+- Paper twin lev40 built; one day and one direction is not proof, so judge it at 30 paired trades.
+- Profit-booking / exit takeaway: on a high-leverage weekly leg the 15-min stop cut winners that were still rising (+30% at 17 min). On a low-leverage monthly leg no exit can rescue the trade, because the upside is not there. Fix the leg choice first, then test a longer hold or a target-then-trail on weekly legs only. Judge stops by the seen fill: a 2% stop filled about 1.2 points worse on average, and 1-DTE legs can gap far past it.
+
+### 2026-11-30 B-1772 View 6: exit grid on the high-leverage ATM-chain leg
+- One day (30-Nov, bullish, CE only) said the ENTRY universe matters most (atm10 +23.3% observed vs most-active -2.7..-23%), and the B-1771 leverage >= 40 filter keeps the weekly legs. The exit is still the 2%/15-min fast_v3 exit, which (a) filled ~1.2 pts under its 2% stop and (b) cut weekly winners still rising at 15 min.
+- Web check: no rigorous study of trailing-vs-time exits on NSE weekly options found; practitioner consensus is a stop outside premium noise, a ~30-min time stop, and a fixed target for scalps. Treated as hypotheses, not evidence.
+- So 4 paper twins, one knob each vs B-1771: 5% trail, 30-min hold, both, both + 12% target. Judge after >= 10 trading days and both CE and PE days; never tune off one day.
+- Rank 1 on one day is not a ranking: track per-tag daily rank from 01-Dec before calling any variant "the best".
+- Profit-booking / exit takeaway: a 2% trail on an option premium is inside its tick noise and pays slippage; test wider trails and longer holds on high-leverage weekly legs before shortening anything.

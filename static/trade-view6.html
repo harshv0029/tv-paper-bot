@@ -45,6 +45,9 @@
 
 <div class="grid" id="indices"></div>
 
+<h2>Daily net P&amp;L by variant <span class="dim mono">(B-1773: % net of cost, closed paper trades summed per IST day; newest day first, back to each variant's first trade day)</span></h2>
+<div class="wrap" id="dmatrix"><div class="empty">loading…</div></div>
+
 <script>
   const IDX = ["NIFTY", "BANKNIFTY", "FINNIFTY", "MIDCPNIFTY", "NIFTYNXT50", "SENSEX"];
   const BUILD = {long_buildup: "long buildup", short_covering: "short covering", short_buildup: "short buildup", long_unwinding: "long unwinding", flat: "flat"};
@@ -114,11 +117,28 @@
       <td class="num mono" title="${x.lot_size ? "entry premium x lot " + x.lot_size + ", before charges" : "lot size unavailable"}">${x.min_capital_inr == null ? "–" : "₹" + Math.round(x.min_capital_inr).toLocaleString("en-IN")}</td>
       <td style="white-space:normal;min-width:260px;font-size:11px">${esc(x.open_reason || "")}</td></tr>`).join("")
       : `<tr><td colspan="12" class="empty">No paper trades today.</td></tr>`;
+    matrix(j);
     const bt = j.backtest || {}, me = (j.variants || {})[j.tag] || {};
     const sm = s && s.metrics;
     document.getElementById("why").innerHTML = `<b>Entry rule:</b> ${esc(bt.rule || "–")}<br><b>Backtest:</b> ${esc(bt.why || "–")}<br>
       <b>Paper record (${esc(j.gate)}):</b> ${me.n || 0} closed trades · ${me.wins || 0} wins · ${(num(me.net_pct_sum) ?? 0).toFixed(2)}% net summed · profit factor ${me.pf_net == null ? "n/a yet" : me.pf_net}<br>
       <b>Last scan candidate:</b> ${s && s.candidate ? esc(s.candidate.contract) : "none"}${sm ? ` · OI ${esc(BUILD[sm.oi_build] || "n/a")} · IV ${sm.iv_pct ?? "–"}% · delta ${sm.delta ?? "–"} · theta ${sm.theta_frac == null ? "–" : (sm.theta_frac * 100).toFixed(1) + "%/day"}` : ""}${s && s.skip ? " · " + esc(s.skip) : ""}`;
+  }
+
+  // B-1773 (user 2026-11-30): rows = variants, columns = IST days (today first, back to the oldest variant's day 1)
+  function matrix(j) {
+    const vs = Object.entries(j.variants || {}), today = (j.now_ist || "").slice(0, 10);
+    const days = [...new Set([today, ...vs.flatMap(([, v]) => Object.keys(v.daily || {}))])].filter(Boolean).sort().reverse();
+    const short = tg => { const p = String(tg).split("__"); return p.length >= 5 ? p[1].replace("_delta_ivrel", "") + " · " + p[4] : tg; };
+    const cell = (v, d) => {
+      if (!v.first_day || d < v.first_day) return '<td class="num dim">·</td>';
+      const x = (v.daily || {})[d];
+      return x ? `<td class="num mono" title="${x.n} trades, ${x.wins} wins">${pct(x.net_pct)}<br><span class="dim" style="font-size:10px">${x.n}t ${x.wins}w</span></td>`
+               : `<td class="num dim" title="${d === today ? "no closed trade yet today" : "no trade that day"}">0</td>`;
+    };
+    document.getElementById("dmatrix").innerHTML = vs.length ? `<table><thead><tr><th>Variant</th>${days.map(d => `<th class="num mono">${esc(d.slice(5))}${d === today ? "<br>today" : ""}</th>`).join("")}</tr></thead><tbody>` +
+      vs.map(([tg, v]) => `<tr${v.retired ? ' class="dim"' : ""}><td class="mono" title="${esc(tg)}" style="white-space:nowrap">${esc(short(tg))}${v.retired ? " (retired)" : ""}</td>${days.map(d => cell(v, d)).join("")}</tr>`).join("") +
+      "</tbody></table>" : '<div class="empty">No paper variants.</div>';
   }
 
   let busy = false;

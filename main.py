@@ -91,6 +91,7 @@ import datetime as dt
 import hashlib
 import functools
 import json
+import corporate_actions  # B-1765
 import logging
 import math
 import os
@@ -264,7 +265,9 @@ UPSTASH_REDIS_REST_TOKEN = os.environ.get("UPSTASH_REDIS_REST_TOKEN")
 # window's open every Upstash WRITE stays refused until _upstash_offhours_catchup() has re-run the boot restores;
 # otherwise the first push would overwrite the mirror with the journal-only state. There is no automatic exception:
 # Claude asks the user before any off-hours Upstash use.
-_UPSTASH_OFFHOURS_ZERO_MONTHS = frozenset({"2026-11"})
+# B-1774 (user 2026-11-30 22:41 IST "restriction on upstash gets removed now onwards until further notice"):
+# no month is paused any more; re-add a "YYYY-MM" only on the user's word.
+_UPSTASH_OFFHOURS_ZERO_MONTHS = frozenset()
 _UPSTASH_OFFHOURS: dict = {"catchup_pending": False, "catchup_thread": None, "slot_select_deferred": False,
                            "blocked": 0, "by_kind": {}, "last_blocked_ist": None, "last_log_ts": 0.0,
                            "catchup_done_ist": None, "catchup_error": None}
@@ -1200,6 +1203,20 @@ def init_db():
                 entry_stop REAL NOT NULL,
                 set_at REAL NOT NULL,
                 source TEXT
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS corporate_action_applied (
+                symbol TEXT NOT NULL,                  -- B-1765: bonus/split re-base applied once per (symbol, ex_date)
+                ex_date TEXT NOT NULL,
+                factor REAL NOT NULL,
+                purpose TEXT,
+                source TEXT,
+                applied_at REAL NOT NULL,
+                detail TEXT,
+                PRIMARY KEY (symbol, ex_date)
             )
             """
         )
@@ -25180,6 +25197,7 @@ _GENERIC_MIRROR_TABLES = (
     "fno_momo_paper_trades",  # B-1676 (paper only)
     "fno_momo_scan_log",  # B-1719 (paper only, git tier)
     "idxopt_futvol",  # B-1746 (paper only, git tier)
+    "corporate_action_applied",  # B-1765: once-only bonus/split re-base journal (a re-apply would halve stops twice)
 )
 _GENERIC_MIRROR_ALWAYS_RESTORE = ("trading_control", "real_trading_control")
 # B-1302: audit/log/counter tables (tier 2/3) are unloaded from Upstash and kept in
@@ -25199,7 +25217,8 @@ _GENERIC_MIRROR_GIT_TIER = ("swing_scan_log", "signal_shadow_log",
 # strategy_viable_stack have their own dedicated mirrors and are not in this generic loop.
 _GENERIC_MIRROR_T1 = ("trading_control", "real_trading_control", "positions", "signal_state", "signal_state_short",
                       "real_fo_positions", "option_state", "signal_state_swing_short", "real_positions_swing_short",
-                      "swing_entry_stop", "swing_trail_peak", "swing_exit_variant", "pending_open_triggers")
+                      "swing_entry_stop", "swing_trail_peak", "swing_exit_variant", "pending_open_triggers",
+                      "corporate_action_applied")
 _GENERIC_MIRROR_UPSTASH_TABLES = tuple(sorted((t for t in _GENERIC_MIRROR_TABLES if t not in _GENERIC_MIRROR_GIT_TIER),
                                               key=lambda t: 0 if t in _GENERIC_MIRROR_T1 else 1))  # stable: T1 first
 # B-1302: loud /health alarm when the mirror itself gets an auth/suspension answer (401/403) from Upstash, separate
@@ -28195,6 +28214,11 @@ def _maybe_place_real_swing_exit(conn, symbol, reason: str = None):
         _log_swing_exit_deferred_once(conn, symbol, reason)
         return
 
+    _ltp = _swing_live_ltp(symbol)
+    if "stop" in str(reason or "").lower() and _ltp > 0 and _ca_hold_suspected_gap(
+            conn, symbol, _ltp, row["entry_price"], "paper stop exit"):
+        return  # B-1765: a stop "hit" from a pre-bonus/split stop; never market-sell on it
+
     import kotak_real_orders
 
     # Same restart/stale-row protection as the intraday engine's own
@@ -28971,6 +28995,229 @@ def _retry_pending_real_swing_orders(conn):
             print(f"[REAL SWING] exit retry failed for {row['symbol']} (non-fatal): {e}")
 
 
+# B-1765 (user 2026-11-30 "bonus share, split share ... how they impact our holding SL and PL calculations"): every
+# stored price of a position held over an ex-date is re-based by the corporate-action factor (prices x f, paper share
+# counts / f). Real share counts are not touched: Kotak credits bonus/split shares days later and the 5-min
+# governance rewrites qty from Kotak. Overnight tables only: intraday rows never cross an ex-date. F&O contracts are
+# re-based by the exchange itself (new strike/lot), so real_fo_positions only gets the alarm, not an edit.
+# (table, date column for "held before the ex-date" or None, price columns, paper qty columns)
+_CA_TABLES = (
+    ("real_positions_swing", "day", ("entry_price", "stop_loss", "sl_trigger_price"), ()),
+    ("real_positions_swing_short", "day", ("entry_price", "stop_loss", "sl_trigger_price"), ()),
+    ("signal_state_swing", "entry_day", ("entry_price", "initial_stop_loss", "gap_low", "atr_at_entry",
+                                         "running_max_close"), ("qty",)),
+    ("signal_state_swing_short", "entry_day", ("entry_price", "initial_stop_loss", "atr_at_entry"), ("qty",)),
+    ("tracked_union", "first_seen_day", ("entry_price", "stop_loss", "sl_trigger_price"), ()),
+    ("pending_open_triggers", None, ("entry_price", "stop_loss", "target_price"), ("qty",)),
+    ("swing_entry_stop", None, ("entry_stop",), ()),
+    ("swing_trail_peak", "entry_day", ("peak",), ()),
+    ("swing_ltp_peak", None, ("peak_ltp",), ()),
+    ("positions", None, ("avg_price",), ("qty",)),
+)
+_CA_LOOKBACK_DAYS = 30
+_ca_daily_done: dict = {}  # day -> ts of the last pass where every held symbol had a source answer
+_ca_alarm_day: dict = {}
+
+
+def _ca_base(symbol: str) -> str:
+    return str(symbol or "").upper().replace(".NS", "").replace("-EQ", "")
+
+
+def _ca_held_symbols(conn) -> dict:
+    """{base symbol: earliest held-since date} over every overnight table (paper and real)."""
+    out: dict = {}
+    for tbl, dcol, _p, _q in _CA_TABLES:
+        try:
+            cols = {r[1] for r in conn.execute(f"PRAGMA table_info({tbl})")}
+            if "symbol" not in cols:
+                continue
+            sel = f"SELECT symbol{', ' + dcol if dcol and dcol in cols else ''} FROM {tbl}"
+            for r in conn.execute(sel).fetchall():
+                b = _ca_base(r[0])
+                if not b or b.startswith("^"):
+                    continue
+                d = str(r[1])[:10] if dcol and dcol in cols and r[1] else None
+                prev = out.get(b, "9999-12-31")
+                out[b] = min(prev, d) if d else prev
+        except Exception:  # noqa: BLE001 - a missing table must not stop the others
+            continue
+    return out
+
+
+def _ca_apply_one(conn, base: str, ex: str, factor: float, live: float) -> dict:
+    """Scale every held row of `base` that was opened before `ex`. Returns {table: rows_changed}."""
+    changed: dict = {}
+    for tbl, dcol, pcols, qcols in _CA_TABLES:
+        try:
+            cols = {r[1] for r in conn.execute(f"PRAGMA table_info({tbl})")}
+        except Exception:  # noqa: BLE001
+            continue
+        if "symbol" not in cols:
+            continue
+        pcols = [c for c in pcols if c in cols]
+        qcols = [c for c in qcols if c in cols]
+        rows = conn.execute(f"SELECT rowid AS _rid, * FROM {tbl} WHERE UPPER(REPLACE(REPLACE(symbol, '.NS', ''), "
+                            "'-EQ', '')) = ?", (base,)).fetchall()
+        n = 0
+        for r in rows:
+            d = str(r[dcol])[:10] if dcol and dcol in cols and r[dcol] else None
+            if d and d >= ex:
+                continue  # opened on/after the ex-date: already in the new scale
+            ref = next((r[c] for c in ("entry_price", "avg_price", "entry_stop", "stop_loss", "peak", "peak_ltp")
+                        if c in r.keys() and r[c]), None)
+            if live and ref and not corporate_actions.needs_scaling(ref, live, factor):
+                continue  # already in the new scale (guards a second application after a journal loss)
+            sets = [f"{c} = CASE WHEN {c} IS NULL THEN NULL ELSE ROUND({c} * ?, 4) END" for c in pcols]
+            sets += [f"{c} = CASE WHEN {c} IS NULL THEN NULL ELSE ROUND({c} / ?, 6) END" for c in qcols]
+            if not sets:
+                continue
+            conn.execute(f"UPDATE {tbl} SET {', '.join(sets)} WHERE rowid = ?",
+                         [factor] * len(pcols) + [factor] * len(qcols) + [r["_rid"]])
+            n += 1
+        if n:
+            changed[tbl] = n
+    return changed
+
+
+def _ca_void_paper_stop_exits(conn, base: str, ex: str) -> int:
+    """A paper swing stop exit taken on/after the ex-date off the un-adjusted stop was false: mark it void so the
+    real holding is not sold off it (_swing_paper_exit_on_record ignores voided rows)."""
+    since = (dt.datetime.strptime(ex, "%Y-%m-%d") - dt.datetime(1970, 1, 1)).total_seconds() - 19800  # 00:00 IST
+    n = 0
+    for t in conn.execute("SELECT rowid AS _rid, symbol, raw_payload, ts FROM trades WHERE action = 'sell' AND ts >= ?",
+                          (since,)).fetchall():
+        if _ca_base(t["symbol"]) != base:
+            continue
+        try:
+            p = json.loads(t["raw_payload"] or "{}")
+        except Exception:  # noqa: BLE001
+            continue
+        if "stop" not in str(p.get("exit_reason") or "").lower() or p.get("voided_corporate_action"):
+            continue
+        p["voided_corporate_action"] = ex
+        conn.execute("UPDATE trades SET raw_payload = ? WHERE rowid = ?", (json.dumps(p), t["_rid"]))
+        n += 1
+    return n
+
+
+def _apply_corporate_actions(conn, today=None, fetch=None, live_fn=None) -> dict:
+    """B-1765: re-base every held symbol for bonus/split/consolidation ex-dates in (held-since, today]. Idempotent via
+    corporate_action_applied. Returns a summary. Never raises."""
+    today = today or ist_now().date()
+    live_fn = live_fn or _swing_live_ltp
+    summary = {"checked": 0, "applied": [], "unchecked": [], "errors": []}
+    try:
+        held = _ca_held_symbols(conn)
+    except Exception as e:  # noqa: BLE001
+        summary["errors"].append(str(e)[:200])
+        return summary
+    floor = today - dt.timedelta(days=_CA_LOOKBACK_DAYS)
+    for base, since_s in sorted(held.items()):
+        try:
+            since = floor if since_s >= "9999" else max(
+                floor, dt.datetime.strptime(since_s, "%Y-%m-%d").date() + dt.timedelta(days=1))
+        except (ValueError, OverflowError):  # no date column or junk: look back the full window
+            since = floor
+        since = min(since, today)
+        res = (fetch or corporate_actions.actions_for)(base, since, today)
+        if not res.get("checked"):
+            summary["unchecked"].append(base)
+            continue
+        summary["checked"] += 1
+        for ev in res.get("events") or []:
+            ex = ev["ex_date"].strftime("%Y-%m-%d") if hasattr(ev["ex_date"], "strftime") else str(ev["ex_date"])
+            if conn.execute("SELECT 1 FROM corporate_action_applied WHERE symbol = ? AND ex_date = ?",
+                            (base, ex)).fetchone():
+                continue
+            f = float(ev["factor"])
+            try:
+                live = float(live_fn(base + ".NS") or 0)
+            except Exception:  # noqa: BLE001
+                live = 0.0
+            changed = _ca_apply_one(conn, base, ex, f, live)
+            voided = _ca_void_paper_stop_exits(conn, base, ex)
+            detail = json.dumps({"changed": changed, "voided_paper_stop_exits": voided, "live": live})
+            conn.execute("INSERT OR REPLACE INTO corporate_action_applied (symbol, ex_date, factor, purpose, source, "
+                         "applied_at, detail) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                         (base, ex, f, ev.get("purpose"), ev.get("source"), time.time(), detail))
+            conn.commit()
+            summary["applied"].append({"symbol": base, "ex_date": ex, "factor": round(f, 6), "changed": changed,
+                                       "voided": voided})
+            try:
+                _log_real_order_event(conn, base + ".NS", "sl", "corporate_action_rebased",
+                                      new_state=f"prices x{f:.4f}, paper qty /{f:.4f}",
+                                      detail=detail[:300],
+                                      reason=f"B-1765 {ev.get('purpose')} (ex {ex}, {ev.get('source')}): stored "
+                                             "entry/stop/trail re-based so the stop is not falsely breached")
+            except Exception:  # noqa: BLE001
+                pass
+            print(f"[CORP-ACTION] {base} ex {ex} factor {f:.4f} applied: {changed} voided={voided}")
+    return summary
+
+
+def _corporate_actions_daily(now=None) -> dict | None:
+    """Scheduler hook: from 08:30 IST on NSE trading days, until every held symbol had a source answer (then every
+    2 h, cached). Runs before the 09:15 open protect pass reads the stops."""
+    now = now or ist_now()
+    day = now.strftime("%Y-%m-%d")
+    if not is_nse_trading_day(now.date()) or now.time() < dt.time(8, 30) or now.time() > dt.time(15, 30):
+        return None
+    last = _ca_daily_done.get(day)
+    if last and time.time() - last < 2 * 3600:
+        return None
+    with closing(get_db()) as conn:
+        s = _apply_corporate_actions(conn, today=now.date())
+    if not s["unchecked"]:
+        _ca_daily_done[day] = time.time()
+    elif _ca_alarm_day.get(day) != len(s["unchecked"]):
+        _ca_alarm_day[day] = len(s["unchecked"])
+        print(f"[CORP-ACTION-ALERT] no corporate-action source answered for {s['unchecked']}; the price-gap guard "
+              "still holds stop exits on bonus/split-sized gaps")
+    return s
+
+
+_ca_hold_logged: dict = {}
+
+
+def _ca_hold_suspected_gap(conn, symbol: str, live: float, ref: float, what: str) -> bool:
+    """B-1765 guard: True (hold, do not sell) when live vs a stored price is a bonus/split-sized gap that no applied
+    corporate action explains. Tries the corporate-action pass once first; if that re-based the row the caller
+    re-reads it next pass. Logs and alarms once per symbol per day."""
+    f = corporate_actions.suspect_factor(live, ref)
+    if not f:
+        return False
+    base = _ca_base(symbol)
+    try:
+        if conn.execute("SELECT 1 FROM corporate_action_applied WHERE symbol = ? AND ex_date >= ?",
+                        (base, (ist_now() - dt.timedelta(days=_CA_LOOKBACK_DAYS)).strftime("%Y-%m-%d"))).fetchone():
+            row_ref = None  # an action was applied; a gap that still remains vs this stored value is checked below
+            for tbl, col in (("real_positions_swing", "stop_loss"), ("real_positions_swing", "entry_price")):
+                r = conn.execute(f"SELECT {col} FROM {tbl} WHERE symbol = ?", (symbol,)).fetchone()
+                row_ref = row_ref or (r[0] if r else None)
+            if row_ref and not corporate_actions.suspect_factor(live, row_ref):
+                return False  # the stored row is already re-based; the caller holds a stale value, re-read next pass
+    except Exception:  # noqa: BLE001
+        pass
+    today = ist_now().strftime("%Y-%m-%d")
+    if _ca_hold_logged.get((symbol, what)) != today:
+        _ca_hold_logged[(symbol, what)] = today
+        try:
+            _apply_corporate_actions(conn)
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            _log_real_order_event(conn, symbol, "exit", "held_suspected_corporate_action",
+                                  new_state="no sell sent; stop/entry need a bonus/split re-base",
+                                  reason=f"B-1765 {what}: live Rs{live:.2f} vs stored Rs{ref:.2f} = x{live / ref:.3f}, "
+                                         f"matches a corporate-action factor {f:.4f}; selling would act on a "
+                                         "pre-bonus/split price")
+        except Exception:  # noqa: BLE001
+            pass
+        print(f"[CORP-ACTION-ALERT] {symbol} {what} held: live {live} vs stored {ref} (x{live / ref:.3f}) "
+              f"looks like an un-applied bonus/split (factor {f:.4f}). Check NSE corporate actions.")
+    return True
+
+
 def _swing_paper_exit_on_record(conn, symbol):
     """Exit reason of the latest paper swing SELL recorded for `symbol` after its
     real_positions_swing row opened, else None."""
@@ -28982,7 +29229,10 @@ def _swing_paper_exit_on_record(conn, symbol):
     if not t:
         return None
     try:
-        return json.loads(t["raw_payload"] or "{}").get("exit_reason") or "paper swing exit (reason field empty)"
+        p = json.loads(t["raw_payload"] or "{}")
+        if p.get("voided_corporate_action"):
+            return None  # B-1765: a stop "hit" off the un-adjusted pre-bonus/split stop is not an exit decision
+        return p.get("exit_reason") or "paper swing exit (reason field empty)"
     except Exception:
         return "paper swing exit (payload unreadable)"
 
@@ -34447,6 +34697,10 @@ async def _scheduler_tick():
             print(f"[order_log] B-1448 tick flush failed (non-fatal): {e}")
         if _no_entry_day_check(conn):  # B-1509: durable record of a trading day with zero real entries
             _git_tier_push_wake.set()
+        try:  # B-1765: bonus/split re-base of held positions BEFORE anything reads a stop (08:30 IST on)
+            await _real_off_loop(_corporate_actions_daily)
+        except Exception as e:  # noqa: BLE001
+            print(f"[B-1765] corporate-action pass failed (non-fatal; the gap guard still holds): {e}")
         try:  # B-1512: market-open event (protect every holding first, then replay market_closed triggers)
             await _real_off_loop(_market_open_event_check)
         except Exception as e:  # noqa: BLE001
@@ -38858,6 +39112,8 @@ def _swing_stop_breached_exit(conn, symbol: str, stop: float, ltp: float, label:
     # stop >= ltp * 0.999 is exactly where _swing_stop_below_price used to LOWER the stop 1% under the market
     if not (ltp > 0 and stop > 0 and stop >= ltp * 0.999):
         return False
+    if _ca_hold_suspected_gap(conn, symbol, ltp, stop, f"{label} breach"):
+        return True  # B-1765: looks like an un-applied bonus/split, not a real breach - no sell, no stale SL
     _n = ist_now()
     if _nse_closed_day(_n) or not (dt.time(9, 15) <= _n.time() < dt.time(15, 15)):
         return False  # outside the session a market sell is rejected; the 09:15 pass handles it
@@ -39890,7 +40146,12 @@ def _tracked_union_git_push() -> bool:
 # from the previous evening at the 2026-10-28 14:12 IST restart), so a restart zeroed the day's scan counts.
 # B-1564: kotak_fill_ledger (the real-fill history View 4's ROC/CAGR/XIRR read) also keeps a git copy on the side branch:
 # Upstash stays its primary restore, git is the second copy so one lost store can never shorten the history again.
-_GIT_TIER_PUSH_TABLES = ("real_order_events", "strategy_scan_counts", "kotak_fill_ledger")
+# B-1770 (user 2026-11-30 "Make storage for data loss on view 6, both on upstash n git, as done for view 4"): View 6's
+# paper trades get the same second copy as the View 4 ledger: Upstash (generic mirror, merged on its key) stays the
+# primary restore, Render also pushes a merged copy to state-sync, and the boot restore merges state-sync AND the
+# table-git-sync.yml archive on main, so a restart while Upstash is paused or empty no longer blanks View 6.
+_GIT_TIER_PUSH_TABLES = ("real_order_events", "strategy_scan_counts", "kotak_fill_ledger", "fno_momo_paper_trades")
+_MOMO_PAPER_KEY = ("tag", "opened_ts", "contract")
 _FILL_LEDGER_KEY = ("day", "trdsym", "prod", "source")
 _git_tier_push_last_hash: dict = {}
 _SCAN_COUNTS_GIT_KEEP_DAYS = 14  # bounds the side-branch file (~300 rows/day)
@@ -39914,6 +40175,8 @@ def _git_tier_merge_rows(name: str, remote: list, local: list) -> list:
         return sorted((r for r in merged.values() if (r["day"] or "") >= cutoff), key=lambda r: (r["day"], r["tag"]))
     if name == "kotak_fill_ledger":
         return _fill_ledger_merge_rows(remote, local)
+    if name == "fno_momo_paper_trades":
+        return _momo_paper_merge_rows(remote, local)
     out = {_order_event_key(r): r for r in remote}
     for r in local:
         out.setdefault(_order_event_key(r), r)
@@ -39968,11 +40231,86 @@ def _fill_ledger_git_restore(repo: str) -> bool:
     return True
 
 
+def _momo_paper_key(r: dict) -> tuple:
+    try:
+        ts = round(float(r.get("opened_ts") or 0), 3)
+    except (TypeError, ValueError):
+        ts = 0.0
+    return (str(r.get("tag") or ""), ts, str(r.get("contract") or ""))
+
+
+def _momo_paper_rank(r: dict) -> tuple:
+    """A paper trade only moves forward (open -> closed, last_ts grows), so the more advanced copy wins."""
+    return (1 if str(r.get("status") or "") == "closed" else 0, float(r.get("close_ts") or 0),
+            float(r.get("last_ts") or 0), len(str(r.get("price_path") or "")))
+
+
+def _momo_paper_merge_rows(remote: list, local: list) -> list:
+    """B-1770: union on (tag, opened_ts, contract); for a key both hold the more advanced row wins (closed over open, then
+    the later close/last tick). ids are dropped (they restart after a wipe). Never drops a remote row."""
+    out: dict = {}
+    for r in list(remote) + list(local):
+        k = _momo_paper_key(r)
+        if not k[0] or not k[2]:
+            continue
+        o = out.get(k)
+        if o is None or _momo_paper_rank(r) > _momo_paper_rank(o):
+            out[k] = {c: v for c, v in r.items() if c != "id"}
+    return sorted(out.values(), key=lambda r: (float(r.get("opened_ts") or 0), str(r.get("tag")), str(r.get("contract"))))
+
+
+def _momo_paper_git_restore(repo: str) -> bool:
+    """B-1770: merges the git copies of View 6's paper trades (Render's state-sync push and the table-git-sync.yml archive
+    on main) into SQLite: missing rows are added, a more advanced git row replaces the local one. Public raw reads, no
+    token. A 404 on both counts as restored; any other failure raises so the caller retries."""
+    remote, reached = [], 0
+    for branch in (_TRACKED_UNION_GIT_BRANCH, "main"):
+        resp = requests.get(f"https://raw.githubusercontent.com/{repo}/{branch}/docs/tables/fno_momo_paper_trades.json",
+                            timeout=6)
+        if resp.status_code == 404:
+            reached += 1
+            continue
+        resp.raise_for_status()
+        reached += 1
+        remote += (resp.json() or {}).get("rows") or []
+    n = 0
+    if remote:
+        with closing(get_db()) as conn:
+            local = {_momo_paper_key(dict(r)): dict(r) for r in conn.execute("SELECT * FROM fno_momo_paper_trades")}
+            cols = _generic_mirror_table_columns(conn, "fno_momo_paper_trades")
+            for r in _momo_paper_merge_rows(remote, []):
+                k = _momo_paper_key(r)
+                have = local.get(k)
+                keep = {c: v for c, v in r.items() if c in cols and c != "id"}
+                if not keep:
+                    continue
+                if have is None:
+                    conn.execute(f"INSERT INTO fno_momo_paper_trades ({','.join(keep)}) VALUES "
+                                 f"({','.join('?' for _ in keep)})", tuple(keep.values()))
+                elif _momo_paper_rank(r) > _momo_paper_rank(have):
+                    conn.execute(f"UPDATE fno_momo_paper_trades SET {','.join(c + ' = ?' for c in keep)} WHERE id = ?",
+                                 tuple(keep.values()) + (have["id"],))
+                else:
+                    continue
+                n += 1
+            conn.commit()
+    if n:
+        print(f"[table_mirror] B-1770: merged {n} fno_momo_paper_trades row(s) from the git copies")
+    _git_tier_hydrated.add("fno_momo_paper_trades")
+    return reached == 2
+
+
 def _git_tier_push_side_branch(name: str) -> bool:
     """B-1327: GitHub's */5 schedule for table-git-sync.yml fired once on 2026-10-21, so the order log reached git only on
     manual runs. Render now writes docs/tables/<name>.json to the `state-sync` branch itself (never main: a push to main
     redeploys Render). APPEND-ONLY: the branch copy is merged with the local rows on content, so a wiped or partial local
     table can never drop a row from git. Only after the table's git restore ran. Needs GITHUB_SYNC_TOKEN. Never raises."""
+    if name == "fno_momo_paper_trades" and name not in _git_tier_hydrated:  # B-1770: restore needs no token
+        try:
+            _momo_paper_git_restore(os.environ.get("GITHUB_SYNC_REPO", "harshv0029/tv-paper-bot"))
+        except Exception as e:  # noqa: BLE001
+            print(f"[table_mirror] B-1770 fno_momo_paper_trades git restore failed (non-fatal, will retry): {e}")
+            return False
     token = os.environ.get("GITHUB_SYNC_TOKEN")
     if not token:
         return False
@@ -40952,6 +41290,10 @@ def _open_protect_prearm() -> dict:
         kotak_neo.pin_order_session(kotak_neo.login(), _OPEN_PROTECT_PIN_SECONDS)
     except Exception as e:  # noqa: BLE001 - placements then log in on their own, slower but still protected
         print(f"[open_protect] pre-arm login failed (placements will log in themselves): {e}")
+    try:  # B-1765: re-base stops for a bonus/split ex-date first (no-op when the 08:30 pass already did it)
+        _corporate_actions_daily()
+    except Exception as e:  # noqa: BLE001
+        print(f"[open_protect] corporate-action pass failed: {e}")
     holdings = _kotak_holdings_open_by_trdsym()
     rows = []
     with closing(get_db()) as conn:
@@ -40987,6 +41329,12 @@ def _open_protect_place_one(item: dict, order_rows: list) -> dict:
     import kotak_real_orders
     try:
         if item["kind"] == "swing_row":
+            _ltp = _swing_live_ltp(item.get("symbol") or "")
+            if _ltp > 0 and corporate_actions.suspect_factor(_ltp, item["stop"]) and item["stop"] > _ltp:
+                # B-1765: a SELL stop this far above the market is a pre-bonus/split stop; it would sell at once
+                print(f"[CORP-ACTION-ALERT] open protect skipped {item['kotak_trading_symbol']}: stop {item['stop']} "
+                      f"vs live {_ltp} looks un-adjusted for a bonus/split")
+                return {"item": item, "res": {"ok": False, "detail": "B-1765 held: stop looks pre-bonus/split"}}
             return {"item": item, "res": kotak_real_orders.ensure_resting_sl(
                 item["kotak_trading_symbol"], item["qty"], item["stop"])}
         return {"item": item, "heal": _heal_swing_holding_core(item["kotak_trading_symbol"], item["held"], order_rows)}
@@ -41300,6 +41648,8 @@ def fno_momo_paper_export():
     t = "fno_momo_paper_trades"
     if UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN and t not in _generic_mirror_hydrated:
         raise HTTPException(status_code=503, detail="table not yet restored")
+    if t not in _git_tier_hydrated:  # B-1770: nor before the git copies were merged back (Upstash paused or empty)
+        raise HTTPException(status_code=503, detail="table not yet restored from git")
     with closing(get_db()) as conn:
         rows = [dict(r) for r in conn.execute(f"SELECT * FROM {t} ORDER BY id").fetchall()]
     return {"count": len(rows), "rows": rows}
@@ -44070,8 +44420,32 @@ FNO_ATMC_GATE = "atmchain_v1"
 FNO_ATMC_MIN_CONTRACTS = 1000
 FNO_ATMC_IV_REL_MAX = 1.0
 FNO_ATMC_CHAIN_MAX_AGE_S = 180
+# B-1771 (View 6 learning, 30-Nov paper tape): the ATM-chain twin that only takes legs whose premium moves >= 40x the
+#   index in % terms (leverage = |delta| x spot / premium). On 30-Nov the 23 legs below 40x (monthly BANKNIFTY /
+#   FINNIFTY / MIDCPNIFTY, ~29 DTE, leverage 21-31) had avg peak gain 0.8% and summed -60.2% net; the 11 legs above
+#   (weekly NIFTY / SENSEX, 1-3 DTE, leverage 73-131) summed +47.4%. A 15-min hold on a low-leverage premium cannot
+#   clear the 0.8% cost plus the stop slip. PAPER only; judged against the plain twin on the same scans.
+FNO_MOMO_ATMCL_TAG = "fno_atmchain_momo__atm10_mom5m15m_idxconfirm_delta_ivrel_lev40__long_opt__5m__trail2_hold15__v1"
+FNO_ATMC_MIN_LEVERAGE = 40.0
 FNO_MOMO_VARIANTS = FNO_MOMO_VARIANTS + ({"tag": FNO_MOMO_ATMC_TAG, "gate": FNO_ATMC_GATE, "allow_expiry": True,
-                                          "trail": FNO_MOMO_TRAIL_PCT},)
+                                          "trail": FNO_MOMO_TRAIL_PCT},
+                                         {"tag": FNO_MOMO_ATMCL_TAG, "gate": FNO_ATMC_GATE, "allow_expiry": True,
+                                          "trail": FNO_MOMO_TRAIL_PCT, "min_leverage": FNO_ATMC_MIN_LEVERAGE})
+# B-1772 (user 2026-11-30 21:45 IST "create further variants by taking best of each world ... back it with research ...
+#   make it run from tomorrow"): an exit grid on the B-1771 lev40 ATM-chain twin (same entry: the only positive universe
+#   on 30-Nov), each knob taken from a variant that did better on it. (1) 5% trail: on 30-Nov the fast5m trail5 twin beat
+#   trail2 at observed fills (-2.7 vs -3.2) and 2% stops filled ~1.2 points under the stop; practitioner sources say a
+#   stop inside the premium's noise gets hit by slippage. (2) 30-min hold: winners were still rising at the 15-min exit
+#   (NIFTY 13:05 +30% at 17 min); practitioner time stops are ~30 min. (3) 12% target: the pullback family's fixed
+#   target (B-1728); sources favour a fixed target for scalps. One knob changes per tag so each is judged against
+#   B-1771 on the same scans. PAPER ONLY; real wiring still needs pooled PFnet > 1.00 and the user's go.
+FNO_ATMCL_GRID = (("trail5_hold15", 0.05, None, 15), ("trail2_hold30", 0.02, None, 30), ("trail5_hold30", 0.05, None, 30),
+                  ("trail5_tgt12_hold30", 0.05, 0.12, 30))
+FNO_MOMO_ATMCL_GRID_TAGS = tuple(FNO_MOMO_ATMCL_TAG.replace("__trail2_hold15__", f"__{p}__") for p, *_ in FNO_ATMCL_GRID)
+FNO_MOMO_VARIANTS = FNO_MOMO_VARIANTS + tuple(
+    dict({"tag": t, "gate": FNO_ATMC_GATE, "allow_expiry": True, "trail": tr, "min_leverage": FNO_ATMC_MIN_LEVERAGE,
+          "max_hold_s": hold * 60}, **({"target": tg} if tg else {}))
+    for t, (_, tr, tg, hold) in zip(FNO_MOMO_ATMCL_GRID_TAGS, FNO_ATMCL_GRID))
 FNO_MOMO_ALL_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_RETIRED_VARIANTS
 _FNO_MOMO_STATES = {v["tag"]: (_FNO_MOMO_STATE if v["tag"] == FNO_MOMO_TAG else {"last_scan_ts": 0.0, "last_scan": None})
                     for v in FNO_MOMO_ALL_VARIANTS}
@@ -44406,8 +44780,16 @@ def _fno_momo_v2_top_skip(checked: list) -> str:
     return max(set(reasons), key=reasons.count) if reasons else "skipped_no_positive_candidate"
 
 
-def _fno_atmc_skip(row: dict, ot: str, u: str, m: dict, atm_iv, pct: dict, now_ts: float):
-    """B-1757: the first failing check of the ATM-chain plan for one leg (None = passes)."""
+def _fno_atmc_leverage(row: dict, m: dict, px: float):
+    """B-1771: premium % move per 1% index move = |delta| x spot / premium (spot = underlyingValue, else the strike)."""
+    spot = _fno_num(row.get("underlyingValue")) or _fno_num(row.get("strikePrice"))
+    if m.get("delta") is None or px <= 0 or spot <= 0:
+        return None
+    return round(abs(float(m["delta"])) * spot / px, 2)
+
+
+def _fno_atmc_skip(row: dict, ot: str, u: str, m: dict, atm_iv, pct: dict, now_ts: float, min_leverage=None):
+    """B-1757: the first failing check of the ATM-chain plan for one leg (None = passes). B-1771: min_leverage."""
     px = _fno_num(row.get("lastPrice"))
     if _fno_quote_stale(_FNO_ATMC_HIST.get(row.get("contract")), px, now_ts):
         return "skipped_stale_quote"  # B-1750
@@ -44427,6 +44809,10 @@ def _fno_atmc_skip(row: dict, ot: str, u: str, m: dict, atm_iv, pct: dict, now_t
         return "skipped_greeks_unknown"
     if not (FNO_V2_DELTA_MIN <= abs(m["delta"]) <= FNO_V2_DELTA_MAX):
         return "skipped_delta_out_of_band"
+    if min_leverage:
+        lev = _fno_atmc_leverage(row, m, px)
+        if lev is None or lev < float(min_leverage):
+            return "skipped_low_leverage"
     if not atm_iv:
         return "skipped_atm_iv_unknown"
     if m["iv_pct"] > FNO_ATMC_IV_REL_MAX * atm_iv:
@@ -44434,7 +44820,7 @@ def _fno_atmc_skip(row: dict, ot: str, u: str, m: dict, atm_iv, pct: dict, now_t
     return None
 
 
-def _fno_momo_pick_atmc(chains: dict, pct: dict, now, now_ts: float):
+def _fno_momo_pick_atmc(chains: dict, pct: dict, now, now_ts: float, min_leverage=None):
     """B-1757: (candidate, metrics, checked) over every index's cached ATM +-10 window (nearest expiry, CE + PE). The
     passing leg with the largest score (5-min change + 15-min change / 3) wins; ties: more contracts traded."""
     checked, passed = [], []
@@ -44457,12 +44843,13 @@ def _fno_momo_pick_atmc(chains: dict, pct: dict, now, now_ts: float):
         atm_iv = {ot: m.get("iv_pct") for r, ot, px, m in legs if atm is not None
                   and _fno_num(r.get("strikePrice")) == _fno_num(atm)}
         for r, ot, px, m in legs:
-            skip = _fno_atmc_skip(r, ot, u, m, atm_iv.get(ot), pct, now_ts)
+            skip = _fno_atmc_skip(r, ot, u, m, atm_iv.get(ot), pct, now_ts, min_leverage)
             checked.append({"contract": r["contract"], "skip": skip})
             if skip is None:
                 k = _fno_num(r.get("strikePrice"))
                 off = (strikes.index(k) - strikes.index(_fno_num(atm))) if _fno_num(atm) in strikes else None
                 m["score"] = round(m["chg5_pct"] + m["chg15_pct"] / 3.0, 4)
+                m["leverage"] = _fno_atmc_leverage(r, m, px)  # B-1771: recorded for every variant
                 passed.append(({"contract": r["contract"], "underlying": u, "option_type": ot, "lastPrice": px,
                                 "pChange": _fno_num(r.get("pChange")), "rank": off, "row": r,
                                 "atm_strike": atm, "atm_iv": atm_iv.get(ot), "iv_median": atm_iv.get(ot)}, m))
@@ -44589,8 +44976,9 @@ def _fno_momo_step(conn, now=None, snapshot=None, now_ts=None, variant=None, quo
         elif _fno_quote_stale(held_path, price, now_ts):
             reason = FNO_STALE_EXIT_REASON  # B-1750: frozen quote; the row is left out of the View 6 stats
         elif (variant["gate"] in ("fast_v3", "pullback_v4", FNO_ATMC_GATE)
-              and now_ts - (row["opened_ts"] or now_ts) >= FNO_V3_MAX_HOLD_S):
-            reason = "time_exit_15min"  # B-1715: the fast plan holds at most 15 min
+              and now_ts - (row["opened_ts"] or now_ts) >= variant.get("max_hold_s", FNO_V3_MAX_HOLD_S)):
+            reason = ("time_exit_15min" if variant.get("max_hold_s", FNO_V3_MAX_HOLD_S) == FNO_V3_MAX_HOLD_S
+                      else f"time_exit_{int(variant['max_hold_s'] // 60)}min")  # B-1715 15 min; B-1772 per-variant hold
         elif variant["gate"] != FNO_ATMC_GATE and snap.get("ok") and row["contract"] not in top:  # B-1757: never atmc
             reason = "confidence_lost_top3"
         elif senti is False:
@@ -44610,7 +44998,7 @@ def _fno_momo_step(conn, now=None, snapshot=None, now_ts=None, variant=None, quo
                 chains = _FNO_ATMC_CACHE.get("chains") or {}
                 if now_ts - (_FNO_ATMC_CACHE.get("ts") or 0.0) > FNO_ATMC_CHAIN_MAX_AGE_S:
                     chains = {}
-                cand, v2m, checked = _fno_momo_pick_atmc(chains, pct, now, now_ts)
+                cand, v2m, checked = _fno_momo_pick_atmc(chains, pct, now, now_ts, variant.get("min_leverage"))
                 if not chains:
                     checked = [{"contract": None, "skip": "skipped_atm_chain_unavailable"}]
             elif variant["gate"] == "pullback_v4":
@@ -45143,15 +45531,23 @@ def fno_momo_paper(limit: int = 100, tag: str = ""):
                                               (tag, max(1, min(int(limit), 500)))).fetchall()]
         per_var = {}
         for v in FNO_MOMO_ALL_VARIANTS:  # B-1677: totals per tag; B-1686: retired tags flagged
-            allr = conn.execute("SELECT net_pct, close_reason FROM fno_momo_paper_trades WHERE tag = ? AND "
+            allr = conn.execute("SELECT net_pct, close_reason, day FROM fno_momo_paper_trades WHERE tag = ? AND "
                                 "status = 'closed'", (v["tag"],)).fetchall()
             nets = [r[0] or 0.0 for r in allr if not _fno_momo_is_stale_close(r[1])]  # B-1750: frozen quotes excluded
+            daily = {}  # B-1773: per IST day net % (summed, closed trades, frozen quotes excluded) for View 6's matrix
+            for r in allr:
+                if not _fno_momo_is_stale_close(r[1]):
+                    d = daily.setdefault(r[2], {"net_pct": 0.0, "n": 0, "wins": 0})
+                    d["net_pct"] = round(d["net_pct"] + (r[0] or 0.0), 4)
+                    d["n"] += 1
+                    d["wins"] += (r[0] or 0.0) > 0
+            first = conn.execute("SELECT MIN(day) FROM fno_momo_paper_trades WHERE tag = ?", (v["tag"],)).fetchone()[0]
             gw, gl = sum(x for x in nets if x > 0), -sum(x for x in nets if x < 0)
             per_var[v["tag"]] = {"gate": v["gate"], "retired": bool(v.get("retired")),
                                  "trail_pct": round(_fno_momo_trail(v) * 100, 2), "target_pct": round((v.get("target") or 0) * 100, 2) or None, "n": len(nets), "wins": sum(1 for x in nets if x > 0),
                                  "net_pct_sum": round(sum(nets), 4),
                                  "pf_net": round(gw / gl, 3) if gl > 0 else None,  # B-1681: profit factor, net
-                                 "stale_excluded": len(allr) - len(nets)}
+                                 "stale_excluded": len(allr) - len(nets), "daily": daily, "first_day": first}
     for r in rows:
         r["opened_ist"], r["closed_ist"] = _ist(r.get("opened_ts")), _ist(r.get("close_ts"))
         # user 2026-11-23: running P&L on the open row (last seen premium vs entry, net of the 0.8% cost model)

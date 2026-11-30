@@ -690,3 +690,6 @@ DISPLAY for the user only. Every single-leg option engine (paper and, once wired
 index's ATM +-10 strike legs, CE and PE, nearest expiry (the B-1688 chain window), and selects/exits by its own logic
 (momentum, direction confirmation, greeks, liquidity), never by most-active rank. An exit must never fire because a
 contract dropped out of the most-active list. Still: short movement only, quick entry, quick exit, single leg, trailing SL.
+
+## Upstash off-hours (user 2026-11-30, B-1768)
+- "Tomorrow onwards upstash work as it was working 10 days back, in an optimised manner. No more pause beyond market hour." From 01-Dec-2026 the B-1709 off-hours zero mode is over: Upstash runs 24x7 with the B-1342/B-1569 slowdowns and the monthly budget. No permission is needed for off-hours Upstash use (deploys included).
