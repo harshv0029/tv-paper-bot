@@ -152243,7 +152243,19 @@
    "prev_state": "no position",
    "new_state": "long 1 @ Rs246.12",
    "detail": "reason: swing entry signal from strategy reversal__island_none_tfs__long__1d__atr4_within8__nonovl__v2 passed the PFnet gate"
+  },
+  {
+   "id": 12688,
+   "ts": 1796024157.4447742,
+   "symbol": "VEDL.NS",
+   "kotak_trading_symbol": "VEDL-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261130000051823",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs221.44",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
   }
  ],
- "synced_at_utc": "2026-11-30T07:35:52Z"
+ "synced_at_utc": "2026-11-30T07:36:09Z"
 }
