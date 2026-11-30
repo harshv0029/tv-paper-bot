@@ -149555,7 +149555,115 @@
    "prev_state": "live SL at Kotak",
    "new_state": "resting SELL trigger Rs324.95",
    "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs324.95 already covers the position (target stop Rs310.60), adopted, nothing placed"
+  },
+  {
+   "id": 12464,
+   "ts": 1796010326.2506142,
+   "symbol": "IDFCFIRSTB.NS",
+   "kotak_trading_symbol": "IDFCFIRSTB-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261130000011766",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs78.35",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs78.35 already covers the position (target stop Rs75.46), adopted, nothing placed"
+  },
+  {
+   "id": 12465,
+   "ts": 1796010327.3564327,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "sl",
+   "event": "kotak_rejected",
+   "order_id": "261130000012781",
+   "prev_state": "sent to Kotak",
+   "new_state": "rejected",
+   "detail": "reason: resting SELL stop-loss to protect an open long/swing position; Kotak rejected it | Kotak rejRsn: RMS:Rule: Check T1 holdings including TT/BE/Z/T/TS ,Used:4.00, Available:2.00  for entity account-*** across exchange across segment across product"
+  },
+  {
+   "id": 12466,
+   "ts": 1796010328.4544911,
+   "symbol": "BANKINDIA.NS",
+   "kotak_trading_symbol": "BANKINDIA-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261130000012374",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs146.69",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs146.69 already covers the position (target stop Rs144.33), adopted, nothing placed"
+  },
+  {
+   "id": 12467,
+   "ts": 1796010328.7072456,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "sl",
+   "event": "kotak_rejected",
+   "order_id": "261130000012917",
+   "prev_state": "sent to Kotak",
+   "new_state": "rejected",
+   "detail": "reason: resting SELL stop-loss to protect an open long/swing position; Kotak rejected it | repeat #2 within 300s: RMS:Rule: Check T1 holdings including TT/BE/Z/T/TS ,Used:4.0"
+  },
+  {
+   "id": 12468,
+   "ts": 1796010328.831367,
+   "symbol": "BANKINDIA.NS",
+   "kotak_trading_symbol": "BANKINDIA-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261130000012374",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs146.69",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs146.69 already covers the position (target stop Rs144.33), adopted, nothing placed"
+  },
+  {
+   "id": 12469,
+   "ts": 1796010329.907157,
+   "symbol": "PNB.NS",
+   "kotak_trading_symbol": "PNB-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261130000011900",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs132.25",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs132.25 already covers the position (target stop Rs120.49), adopted, nothing placed"
+  },
+  {
+   "id": 12470,
+   "ts": 1796010330.2508092,
+   "symbol": "PNB.NS",
+   "kotak_trading_symbol": "PNB-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261130000011900",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs132.25",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs132.25 already covers the position (target stop Rs120.49), adopted, nothing placed"
+  },
+  {
+   "id": 12471,
+   "ts": 1796010331.3545418,
+   "symbol": "UNIONBANK.NS",
+   "kotak_trading_symbol": "UNIONBANK-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261130000011315",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs197.56",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs197.56 already covers the position (target stop Rs197.56), adopted, nothing placed"
+  },
+  {
+   "id": 12472,
+   "ts": 1796010331.6375287,
+   "symbol": "UNIONBANK.NS",
+   "kotak_trading_symbol": "UNIONBANK-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261130000011315",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs197.56",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs197.56 already covers the position (target stop Rs197.56), adopted, nothing placed"
   }
  ],
- "synced_at_utc": "2026-11-30T03:45:26Z"
+ "synced_at_utc": "2026-11-30T03:45:34Z"
 }
