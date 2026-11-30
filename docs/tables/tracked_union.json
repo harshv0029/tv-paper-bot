@@ -6,7 +6,7 @@
       "qty": 1,
       "is_short": 0,
       "owner": "swing",
-      "source": "position",
+      "source": "holding",
       "entry_price": 416.15,
       "stop_loss": 348.38214547293524,
       "sl_trigger_price": 373.25,
@@ -14,23 +14,7 @@
       "entry_order_id": "261127000019570",
       "opened_at": 1795751692.4360433,
       "day": "2026-11-27",
-      "first_seen_day": "2026-11-27"
-    },
-    {
-      "kotak_trading_symbol": "AMBUJACEM-EQ",
-      "symbol": "AMBUJACEM.NS",
-      "qty": 2,
-      "is_short": 0,
-      "owner": "swing",
-      "source": "holding",
-      "entry_price": 400.4,
-      "stop_loss": 362.39073460490215,
-      "sl_trigger_price": 362.4,
-      "strategy": "reversal__island_none_tfs__long__1d__atr4_within8__nonovl__v2",
-      "entry_order_id": "261123000031453",
-      "opened_at": 1795405635.4101439,
-      "day": "2026-11-23",
-      "first_seen_day": "2026-11-23"
+      "first_seen_day": "2026-11-28"
     },
     {
       "kotak_trading_symbol": "ATGL-EQ",
@@ -38,7 +22,7 @@
       "qty": 1,
       "is_short": 0,
       "owner": "swing",
-      "source": "position",
+      "source": "holding",
       "entry_price": 547.7,
       "stop_loss": 535.6217000688629,
       "sl_trigger_price": 535.65,
@@ -46,7 +30,7 @@
       "entry_order_id": "261127000359476",
       "opened_at": 1795762317.2044663,
       "day": "2026-11-27",
-      "first_seen_day": "2026-11-27"
+      "first_seen_day": "2026-11-28"
     },
     {
       "kotak_trading_symbol": "BANKINDIA-EQ",
@@ -57,7 +41,7 @@
       "source": "holding",
       "entry_price": 160.615,
       "stop_loss": 126.73,
-      "sl_trigger_price": null,
+      "sl_trigger_price": 146.69,
       "strategy": "holding_atr_stop",
       "entry_order_id": null,
       "opened_at": 1795772796.7706723,
@@ -73,7 +57,7 @@
       "source": "holding",
       "entry_price": 373.3,
       "stop_loss": 305.3714686802455,
-      "sl_trigger_price": 329.8,
+      "sl_trigger_price": 328.65,
       "strategy": "sector_rotation__momentum_n200__long__1d__atr6d0_h20_l1_n5__v1",
       "entry_order_id": "261109000191497",
       "opened_at": 1794199096.4772024,
@@ -89,12 +73,28 @@
       "source": "holding",
       "entry_price": 357.1,
       "stop_loss": 307.01429530552457,
-      "sl_trigger_price": 322.15,
+      "sl_trigger_price": 324.95,
       "strategy": "sector_rotation__momentum_n200__long__1d__atr6d0_h20_l1_n5__v1",
       "entry_order_id": "261111000298121",
       "opened_at": 1794410843.1031265,
       "day": "2026-11-11",
       "first_seen_day": "2026-11-11"
+    },
+    {
+      "kotak_trading_symbol": "GAIL-EQ",
+      "symbol": "GAIL.NS",
+      "qty": 9,
+      "is_short": 0,
+      "owner": "swing",
+      "source": "position",
+      "entry_price": 185.99,
+      "stop_loss": 182.4329335384223,
+      "sl_trigger_price": 182.43,
+      "strategy": "macddiv__line_any__long__1h__atr3_w5__nonovl__v2",
+      "entry_order_id": "261130000427324",
+      "opened_at": 1796025542.2844446,
+      "day": "2026-11-30",
+      "first_seen_day": "2026-11-30"
     },
     {
       "kotak_trading_symbol": "HCLTECH-EQ",
@@ -105,7 +105,7 @@
       "source": "holding",
       "entry_price": 1369.4,
       "stop_loss": 1301.2711921765795,
-      "sl_trigger_price": 1325.7,
+      "sl_trigger_price": 1301.3,
       "strategy": "reversal__island_turn1cr_tfs__long__4h__atr2d5_within8__nonovl__v2",
       "entry_order_id": "261123000777914",
       "opened_at": 1795423727.3264492,
@@ -118,7 +118,7 @@
       "qty": 1,
       "is_short": 0,
       "owner": "swing",
-      "source": "position",
+      "source": "holding",
       "entry_price": 386.3,
       "stop_loss": 377.87084878641423,
       "sl_trigger_price": 377.9,
@@ -126,7 +126,7 @@
       "entry_order_id": "261127000295672",
       "opened_at": 1795759230.8167868,
       "day": "2026-11-27",
-      "first_seen_day": "2026-11-27"
+      "first_seen_day": "2026-11-28"
     },
     {
       "kotak_trading_symbol": "IDFCFIRSTB-EQ",
@@ -137,12 +137,28 @@
       "source": "holding",
       "entry_price": 83.72,
       "stop_loss": 71.73857879638672,
-      "sl_trigger_price": 78.27,
+      "sl_trigger_price": 78.35,
       "strategy": "sector_rotation__momentum_n200_main1p__long__1d__atr6d0_flclose_h20_l3_n5__v1",
       "entry_order_id": "261118000051330",
       "opened_at": 1794973980.2183447,
       "day": "2026-11-18",
       "first_seen_day": "2026-11-18"
+    },
+    {
+      "kotak_trading_symbol": "INDIANB-EQ",
+      "symbol": "INDIANB.NS",
+      "qty": 1,
+      "is_short": 0,
+      "owner": "swing",
+      "source": "position",
+      "entry_price": 938.9,
+      "stop_loss": 921.9101766530641,
+      "sl_trigger_price": 921.95,
+      "strategy": "macddiv__line_any__long__1h__atr3_w5__nonovl__v2",
+      "entry_order_id": "261130000428625",
+      "opened_at": 1796025605.1177065,
+      "day": "2026-11-30",
+      "first_seen_day": "2026-11-30"
     },
     {
       "kotak_trading_symbol": "INDUSTOWER-EQ",
@@ -162,19 +178,35 @@
     },
     {
       "kotak_trading_symbol": "IRCTC-EQ",
-      "symbol": null,
+      "symbol": "IRCTC.NS",
       "qty": 1,
       "is_short": 0,
-      "owner": "untracked",
+      "owner": "swing",
       "source": "holding",
       "entry_price": 479.13,
-      "stop_loss": null,
-      "sl_trigger_price": null,
-      "strategy": null,
+      "stop_loss": 452.66,
+      "sl_trigger_price": 452.7,
+      "strategy": "holding_atr_stop",
       "entry_order_id": null,
-      "opened_at": null,
-      "day": null,
+      "opened_at": 1796010328.7479203,
+      "day": "2026-11-30",
       "first_seen_day": "2026-11-27"
+    },
+    {
+      "kotak_trading_symbol": "MAHABANK-EQ",
+      "symbol": "MAHABANK.NS",
+      "qty": 2,
+      "is_short": 0,
+      "owner": "swing",
+      "source": "position",
+      "entry_price": 97.08,
+      "stop_loss": 89.50857434953961,
+      "sl_trigger_price": 89.51,
+      "strategy": "oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2",
+      "entry_order_id": "261130000017260",
+      "opened_at": 1796024456.4239068,
+      "day": "2026-11-30",
+      "first_seen_day": "2026-11-30"
     },
     {
       "kotak_trading_symbol": "MAZDOCK-EQ",
@@ -201,7 +233,7 @@
       "source": "holding",
       "entry_price": 244.24,
       "stop_loss": 191.91143144880022,
-      "sl_trigger_price": 226.89,
+      "sl_trigger_price": 233.03,
       "strategy": "sector_rotation__momentum_n200__long__1d__atr6d0_h20_l1_n5__v1",
       "entry_order_id": "261111000159207",
       "opened_at": 1794410846.9747767,
@@ -239,6 +271,22 @@
       "opened_at": 1795589467.8379638,
       "day": "2026-11-25",
       "first_seen_day": "2026-11-25"
+    },
+    {
+      "kotak_trading_symbol": "NYKAA-EQ",
+      "symbol": "NYKAA.NS",
+      "qty": 1,
+      "is_short": 0,
+      "owner": "swing",
+      "source": "position",
+      "entry_price": 358.05,
+      "stop_loss": 349.48436323300456,
+      "sl_trigger_price": 349.5,
+      "strategy": "macddiv__hist_any__long__1h__atr3_w5__nonovl__v2",
+      "entry_order_id": "261130000479011",
+      "opened_at": 1796028356.7538471,
+      "day": "2026-11-30",
+      "first_seen_day": "2026-11-30"
     },
     {
       "kotak_trading_symbol": "OIL-EQ",
@@ -281,7 +329,7 @@
       "source": "holding",
       "entry_price": 131.87,
       "stop_loss": 95.71672519141161,
-      "sl_trigger_price": 133.15,
+      "sl_trigger_price": 132.25,
       "strategy": "primary_base",
       "entry_order_id": "261109000822429",
       "opened_at": 1794215709.5300095,
@@ -323,10 +371,10 @@
     {
       "kotak_trading_symbol": "TECHM-EQ",
       "symbol": "TECHM.NS",
-      "qty": 2,
+      "qty": 4,
       "is_short": 0,
       "owner": "swing",
-      "source": "position",
+      "source": "holding",
       "entry_price": 1847.6,
       "stop_loss": 1764.4856480189733,
       "sl_trigger_price": 1764.5,
@@ -334,7 +382,7 @@
       "entry_order_id": "261127000051405",
       "opened_at": 1795751681.6931684,
       "day": "2026-11-27",
-      "first_seen_day": "2026-11-27"
+      "first_seen_day": "2026-11-28"
     },
     {
       "kotak_trading_symbol": "UNIONBANK-EQ",
@@ -353,12 +401,28 @@
       "first_seen_day": "2026-11-23"
     },
     {
+      "kotak_trading_symbol": "VEDL-EQ",
+      "symbol": "VEDL.NS",
+      "qty": 2,
+      "is_short": 0,
+      "owner": "swing",
+      "source": "position",
+      "entry_price": 246.12,
+      "stop_loss": 215.61126906652208,
+      "sl_trigger_price": 221.44,
+      "strategy": "reversal__island_none_tfs__long__1d__atr4_within8__nonovl__v2",
+      "entry_order_id": "261130000395448",
+      "opened_at": 1796024149.2502112,
+      "day": "2026-11-30",
+      "first_seen_day": "2026-11-30"
+    },
+    {
       "kotak_trading_symbol": "WIPRO-EQ",
       "symbol": "WIPRO.NS",
       "qty": 2,
       "is_short": 0,
       "owner": "swing",
-      "source": "position",
+      "source": "holding",
       "entry_price": 193.54,
       "stop_loss": 180.8786425213618,
       "sl_trigger_price": 180.88,
@@ -366,7 +430,7 @@
       "entry_order_id": "261127000024027",
       "opened_at": 1795751693.6058924,
       "day": "2026-11-27",
-      "first_seen_day": "2026-11-27"
+      "first_seen_day": "2026-11-28"
     },
     {
       "kotak_trading_symbol": "ZYDUSLIFE-EQ",
@@ -385,5 +449,5 @@
       "first_seen_day": "2026-11-09"
     }
   ],
-  "synced_at_utc": "2026-11-27T11:34:32Z"
+  "synced_at_utc": "2026-11-30T12:36:58Z"
 }
