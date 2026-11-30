@@ -1354,7 +1354,31 @@
    "buy_amt": 0.0,
    "sell_qty": 2.0,
    "sell_amt": 781.7,
-   "updated_at": 1796025525.7774565
+   "updated_at": 1796025879.6630297
+  },
+  {
+   "day": "2026-11-30",
+   "trdsym": "GAIL-EQ",
+   "prod": "CNC",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 9.0,
+   "buy_amt": 1673.91,
+   "sell_qty": 0.0,
+   "sell_amt": 0.0,
+   "updated_at": 1796025879.6630297
+  },
+  {
+   "day": "2026-11-30",
+   "trdsym": "INDIANB-EQ",
+   "prod": "CNC",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 1.0,
+   "buy_amt": 938.9,
+   "sell_qty": 0.0,
+   "sell_amt": 0.0,
+   "updated_at": 1796025879.6630297
   },
   {
    "day": "2026-11-30",
@@ -1366,7 +1390,7 @@
    "buy_amt": 194.16,
    "sell_qty": 0.0,
    "sell_amt": 0.0,
-   "updated_at": 1796025525.7774565
+   "updated_at": 1796025879.6630297
   },
   {
    "day": "2026-11-30",
@@ -1378,8 +1402,8 @@
    "buy_amt": 492.08,
    "sell_qty": 0.0,
    "sell_amt": 0.0,
-   "updated_at": 1796025525.7774565
+   "updated_at": 1796025879.6630297
   }
  ],
- "synced_at_utc": "2026-11-30T07:59:11Z"
+ "synced_at_utc": "2026-11-30T08:05:24Z"
 }
