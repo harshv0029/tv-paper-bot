@@ -7,7 +7,7 @@ import strategy_registry as sr
 from tests.test_fno_momo_v4_b1728 import EXP, _hist, _idx, _run, V12  # noqa: F401 (_idx autouse)
 from tests.test_fno_momo_paper_b1676 import _open, _orow, db  # noqa: F401 (db autouse)
 
-ACTIVE = main.FNO_MOMO_VARIANTS
+ACTIVE = main.FNO_MOMO_MOSTACTIVE_B1777 + main.FNO_MOMO_VARIANTS[6:]  # B-1777: old order kept for these tests;
 VA = next(v for v in ACTIVE if v["tag"] == main.FNO_MOMO_V4XNB_TAG)
 VB = next(v for v in ACTIVE if v["tag"] == main.FNO_MOMO_V4XNBW_TAG)
 WEAK_BREADTH = {"NIFTY": {"last": 25700, "open": 25600, "advances": 20, "declines": 18}}

@@ -8,7 +8,7 @@ import pytest
 import main
 from tests.test_fno_momo_paper_b1676 import DET_UP, MON, T0, _open, _orow, _ssnap, db  # noqa: F401 (db autouse)
 
-ACTIVE = main.FNO_MOMO_VARIANTS  # captured before the shared db fixture narrows it
+ACTIVE = main.FNO_MOMO_MOSTACTIVE_B1777 + main.FNO_MOMO_VARIANTS[6:]  # B-1777: old order kept for these tests;  # captured before the shared db fixture narrows it
 V3 = ACTIVE[0]
 STRONG = {"NIFTY": 0.4, "INDIAVIX": 1.0}
 EXP = "30-Nov-2026"

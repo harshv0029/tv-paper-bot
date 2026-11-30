@@ -8,8 +8,8 @@ import pytest
 import main
 from tests.test_fno_momo_paper_b1676 import DET_UP, MON, T0, _open, _orow, _ssnap, db  # noqa: F401 (db autouse)
 
-V3 = main.FNO_MOMO_VARIANTS[0]
-V5 = main.FNO_MOMO_VARIANTS[1]  # B-1718: the 5% trail twin
+V3 = main.FNO_MOMO_MOSTACTIVE_B1777[0]  # B-1777: the most-active V3B (retired; ATM +-10 twin is active)
+V5 = main.FNO_MOMO_MOSTACTIVE_B1777[1]  # B-1777  # B-1718: the 5% trail twin
 STRONG = {"NIFTY": 0.4, "INDIAVIX": 1.0}
 EXP = "30-Nov-2026"
 

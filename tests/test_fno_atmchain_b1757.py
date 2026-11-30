@@ -10,7 +10,7 @@ import main
 import strategy_registry as sr
 from tests.test_fno_momo_paper_b1676 import MON, T0, _open, db  # noqa: F401 (db autouse)
 
-ACTIVE = main.FNO_MOMO_VARIANTS  # captured before the shared db fixture narrows it
+ACTIVE = main.FNO_MOMO_MOSTACTIVE_B1777 + main.FNO_MOMO_VARIANTS[6:]  # B-1777: old order kept for these tests;  # captured before the shared db fixture narrows it
 VA = next(v for v in ACTIVE if v["gate"] == main.FNO_ATMC_GATE)
 V3 = ACTIVE[0]
 UP = {"NIFTY": 0.4, "BANKNIFTY": 0.5, "INDIAVIX": 1.0}

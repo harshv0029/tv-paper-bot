@@ -2779,3 +2779,9 @@ Profit-booking / exit takeaway: on a 1-share delivery holding, Rs23.60 DP is pai
 - So 4 paper twins, one knob each vs B-1771: 5% trail, 30-min hold, both, both + 12% target. Judge after >= 10 trading days and both CE and PE days; never tune off one day.
 - Rank 1 on one day is not a ranking: track per-tag daily rank from 01-Dec before calling any variant "the best".
 - Profit-booking / exit takeaway: a 2% trail on an option premium is inside its tick noise and pays slippage; test wider trails and longer holds on high-leverage weekly legs before shortening anything.
+
+## 2026-11-30 B-1777 Most-traded View 6 variants moved to the ATM +-10 universe
+- 30-Nov paper tape: the ATM-chain universe (B-1757) was the only positive one (+23.3% observed) while every most-active-universe variant lost (-2.7% to -23%). NSE's most-active top 5 is crowded by NIFTY/BANKNIFTY and turns over fast, so the rank exit (confidence_lost_top3) fired on legs that were still working.
+- Change: each of the six most-active variants keeps its exact entry checks, ranking and exits, and only its candidate universe moves to every index's ATM +-10 legs. This isolates the universe effect: compare each twin with its retired original's history and with the atmchain_v1 / lev40 variants on the same days.
+- One day is not evidence; judge after >= 10 trading days covering CE and PE days.
+- Profit-booking / exit takeaway: an exit that fires because a leg left a third-party popularity list is not a price signal; exits should come from the leg's own premium path (trail, target, time stop, sentiment flip).

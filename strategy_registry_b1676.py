@@ -213,6 +213,7 @@ def build():
         notes=("Twin of " + ATMC_TAG + " with one extra entry check: leverage = |delta| x spot / premium >= 40 "
                "(premium % move per 1% index move), else skipped_low_leverage. Same exits. PAPER ONLY."),
     ))
+    out = _atm10_move(out)  # B-1777
     for knob, desc in ATMCL_GRID:  # B-1772 exit grid on the lev40 twin
         out.append(sr.StrategyDef(
             name=ATMCL_TAG.replace("__trail2_hold15__", f"__{knob}__"), asset_class=sr.AssetClass.OPTIONS,
@@ -223,3 +224,31 @@ def build():
                       "stops outside premium noise, ~30-min time stop, fixed target for scalps. No backtest yet: paper."),
             notes=("Same entry as " + ATMCL_TAG + "; exit changed: " + desc + ". Net of 0.8% cost. PAPER ONLY.")))
     return out
+
+
+ATM10_RETIRED_X = ("RETIRED 2026-11-30 (B-1777, user 'Yes' to moving the most-traded variants to ATM +-10): replaced by "
+                   "its fno_atmchain_momo__atm10_ twin; history stays. ")
+
+
+def _atm10_moved(name):
+    return name.startswith("fno_mostactive_momo__") and (("fast5m" in name and "_alldte__" in name) or "_noexp" in name)
+
+
+def _atm10_move(out):
+    """B-1777: each of the six active most-active tags is retired and gets an ATM +-10 universe twin (same rules)."""
+    import dataclasses
+    res = []
+    for d in out:
+        if _atm10_moved(d.name):
+            res.append(dataclasses.replace(d, notes=ATM10_RETIRED_X + d.notes))
+            res.append(dataclasses.replace(
+                d, name=d.name.replace("fno_mostactive_momo__", "fno_atmchain_momo__atm10_"),
+                source="main.py FNO_MOMO_ATM10_TWINS universe atm10 (B-1777), replaces " + d.name,
+                evidence="Paper forward test only (new candidate universe; no replay yet).",
+                notes=("ACTIVE paper plan (user 2026-11-30 23:15 IST, B-1777). The same entry checks, ranking and exits "
+                       "as " + d.name + ", but candidates are every index's ATM +-10 strike legs (CE and PE, nearest "
+                       "expiry, the tape's cached chain) instead of NSE's most-active top 5; never the most-active "
+                       "rank exit. Net of 0.8% cost. PAPER ONLY.")))
+        else:
+            res.append(d)
+    return res

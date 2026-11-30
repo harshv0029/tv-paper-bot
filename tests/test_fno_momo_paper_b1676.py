@@ -693,8 +693,10 @@ def test_view_cold_cache_answers_loading_instead_of_hanging(monkeypatch):
 # ---- B-1686: one strategy = strict sentiment + OI/Greeks ------------------------------------------------------------
 def test_only_one_active_strategy_strict_plus_oi_greeks():
     assert [v["gate"] for v in ACTIVE] == ["fast_v3", "fast_v3"] + ["pullback_v4"] * 4 + ["atmchain_v1"] * 6  # B-1757, B-1771
-    assert ACTIVE[0]["tag"] == (  # B-1717: expiry-day contracts included
-        "fno_mostactive_momo__fast5m_idxconfirm_delta_ivrel_alldte__long_opt__5m__trail2_hold15__v1")
+    assert ACTIVE[0]["tag"] == (  # B-1717: expiry-day contracts included; B-1777: ATM +-10 universe twin
+        "fno_atmchain_momo__atm10_fast5m_idxconfirm_delta_ivrel_alldte__long_opt__5m__trail2_hold15__v1")
+    assert all(main._fno_momo_is_atm10(v) for v in ACTIVE[:6]) and not any(v["tag"].startswith(
+        "fno_mostactive_momo__") for v in ACTIVE)  # B-1777: no active variant reads NSE's most-active lists
     assert {v["gate"] for v in main.FNO_MOMO_ALL_VARIANTS if v.get("retired")} == {
         "basic", "strict", "oigreeks", "strict_oigreeks", "mtf_v2", "fast_v3", "pullback_v4"}  # B-1732
 

@@ -43,7 +43,7 @@ def test_levels_and_intervals_follow_budget_and_market_hours(monkeypatch):
     assert main._upstash_budget_level() == 2 and main._upstash_noncritical_interval(300) is None
     _fill(monkeypatch, nbytes=10)
     monkeypatch.setattr(main, "_upstash_in_market_hours", lambda: False)
-    assert main._upstash_noncritical_interval(300) == 1800
+    assert main._upstash_noncritical_interval(300) == 300  # B-1777: off-hours slowdown removed (user 2026-11-30)
 
 
 def test_market_hours_window(monkeypatch):
