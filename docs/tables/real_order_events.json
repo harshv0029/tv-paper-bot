@@ -152459,7 +152459,19 @@
    "prev_state": "no position",
    "new_state": "long 1 @ Rs938.90",
    "detail": "reason: swing entry signal from strategy macddiv__line_any__long__1h__atr3_w5__nonovl__v2 passed the PFnet gate"
+  },
+  {
+   "id": 12706,
+   "ts": 1796025623.3359208,
+   "symbol": "INDIANB.NS",
+   "kotak_trading_symbol": "INDIANB-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261130000429165",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs921.95",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
   }
  ],
- "synced_at_utc": "2026-11-30T08:00:07Z"
+ "synced_at_utc": "2026-11-30T08:00:26Z"
 }
