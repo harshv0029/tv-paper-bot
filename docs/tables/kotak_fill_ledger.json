@@ -1354,7 +1354,7 @@
    "buy_amt": 0.0,
    "sell_qty": 2.0,
    "sell_amt": 781.7,
-   "updated_at": 1796024000.5474586
+   "updated_at": 1796024302.2384095
   },
   {
    "day": "2026-11-30",
@@ -1366,7 +1366,7 @@
    "buy_amt": 194.16,
    "sell_qty": 0.0,
    "sell_amt": 0.0,
-   "updated_at": 1796024000.5474586
+   "updated_at": 1796024302.2384095
   },
   {
    "day": "2026-11-30",
@@ -1374,12 +1374,12 @@
    "prod": "CNC",
    "source": "kotak_positions",
    "seg": "nse_cm",
-   "buy_qty": 1.0,
-   "buy_amt": 245.96,
+   "buy_qty": 2.0,
+   "buy_amt": 492.08,
    "sell_qty": 0.0,
    "sell_amt": 0.0,
-   "updated_at": 1796024000.5474586
+   "updated_at": 1796024302.2384095
   }
  ],
- "synced_at_utc": "2026-11-30T07:34:23Z"
+ "synced_at_utc": "2026-11-30T07:38:41Z"
 }
