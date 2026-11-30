@@ -152087,7 +152087,43 @@
    "prev_state": "sent to Kotak",
    "new_state": "rejected",
    "detail": "reason: resting SELL stop-loss to protect an open long/swing position; Kotak rejected it | Kotak rejRsn: RMS:Rule: Check T1 holdings including TT/BE/Z/T/TS ,Used:4.00, Available:2.00  for entity account-*** across exchange across segment across product"
+  },
+  {
+   "id": 12675,
+   "ts": 1796020882.4742904,
+   "symbol": "BANKINDIA.NS",
+   "kotak_trading_symbol": "BANKINDIA-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261130000331499",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs146.69",
+   "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs146.69 (target stop Rs144.33); strategy stop Rs144.33 is outside the day's price band, so the stop rests at the band floor Rs146.69"
+  },
+  {
+   "id": 12676,
+   "ts": 1796020882.5621042,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "sl",
+   "event": "failed",
+   "order_id": null,
+   "prev_state": "none",
+   "new_state": "none (placement failed)",
+   "detail": "reason: stop-loss placement was rejected or failed; position stays unprotected and is retried | order 261130000331565 rejected: RMS:Rule: Check T1 holdings including TT/BE/Z/T/TS ,Used:4.00, Available:2.00  for entity account-*** across exchange across segment across product "
+  },
+  {
+   "id": 12677,
+   "ts": 1796020882.674567,
+   "symbol": "IRCTC.NS",
+   "kotak_trading_symbol": "IRCTC-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261130000331609",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs452.70",
+   "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs452.70 (target stop Rs452.70)"
   }
  ],
- "synced_at_utc": "2026-11-30T06:41:23Z"
+ "synced_at_utc": "2026-11-30T06:41:50Z"
 }
