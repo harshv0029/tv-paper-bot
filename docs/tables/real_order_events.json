@@ -151283,7 +151283,19 @@
    "prev_state": "none (retry)",
    "new_state": "resting SELL trigger Rs146.69",
    "detail": "reason: swing position had no resting stop-loss in the app's row (retry); placed at Rs146.69 (target stop Rs144.33); strategy stop Rs144.33 is outside the day's price band, so the stop rests at the band floor Rs146.69"
+  },
+  {
+   "id": 12608,
+   "ts": 1796012068.6586869,
+   "symbol": "BANKINDIA.NS",
+   "kotak_trading_symbol": "BANKINDIA-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261130000090931",
+   "prev_state": null,
+   "new_state": "cancelled before the exit",
+   "detail": "reason: time_exit_backstop: expected exit 2026-11-30 09:44 IST reached (immediate: no strategy time stop (adopted holding / unknown tag), closed by the time-exit sweep (B-1637))"
   }
  ],
- "synced_at_utc": "2026-11-30T04:10:20Z"
+ "synced_at_utc": "2026-11-30T04:14:32Z"
 }
