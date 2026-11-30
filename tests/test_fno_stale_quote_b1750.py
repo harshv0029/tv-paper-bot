@@ -8,7 +8,7 @@ import pytest
 import main
 from tests.test_fno_momo_paper_b1676 import DET_UP, MON, T0, _open, _orow, _ssnap, db  # noqa: F401 (db autouse)
 
-ACTIVE = main.FNO_MOMO_MOSTACTIVE_B1777 + main.FNO_MOMO_VARIANTS[6:]  # B-1777: old order kept for these tests;  # captured before the shared db fixture narrows it
+ACTIVE = main.FNO_MOMO_VARIANTS  # captured before the shared db fixture narrows it
 V3 = ACTIVE[0]
 STRONG = {"NIFTY": 0.4, "INDIAVIX": 1.0}
 EXP = "30-Nov-2026"
@@ -40,8 +40,8 @@ def test_stale_candidate_is_never_entered_every_active_variant(db):
     r = _orow(exp=EXP)
     main._FNO_PX_HIST[r["contract"]] = _flat(r["lastPrice"])
     for v in ACTIVE:
-        if v["gate"] == main.FNO_ATMC_GATE:
-            continue  # its own universe: covered in test_fno_atmchain_b1757
+        if v["gate"] not in ("fast_v3", "pullback_v4", "mtf_v2") or main._fno_momo_is_atm10(v):
+            continue  # ATM universes: test_fno_atmchain_b1757 / test_b1777; the B-1778 rank-only gates have no checked list
         main._FNO_MOMO_STATES[v["tag"]]["last_scan_ts"] = 0.0
         main._fno_momo_step(db, now=MON, snapshot=_ssnap([r], STRONG, DET_UP), now_ts=T0, variant=v)
         scan = main._FNO_MOMO_STATES[v["tag"]]["last_scan"]

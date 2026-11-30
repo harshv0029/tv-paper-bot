@@ -21,7 +21,8 @@ def _run(db, rows, pct=STRONG):
 
 def test_v2_and_v1_retired():
     assert V2["gate"] == "mtf_v2" and V2["tag"] == main.FNO_MOMO_V2_TAG
-    assert main.FNO_MOMO_STRICT_OIG_VARIANT in main.FNO_MOMO_RETIRED_VARIANTS and V2 in main.FNO_MOMO_RETIRED_VARIANTS
+    again = {v["tag"] for v in main.FNO_MOMO_REACTIVATED_B1778}  # B-1778: both run again as their own variants
+    assert main.FNO_MOMO_STRICT_OIG_VARIANT["tag"] in again and V2["tag"] in again
 
 
 def test_enters_when_every_check_passes(db, monkeypatch):

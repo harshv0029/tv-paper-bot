@@ -14,13 +14,13 @@ OLD = main.FNO_MOMO_MOSTACTIVE_B1777
 
 
 def test_twins_mirror_the_retired_variants():
-    assert len(TWINS) == len(OLD) == 6 and all(o.get("retired") for o in OLD)
+    assert len(TWINS) == len(OLD) == 6 and not any(o.get("retired") for o in OLD)  # B-1778: originals stay active
     for t, o in zip(TWINS, OLD):
         assert t["tag"] == o["tag"].replace("fno_mostactive_momo__", "fno_atmchain_momo__atm10_")
         assert {k: v for k, v in t.items() if k not in ("tag", "universe")} == {
-            k: v for k, v in o.items() if k not in ("tag", "retired")}
+            k: v for k, v in o.items() if k != "tag"}
         assert main._fno_momo_is_atm10(t) and not t.get("retired") and t in ACTIVE
-        assert o in main.FNO_MOMO_RETIRED_VARIANTS and o not in ACTIVE
+        assert o in ACTIVE  # B-1778
         d = next(x for x in sr.REGISTRY if x.name == t["tag"])
         assert d.metrics is None and not d.is_wired() and d.categories == (sr.TradeCategory.OPTIONS,)
         assert main._is_strategy_viable_for_real_money(t["tag"], check_switch=False) is False

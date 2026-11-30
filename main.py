@@ -44286,8 +44286,11 @@ FNO_MOMO_CATEGORY = "options"      # TradeCategory.OPTIONS, labelled "Single leg
 FNO_MOMO_TRAIL_PCT = 0.02          # user 2026-11-23: trailing SL 2% below the peak premium (was 20% in the first spec)
 FNO_MOMO_TOP_N = 3
 FNO_MOMO_SCAN_EVERY_S = 300        # entry scan every 5 min; exits are checked on every scheduler tick (30 s)
-FNO_MOMO_ENTRY_START_MIN = 9 * 60 + 30
-FNO_MOMO_ENTRY_END_MIN = 14 * 60 + 30
+# B-1779 (user 2026-11-30 ~23:50 IST "do not make any trade entry exit time like trade only till 2:30 ... make arena wide
+#   open"): every View 6 PAPER variant may enter from the 09:15 open until 15:10 (5 min before the 15:15 forced exit,
+#   which stays: an intraday option must be flat before the exchange cancels resting stops at 15:15). Was 09:30-14:30.
+FNO_MOMO_ENTRY_START_MIN = 9 * 60 + 15
+FNO_MOMO_ENTRY_END_MIN = 15 * 60 + 10
 FNO_MOMO_FORCE_EXIT_MIN = 15 * 60 + 15
 _FNO_MOMO_STATE = {"last_scan_ts": 0.0, "last_scan": None}
 _fno_momo_task = None
@@ -44348,7 +44351,7 @@ FNO_MOMO_STRICT_OIG_VARIANT = {"tag": FNO_MOMO_STRICT_OIG_TAG, "gate": "strict_o
 #   (smallest spread %, most responsive); premium >= Rs 20; IV <= 1.25x the index median; OI recorded, not a gate.
 #   Ranked by the 5-min premium rise. Exits: 2% trail as before PLUS a 15-min time stop. No 1-hour input.
 FNO_MOMO_V3_TAG = "fno_mostactive_momo__fast5m_idxconfirm_delta_ivrel__long_opt__5m__trail2_hold15__v1"
-FNO_V3_WINDOWS = ((9 * 60 + 30, 11 * 60 + 15), (13 * 60 + 15, 14 * 60 + 30))
+FNO_V3_WINDOWS = ((FNO_MOMO_ENTRY_START_MIN, FNO_MOMO_ENTRY_END_MIN),)  # B-1779: was 09:30-11:15 + 13:15-14:30
 FNO_V3_IDX_MOVE_MIN_PCT = 0.05
 FNO_V3_CHG5_MAX = 10.0
 FNO_V3_CHG15_MAX = 20.0
@@ -44385,7 +44388,7 @@ FNO_MOMO_V4NB_TAG = ("fno_mostactive_momo__trendday_nobreadth_pullback5m_delta_i
                      "trail12_tgt12_hold15__v1")
 FNO_MOMO_V4NBW_TAG = ("fno_mostactive_momo__trendday_nobreadth_pullback5m_delta_ivrel_alldte_0930to1430__long_opt__5m__"
                       "trail12_tgt12_hold15__v1")
-FNO_V4_WIDE_WINDOWS = ((9 * 60 + 30, 14 * 60 + 30),)
+FNO_V4_WIDE_WINDOWS = ((FNO_MOMO_ENTRY_START_MIN, FNO_MOMO_ENTRY_END_MIN),)  # B-1779: was 09:30-14:30
 # B-1732 (user 2026-11-26 "Yes implement"): the pullback plan skips contracts that expire today (replay 90 days, 12%
 #   trail: PF 1.07 -> 1.21; no-breadth 1.11 -> 1.25; no-breadth all-window 1.02 -> 1.11). Tags are immutable, so the
 #   four pullback tags above are retired (0 paper trades each) and replaced by "_noexp" tags with the same rule
@@ -44395,9 +44398,12 @@ FNO_MOMO_V4X_T5_TAG = FNO_MOMO_V4_T5_TAG.replace("_alldte__", "_noexp__")
 FNO_MOMO_V4XNB_TAG = FNO_MOMO_V4NB_TAG.replace("_alldte__", "_noexp__")
 FNO_MOMO_V4XNBW_TAG = FNO_MOMO_V4NBW_TAG.replace("_alldte_0930to1430__", "_noexp_0930to1430__")
 FNO_MOMO_RETIRED_VARIANTS = tuple(
-    {"tag": t, "gate": "pullback_v4", "retired": True, "trail": tr, "target": FNO_V4_TARGET_PCT}
-    for t, tr in ((FNO_MOMO_V4_T12_TAG, 0.12), (FNO_MOMO_V4_T5_TAG, 0.05), (FNO_MOMO_V4NB_TAG, 0.12),
-                  (FNO_MOMO_V4NBW_TAG, 0.12))) + FNO_MOMO_RETIRED_VARIANTS
+    dict({"tag": t, "gate": "pullback_v4", "retired": True, "trail": tr, "target": FNO_V4_TARGET_PCT,
+          "allow_expiry": True}, **kw)  # B-1778: full knobs kept so the tag can run again as it was defined
+    for t, tr, kw in ((FNO_MOMO_V4_T12_TAG, 0.12, {}), (FNO_MOMO_V4_T5_TAG, 0.05, {}),
+                      (FNO_MOMO_V4NB_TAG, 0.12, {"breadth": False}),
+                      (FNO_MOMO_V4NBW_TAG, 0.12, {"breadth": False, "windows": FNO_V4_WIDE_WINDOWS}))
+) + FNO_MOMO_RETIRED_VARIANTS
 FNO_MOMO_VARIANTS = ({"tag": FNO_MOMO_V3B_TAG, "gate": "fast_v3", "allow_expiry": True, "trail": FNO_MOMO_TRAIL_PCT},
                      {"tag": FNO_MOMO_V3B_T5_TAG, "gate": "fast_v3", "allow_expiry": True, "trail": 0.05},
                      {"tag": FNO_MOMO_V4X_T12_TAG, "gate": "pullback_v4", "allow_expiry": False, "trail": 0.12,
@@ -44451,13 +44457,19 @@ FNO_MOMO_VARIANTS = FNO_MOMO_VARIANTS + tuple(
 #   and each gets a twin with the SAME entry checks, ranking and exits but candidates = every index's ATM +-10 legs (CE
 #   + PE, nearest expiry, from the tape's cached chain window, no new fetch, 5/15-min change from _FNO_ATMC_HIST). The
 #   most-active top-N rank exit never applies to them (a leg is not picked by rank). PAPER ONLY.
-FNO_MOMO_MOSTACTIVE_B1777 = tuple(dict(v, retired=True) for v in FNO_MOMO_VARIANTS
-                                  if v["gate"] in ("fast_v3", "pullback_v4"))
+FNO_MOMO_MOSTACTIVE_B1777 = tuple(v for v in FNO_MOMO_VARIANTS if v["gate"] in ("fast_v3", "pullback_v4"))
 FNO_MOMO_ATM10_TWINS = tuple(dict({k: x for k, x in v.items() if k != "retired"}, universe="atm10",
                                   tag=v["tag"].replace("fno_mostactive_momo__", "fno_atmchain_momo__atm10_"))
                              for v in FNO_MOMO_MOSTACTIVE_B1777)
-FNO_MOMO_VARIANTS = FNO_MOMO_ATM10_TWINS + tuple(v for v in FNO_MOMO_VARIANTS if v["gate"] not in ("fast_v3", "pullback_v4"))
-FNO_MOMO_RETIRED_VARIANTS = FNO_MOMO_MOSTACTIVE_B1777 + FNO_MOMO_RETIRED_VARIANTS
+_FNO_MOMO_ATMC_SET = tuple(v for v in FNO_MOMO_VARIANTS if v["gate"] == FNO_ATMC_GATE)
+FNO_MOMO_VARIANTS = tuple(v for v in FNO_MOMO_VARIANTS if v["gate"] != FNO_ATMC_GATE) + FNO_MOMO_ATM10_TWINS
+# B-1778 (user 2026-11-30 ~23:40 IST "do not retire any trade as of now. make trade entry as per each trade separately so
+#   that you can fill daily net pnL table. so all of them are marked active"): every earlier-retired View 6 tag runs
+#   again as its own independent PAPER variant (its own state, entries and exits), so the B-1773 daily net P&L matrix
+#   fills for all of them. The B-1777 most-active originals stay active beside their ATM +-10 twins. PAPER ONLY.
+FNO_MOMO_REACTIVATED_B1778 = tuple({k: x for k, x in v.items() if k != "retired"} for v in FNO_MOMO_RETIRED_VARIANTS)
+FNO_MOMO_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_REACTIVATED_B1778 + _FNO_MOMO_ATMC_SET  # atmchain set stays last
+FNO_MOMO_RETIRED_VARIANTS = ()
 FNO_MOMO_ALL_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_RETIRED_VARIANTS
 
 

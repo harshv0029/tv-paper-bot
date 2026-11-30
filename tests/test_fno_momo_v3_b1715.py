@@ -8,8 +8,8 @@ import pytest
 import main
 from tests.test_fno_momo_paper_b1676 import DET_UP, MON, T0, _open, _orow, _ssnap, db  # noqa: F401 (db autouse)
 
-V3 = main.FNO_MOMO_MOSTACTIVE_B1777[0]  # B-1777: the most-active V3B (retired; ATM +-10 twin is active)
-V5 = main.FNO_MOMO_MOSTACTIVE_B1777[1]  # B-1777  # B-1718: the 5% trail twin
+V3 = main.FNO_MOMO_VARIANTS[0]
+V5 = main.FNO_MOMO_VARIANTS[1]  # B-1718: the 5% trail twin
 STRONG = {"NIFTY": 0.4, "INDIAVIX": 1.0}
 EXP = "30-Nov-2026"
 
@@ -33,7 +33,7 @@ def _run(db, rows, now=MON, pct=STRONG, det=DET_UP):
 def test_v3_is_the_only_active_variant():
     assert V3["gate"] == "fast_v3" and V3["tag"] == main.FNO_MOMO_V3B_TAG  # B-1717
     assert "hold15" in V3["tag"] and "1h" not in V3["tag"] and V3.get("allow_expiry") is True
-    assert main.FNO_MOMO_V3_VARIANT in main.FNO_MOMO_RETIRED_VARIANTS
+    assert main.FNO_MOMO_V3_VARIANT["tag"] in {v["tag"] for v in main.FNO_MOMO_REACTIVATED_B1778}  # B-1778 active again
 
 
 def test_b1717_expiry_day_contract_is_included(db):
@@ -58,7 +58,8 @@ def test_enters_without_waiting_for_15m_or_1h(db):
 def test_skips_named(db):
     r = _orow(exp=EXP)
     _hist(r["contract"], 146.0)
-    assert _run(db, [r], now=dt.datetime(2026, 11, 23, 12, 0))["skip"] == "skipped_midday_reversal_window"
+    assert main._fno_momo_v3_skip(r, "CE", "NIFTY", {}, None, {}, {}, "", 0.0, 15 * 60 + 12, True) == (
+        "skipped_midday_reversal_window")  # B-1779: the only closed time is after 15:10
     main._FNO_IDX_HIST["NIFTY"] = [(T0 - 330, 25699.0)]  # index flat over 5 min
     assert _run(db, [r])["skip"] == "skipped_index_not_moving"
     main._FNO_IDX_HIST["NIFTY"] = [(T0 - 330, 25680.0)]

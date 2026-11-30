@@ -214,6 +214,8 @@ def build():
                "(premium % move per 1% index move), else skipped_low_leverage. Same exits. PAPER ONLY."),
     ))
     out = _atm10_move(out)  # B-1777
+    out = [dataclasses.replace(d, notes=REACTIVATED_X + d.notes) if "RETIRED" in (d.notes or "") else d
+           for d in out]  # B-1778
     for knob, desc in ATMCL_GRID:  # B-1772 exit grid on the lev40 twin
         out.append(sr.StrategyDef(
             name=ATMCL_TAG.replace("__trail2_hold15__", f"__{knob}__"), asset_class=sr.AssetClass.OPTIONS,
@@ -226,8 +228,10 @@ def build():
     return out
 
 
-ATM10_RETIRED_X = ("RETIRED 2026-11-30 (B-1777, user 'Yes' to moving the most-traded variants to ATM +-10): replaced by "
-                   "its fno_atmchain_momo__atm10_ twin; history stays. ")
+ATM10_RETIRED_X = ("2026-11-30 (B-1777, user 'Yes' to moving the most-traded variants to ATM +-10): has an "
+                   "fno_atmchain_momo__atm10_ twin; both run side by side (B-1778). ")
+REACTIVATED_X = ("ACTIVE AGAIN 2026-11-30 (B-1778, user 'do not retire any trade as of now ... all of them are marked "
+                 "active'): runs as its own PAPER variant for the View 6 daily net P&L matrix. Earlier note: ")
 
 
 def _atm10_moved(name):
