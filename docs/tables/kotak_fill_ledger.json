@@ -1354,7 +1354,7 @@
    "buy_amt": 0.0,
    "sell_qty": 2.0,
    "sell_amt": 781.7,
-   "updated_at": 1796010664.385931
+   "updated_at": 1796010994.7735388
   },
   {
    "day": "2026-11-30",
@@ -1366,8 +1366,20 @@
    "buy_amt": 194.16,
    "sell_qty": 0.0,
    "sell_amt": 0.0,
-   "updated_at": 1796010664.385931
+   "updated_at": 1796010994.7735388
+  },
+  {
+   "day": "2026-11-30",
+   "trdsym": "VEDL-EQ",
+   "prod": "CNC",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 1.0,
+   "buy_amt": 245.96,
+   "sell_qty": 0.0,
+   "sell_amt": 0.0,
+   "updated_at": 1796010994.7735388
   }
  ],
- "synced_at_utc": "2026-11-30T03:52:23Z"
+ "synced_at_utc": "2026-11-30T03:57:37Z"
 }
