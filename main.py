@@ -45529,15 +45529,23 @@ def fno_momo_paper(limit: int = 100, tag: str = ""):
                                               (tag, max(1, min(int(limit), 500)))).fetchall()]
         per_var = {}
         for v in FNO_MOMO_ALL_VARIANTS:  # B-1677: totals per tag; B-1686: retired tags flagged
-            allr = conn.execute("SELECT net_pct, close_reason FROM fno_momo_paper_trades WHERE tag = ? AND "
+            allr = conn.execute("SELECT net_pct, close_reason, day FROM fno_momo_paper_trades WHERE tag = ? AND "
                                 "status = 'closed'", (v["tag"],)).fetchall()
             nets = [r[0] or 0.0 for r in allr if not _fno_momo_is_stale_close(r[1])]  # B-1750: frozen quotes excluded
+            daily = {}  # B-1773: per IST day net % (summed, closed trades, frozen quotes excluded) for View 6's matrix
+            for r in allr:
+                if not _fno_momo_is_stale_close(r[1]):
+                    d = daily.setdefault(r[2], {"net_pct": 0.0, "n": 0, "wins": 0})
+                    d["net_pct"] = round(d["net_pct"] + (r[0] or 0.0), 4)
+                    d["n"] += 1
+                    d["wins"] += (r[0] or 0.0) > 0
+            first = conn.execute("SELECT MIN(day) FROM fno_momo_paper_trades WHERE tag = ?", (v["tag"],)).fetchone()[0]
             gw, gl = sum(x for x in nets if x > 0), -sum(x for x in nets if x < 0)
             per_var[v["tag"]] = {"gate": v["gate"], "retired": bool(v.get("retired")),
                                  "trail_pct": round(_fno_momo_trail(v) * 100, 2), "target_pct": round((v.get("target") or 0) * 100, 2) or None, "n": len(nets), "wins": sum(1 for x in nets if x > 0),
                                  "net_pct_sum": round(sum(nets), 4),
                                  "pf_net": round(gw / gl, 3) if gl > 0 else None,  # B-1681: profit factor, net
-                                 "stale_excluded": len(allr) - len(nets)}
+                                 "stale_excluded": len(allr) - len(nets), "daily": daily, "first_day": first}
     for r in rows:
         r["opened_ist"], r["closed_ist"] = _ist(r.get("opened_ts")), _ist(r.get("close_ts"))
         # user 2026-11-23: running P&L on the open row (last seen premium vs entry, net of the 0.8% cost model)
