@@ -44418,8 +44418,17 @@ FNO_ATMC_GATE = "atmchain_v1"
 FNO_ATMC_MIN_CONTRACTS = 1000
 FNO_ATMC_IV_REL_MAX = 1.0
 FNO_ATMC_CHAIN_MAX_AGE_S = 180
+# B-1771 (View 6 learning, 30-Nov paper tape): the ATM-chain twin that only takes legs whose premium moves >= 40x the
+#   index in % terms (leverage = |delta| x spot / premium). On 30-Nov the 23 legs below 40x (monthly BANKNIFTY /
+#   FINNIFTY / MIDCPNIFTY, ~29 DTE, leverage 21-31) had avg peak gain 0.8% and summed -60.2% net; the 11 legs above
+#   (weekly NIFTY / SENSEX, 1-3 DTE, leverage 73-131) summed +47.4%. A 15-min hold on a low-leverage premium cannot
+#   clear the 0.8% cost plus the stop slip. PAPER only; judged against the plain twin on the same scans.
+FNO_MOMO_ATMCL_TAG = "fno_atmchain_momo__atm10_mom5m15m_idxconfirm_delta_ivrel_lev40__long_opt__5m__trail2_hold15__v1"
+FNO_ATMC_MIN_LEVERAGE = 40.0
 FNO_MOMO_VARIANTS = FNO_MOMO_VARIANTS + ({"tag": FNO_MOMO_ATMC_TAG, "gate": FNO_ATMC_GATE, "allow_expiry": True,
-                                          "trail": FNO_MOMO_TRAIL_PCT},)
+                                          "trail": FNO_MOMO_TRAIL_PCT},
+                                         {"tag": FNO_MOMO_ATMCL_TAG, "gate": FNO_ATMC_GATE, "allow_expiry": True,
+                                          "trail": FNO_MOMO_TRAIL_PCT, "min_leverage": FNO_ATMC_MIN_LEVERAGE})
 FNO_MOMO_ALL_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_RETIRED_VARIANTS
 _FNO_MOMO_STATES = {v["tag"]: (_FNO_MOMO_STATE if v["tag"] == FNO_MOMO_TAG else {"last_scan_ts": 0.0, "last_scan": None})
                     for v in FNO_MOMO_ALL_VARIANTS}
@@ -44754,8 +44763,16 @@ def _fno_momo_v2_top_skip(checked: list) -> str:
     return max(set(reasons), key=reasons.count) if reasons else "skipped_no_positive_candidate"
 
 
-def _fno_atmc_skip(row: dict, ot: str, u: str, m: dict, atm_iv, pct: dict, now_ts: float):
-    """B-1757: the first failing check of the ATM-chain plan for one leg (None = passes)."""
+def _fno_atmc_leverage(row: dict, m: dict, px: float):
+    """B-1771: premium % move per 1% index move = |delta| x spot / premium (spot = underlyingValue, else the strike)."""
+    spot = _fno_num(row.get("underlyingValue")) or _fno_num(row.get("strikePrice"))
+    if m.get("delta") is None or px <= 0 or spot <= 0:
+        return None
+    return round(abs(float(m["delta"])) * spot / px, 2)
+
+
+def _fno_atmc_skip(row: dict, ot: str, u: str, m: dict, atm_iv, pct: dict, now_ts: float, min_leverage=None):
+    """B-1757: the first failing check of the ATM-chain plan for one leg (None = passes). B-1771: min_leverage."""
     px = _fno_num(row.get("lastPrice"))
     if _fno_quote_stale(_FNO_ATMC_HIST.get(row.get("contract")), px, now_ts):
         return "skipped_stale_quote"  # B-1750
@@ -44775,6 +44792,10 @@ def _fno_atmc_skip(row: dict, ot: str, u: str, m: dict, atm_iv, pct: dict, now_t
         return "skipped_greeks_unknown"
     if not (FNO_V2_DELTA_MIN <= abs(m["delta"]) <= FNO_V2_DELTA_MAX):
         return "skipped_delta_out_of_band"
+    if min_leverage:
+        lev = _fno_atmc_leverage(row, m, px)
+        if lev is None or lev < float(min_leverage):
+            return "skipped_low_leverage"
     if not atm_iv:
         return "skipped_atm_iv_unknown"
     if m["iv_pct"] > FNO_ATMC_IV_REL_MAX * atm_iv:
@@ -44782,7 +44803,7 @@ def _fno_atmc_skip(row: dict, ot: str, u: str, m: dict, atm_iv, pct: dict, now_t
     return None
 
 
-def _fno_momo_pick_atmc(chains: dict, pct: dict, now, now_ts: float):
+def _fno_momo_pick_atmc(chains: dict, pct: dict, now, now_ts: float, min_leverage=None):
     """B-1757: (candidate, metrics, checked) over every index's cached ATM +-10 window (nearest expiry, CE + PE). The
     passing leg with the largest score (5-min change + 15-min change / 3) wins; ties: more contracts traded."""
     checked, passed = [], []
@@ -44805,12 +44826,13 @@ def _fno_momo_pick_atmc(chains: dict, pct: dict, now, now_ts: float):
         atm_iv = {ot: m.get("iv_pct") for r, ot, px, m in legs if atm is not None
                   and _fno_num(r.get("strikePrice")) == _fno_num(atm)}
         for r, ot, px, m in legs:
-            skip = _fno_atmc_skip(r, ot, u, m, atm_iv.get(ot), pct, now_ts)
+            skip = _fno_atmc_skip(r, ot, u, m, atm_iv.get(ot), pct, now_ts, min_leverage)
             checked.append({"contract": r["contract"], "skip": skip})
             if skip is None:
                 k = _fno_num(r.get("strikePrice"))
                 off = (strikes.index(k) - strikes.index(_fno_num(atm))) if _fno_num(atm) in strikes else None
                 m["score"] = round(m["chg5_pct"] + m["chg15_pct"] / 3.0, 4)
+                m["leverage"] = _fno_atmc_leverage(r, m, px)  # B-1771: recorded for every variant
                 passed.append(({"contract": r["contract"], "underlying": u, "option_type": ot, "lastPrice": px,
                                 "pChange": _fno_num(r.get("pChange")), "rank": off, "row": r,
                                 "atm_strike": atm, "atm_iv": atm_iv.get(ot), "iv_median": atm_iv.get(ot)}, m))
@@ -44958,7 +44980,7 @@ def _fno_momo_step(conn, now=None, snapshot=None, now_ts=None, variant=None, quo
                 chains = _FNO_ATMC_CACHE.get("chains") or {}
                 if now_ts - (_FNO_ATMC_CACHE.get("ts") or 0.0) > FNO_ATMC_CHAIN_MAX_AGE_S:
                     chains = {}
-                cand, v2m, checked = _fno_momo_pick_atmc(chains, pct, now, now_ts)
+                cand, v2m, checked = _fno_momo_pick_atmc(chains, pct, now, now_ts, variant.get("min_leverage"))
                 if not chains:
                     checked = [{"contract": None, "skip": "skipped_atm_chain_unavailable"}]
             elif variant["gate"] == "pullback_v4":

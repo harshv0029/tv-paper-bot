@@ -17,6 +17,7 @@ V4NB_TAG = "fno_mostactive_momo__trendday_nobreadth_pullback5m_delta_ivrel_alldt
 V4NBW_TAG = ("fno_mostactive_momo__trendday_nobreadth_pullback5m_delta_ivrel_alldte_0930to1430__long_opt__5m__"
              "trail12_tgt12_hold15__v1")  # B-1744
 ATMC_TAG = "fno_atmchain_momo__atm10_mom5m15m_idxconfirm_delta_ivrel__long_opt__5m__trail2_hold15__v1"  # B-1757
+ATMCL_TAG = "fno_atmchain_momo__atm10_mom5m15m_idxconfirm_delta_ivrel_lev40__long_opt__5m__trail2_hold15__v1"  # B-1771
 RETIRED_V3 = ("RETIRED 2026-11-25 before deploy, 0 trades (B-1717, user: include expiry-day contracts, the 2% max SL "
               "then trail caps the loss; replaced by " + V3B_TAG + "). ")
 RETIRED_V2 = ("RETIRED 2026-11-25 before deploy, 0 trades (B-1715, user: trades exit within 15 min, do not wait for "
@@ -198,5 +199,15 @@ def build():
                "premium up over 5 min AND 15 min; |delta| 0.35-0.65; IV not above the same-type ATM leg's IV. Exits: "
                "2% stop from entry trailing the peak, 15-min time stop, sentiment flip, frozen quote, forced 15:15 "
                "IST; never the most-active rank exit. Net of 0.8% cost. PAPER ONLY."),
+    ))
+    out.append(sr.StrategyDef(
+        name=ATMCL_TAG, asset_class=sr.AssetClass.OPTIONS, categories=(sr.TradeCategory.OPTIONS,), timeframe="5m",
+        status=sr.StrategyStatus.RESEARCH, entry_fn=None, metrics=None,
+        source="main.py FNO_MOMO_VARIANTS gate atmchain_v1 min_leverage 40 / _fno_atmc_leverage (B-1771)",
+        evidence=("View 6 paper tape 30-Nov (34 unique entries): legs with leverage < 40 (monthly BANKNIFTY/FINNIFTY/"
+                  "MIDCPNIFTY, ~29 DTE) n=23, 4 wins, -60.2% summed net, avg peak +0.8%; leverage >= 40 (weekly "
+                  "NIFTY/SENSEX, 1-3 DTE) n=11, 6 wins, +47.4%. One day, CE only: paper twin to confirm."),
+        notes=("Twin of " + ATMC_TAG + " with one extra entry check: leverage = |delta| x spot / premium >= 40 "
+               "(premium % move per 1% index move), else skipped_low_leverage. Same exits. PAPER ONLY."),
     ))
     return out

@@ -2765,3 +2765,10 @@ Profit-booking / exit takeaway: on a 1-share delivery holding, Rs23.60 DP is pai
 - Profit-booking / exit takeaway: exit research (trail/target replays) depends on complete closed-trade history; losing
   closed rows biases the stats toward recent days, so restore must merge closed rows back before any exit analysis.
 
+
+### 2026-11-30 B-1771 View 6: premium leverage decides a 15-min option trade
+- 30-Nov paper tape, 34 unique CE entries. Legs with leverage (|delta| x spot / premium) below 40, i.e. the monthly BANKNIFTY / FINNIFTY / MIDCPNIFTY contracts (~29 DTE, 21-31x), peaked at +0.8% on average and summed -60.2% net over 23 trades, even with the index up 1.2-1.8% that day. Weekly NIFTY / SENSEX legs (1-3 DTE, 73-131x) summed +47.4% over 11.
+- Ties to the research: B-1725/B-1727 said a quick option trade needs an average win far above the 0.8% cost. With a fixed % stop, the possible win in 15 min is leverage x the index move. A 0.15% index move gives about 3.5% on a 23x monthly leg but about 18% on a 120x weekly leg. Since SEBI cut weekly expiries to NIFTY and SENSEX, the other indices offer only low-leverage monthly legs.
+- The pullback twins' replay edge (B-1728, synthetic premiums on the thin FINNIFTY proxy) did not survive real monthly premiums: all four lost about 23% with every entry in a monthly leg.
+- Paper twin lev40 built; one day and one direction is not proof, so judge it at 30 paired trades.
+- Profit-booking / exit takeaway: on a high-leverage weekly leg the 15-min stop cut winners that were still rising (+30% at 17 min). On a low-leverage monthly leg no exit can rescue the trade, because the upside is not there. Fix the leg choice first, then test a longer hold or a target-then-trail on weekly legs only. Judge stops by the seen fill: a 2% stop filled about 1.2 points worse on average, and 1-DTE legs can gap far past it.
