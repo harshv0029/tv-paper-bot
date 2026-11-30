@@ -622341,5 +622341,1312 @@
         "action_taken": "no_setup"
       }
     }
+  },
+  {
+    "synced_at_utc": "2026-11-30T13:07:28Z",
+    "attempts": {
+      "GC=F": {
+        "checked_at_utc": 1796044019.5485294,
+        "symbol": "GC=F",
+        "status": "checked",
+        "time_local": "2026-11-30 13:06:59.534406",
+        "currency": "USD",
+        "fx_to_inr": 92.32,
+        "last_close": 3677.10009765625,
+        "orb_high": null,
+        "orb_low": null,
+        "sma_fast": 3679.503101885799,
+        "sma_slow": 3679.9134638469227,
+        "trend": "down",
+        "capital": 3644.6299999999997,
+        "daily_loss_cap": 72.89259999999999,
+        "realized_today": 0,
+        "realized_today_pct": 0.0,
+        "budget_remaining": 72.89,
+        "halted_for_day": false,
+        "action_taken": "no_signal",
+        "is_squareoff_time": false,
+        "vol_contraction_signal": null,
+        "scan_skipped": "orb-universal-score not viable",
+        "sentiment_gate": {
+          "allowed": true,
+          "reason": "not_checked_no_entry_signal"
+        }
+      },
+      "TCS.NS": {
+        "checked_at_utc": 1796044019.565646,
+        "symbol": "TCS.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:59.565614"
+      },
+      "APOLLOHOSP.NS": {
+        "checked_at_utc": 1796044019.5723116,
+        "symbol": "APOLLOHOSP.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:59.572287"
+      },
+      "SHRIRAMFIN.NS": {
+        "checked_at_utc": 1796043991.5168602,
+        "symbol": "SHRIRAMFIN.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.516838"
+      },
+      "^BSESN": {
+        "checked_at_utc": 1796044019.6173577,
+        "symbol": "^BSESN",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:59.617330"
+      },
+      "SBICARD.NS": {
+        "checked_at_utc": 1796043991.5232942,
+        "symbol": "SBICARD.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.523271"
+      },
+      "RECLTD.NS": {
+        "checked_at_utc": 1796043991.5254538,
+        "symbol": "RECLTD.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.525424"
+      },
+      "RELIANCE.NS": {
+        "checked_at_utc": 1796044019.6220915,
+        "symbol": "RELIANCE.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:59.622070"
+      },
+      "RVNL.NS": {
+        "checked_at_utc": 1796043991.5368638,
+        "symbol": "RVNL.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.536840"
+      },
+      "INFY.NS": {
+        "checked_at_utc": 1796044019.6322281,
+        "symbol": "INFY.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:59.632207"
+      },
+      "OIL.NS": {
+        "checked_at_utc": 1796043968.8214798,
+        "symbol": "OIL.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:08.821446"
+      },
+      "PREMIERENE.NS": {
+        "checked_at_utc": 1796043991.5420249,
+        "symbol": "PREMIERENE.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.542001"
+      },
+      "SWIGGY.NS": {
+        "checked_at_utc": 1796043991.5441418,
+        "symbol": "SWIGGY.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.544109"
+      },
+      "SAIL.NS": {
+        "checked_at_utc": 1796043991.5472593,
+        "symbol": "SAIL.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.547228"
+      },
+      "ADANIENT.NS": {
+        "checked_at_utc": 1796044021.7522604,
+        "symbol": "ADANIENT.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:01.752235"
+      },
+      "^NSEI": {
+        "checked_at_utc": 1796044021.7543738,
+        "symbol": "^NSEI",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:01.754348"
+      },
+      "SOLARINDS.NS": {
+        "checked_at_utc": 1796043991.5562282,
+        "symbol": "SOLARINDS.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.556207"
+      },
+      "SIEMENS.NS": {
+        "checked_at_utc": 1796043991.5581546,
+        "symbol": "SIEMENS.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.558135"
+      },
+      "TATACAP.NS": {
+        "checked_at_utc": 1796043991.5604742,
+        "symbol": "TATACAP.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.560446"
+      },
+      "SUZLON.NS": {
+        "checked_at_utc": 1796043991.5628936,
+        "symbol": "SUZLON.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.562864"
+      },
+      "RADICO.NS": {
+        "checked_at_utc": 1796043991.6167226,
+        "symbol": "RADICO.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.616655"
+      },
+      "POLYCAB.NS": {
+        "checked_at_utc": 1796043991.6196053,
+        "symbol": "POLYCAB.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.619583"
+      },
+      "ICICIBANK.NS": {
+        "checked_at_utc": 1796044021.764892,
+        "symbol": "ICICIBANK.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:01.764867"
+      },
+      "PHOENIXLTD.NS": {
+        "checked_at_utc": 1796043991.6246734,
+        "symbol": "PHOENIXLTD.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.624642"
+      },
+      "PIIND.NS": {
+        "checked_at_utc": 1796043991.6293147,
+        "symbol": "PIIND.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.629286"
+      },
+      "ONGC.NS": {
+        "checked_at_utc": 1796043968.9383068,
+        "symbol": "ONGC.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:08.938267"
+      },
+      "PFC.NS": {
+        "checked_at_utc": 1796043991.6315994,
+        "symbol": "PFC.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.631577"
+      },
+      "TITAN.NS": {
+        "checked_at_utc": 1796044021.7704804,
+        "symbol": "TITAN.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:01.770458"
+      },
+      "POWERINDIA.NS": {
+        "checked_at_utc": 1796043991.6366405,
+        "symbol": "POWERINDIA.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.636618"
+      },
+      "SUNPHARMA.NS": {
+        "checked_at_utc": 1796043991.639017,
+        "symbol": "SUNPHARMA.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.638996"
+      },
+      "DIVISLAB.NS": {
+        "checked_at_utc": 1796044021.819948,
+        "symbol": "DIVISLAB.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:01.819925"
+      },
+      "BAJAJFINSV.NS": {
+        "checked_at_utc": 1796044023.780518,
+        "symbol": "BAJAJFINSV.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:03.780491"
+      },
+      "OFSS.NS": {
+        "checked_at_utc": 1796043969.0297916,
+        "symbol": "OFSS.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:09.029771"
+      },
+      "^NSEBANK": {
+        "checked_at_utc": 1796044023.7843018,
+        "symbol": "^NSEBANK",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:03.784281"
+      },
+      "GRASIM.NS": {
+        "checked_at_utc": 1796044023.8172455,
+        "symbol": "GRASIM.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:03.817214"
+      },
+      "SBIN.NS": {
+        "checked_at_utc": 1796043991.6542082,
+        "symbol": "SBIN.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.654182"
+      },
+      "PERSISTENT.NS": {
+        "checked_at_utc": 1796043991.6573608,
+        "symbol": "PERSISTENT.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.657329"
+      },
+      "PATANJALI.NS": {
+        "checked_at_utc": 1796043969.0383847,
+        "symbol": "PATANJALI.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:09.038355"
+      },
+      "PIDILITIND.NS": {
+        "checked_at_utc": 1796043991.6599276,
+        "symbol": "PIDILITIND.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.659901"
+      },
+      "POLICYBZR.NS": {
+        "checked_at_utc": 1796043991.662528,
+        "symbol": "POLICYBZR.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.662507"
+      },
+      "MARUTI.NS": {
+        "checked_at_utc": 1796044023.821444,
+        "symbol": "MARUTI.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:03.821418"
+      },
+      "ADANIPORTS.NS": {
+        "checked_at_utc": 1796044023.823334,
+        "symbol": "ADANIPORTS.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:03.823313"
+      },
+      "SBILIFE.NS": {
+        "checked_at_utc": 1796043991.665083,
+        "symbol": "SBILIFE.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.665062"
+      },
+      "PRESTIGE.NS": {
+        "checked_at_utc": 1796043991.717625,
+        "symbol": "PRESTIGE.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.717569"
+      },
+      "SUPREMEIND.NS": {
+        "checked_at_utc": 1796043991.7254562,
+        "symbol": "SUPREMEIND.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.725419"
+      },
+      "PAYTM.NS": {
+        "checked_at_utc": 1796043991.7279935,
+        "symbol": "PAYTM.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.727966"
+      },
+      "POWERGRID.NS": {
+        "checked_at_utc": 1796043991.7303216,
+        "symbol": "POWERGRID.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.730301"
+      },
+      "TATACOMM.NS": {
+        "checked_at_utc": 1796043991.7327657,
+        "symbol": "TATACOMM.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.732734"
+      },
+      "PNB.NS": {
+        "checked_at_utc": 1796043991.735142,
+        "symbol": "PNB.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.735115"
+      },
+      "PAGEIND.NS": {
+        "checked_at_utc": 1796043969.0455256,
+        "symbol": "PAGEIND.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:09.045503"
+      },
+      "SRF.NS": {
+        "checked_at_utc": 1796043991.7373931,
+        "symbol": "SRF.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.737367"
+      },
+      "WAAREEENER.NS": {
+        "checked_at_utc": 1796044019.5679555,
+        "symbol": "WAAREEENER.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:59.567933"
+      },
+      "360ONE.NS": {
+        "checked_at_utc": 1796044019.5743861,
+        "symbol": "360ONE.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:59.574365"
+      },
+      "TATACONSUM.NS": {
+        "checked_at_utc": 1796043991.5315943,
+        "symbol": "TATACONSUM.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.531563"
+      },
+      "UPL.NS": {
+        "checked_at_utc": 1796044019.6262987,
+        "symbol": "UPL.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:59.626259"
+      },
+      "VEDL.NS": {
+        "checked_at_utc": 1796044019.628737,
+        "symbol": "VEDL.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:59.628666"
+      },
+      "TATASTEEL.NS": {
+        "checked_at_utc": 1796043991.5340576,
+        "symbol": "TATASTEEL.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.534034"
+      },
+      "APLAPOLLO.NS": {
+        "checked_at_utc": 1796044019.6305509,
+        "symbol": "APLAPOLLO.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:59.630526"
+      },
+      "TVSMOTOR.NS": {
+        "checked_at_utc": 1796044019.63447,
+        "symbol": "TVSMOTOR.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:59.634449"
+      },
+      "TMCV.NS": {
+        "checked_at_utc": 1796044019.636282,
+        "symbol": "TMCV.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:59.636257"
+      },
+      "SI=F": {
+        "checked_at_utc": 1796044021.730775,
+        "symbol": "SI=F",
+        "status": "checked",
+        "time_local": "2026-11-30 13:06:59.638226",
+        "currency": "USD",
+        "fx_to_inr": 92.32,
+        "last_close": 44.029998779296875,
+        "orb_high": null,
+        "orb_low": null,
+        "sma_fast": 44.00581752929688,
+        "sma_slow": 44.06112738265256,
+        "trend": "down",
+        "capital": 3644.6299999999997,
+        "daily_loss_cap": 72.89259999999999,
+        "realized_today": 0,
+        "realized_today_pct": 0.0,
+        "budget_remaining": 72.89,
+        "halted_for_day": false,
+        "action_taken": "no_signal",
+        "is_squareoff_time": false,
+        "vol_contraction_signal": null,
+        "scan_skipped": "orb-universal-score not viable",
+        "sentiment_gate": {
+          "allowed": true,
+          "reason": "not_checked_no_entry_signal"
+        }
+      },
+      "ULTRACEMCO.NS": {
+        "checked_at_utc": 1796044021.7482352,
+        "symbol": "ULTRACEMCO.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:01.748196"
+      },
+      "VOLTAS.NS": {
+        "checked_at_utc": 1796044021.7502959,
+        "symbol": "VOLTAS.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:01.750274"
+      },
+      "VMM.NS": {
+        "checked_at_utc": 1796044021.7571235,
+        "symbol": "VMM.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:01.757096"
+      },
+      "TIINDIA.NS": {
+        "checked_at_utc": 1796043991.565439,
+        "symbol": "TIINDIA.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.565413"
+      },
+      "TORNTPHARM.NS": {
+        "checked_at_utc": 1796044021.76095,
+        "symbol": "TORNTPHARM.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:01.760929"
+      },
+      "TRENT.NS": {
+        "checked_at_utc": 1796044021.7628808,
+        "symbol": "TRENT.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:01.762843"
+      },
+      "TECHM.NS": {
+        "checked_at_utc": 1796043991.6270893,
+        "symbol": "TECHM.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.627067"
+      },
+      "ADANIGREEN.NS": {
+        "checked_at_utc": 1796044021.7665436,
+        "symbol": "ADANIGREEN.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:01.766522"
+      },
+      "VAML.NS": {
+        "checked_at_utc": 1796044021.7684848,
+        "symbol": "VAML.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:01.768464"
+      },
+      "ABCAPITAL.NS": {
+        "checked_at_utc": 1796044021.7723544,
+        "symbol": "ABCAPITAL.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:01.772327"
+      },
+      "WIPRO.NS": {
+        "checked_at_utc": 1796044021.7742615,
+        "symbol": "WIPRO.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:01.774241"
+      },
+      "ABB.NS": {
+        "checked_at_utc": 1796044021.7760372,
+        "symbol": "ABB.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:01.776014"
+      },
+      "ZYDUSLIFE.NS": {
+        "checked_at_utc": 1796044021.8179502,
+        "symbol": "ZYDUSLIFE.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:01.817913"
+      },
+      "YESBANK.NS": {
+        "checked_at_utc": 1796044021.8220778,
+        "symbol": "YESBANK.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:01.822051"
+      },
+      "ASHOKLEY.NS": {
+        "checked_at_utc": 1796044021.8240604,
+        "symbol": "ASHOKLEY.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:01.824032"
+      },
+      "CL=F": {
+        "checked_at_utc": 1796044023.7584496,
+        "symbol": "CL=F",
+        "status": "checked",
+        "time_local": "2026-11-30 13:07:01.826503",
+        "currency": "USD",
+        "fx_to_inr": 92.32,
+        "last_close": 83.77999877929688,
+        "orb_high": null,
+        "orb_low": null,
+        "sma_fast": 83.69993974515626,
+        "sma_slow": 83.65908192233981,
+        "trend": "up",
+        "capital": 3644.6299999999997,
+        "daily_loss_cap": 72.89259999999999,
+        "realized_today": 0,
+        "realized_today_pct": 0.0,
+        "budget_remaining": 72.89,
+        "halted_for_day": false,
+        "action_taken": "no_signal",
+        "is_squareoff_time": false,
+        "vol_contraction_signal": null,
+        "scan_skipped": "orb-universal-score not viable",
+        "sentiment_gate": {
+          "allowed": true,
+          "reason": "not_checked_no_entry_signal"
+        }
+      },
+      "TATAPOWER.NS": {
+        "checked_at_utc": 1796043991.6440945,
+        "symbol": "TATAPOWER.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:31.644073"
+      },
+      "UNITDSPR.NS": {
+        "checked_at_utc": 1796044023.7767165,
+        "symbol": "UNITDSPR.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:03.776672"
+      },
+      "ADANIPOWER.NS": {
+        "checked_at_utc": 1796044023.7784898,
+        "symbol": "ADANIPOWER.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:03.778464"
+      },
+      "APARINDS.NS": {
+        "checked_at_utc": 1796044023.7824085,
+        "symbol": "APARINDS.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:03.782382"
+      },
+      "ADANIENSOL.NS": {
+        "checked_at_utc": 1796044023.8192625,
+        "symbol": "ADANIENSOL.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:03.819217"
+      },
+      "VBL.NS": {
+        "checked_at_utc": 1796044023.82503,
+        "symbol": "VBL.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:03.825011"
+      },
+      "UNIONBANK.NS": {
+        "checked_at_utc": 1796044023.8267694,
+        "symbol": "UNIONBANK.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:03.826749"
+      },
+      "AMBUJACEM.NS": {
+        "checked_at_utc": 1796044023.828386,
+        "symbol": "AMBUJACEM.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:03.828366"
+      },
+      "TMPV.NS": {
+        "checked_at_utc": 1796044023.8303444,
+        "symbol": "TMPV.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:03.830324"
+      },
+      "COALINDIA.NS": {
+        "checked_at_utc": 1796043898.4156203,
+        "symbol": "COALINDIA.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.415589"
+      },
+      "CUMMINSIND.NS": {
+        "checked_at_utc": 1796043898.4203649,
+        "symbol": "CUMMINSIND.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.420334"
+      },
+      "BIOCON.NS": {
+        "checked_at_utc": 1796043868.631503,
+        "symbol": "BIOCON.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:28.631482"
+      },
+      "ASTRAL.NS": {
+        "checked_at_utc": 1796044019.56996,
+        "symbol": "ASTRAL.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:59.569932"
+      },
+      "BAJFINANCE.NS": {
+        "checked_at_utc": 1796043868.641359,
+        "symbol": "BAJFINANCE.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:28.641338"
+      },
+      "BAJAJHLDNG.NS": {
+        "checked_at_utc": 1796043868.6436293,
+        "symbol": "BAJAJHLDNG.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:28.643608"
+      },
+      "BOSCHLTD.NS": {
+        "checked_at_utc": 1796043868.6458178,
+        "symbol": "BOSCHLTD.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:28.645797"
+      },
+      "BLUESTARCO.NS": {
+        "checked_at_utc": 1796043868.6475654,
+        "symbol": "BLUESTARCO.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:28.647544"
+      },
+      "BHARTIARTL.NS": {
+        "checked_at_utc": 1796043868.652154,
+        "symbol": "BHARTIARTL.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:28.652134"
+      },
+      "ASIANPAINT.NS": {
+        "checked_at_utc": 1796044019.620083,
+        "symbol": "ASIANPAINT.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:59.620059"
+      },
+      "ATGL.NS": {
+        "checked_at_utc": 1796044019.6241462,
+        "symbol": "ATGL.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:59.624115"
+      },
+      "CANBK.NS": {
+        "checked_at_utc": 1796043898.4420695,
+        "symbol": "CANBK.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.442026"
+      },
+      "BAJAJ-AUTO.NS": {
+        "checked_at_utc": 1796043868.7420454,
+        "symbol": "BAJAJ-AUTO.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:28.742010"
+      },
+      "BEL.NS": {
+        "checked_at_utc": 1796043868.7449615,
+        "symbol": "BEL.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:28.744928"
+      },
+      "COCHINSHIP.NS": {
+        "checked_at_utc": 1796043898.4550443,
+        "symbol": "COCHINSHIP.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.455022"
+      },
+      "CIPLA.NS": {
+        "checked_at_utc": 1796043898.4567397,
+        "symbol": "CIPLA.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.456666"
+      },
+      "AUROPHARMA.NS": {
+        "checked_at_utc": 1796044021.7590854,
+        "symbol": "AUROPHARMA.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:01.759056"
+      },
+      "BHEL.NS": {
+        "checked_at_utc": 1796043868.7551908,
+        "symbol": "BHEL.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:28.755161"
+      },
+      "CGPOWER.NS": {
+        "checked_at_utc": 1796043898.463412,
+        "symbol": "CGPOWER.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.463382"
+      },
+      "BANKINDIA.NS": {
+        "checked_at_utc": 1796043868.7575455,
+        "symbol": "BANKINDIA.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:28.757519"
+      },
+      "BANKBARODA.NS": {
+        "checked_at_utc": 1796043868.7619817,
+        "symbol": "BANKBARODA.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:28.761954"
+      },
+      "BRITANNIA.NS": {
+        "checked_at_utc": 1796043898.5233846,
+        "symbol": "BRITANNIA.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.523351"
+      },
+      "BSE.NS": {
+        "checked_at_utc": 1796043898.5329163,
+        "symbol": "BSE.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.532877"
+      },
+      "AXISBANK.NS": {
+        "checked_at_utc": 1796043868.7683198,
+        "symbol": "AXISBANK.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:28.768300"
+      },
+      "BPCL.NS": {
+        "checked_at_utc": 1796043868.770526,
+        "symbol": "BPCL.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:28.770498"
+      },
+      "DIXON.NS": {
+        "checked_at_utc": 1796043898.542096,
+        "symbol": "DIXON.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.542065"
+      },
+      "AUBANK.NS": {
+        "checked_at_utc": 1796044023.7748327,
+        "symbol": "AUBANK.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:37:03.774800"
+      },
+      "BDL.NS": {
+        "checked_at_utc": 1796043868.9183152,
+        "symbol": "BDL.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:28.918272"
+      },
+      "DABUR.NS": {
+        "checked_at_utc": 1796043898.5478015,
+        "symbol": "DABUR.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.547767"
+      },
+      "CHOLAFIN.NS": {
+        "checked_at_utc": 1796043898.5540578,
+        "symbol": "CHOLAFIN.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.554028"
+      },
+      "COFORGE.NS": {
+        "checked_at_utc": 1796043898.5566456,
+        "symbol": "COFORGE.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.556615"
+      },
+      "BHARATFORG.NS": {
+        "checked_at_utc": 1796043868.93451,
+        "symbol": "BHARATFORG.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:28.934481"
+      },
+      "CONCOR.NS": {
+        "checked_at_utc": 1796043898.6268063,
+        "symbol": "CONCOR.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.626776"
+      },
+      "COLPAL.NS": {
+        "checked_at_utc": 1796043898.628899,
+        "symbol": "COLPAL.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.628867"
+      },
+      "DLF.NS": {
+        "checked_at_utc": 1796043898.6308029,
+        "symbol": "DLF.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.630783"
+      },
+      "HEROMOTOCO.NS": {
+        "checked_at_utc": 1796043934.155874,
+        "symbol": "HEROMOTOCO.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.155849"
+      },
+      "HINDZINC.NS": {
+        "checked_at_utc": 1796043934.1576102,
+        "symbol": "HINDZINC.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.157561"
+      },
+      "IDEA.NS": {
+        "checked_at_utc": 1796043934.1596763,
+        "symbol": "IDEA.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.159649"
+      },
+      "HYUNDAI.NS": {
+        "checked_at_utc": 1796043934.1641026,
+        "symbol": "HYUNDAI.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.164076"
+      },
+      "GROWW.NS": {
+        "checked_at_utc": 1796043898.424286,
+        "symbol": "GROWW.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.424264"
+      },
+      "DRREDDY.NS": {
+        "checked_at_utc": 1796043898.4260705,
+        "symbol": "DRREDDY.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.426049"
+      },
+      "HCLTECH.NS": {
+        "checked_at_utc": 1796043898.4279976,
+        "symbol": "HCLTECH.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.427977"
+      },
+      "IDFCFIRSTB.NS": {
+        "checked_at_utc": 1796043934.219143,
+        "symbol": "IDFCFIRSTB.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.219120"
+      },
+      "HDFCLIFE.NS": {
+        "checked_at_utc": 1796043934.2254748,
+        "symbol": "HDFCLIFE.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.225446"
+      },
+      "GAIL.NS": {
+        "checked_at_utc": 1796043898.4315224,
+        "symbol": "GAIL.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.431500"
+      },
+      "ICICIGI.NS": {
+        "checked_at_utc": 1796043934.2304606,
+        "symbol": "ICICIGI.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.230433"
+      },
+      "HDFCAMC.NS": {
+        "checked_at_utc": 1796043898.4349728,
+        "symbol": "HDFCAMC.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.434951"
+      },
+      "EXIDEIND.NS": {
+        "checked_at_utc": 1796043898.4368446,
+        "symbol": "EXIDEIND.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.436822"
+      },
+      "GODFRYPHLP.NS": {
+        "checked_at_utc": 1796043898.4404004,
+        "symbol": "GODFRYPHLP.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.440372"
+      },
+      "GODREJPROP.NS": {
+        "checked_at_utc": 1796043898.4438968,
+        "symbol": "GODREJPROP.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.443876"
+      },
+      "GMRAIRPORT.NS": {
+        "checked_at_utc": 1796043898.4456534,
+        "symbol": "GMRAIRPORT.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.445633"
+      },
+      "INDHOTEL.NS": {
+        "checked_at_utc": 1796043934.2451274,
+        "symbol": "INDHOTEL.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.245101"
+      },
+      "GLENMARK.NS": {
+        "checked_at_utc": 1796043898.447281,
+        "symbol": "GLENMARK.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.447252"
+      },
+      "HINDALCO.NS": {
+        "checked_at_utc": 1796043934.2502449,
+        "symbol": "HINDALCO.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.250203"
+      },
+      "INDIANB.NS": {
+        "checked_at_utc": 1796043934.247838,
+        "symbol": "INDIANB.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.247803"
+      },
+      "HINDPETRO.NS": {
+        "checked_at_utc": 1796043934.2575338,
+        "symbol": "HINDPETRO.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.257510"
+      },
+      "ETERNAL.NS": {
+        "checked_at_utc": 1796043898.4589603,
+        "symbol": "ETERNAL.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.458927"
+      },
+      "DMART.NS": {
+        "checked_at_utc": 1796043898.4656136,
+        "symbol": "DMART.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.465567"
+      },
+      "GODREJCP.NS": {
+        "checked_at_utc": 1796043898.517789,
+        "symbol": "GODREJCP.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.517756"
+      },
+      "HDFCBANK.NS": {
+        "checked_at_utc": 1796043934.2649019,
+        "symbol": "HDFCBANK.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.264873"
+      },
+      "ENRIN.NS": {
+        "checked_at_utc": 1796043898.5254407,
+        "symbol": "ENRIN.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.525408"
+      },
+      "EICHERMOT.NS": {
+        "checked_at_utc": 1796043898.5278392,
+        "symbol": "EICHERMOT.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.527810"
+      },
+      "FORTIS.NS": {
+        "checked_at_utc": 1796043898.5303504,
+        "symbol": "FORTIS.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.530318"
+      },
+      "HAL.NS": {
+        "checked_at_utc": 1796043898.5402167,
+        "symbol": "HAL.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.540193"
+      },
+      "HINDCOPPER.NS": {
+        "checked_at_utc": 1796043934.3215363,
+        "symbol": "HINDCOPPER.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.321514"
+      },
+      "GVT&D.NS": {
+        "checked_at_utc": 1796043898.5661173,
+        "symbol": "GVT&D.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.566096"
+      },
+      "ICICIAMC.NS": {
+        "checked_at_utc": 1796043934.33628,
+        "symbol": "ICICIAMC.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.336259"
+      },
+      "HAVELLS.NS": {
+        "checked_at_utc": 1796043898.617416,
+        "symbol": "HAVELLS.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.617394"
+      },
+      "FEDERALBNK.NS": {
+        "checked_at_utc": 1796043898.6195714,
+        "symbol": "FEDERALBNK.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:34:58.619540"
+      },
+      "HINDUNILVR.NS": {
+        "checked_at_utc": 1796043934.2433784,
+        "symbol": "HINDUNILVR.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.243353"
+      },
+      "INDUSTOWER.NS": {
+        "checked_at_utc": 1796043934.161819,
+        "symbol": "INDUSTOWER.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.161792"
+      },
+      "INDUSINDBK.NS": {
+        "checked_at_utc": 1796043934.168004,
+        "symbol": "INDUSINDBK.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.167977"
+      },
+      "IRFC.NS": {
+        "checked_at_utc": 1796043934.1702352,
+        "symbol": "IRFC.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.170207"
+      },
+      "JSWENERGY.NS": {
+        "checked_at_utc": 1796043934.1723979,
+        "symbol": "JSWENERGY.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.172376"
+      },
+      "KALYANKJIL.NS": {
+        "checked_at_utc": 1796043934.2173607,
+        "symbol": "KALYANKJIL.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.217333"
+      },
+      "LT.NS": {
+        "checked_at_utc": 1796043968.7518797,
+        "symbol": "LT.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:08.751850"
+      },
+      "LAURUSLABS.NS": {
+        "checked_at_utc": 1796043934.223154,
+        "symbol": "LAURUSLABS.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.223125"
+      },
+      "MAZDOCK.NS": {
+        "checked_at_utc": 1796043968.7632005,
+        "symbol": "MAZDOCK.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:08.763168"
+      },
+      "KOTAKBANK.NS": {
+        "checked_at_utc": 1796043934.2327302,
+        "symbol": "KOTAKBANK.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.232677"
+      },
+      "LGEINDIA.NS": {
+        "checked_at_utc": 1796043934.2348042,
+        "symbol": "LGEINDIA.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.234776"
+      },
+      "MANKIND.NS": {
+        "checked_at_utc": 1796043968.7710347,
+        "symbol": "MANKIND.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:08.771013"
+      },
+      "KEI.NS": {
+        "checked_at_utc": 1796043934.2369637,
+        "symbol": "KEI.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.236942"
+      },
+      "IREDA.NS": {
+        "checked_at_utc": 1796043934.2412627,
+        "symbol": "IREDA.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.241237"
+      },
+      "MARICO.NS": {
+        "checked_at_utc": 1796043968.818441,
+        "symbol": "MARICO.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:08.818385"
+      },
+      "MCX.NS": {
+        "checked_at_utc": 1796043968.832466,
+        "symbol": "MCX.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:08.832397"
+      },
+      "LUPIN.NS": {
+        "checked_at_utc": 1796043968.8416693,
+        "symbol": "LUPIN.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:08.841635"
+      },
+      "LTM.NS": {
+        "checked_at_utc": 1796043968.9258027,
+        "symbol": "LTM.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:08.925764"
+      },
+      "JIOFIN.NS": {
+        "checked_at_utc": 1796043934.2593765,
+        "symbol": "JIOFIN.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.259346"
+      },
+      "JINDALSTEL.NS": {
+        "checked_at_utc": 1796043934.2610679,
+        "symbol": "JINDALSTEL.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.261048"
+      },
+      "LICHSGFIN.NS": {
+        "checked_at_utc": 1796043934.2627826,
+        "symbol": "LICHSGFIN.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.262762"
+      },
+      "JSWSTEEL.NS": {
+        "checked_at_utc": 1796043934.3175452,
+        "symbol": "JSWSTEEL.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.317518"
+      },
+      "MEESHO.NS": {
+        "checked_at_utc": 1796043968.9414263,
+        "symbol": "MEESHO.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:08.941390"
+      },
+      "M&MFIN.NS": {
+        "checked_at_utc": 1796043968.9441805,
+        "symbol": "M&MFIN.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:08.944146"
+      },
+      "LTF.NS": {
+        "checked_at_utc": 1796043968.9464161,
+        "symbol": "LTF.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:08.946389"
+      },
+      "LODHA.NS": {
+        "checked_at_utc": 1796043968.9560518,
+        "symbol": "LODHA.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:08.956026"
+      },
+      "LICI.NS": {
+        "checked_at_utc": 1796043969.0209103,
+        "symbol": "LICI.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:09.020879"
+      },
+      "IRCTC.NS": {
+        "checked_at_utc": 1796043934.3235617,
+        "symbol": "IRCTC.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.323541"
+      },
+      "IOC.NS": {
+        "checked_at_utc": 1796043934.3272512,
+        "symbol": "IOC.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.327225"
+      },
+      "MAHABANK.NS": {
+        "checked_at_utc": 1796043969.026259,
+        "symbol": "MAHABANK.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:09.026239"
+      },
+      "MAXHEALTH.NS": {
+        "checked_at_utc": 1796043969.0352795,
+        "symbol": "MAXHEALTH.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:09.035260"
+      },
+      "LENSKART.NS": {
+        "checked_at_utc": 1796043934.3421996,
+        "symbol": "LENSKART.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.342179"
+      },
+      "ITC.NS": {
+        "checked_at_utc": 1796043934.3439066,
+        "symbol": "ITC.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.343886"
+      },
+      "M&M.NS": {
+        "checked_at_utc": 1796043969.043969,
+        "symbol": "M&M.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:09.043948"
+      },
+      "INDIGO.NS": {
+        "checked_at_utc": 1796043934.3458056,
+        "symbol": "INDIGO.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.345785"
+      },
+      "JUBLFOOD.NS": {
+        "checked_at_utc": 1796043934.3477604,
+        "symbol": "JUBLFOOD.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:35:34.347725"
+      },
+      "NYKAA.NS": {
+        "checked_at_utc": 1796043968.7442775,
+        "symbol": "NYKAA.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:08.744252"
+      },
+      "MUTHOOTFIN.NS": {
+        "checked_at_utc": 1796043968.7466145,
+        "symbol": "MUTHOOTFIN.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:08.746591"
+      },
+      "MOTHERSON.NS": {
+        "checked_at_utc": 1796043968.7544584,
+        "symbol": "MOTHERSON.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:08.754404"
+      },
+      "NTPC.NS": {
+        "checked_at_utc": 1796043968.7604136,
+        "symbol": "NTPC.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:08.760368"
+      },
+      "NAUKRI.NS": {
+        "checked_at_utc": 1796043968.768301,
+        "symbol": "NAUKRI.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:08.768270"
+      },
+      "NMDC.NS": {
+        "checked_at_utc": 1796043968.7750294,
+        "symbol": "NMDC.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:08.774998"
+      },
+      "NESTLEIND.NS": {
+        "checked_at_utc": 1796043968.7776728,
+        "symbol": "NESTLEIND.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:08.777642"
+      },
+      "NATIONALUM.NS": {
+        "checked_at_utc": 1796043968.8279269,
+        "symbol": "NATIONALUM.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:08.827879"
+      },
+      "MOTILALOFS.NS": {
+        "checked_at_utc": 1796043968.8367534,
+        "symbol": "MOTILALOFS.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:08.836715"
+      },
+      "OBEROIRLTY.NS": {
+        "checked_at_utc": 1796043968.921227,
+        "symbol": "OBEROIRLTY.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:08.921185"
+      },
+      "MPHASIS.NS": {
+        "checked_at_utc": 1796043968.9302654,
+        "symbol": "MPHASIS.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:08.930228"
+      },
+      "NLCINDIA.NS": {
+        "checked_at_utc": 1796043969.0190718,
+        "symbol": "NLCINDIA.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:09.019046"
+      },
+      "MFSL.NS": {
+        "checked_at_utc": 1796043969.017167,
+        "symbol": "MFSL.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:09.017130"
+      },
+      "MRF.NS": {
+        "checked_at_utc": 1796043969.0227284,
+        "symbol": "MRF.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:09.022680"
+      },
+      "NHPC.NS": {
+        "checked_at_utc": 1796043969.036899,
+        "symbol": "NHPC.NS",
+        "status": "closed",
+        "time_local": "2026-11-30 18:36:09.036879"
+      }
+    }
   }
 ]
