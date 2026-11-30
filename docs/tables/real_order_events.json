@@ -152759,7 +152759,19 @@
    "prev_state": null,
    "new_state": "cancelled before the exit",
    "detail": "reason: time_exit_backstop: expected exit 2026-11-30 14:30 IST reached (immediate: no strategy time stop (adopted holding / unknown tag), closed by the time-exit sweep (B-1637))"
+  },
+  {
+   "id": 12731,
+   "ts": 1796029561.3119354,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "exit",
+   "event": "breach_exit_deferred",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "open sell order(s) not yet cancelled - no market sell sent (no double sell)",
+   "detail": "reason: entry-day stop Rs1764.50 breached (live Rs923.80); the stop is never lowered, so the holding is sold | {'ok': False, 'cancelled': [], 'remaining': None, 'detail': 'could not read order book: (0)\\nReason: <ConnectionTerminated error_code:0, last_stream_id:0, additional_data:None>\\n'}"
   }
  ],
- "synced_at_utc": "2026-11-30T09:00:26Z"
+ "synced_at_utc": "2026-11-30T09:06:05Z"
 }
