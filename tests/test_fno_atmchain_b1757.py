@@ -11,7 +11,7 @@ import strategy_registry as sr
 from tests.test_fno_momo_paper_b1676 import MON, T0, _open, db  # noqa: F401 (db autouse)
 
 ACTIVE = main.FNO_MOMO_VARIANTS  # captured before the shared db fixture narrows it
-VA = next(v for v in ACTIVE if v["gate"] == main.FNO_ATMC_GATE)
+VA = next(v for v in ACTIVE if v["tag"] == main.FNO_MOMO_ATMC_TAG)  # B-1780: the grid also uses this gate
 V3 = ACTIVE[0]
 UP = {"NIFTY": 0.4, "BANKNIFTY": 0.5, "INDIAVIX": 1.0}
 DOWN = {"NIFTY": -0.4, "BANKNIFTY": -0.5, "INDIAVIX": 3.0}

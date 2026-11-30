@@ -22,6 +22,7 @@
   th.num,td.num{text-align:right;}
   td{padding:6px 10px;border-bottom:1px solid var(--border);white-space:nowrap;}
   .up{color:var(--up);} .down{color:var(--down);} .dim{color:var(--muted);font-weight:500;font-size:11px;}
+  table.sortable th{cursor:pointer;user-select:none;} table.sortable th::after{content:attr(data-arrow);}
   .empty{padding:14px;color:var(--muted);font-size:12px;}
   .err{color:var(--down);font-size:12px;}
   .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;}
@@ -38,14 +39,14 @@
 <h2>Paper strategy <select id="pvar" aria-label="Paper variant"><option value="">v1 basic sentiment</option></select> <span class="dim mono" id="ptag"></span></h2>
 <div class="cards" id="paper"><div class="empty">loading…</div></div>
 <div class="card" style="margin-top:10px"><div class="k">Why this strategy enters · what backtesting showed</div><div class="d" id="why" style="font-size:11.5px;color:var(--text)">loading…</div></div>
-<div class="wrap" style="margin-top:10px"><table>
-  <thead><tr><th>Opened (IST)</th><th>Contract</th><th class="num">Entry</th><th class="num">Peak</th><th class="num">SL</th><th class="num">Last / Exit</th><th>Closed (IST)</th><th>Reason</th><th class="num">Running / Net %</th><th class="num">Seen %</th><th class="num">Min capital (1 lot)</th><th>Why taken</th></tr></thead>
+<div class="wrap" style="margin-top:10px"><table class="sortable" id="ptable">
+  <thead><tr><th>Opened (IST)</th><th>Contract</th><th class="num">Entry</th><th class="num">Peak</th><th class="num">SL</th><th class="num">Last / Exit</th><th>Closed (IST)</th><th>Reason</th><th class="num">Running / Net %</th><th class="num" title="Net % at the premium actually seen on the exit tick (delayed NSE snapshot), vs Running / Net % which fills a trailing-SL exit at the stop level an exchange SL-M would hit">Seen %</th><th class="num">Min capital (1 lot)</th><th>Why taken</th></tr></thead>
   <tbody id="ptrades"><tr><td colspan="12" class="empty">loading…</td></tr></tbody>
 </table></div>
 
 <div class="grid" id="indices"></div>
 
-<h2>Daily net P&amp;L by variant <span class="dim mono">(B-1773: % net of cost, closed paper trades summed per IST day; newest day first, back to each variant's first trade day)</span></h2>
+<h2>Daily net P&amp;L by variant <span class="dim mono">(B-1773: % net of cost, closed paper trades summed per IST day; newest day first, back to each variant's first trade day; click any column header to sort)</span></h2>
 <div class="wrap" id="dmatrix"><div class="empty">loading…</div></div>
 
 <script>
@@ -57,6 +58,31 @@
   const pct = v => { const n = num(v); return n === null ? "–" : `<span class="${n > 0 ? "up" : n < 0 ? "down" : ""}">${n > 0 ? "+" : ""}${n.toFixed(2)}%</span>`; };
   const lakh = v => { const n = num(v); return n === null ? "–" : (n / 1e5).toLocaleString("en-IN", {maximumFractionDigits: 2}); };
   const hm = s => s ? String(s).slice(11, 19) : "–";
+  // B-1784 (user 2026-11-30): one distinct name per variant = universe · signal · exit (unique because the tag is)
+  const UNIV = {fno_mostactive_momo: "MostActive", fno_atmchain_momo: "ATM±10", fno_atm10top5_momo: "ATM±10+Top5"};
+  const vname = tg => { const p = String(tg).split("__"); if (p.length < 5) return String(tg);
+    return `${UNIV[p[0]] || p[0]} · ${p[1].replace(/^atm10_/, "")} · ${p[4]}`; };
+  // B-1784: click any column header of a .sortable table to sort (again = reverse); kept across the 60 s refresh
+  const SORT = {};
+  function sortTable(id) {
+    const t = document.getElementById(id), st = SORT[id]; if (!t || !st) return;
+    const tb = t.tBodies[0]; if (!tb) return;
+    const key = tr => { const c = tr.cells[st.col]; if (!c) return null; const v = c.dataset.v ?? c.textContent.trim();
+      const n = num(String(v).replace(/[%₹+]/g, "")); return n === null ? String(v).toLowerCase() : n; };
+    const rows = [...tb.rows].filter(r => r.cells.length > 1);
+    rows.sort((a, b) => { const x = key(a), y = key(b);
+      if (x === null || x === "" || x === "–" || x === "·") return 1; if (y === null || y === "" || y === "–" || y === "·") return -1;
+      const r = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y));
+      return st.dir * r; });
+    rows.forEach(r => tb.appendChild(r));
+    [...t.tHead.rows[0].cells].forEach((h, i) => h.dataset.arrow = i === st.col ? (st.dir > 0 ? " ▲" : " ▼") : "");
+  }
+  document.addEventListener("click", e => {
+    const th = e.target.closest("table.sortable th"); if (!th) return;
+    const t = th.closest("table"), col = th.cellIndex, st = SORT[t.id];
+    SORT[t.id] = {col, dir: st && st.col === col ? -st.dir : (col === 0 ? 1 : -1)};
+    sortTable(t.id);
+  });
 
   // B-1713: rolling 5m / 15m / 1h change cells ("warming up" until a base sample of that age exists)
   const chg = (v, from) => `<td class="num mono">${v == null ? '<span class="dim">warming up</span>' : pct(v) + '<br><span class="dim" style="font-size:11px">vs ' + esc(String(from||'').slice(0,5)) + '</span>'}</td>`;
@@ -94,7 +120,7 @@
     const vs = Object.entries(j.variants || {});
     if (vs.length && sel.options.length !== vs.length) {  // B-1677: one option per paper variant, with its all-time net
       const cur = j.tag;
-      sel.innerHTML = vs.map(([tg, v]) => `<option value="${esc(tg)}"${tg === cur ? " selected" : ""}>${v.gate === "fast_v3" && !v.retired ? `ACTIVE: fast 5-15 min, trail ${v.trail_pct}% (index + premium 5m momentum, delta, IV)` : esc(v.gate) + " (retired)"} · ${v.n} trades · ${(num(v.net_pct_sum) ?? 0).toFixed(2)}% net</option>`).join("");
+      sel.innerHTML = vs.map(([tg, v]) => `<option value="${esc(tg)}"${tg === cur ? " selected" : ""}>${esc(vname(tg))}${v.retired ? " (retired)" : ""} · ${v.n} trades · ${(num(v.net_pct_sum) ?? 0).toFixed(2)}% net</option>`).join("");
     }
     document.getElementById("ptag").textContent = (j.category_label ? j.category_label + " · " : "") + (j.tag || "");
     const o = j.open, t = j.today || {}, a = j.all || {}, s = j.last_scan;
@@ -117,6 +143,7 @@
       <td class="num mono" title="${x.lot_size ? "entry premium x lot " + x.lot_size + ", before charges" : "lot size unavailable"}">${x.min_capital_inr == null ? "–" : "₹" + Math.round(x.min_capital_inr).toLocaleString("en-IN")}</td>
       <td style="white-space:normal;min-width:260px;font-size:11px">${esc(x.open_reason || "")}</td></tr>`).join("")
       : `<tr><td colspan="12" class="empty">No paper trades today.</td></tr>`;
+    sortTable("ptable");
     matrix(j);
     const bt = j.backtest || {}, me = (j.variants || {})[j.tag] || {};
     const sm = s && s.metrics;
@@ -129,16 +156,16 @@
   function matrix(j) {
     const vs = Object.entries(j.variants || {}), today = (j.now_ist || "").slice(0, 10);
     const days = [...new Set([today, ...vs.flatMap(([, v]) => Object.keys(v.daily || {}))])].filter(Boolean).sort().reverse();
-    const short = tg => { const p = String(tg).split("__"); return p.length >= 5 ? p[1].replace("_delta_ivrel", "") + " · " + p[4] : tg; };
     const cell = (v, d) => {
       if (!v.first_day || d < v.first_day) return '<td class="num dim">·</td>';
       const x = (v.daily || {})[d];
-      return x ? `<td class="num mono" title="${x.n} trades, ${x.wins} wins">${pct(x.net_pct)}<br><span class="dim" style="font-size:10px">${x.n}t ${x.wins}w</span></td>`
-               : `<td class="num dim" title="${d === today ? "no closed trade yet today" : "no trade that day"}">0</td>`;
+      return x ? `<td class="num mono" data-v="${num(x.net_pct) ?? ""}" title="${x.n} trades, ${x.wins} wins">${pct(x.net_pct)}<br><span class="dim" style="font-size:10px">${x.n}t ${x.wins}w</span></td>`
+               : `<td class="num dim" data-v="0" title="${d === today ? "no closed trade yet today" : "no trade that day"}">0</td>`;
     };
-    document.getElementById("dmatrix").innerHTML = vs.length ? `<table><thead><tr><th>Variant</th>${days.map(d => `<th class="num mono">${esc(d.slice(5))}${d === today ? "<br>today" : ""}</th>`).join("")}</tr></thead><tbody>` +
-      vs.map(([tg, v]) => `<tr${v.retired ? ' class="dim"' : ""}><td class="mono" title="${esc(tg)}" style="white-space:nowrap">${esc(short(tg))}${v.retired ? " (retired)" : ""}</td>${days.map(d => cell(v, d)).join("")}</tr>`).join("") +
+    document.getElementById("dmatrix").innerHTML = vs.length ? `<table class="sortable" id="mtable"><thead><tr><th>Variant</th><th class="num">Total %</th>${days.map(d => `<th class="num mono">${esc(d.slice(5))}${d === today ? "<br>today" : ""}</th>`).join("")}</tr></thead><tbody>` +
+      vs.map(([tg, v]) => `<tr${v.retired ? ' class="dim"' : ""}><td class="mono" title="${esc(tg)}" style="white-space:nowrap">${esc(vname(tg))}${v.retired ? " (retired)" : ""}</td><td class="num mono" data-v="${num(v.net_pct_sum) ?? ""}">${pct(v.net_pct_sum)}<br><span class="dim" style="font-size:10px">${v.n || 0}t ${v.wins || 0}w</span></td>${days.map(d => cell(v, d)).join("")}</tr>`).join("") +
       "</tbody></table>" : '<div class="empty">No paper variants.</div>';
+    sortTable("mtable");
   }
 
   let busy = false;

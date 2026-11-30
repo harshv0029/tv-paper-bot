@@ -4,7 +4,7 @@ import strategy_registry as sr
 from tests.test_fno_atmchain_b1757 import (ACTIVE, UP, MON, T0, _chains, _env, _get, _leg, _mom, _nifty,  # noqa: F401
                                            db)
 
-VL = next(v for v in ACTIVE if v.get("min_leverage"))
+VL = next(v for v in ACTIVE if v["tag"] == main.FNO_MOMO_ATMCL_TAG)  # B-1780: the grid also has lev40 tags
 
 
 def test_leverage_formula_uses_spot_then_strike():

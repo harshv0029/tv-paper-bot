@@ -27,6 +27,7 @@ def test_news_tag_skips_viability_and_buys_exactly_one_share():
         with closing(main.get_db()) as conn:
             a, b, c, d, e = _env()
             with a, b, c, d, e, patch("main._maybe_place_swing_option_leg") as opt, \
+                 patch.object(main, "DP_MIN_NOTIONAL_INR", 0.0), \
                  patch("kotak_real_orders.place_real_entry",
                        return_value={"ok": True, "qty": 1, "fill_price": 100.0, "order_id": "E1", "fill_price_confirmed": True}) as buy:
                 assert main._is_strategy_viable_for_real_money(TAG) is False  # unmapped: only the override admits it
@@ -94,3 +95,21 @@ def test_swing_scan_leaves_news_exits_to_the_news_lifecycle():
     src = open("main.py").read()
     assert 'elif pos["strategy"] in NEWS_TRADE_TAGS.values():\n                reason = None' in src
     assert main.NEWS_REAL_QTY_CAP == 1 and main.NEWS_TRADE_MAX_HOLD_DAYS == 7
+
+
+def test_b1662_floor_blocks_a_one_share_news_buy_below_rs4720():
+    """B-1662 (user 2026-12-01 "Do it now"): a 1-share Rs100 news buy pays Rs23.60 DP = 23.6%: skipped, no order."""
+    _fresh_db()
+    os.environ["REAL_SWING_TRADING_ENABLED"] = "YES"
+    try:
+        with closing(main.get_db()) as conn:
+            a, b, c, d, e = _env()
+            with a, b, c, d, e, patch("main._maybe_place_swing_option_leg"), \
+                 patch("kotak_real_orders.place_real_entry") as buy:
+                assert main._news_real_open(conn, "TESTSTOCK.NS", "long", 100.0, 97.0, 1.0) is False
+            buy.assert_not_called()
+            ev = conn.execute("SELECT detail FROM real_trades WHERE symbol='TESTSTOCK.NS' "
+                              "AND status='skipped_dp_min_notional'").fetchone()
+            assert ev and "4,720" in ev["detail"]
+    finally:
+        os.environ.pop("REAL_SWING_TRADING_ENABLED", None)

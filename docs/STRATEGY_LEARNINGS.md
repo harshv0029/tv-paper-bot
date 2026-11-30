@@ -2779,3 +2779,15 @@ Profit-booking / exit takeaway: on a 1-share delivery holding, Rs23.60 DP is pai
 - So 4 paper twins, one knob each vs B-1771: 5% trail, 30-min hold, both, both + 12% target. Judge after >= 10 trading days and both CE and PE days; never tune off one day.
 - Rank 1 on one day is not a ranking: track per-tag daily rank from 01-Dec before calling any variant "the best".
 - Profit-booking / exit takeaway: a 2% trail on an option premium is inside its tick noise and pays slippage; test wider trails and longer holds on high-leverage weekly legs before shortening anything.
+
+## 2026-11-30 B-1777 Most-traded View 6 variants moved to the ATM +-10 universe
+- 30-Nov paper tape: the ATM-chain universe (B-1757) was the only positive one (+23.3% observed) while every most-active-universe variant lost (-2.7% to -23%). NSE's most-active top 5 is crowded by NIFTY/BANKNIFTY and turns over fast, so the rank exit (confidence_lost_top3) fired on legs that were still working.
+- Change: each of the six most-active variants keeps its exact entry checks, ranking and exits, and only its candidate universe moves to every index's ATM +-10 legs. This isolates the universe effect: compare each twin with its retired original's history and with the atmchain_v1 / lev40 variants on the same days.
+- One day is not evidence; judge after >= 10 trading days covering CE and PE days.
+- Profit-booking / exit takeaway: an exit that fires because a leg left a third-party popularity list is not a price signal; exits should come from the leg's own premium path (trail, target, time stop, sentiment flip).
+
+## 2026-11-30 B-1778..B-1780 View 6 as an open arena: every variant active, open window, union-universe factorial grid
+- User wants paper evidence wide enough to pick real-money candidates: all 28 earlier tags run again independently, entries 09:15-15:10 IST (was 09:30-14:30), plus an 18-tag full factorial on ATM +-10 + top-5 most-active (signal x leverage x exit).
+- Design: one factor changes per comparison on the same scans, so the daily net matrix gives each factor's marginal effect (signal, leverage filter, exit) instead of one tuned winner. Read it as main effects first, interactions only once >= 10 days with CE and PE days exist.
+- Risk of the wide window: 09:15-09:30 premiums are noisy and spreads wide; first-15-min entries will show it. Compare pre/post-09:30 entries per tag before trusting any.
+- Profit-booking / exit takeaway: the exit factor (2% trail/15 min vs 5% trail/30 min vs + 12% target) is tested across all three entry signals, so a better exit must win across signals, not only for one.

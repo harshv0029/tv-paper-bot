@@ -59,7 +59,8 @@ def test_skips_named(db):
     main._FNO_IDX_HIST["NIFTY"] = [(T0 - 330, 25680.0)]  # index UP 0.08%: momentum, not a pullback
     assert _run(db, [r])["skip"] == "skipped_no_pullback"
     main._FNO_IDX_HIST["NIFTY"] = [(T0 - 330, 25720.0)]
-    assert _run(db, [r], now=dt.datetime(2026, 11, 23, 12, 0))["skip"] == "skipped_midday_reversal_window"
+    assert main._fno_momo_v4_skip(r, "CE", "NIFTY", {}, None, {}, {}, "", 0.0, 15 * 60 + 12, True, None, True) == (
+        "skipped_midday_reversal_window")  # B-1779: the only closed time is after 15:10
     assert _run(db, [r], pct={"NIFTY": 0.1, "INDIAVIX": 1.0})["skip"] == "skipped_sentiment_disagrees"
     cheap = _orow(exp=EXP, k=25700, px=12.0)
     _hist(cheap["contract"], 12.5)
@@ -70,12 +71,12 @@ def test_skips_named(db):
 def test_expiry_day_skipped_b1732(db):
     r = _orow(exp="23-Nov-2026")  # MON is 23-Nov: this contract expires today
     _hist(r["contract"], 152.0)
-    for v in main.FNO_MOMO_VARIANTS[2:]:
+    for v in main.FNO_MOMO_VARIANTS[2:6]:  # the four _noexp pullback tags (B-1732)
         assert v["allow_expiry"] is False and "_noexp" in v["tag"]
         assert _run(db, [r], v=v)["skip"] == "skipped_expiry_day"
     assert _open(db) is None
-    retired = {v["tag"] for v in main.FNO_MOMO_ALL_VARIANTS if v.get("retired")}
-    assert {main.FNO_MOMO_V4_T12_TAG, main.FNO_MOMO_V4_T5_TAG, main.FNO_MOMO_V4NB_TAG, main.FNO_MOMO_V4NBW_TAG} <= retired
+    again = {v["tag"] for v in main.FNO_MOMO_REACTIVATED_B1778}  # B-1778: the _alldte originals run again
+    assert {main.FNO_MOMO_V4_T12_TAG, main.FNO_MOMO_V4_T5_TAG, main.FNO_MOMO_V4NB_TAG, main.FNO_MOMO_V4NBW_TAG} <= again
 
 
 def test_target_hit_fills_at_target(db):

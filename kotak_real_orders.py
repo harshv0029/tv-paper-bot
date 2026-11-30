@@ -811,7 +811,7 @@ def cancel_all_open_sells(kotak_trading_symbol: str, exit_qty: int = 0) -> dict:
     if not exit_qty:
         return _cancel_all_open_sells(kotak_trading_symbol)
     with _sl_symbol_lock(kotak_trading_symbol):
-        note_exit_in_flight(kotak_trading_symbol, "S", exit_qty)
+        note_exit_in_flight(kotak_trading_symbol, "S", exit_qty, cancel_mark=True)  # B-1782
         res = _cancel_all_open_sells(kotak_trading_symbol)
         if not res.get("ok"):
             clear_exit_in_flight(kotak_trading_symbol, "S")
@@ -1493,14 +1493,19 @@ _EXIT_IN_FLIGHT: dict = {}  # (trdSym, close_side) -> {"qty", "order_id", "ts"}
 _EXIT_IN_FLIGHT_GUARD = threading.Lock()
 
 
-def note_exit_in_flight(kotak_trading_symbol: str, close_side: str, qty: int, order_id=None) -> None:
+def note_exit_in_flight(kotak_trading_symbol: str, close_side: str, qty: int, order_id=None,
+                        cancel_mark: bool = False) -> None:
     """B-1581 (UPL 18-Nov 09:15, CANBK 19-Nov 11:16 IST, live): an exit sweep cancelled the stop and sent a market
     close while another protect pass, holding an order book read before that exit existed, sent a fresh stop seconds
     later; Kotak rejected it "Check T1 holdings". This process records its own close the moment one starts, so
     _position_already_closed counts it even before Kotak's order book shows it."""
     with _EXIT_IN_FLIGHT_GUARD:
+        # B-1782: cancel_mark=True = set by cancel_all_open_sells BEFORE the caller's own market close is sent. It
+        # still blocks a concurrent stop re-placement (_in_flight_close_qty), but is not a sent SELL, so the caller's
+        # exit itself must not treat it as a duplicate (it did since B-1736: the close never went out).
         _EXIT_IN_FLIGHT[(kotak_trading_symbol, close_side)] = {
-            "qty": int(qty or 0), "order_id": str(order_id) if order_id else None, "ts": time.time()}
+            "qty": int(qty or 0), "order_id": str(order_id) if order_id else None, "ts": time.time(),
+            "cancel_mark": bool(cancel_mark)}
 
 
 def clear_exit_in_flight(kotak_trading_symbol: str, close_side: str) -> None:
