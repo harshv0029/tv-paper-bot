@@ -28,6 +28,8 @@ def _fill(monkeypatch, nbytes=0, ops=0):
     monkeypatch.setattr(main, "_upstash_usage_day", day)
     monkeypatch.setattr(main, "_upstash_usage_base", {})
     monkeypatch.setattr(main, "_upstash_usage_base_day", day)
+    monkeypatch.setattr(main, "_upstash_month_prior", {})  # B-1766: not the real month-to-date (fails on the 30th)
+    monkeypatch.setattr(main, "_upstash_month_prior_estimate", lambda *a, **k: (0, 0))
 
 
 def test_levels_and_intervals_follow_budget_and_market_hours(monkeypatch):

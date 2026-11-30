@@ -12,6 +12,7 @@ DAY = 86400.0
 def fresh_check(monkeypatch):
     monkeypatch.setattr(main, "UPSTASH_REDIS_REST_URL", "http://fake")
     monkeypatch.setattr(main, "UPSTASH_REDIS_REST_TOKEN", "t")
+    monkeypatch.setattr(main, "_upstash_budget_level", lambda: 0)  # B-1766: month-end budget must not skip the write
     main._UPSTASH_STALE_DB.update(checked=False, stale=False, reason=None, heartbeat_age_days=None, at=None)
     main._upstash_written_keys.clear()
 

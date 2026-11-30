@@ -399,3 +399,13 @@ def _b1712_no_kotak_chain(request, monkeypatch):
     wants the real function restores it with monkeypatch.setattr(main, "_fno_kotak_chain", REAL))."""
     import main as _m
     monkeypatch.setattr(_m, "_fno_kotak_chain", lambda u, e=None: ([], "Kotak off in tests"))
+
+
+@pytest.fixture(autouse=True)
+def _upstash_usage_fresh_each_test(monkeypatch):
+    # B-1766: the month budget estimate uses the real date (on the 30th almost nothing is left), so metered use leaked
+    # from an earlier test in the same xdist worker pushed _upstash_budget_level() to 2 and skipped writes at random.
+    # Each test starts with no metered use; tests of the meter fill it themselves.
+    import main
+    monkeypatch.setattr(main, "_upstash_usage", {})
+    monkeypatch.setattr(main, "_upstash_usage_base", {})

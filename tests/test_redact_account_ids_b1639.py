@@ -31,3 +31,15 @@ def test_script_masks_file(tmp_path):
     f = tmp_path / "log.json"; f.write_text('[{"detail": "%s"}]' % REJ)
     m.main([str(tmp_path)])
     assert "AB1CD" not in f.read_text() and "account-***" in f.read_text()
+
+
+def test_b1764_english_compounds_not_masked():
+    import importlib.util, os
+    spec = importlib.util.spec_from_file_location(
+        "r1763", os.path.join(os.path.dirname(__file__), "..", "scripts", "redact_account_ids.py"))
+    r = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(r)
+    for w in ("account-wide", "account-level", "account-value", "account-code"):
+        assert r.redact_text(f"an {w} cap") == f"an {w} cap"
+    assert r.redact_text("ent account-AB12C3 x") == "ent account-*** x"
+    assert r.redact_text("account-widest1") == "account-***"

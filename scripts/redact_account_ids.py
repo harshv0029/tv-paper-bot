@@ -6,7 +6,10 @@ import os
 import re
 import sys
 
-PAT = re.compile(r"\b(account-)[A-Za-z0-9]{3,}\b")
+# B-1764: plain English compounds ("account-wide", "account-level") are not ids; masking them dirtied the
+# backlog on every journal workflow and broke its git pull --rebase.
+_WORDS = r"(?:wide|level|value|values|code|codes|holder|holders|based|specific|scoped|type|types|ids?)\b"
+PAT = re.compile(r"\b(account-)(?!" + _WORDS + r")[A-Za-z0-9]{3,}\b")
 PAT2 = re.compile(r"\b[A-Z0-9]{3,12}-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b")  # Kotak GuiOrdId/stat: <account>-<uuid>
 EXT = (".json", ".md", ".txt", ".log", ".csv")
 
