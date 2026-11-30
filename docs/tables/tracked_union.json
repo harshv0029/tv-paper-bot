@@ -91,7 +91,7 @@
    "owner": "swing",
    "qty": 9,
    "sl_trigger_price": 182.43,
-   "source": "position+holding",
+   "source": "holding",
    "stop_loss": 182.4329335384223,
    "strategy": "macddiv__line_any__long__1h__atr3_w5__nonovl__v2",
    "symbol": "GAIL.NS"
@@ -155,7 +155,7 @@
    "owner": "swing",
    "qty": 1,
    "sl_trigger_price": 921.95,
-   "source": "position+holding",
+   "source": "holding",
    "stop_loss": 921.9101766530641,
    "strategy": "macddiv__line_any__long__1h__atr3_w5__nonovl__v2",
    "symbol": "INDIANB.NS"
@@ -203,7 +203,7 @@
    "owner": "swing",
    "qty": 2,
    "sl_trigger_price": 89.51,
-   "source": "position+holding",
+   "source": "holding",
    "stop_loss": 89.50857434953961,
    "strategy": "oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2",
    "symbol": "MAHABANK.NS"
@@ -283,7 +283,7 @@
    "owner": "swing",
    "qty": 1,
    "sl_trigger_price": 349.5,
-   "source": "position+holding",
+   "source": "holding",
    "stop_loss": 349.48436323300456,
    "strategy": "macddiv__hist_any__long__1h__atr3_w5__nonovl__v2",
    "symbol": "NYKAA.NS"
@@ -411,7 +411,7 @@
    "owner": "swing",
    "qty": 2,
    "sl_trigger_price": 221.44,
-   "source": "position+holding",
+   "source": "holding",
    "stop_loss": 215.61126906652208,
    "strategy": "reversal__island_none_tfs__long__1d__atr4_within8__nonovl__v2",
    "symbol": "VEDL.NS"
