@@ -151727,7 +151727,19 @@
    "prev_state": null,
    "new_state": "open sell order(s) not yet cancelled - no market sell sent (no double sell)",
    "detail": "reason: time_exit_backstop: expected exit 2026-11-30 11:11 IST reached (immediate: no strategy time stop (adopted holding / unknown tag), closed by the time-exit sweep (B-1637)) | {'ok': False, 'cancelled': [], 'failed': ['261130000247736'], 'remaining': ['261130000247736'], 'detail': 'open sell order(s) still live after cancel'}"
+  },
+  {
+   "id": 12645,
+   "ts": 1796017398.6845973,
+   "symbol": "IRCTC.NS",
+   "kotak_trading_symbol": "IRCTC-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261130000247736",
+   "prev_state": null,
+   "new_state": "cancelled before the exit",
+   "detail": "reason: time_exit_backstop: expected exit 2026-11-30 11:13 IST reached (immediate: no strategy time stop (adopted holding / unknown tag), closed by the time-exit sweep (B-1637))"
   }
  ],
- "synced_at_utc": "2026-11-30T05:41:40Z"
+ "synced_at_utc": "2026-11-30T05:43:22Z"
 }
