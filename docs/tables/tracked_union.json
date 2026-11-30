@@ -161,20 +161,20 @@
    "symbol": "INDUSTOWER.NS"
   },
   {
-   "day": null,
+   "day": "2026-11-30",
    "entry_order_id": null,
    "entry_price": 479.13,
    "first_seen_day": "2026-11-27",
    "is_short": 0,
    "kotak_trading_symbol": "IRCTC-EQ",
-   "opened_at": null,
+   "opened_at": 1796010328.7479203,
    "owner": "swing",
    "qty": 1,
    "sl_trigger_price": 452.7,
    "source": "holding",
    "stop_loss": 452.66,
    "strategy": "holding_atr_stop",
-   "symbol": null
+   "symbol": "IRCTC.NS"
   },
   {
    "day": "2026-11-26",
