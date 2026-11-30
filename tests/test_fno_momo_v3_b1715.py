@@ -153,6 +153,7 @@ def test_b1719_path_is_capped(db):
     assert trough == 90.0 and len(path) <= main.FNO_MOMO_PATH_MAX and path[0][0] == 0.0 and path[-1] == [9999.0, 90.0]
 
 
-def test_b1719_export_route_lists_all_rows(db):
+def test_b1719_export_route_lists_all_rows(db, monkeypatch):
+    monkeypatch.setattr(main, "_git_tier_hydrated", {"fno_momo_paper_trades"})
     out = main.fno_momo_paper_export()
     assert out["count"] == len(out["rows"])

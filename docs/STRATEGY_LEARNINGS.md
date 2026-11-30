@@ -2758,3 +2758,10 @@ Profit-booking / exit takeaway: on a 1-share delivery holding, Rs23.60 DP is pai
 - Rule now: on an ex-date multiply every stored price (entry, stop, trail peak, ATR, target) by the factor, and divide paper share counts by it: bonus a:b -> b/(a+b), split FV x->y -> y/x. Kotak governs real share counts (bonus shares credit days later). Data comes from NSE corporate actions, with Yahoo splits as a fallback. A bonus/split-sized gap that no applied action explains holds the exit and raises an alarm instead of selling.
 - P&L: P&L is unchanged by a bonus or split (value = qty x price is preserved). Any "loss" that appears on an ex-date is a bookkeeping error. Backtests on adjusted daily data are already consistent; only live stored state needed the fix.
 - Profit-booking / exit takeaway: never exit on a stop computed in a different price scale than the live quote. Re-base first, then judge the stop. A false stop-out on a bonus day would have sold a winner at a 2% dip and paid 0.8% costs plus a DP charge for nothing.
+
+## 2026-11-30 B-1770 View 6 paper history needs a git read-back, not only a git write
+- A git archive nobody restores from is not a backup: View 6 trades sat in main's docs/tables yet the live table showed 0
+  after a restart with Upstash paused. Every durable table needs both directions (write AND merge-back), like B-1564.
+- Profit-booking / exit takeaway: exit research (trail/target replays) depends on complete closed-trade history; losing
+  closed rows biases the stats toward recent days, so restore must merge closed rows back before any exit analysis.
+

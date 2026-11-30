@@ -40144,7 +40144,12 @@ def _tracked_union_git_push() -> bool:
 # from the previous evening at the 2026-10-28 14:12 IST restart), so a restart zeroed the day's scan counts.
 # B-1564: kotak_fill_ledger (the real-fill history View 4's ROC/CAGR/XIRR read) also keeps a git copy on the side branch:
 # Upstash stays its primary restore, git is the second copy so one lost store can never shorten the history again.
-_GIT_TIER_PUSH_TABLES = ("real_order_events", "strategy_scan_counts", "kotak_fill_ledger")
+# B-1770 (user 2026-11-30 "Make storage for data loss on view 6, both on upstash n git, as done for view 4"): View 6's
+# paper trades get the same second copy as the View 4 ledger: Upstash (generic mirror, merged on its key) stays the
+# primary restore, Render also pushes a merged copy to state-sync, and the boot restore merges state-sync AND the
+# table-git-sync.yml archive on main, so a restart while Upstash is paused or empty no longer blanks View 6.
+_GIT_TIER_PUSH_TABLES = ("real_order_events", "strategy_scan_counts", "kotak_fill_ledger", "fno_momo_paper_trades")
+_MOMO_PAPER_KEY = ("tag", "opened_ts", "contract")
 _FILL_LEDGER_KEY = ("day", "trdsym", "prod", "source")
 _git_tier_push_last_hash: dict = {}
 _SCAN_COUNTS_GIT_KEEP_DAYS = 14  # bounds the side-branch file (~300 rows/day)
@@ -40168,6 +40173,8 @@ def _git_tier_merge_rows(name: str, remote: list, local: list) -> list:
         return sorted((r for r in merged.values() if (r["day"] or "") >= cutoff), key=lambda r: (r["day"], r["tag"]))
     if name == "kotak_fill_ledger":
         return _fill_ledger_merge_rows(remote, local)
+    if name == "fno_momo_paper_trades":
+        return _momo_paper_merge_rows(remote, local)
     out = {_order_event_key(r): r for r in remote}
     for r in local:
         out.setdefault(_order_event_key(r), r)
@@ -40222,11 +40229,86 @@ def _fill_ledger_git_restore(repo: str) -> bool:
     return True
 
 
+def _momo_paper_key(r: dict) -> tuple:
+    try:
+        ts = round(float(r.get("opened_ts") or 0), 3)
+    except (TypeError, ValueError):
+        ts = 0.0
+    return (str(r.get("tag") or ""), ts, str(r.get("contract") or ""))
+
+
+def _momo_paper_rank(r: dict) -> tuple:
+    """A paper trade only moves forward (open -> closed, last_ts grows), so the more advanced copy wins."""
+    return (1 if str(r.get("status") or "") == "closed" else 0, float(r.get("close_ts") or 0),
+            float(r.get("last_ts") or 0), len(str(r.get("price_path") or "")))
+
+
+def _momo_paper_merge_rows(remote: list, local: list) -> list:
+    """B-1770: union on (tag, opened_ts, contract); for a key both hold the more advanced row wins (closed over open, then
+    the later close/last tick). ids are dropped (they restart after a wipe). Never drops a remote row."""
+    out: dict = {}
+    for r in list(remote) + list(local):
+        k = _momo_paper_key(r)
+        if not k[0] or not k[2]:
+            continue
+        o = out.get(k)
+        if o is None or _momo_paper_rank(r) > _momo_paper_rank(o):
+            out[k] = {c: v for c, v in r.items() if c != "id"}
+    return sorted(out.values(), key=lambda r: (float(r.get("opened_ts") or 0), str(r.get("tag")), str(r.get("contract"))))
+
+
+def _momo_paper_git_restore(repo: str) -> bool:
+    """B-1770: merges the git copies of View 6's paper trades (Render's state-sync push and the table-git-sync.yml archive
+    on main) into SQLite: missing rows are added, a more advanced git row replaces the local one. Public raw reads, no
+    token. A 404 on both counts as restored; any other failure raises so the caller retries."""
+    remote, reached = [], 0
+    for branch in (_TRACKED_UNION_GIT_BRANCH, "main"):
+        resp = requests.get(f"https://raw.githubusercontent.com/{repo}/{branch}/docs/tables/fno_momo_paper_trades.json",
+                            timeout=6)
+        if resp.status_code == 404:
+            reached += 1
+            continue
+        resp.raise_for_status()
+        reached += 1
+        remote += (resp.json() or {}).get("rows") or []
+    n = 0
+    if remote:
+        with closing(get_db()) as conn:
+            local = {_momo_paper_key(dict(r)): dict(r) for r in conn.execute("SELECT * FROM fno_momo_paper_trades")}
+            cols = _generic_mirror_table_columns(conn, "fno_momo_paper_trades")
+            for r in _momo_paper_merge_rows(remote, []):
+                k = _momo_paper_key(r)
+                have = local.get(k)
+                keep = {c: v for c, v in r.items() if c in cols and c != "id"}
+                if not keep:
+                    continue
+                if have is None:
+                    conn.execute(f"INSERT INTO fno_momo_paper_trades ({','.join(keep)}) VALUES "
+                                 f"({','.join('?' for _ in keep)})", tuple(keep.values()))
+                elif _momo_paper_rank(r) > _momo_paper_rank(have):
+                    conn.execute(f"UPDATE fno_momo_paper_trades SET {','.join(c + ' = ?' for c in keep)} WHERE id = ?",
+                                 tuple(keep.values()) + (have["id"],))
+                else:
+                    continue
+                n += 1
+            conn.commit()
+    if n:
+        print(f"[table_mirror] B-1770: merged {n} fno_momo_paper_trades row(s) from the git copies")
+    _git_tier_hydrated.add("fno_momo_paper_trades")
+    return reached == 2
+
+
 def _git_tier_push_side_branch(name: str) -> bool:
     """B-1327: GitHub's */5 schedule for table-git-sync.yml fired once on 2026-10-21, so the order log reached git only on
     manual runs. Render now writes docs/tables/<name>.json to the `state-sync` branch itself (never main: a push to main
     redeploys Render). APPEND-ONLY: the branch copy is merged with the local rows on content, so a wiped or partial local
     table can never drop a row from git. Only after the table's git restore ran. Needs GITHUB_SYNC_TOKEN. Never raises."""
+    if name == "fno_momo_paper_trades" and name not in _git_tier_hydrated:  # B-1770: restore needs no token
+        try:
+            _momo_paper_git_restore(os.environ.get("GITHUB_SYNC_REPO", "harshv0029/tv-paper-bot"))
+        except Exception as e:  # noqa: BLE001
+            print(f"[table_mirror] B-1770 fno_momo_paper_trades git restore failed (non-fatal, will retry): {e}")
+            return False
     token = os.environ.get("GITHUB_SYNC_TOKEN")
     if not token:
         return False
@@ -41564,6 +41646,8 @@ def fno_momo_paper_export():
     t = "fno_momo_paper_trades"
     if UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN and t not in _generic_mirror_hydrated:
         raise HTTPException(status_code=503, detail="table not yet restored")
+    if t not in _git_tier_hydrated:  # B-1770: nor before the git copies were merged back (Upstash paused or empty)
+        raise HTTPException(status_code=503, detail="table not yet restored from git")
     with closing(get_db()) as conn:
         rows = [dict(r) for r in conn.execute(f"SELECT * FROM {t} ORDER BY id").fetchall()]
     return {"count": len(rows), "rows": rows}
