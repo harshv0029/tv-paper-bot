@@ -151115,7 +151115,19 @@
    "prev_state": "long 2 @ Rs400.40",
    "new_state": "closed",
    "detail": "reason: reversal__island_none_tfs__long__1d__atr4_within8__nonovl__v2 paper swing exit: island_rule_exit"
+  },
+  {
+   "id": 12594,
+   "ts": 1796010802.5224695,
+   "symbol": "BANKINDIA.NS",
+   "kotak_trading_symbol": "BANKINDIA-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261130000012374",
+   "prev_state": null,
+   "new_state": "cancelled before the exit",
+   "detail": "reason: time_exit_backstop: expected exit 2026-11-30 09:23 IST reached (immediate: no strategy time stop (adopted holding / unknown tag), closed by the time-exit sweep (B-1637))"
   }
  ],
- "synced_at_utc": "2026-11-30T03:48:20Z"
+ "synced_at_utc": "2026-11-30T03:53:25Z"
 }
