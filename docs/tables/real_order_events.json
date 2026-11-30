@@ -151715,7 +151715,19 @@
    "prev_state": "sent to Kotak",
    "new_state": "not sent",
    "detail": "reason: cancel of a resting order; NOT sent to Kotak (Kotak login failed) | login failed: (0)\nReason: <ConnectionTerminated error_code:0, last_stream_id:0, additional_data:None>\n"
+  },
+  {
+   "id": 12644,
+   "ts": 1796017290.6760063,
+   "symbol": "IRCTC.NS",
+   "kotak_trading_symbol": "IRCTC-EQ",
+   "leg": "exit",
+   "event": "time_exit_deferred",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "open sell order(s) not yet cancelled - no market sell sent (no double sell)",
+   "detail": "reason: time_exit_backstop: expected exit 2026-11-30 11:11 IST reached (immediate: no strategy time stop (adopted holding / unknown tag), closed by the time-exit sweep (B-1637)) | {'ok': False, 'cancelled': [], 'failed': ['261130000247736'], 'remaining': ['261130000247736'], 'detail': 'open sell order(s) still live after cancel'}"
   }
  ],
- "synced_at_utc": "2026-11-30T05:41:31Z"
+ "synced_at_utc": "2026-11-30T05:41:40Z"
 }
