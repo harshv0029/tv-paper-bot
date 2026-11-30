@@ -170,7 +170,7 @@
    "opened_at": null,
    "owner": "swing",
    "qty": 2,
-   "sl_trigger_price": null,
+   "sl_trigger_price": 89.51,
    "source": "position",
    "stop_loss": 89.50857434953961,
    "strategy": "oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2",
