@@ -161,20 +161,20 @@
    "symbol": "IRCTC.NS"
   },
   {
-   "day": null,
-   "entry_order_id": null,
+   "day": "2026-11-30",
+   "entry_order_id": "261130000017260",
    "entry_price": 97.08,
    "first_seen_day": "2026-11-30",
    "is_short": 0,
    "kotak_trading_symbol": "MAHABANK-EQ",
-   "opened_at": null,
+   "opened_at": 1796024456.4239068,
    "owner": "swing",
    "qty": 2,
    "sl_trigger_price": 89.51,
    "source": "position",
    "stop_loss": 89.50857434953961,
    "strategy": "oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2",
-   "symbol": null
+   "symbol": "MAHABANK.NS"
   },
   {
    "day": "2026-11-26",
