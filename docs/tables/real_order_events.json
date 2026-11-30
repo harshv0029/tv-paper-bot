@@ -152231,7 +152231,19 @@
    "prev_state": null,
    "new_state": "no real short row in this app; no order sent",
    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 12687,
+   "ts": 1796024149.680994,
+   "symbol": "VEDL.NS",
+   "kotak_trading_symbol": "VEDL-EQ",
+   "leg": "entry",
+   "event": "confirmed",
+   "order_id": "261130000395448",
+   "prev_state": "no position",
+   "new_state": "long 1 @ Rs246.12",
+   "detail": "reason: swing entry signal from strategy reversal__island_none_tfs__long__1d__atr4_within8__nonovl__v2 passed the PFnet gate"
   }
  ],
- "synced_at_utc": "2026-11-30T07:34:05Z"
+ "synced_at_utc": "2026-11-30T07:35:52Z"
 }
