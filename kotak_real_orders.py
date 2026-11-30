@@ -1639,6 +1639,20 @@ def place_real_stop_loss(kotak_trading_symbol: str, qty: int, trigger_price: flo
         return res
 
 
+_T1_AVAIL_RE = _re.compile(r"Check T1 holdings.*?Available\s*:\s*(\d+(?:\.\d+)?)", _re.I | _re.S)
+
+
+def _t1_available_qty(detail):
+    """Sellable qty from a Kotak RMS "Check T1 holdings ... Available:N" rejection, else None (B-1767)."""
+    m = _T1_AVAIL_RE.search(str(detail or ""))
+    if not m:
+        return None
+    try:
+        return int(float(m.group(1)))
+    except ValueError:
+        return None
+
+
 def _place_real_stop_loss_unlocked(kotak_trading_symbol: str, qty: int, trigger_price: float, product: str = "CNC") -> dict:
     """B-1304 (UNIONBANK 2026-10-21 09:16 IST, live): an SL whose trigger sat below the
     day's lower price band (159.67 vs a ~162.6 floor after a gap up) was rejected with
@@ -1654,6 +1668,18 @@ def _place_real_stop_loss_unlocked(kotak_trading_symbol: str, qty: int, trigger_
     trigger_price, market_info = clamp_stop_to_market(kotak_trading_symbol, trigger_price, "long")  # B-1520
     floor_info = {**floor_info, **market_info}
     res = _place_real_stop_loss_once(kotak_trading_symbol, qty, trigger_price, **_product_kw(product))
+    avail = _t1_available_qty(res.get("detail")) if not res.get("ok") else None
+    if avail is not None and 0 < avail < int(qty or 0):
+        # B-1767 (TECHM 30-Nov-2026, bonus ex-date): RMS "Check T1 holdings ... Used:4, Available:2" - only `avail`
+        # shares are sellable now (the rest are in T1/corporate-action credit). Protect what can be protected
+        # instead of leaving the whole holding bare; the 5-min pass tops it up once Kotak frees the rest.
+        _note_rejected(res, f"only {avail} of {qty} sellable per Kotak RMS; retried the stop for {avail} (B-1767)")
+        r2 = _place_real_stop_loss_once(kotak_trading_symbol, avail, trigger_price, **_product_kw(product))
+        if r2.get("ok"):
+            r2.update(floor_info)
+            r2["partial_qty"] = avail
+            r2["requested_qty"] = int(qty)
+            return r2
     res.update(floor_info)
     if clamped_from is not None:
         res["band_clamped_from"] = clamped_from

@@ -2752,3 +2752,9 @@ Profit-booking / exit takeaway: on a 1-share delivery holding, Rs23.60 DP is pai
   words is now a soft 0.3 hit, never a hard event (6/6 replayed headlines fixed, IDFC First Bank fraud stays hard).
 - Profit-booking / exit takeaway: on a small account an exit's fixed costs (DP per sell day) decide whether a winner is
   a winner: sell a delivery position once, in full, and do not open positions so small that one DP charge is >1% of them.
+
+## 2026-11-30 B-1765 corporate actions (bonus/split) vs stops and P&L
+- TECHM 1:1 bonus, ex 30-Nov: price 1813.9 -> 906 overnight with no real move (-0.09% on the day). Our stored entry 1847.6 and stop 1764.5 stayed in the old scale, so the position showed -51%, the paper engine logged `oneil_stop_hit`, and the real engine sent 14 market SELLs plus 17 SELL SLs far above the market. All were rejected only because Kotak RMS allowed just 2 of 4 shares to be sold on the ex-date ("T1 holdings ... Available:2").
+- Rule now: on an ex-date multiply every stored price (entry, stop, trail peak, ATR, target) by the factor, and divide paper share counts by it: bonus a:b -> b/(a+b), split FV x->y -> y/x. Kotak governs real share counts (bonus shares credit days later). Data comes from NSE corporate actions, with Yahoo splits as a fallback. A bonus/split-sized gap that no applied action explains holds the exit and raises an alarm instead of selling.
+- P&L: P&L is unchanged by a bonus or split (value = qty x price is preserved). Any "loss" that appears on an ex-date is a bookkeeping error. Backtests on adjusted daily data are already consistent; only live stored state needed the fix.
+- Profit-booking / exit takeaway: never exit on a stop computed in a different price scale than the live quote. Re-base first, then judge the stop. A false stop-out on a bonus day would have sold a winner at a 2% dip and paid 0.8% costs plus a DP charge for nothing.

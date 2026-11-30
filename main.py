@@ -91,6 +91,7 @@ import datetime as dt
 import hashlib
 import functools
 import json
+import corporate_actions  # B-1765
 import logging
 import math
 import os
@@ -1200,6 +1201,20 @@ def init_db():
                 entry_stop REAL NOT NULL,
                 set_at REAL NOT NULL,
                 source TEXT
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS corporate_action_applied (
+                symbol TEXT NOT NULL,                  -- B-1765: bonus/split re-base applied once per (symbol, ex_date)
+                ex_date TEXT NOT NULL,
+                factor REAL NOT NULL,
+                purpose TEXT,
+                source TEXT,
+                applied_at REAL NOT NULL,
+                detail TEXT,
+                PRIMARY KEY (symbol, ex_date)
             )
             """
         )
@@ -25180,6 +25195,7 @@ _GENERIC_MIRROR_TABLES = (
     "fno_momo_paper_trades",  # B-1676 (paper only)
     "fno_momo_scan_log",  # B-1719 (paper only, git tier)
     "idxopt_futvol",  # B-1746 (paper only, git tier)
+    "corporate_action_applied",  # B-1765: once-only bonus/split re-base journal (a re-apply would halve stops twice)
 )
 _GENERIC_MIRROR_ALWAYS_RESTORE = ("trading_control", "real_trading_control")
 # B-1302: audit/log/counter tables (tier 2/3) are unloaded from Upstash and kept in
@@ -25199,7 +25215,8 @@ _GENERIC_MIRROR_GIT_TIER = ("swing_scan_log", "signal_shadow_log",
 # strategy_viable_stack have their own dedicated mirrors and are not in this generic loop.
 _GENERIC_MIRROR_T1 = ("trading_control", "real_trading_control", "positions", "signal_state", "signal_state_short",
                       "real_fo_positions", "option_state", "signal_state_swing_short", "real_positions_swing_short",
-                      "swing_entry_stop", "swing_trail_peak", "swing_exit_variant", "pending_open_triggers")
+                      "swing_entry_stop", "swing_trail_peak", "swing_exit_variant", "pending_open_triggers",
+                      "corporate_action_applied")
 _GENERIC_MIRROR_UPSTASH_TABLES = tuple(sorted((t for t in _GENERIC_MIRROR_TABLES if t not in _GENERIC_MIRROR_GIT_TIER),
                                               key=lambda t: 0 if t in _GENERIC_MIRROR_T1 else 1))  # stable: T1 first
 # B-1302: loud /health alarm when the mirror itself gets an auth/suspension answer (401/403) from Upstash, separate
@@ -28195,6 +28212,11 @@ def _maybe_place_real_swing_exit(conn, symbol, reason: str = None):
         _log_swing_exit_deferred_once(conn, symbol, reason)
         return
 
+    _ltp = _swing_live_ltp(symbol)
+    if "stop" in str(reason or "").lower() and _ltp > 0 and _ca_hold_suspected_gap(
+            conn, symbol, _ltp, row["entry_price"], "paper stop exit"):
+        return  # B-1765: a stop "hit" from a pre-bonus/split stop; never market-sell on it
+
     import kotak_real_orders
 
     # Same restart/stale-row protection as the intraday engine's own
@@ -28971,6 +28993,229 @@ def _retry_pending_real_swing_orders(conn):
             print(f"[REAL SWING] exit retry failed for {row['symbol']} (non-fatal): {e}")
 
 
+# B-1765 (user 2026-11-30 "bonus share, split share ... how they impact our holding SL and PL calculations"): every
+# stored price of a position held over an ex-date is re-based by the corporate-action factor (prices x f, paper share
+# counts / f). Real share counts are not touched: Kotak credits bonus/split shares days later and the 5-min
+# governance rewrites qty from Kotak. Overnight tables only: intraday rows never cross an ex-date. F&O contracts are
+# re-based by the exchange itself (new strike/lot), so real_fo_positions only gets the alarm, not an edit.
+# (table, date column for "held before the ex-date" or None, price columns, paper qty columns)
+_CA_TABLES = (
+    ("real_positions_swing", "day", ("entry_price", "stop_loss", "sl_trigger_price"), ()),
+    ("real_positions_swing_short", "day", ("entry_price", "stop_loss", "sl_trigger_price"), ()),
+    ("signal_state_swing", "entry_day", ("entry_price", "initial_stop_loss", "gap_low", "atr_at_entry",
+                                         "running_max_close"), ("qty",)),
+    ("signal_state_swing_short", "entry_day", ("entry_price", "initial_stop_loss", "atr_at_entry"), ("qty",)),
+    ("tracked_union", "first_seen_day", ("entry_price", "stop_loss", "sl_trigger_price"), ()),
+    ("pending_open_triggers", None, ("entry_price", "stop_loss", "target_price"), ("qty",)),
+    ("swing_entry_stop", None, ("entry_stop",), ()),
+    ("swing_trail_peak", "entry_day", ("peak",), ()),
+    ("swing_ltp_peak", None, ("peak_ltp",), ()),
+    ("positions", None, ("avg_price",), ("qty",)),
+)
+_CA_LOOKBACK_DAYS = 30
+_ca_daily_done: dict = {}  # day -> ts of the last pass where every held symbol had a source answer
+_ca_alarm_day: dict = {}
+
+
+def _ca_base(symbol: str) -> str:
+    return str(symbol or "").upper().replace(".NS", "").replace("-EQ", "")
+
+
+def _ca_held_symbols(conn) -> dict:
+    """{base symbol: earliest held-since date} over every overnight table (paper and real)."""
+    out: dict = {}
+    for tbl, dcol, _p, _q in _CA_TABLES:
+        try:
+            cols = {r[1] for r in conn.execute(f"PRAGMA table_info({tbl})")}
+            if "symbol" not in cols:
+                continue
+            sel = f"SELECT symbol{', ' + dcol if dcol and dcol in cols else ''} FROM {tbl}"
+            for r in conn.execute(sel).fetchall():
+                b = _ca_base(r[0])
+                if not b or b.startswith("^"):
+                    continue
+                d = str(r[1])[:10] if dcol and dcol in cols and r[1] else None
+                prev = out.get(b, "9999-12-31")
+                out[b] = min(prev, d) if d else prev
+        except Exception:  # noqa: BLE001 - a missing table must not stop the others
+            continue
+    return out
+
+
+def _ca_apply_one(conn, base: str, ex: str, factor: float, live: float) -> dict:
+    """Scale every held row of `base` that was opened before `ex`. Returns {table: rows_changed}."""
+    changed: dict = {}
+    for tbl, dcol, pcols, qcols in _CA_TABLES:
+        try:
+            cols = {r[1] for r in conn.execute(f"PRAGMA table_info({tbl})")}
+        except Exception:  # noqa: BLE001
+            continue
+        if "symbol" not in cols:
+            continue
+        pcols = [c for c in pcols if c in cols]
+        qcols = [c for c in qcols if c in cols]
+        rows = conn.execute(f"SELECT rowid AS _rid, * FROM {tbl} WHERE UPPER(REPLACE(REPLACE(symbol, '.NS', ''), "
+                            "'-EQ', '')) = ?", (base,)).fetchall()
+        n = 0
+        for r in rows:
+            d = str(r[dcol])[:10] if dcol and dcol in cols and r[dcol] else None
+            if d and d >= ex:
+                continue  # opened on/after the ex-date: already in the new scale
+            ref = next((r[c] for c in ("entry_price", "avg_price", "entry_stop", "stop_loss", "peak", "peak_ltp")
+                        if c in r.keys() and r[c]), None)
+            if live and ref and not corporate_actions.needs_scaling(ref, live, factor):
+                continue  # already in the new scale (guards a second application after a journal loss)
+            sets = [f"{c} = CASE WHEN {c} IS NULL THEN NULL ELSE ROUND({c} * ?, 4) END" for c in pcols]
+            sets += [f"{c} = CASE WHEN {c} IS NULL THEN NULL ELSE ROUND({c} / ?, 6) END" for c in qcols]
+            if not sets:
+                continue
+            conn.execute(f"UPDATE {tbl} SET {', '.join(sets)} WHERE rowid = ?",
+                         [factor] * len(pcols) + [factor] * len(qcols) + [r["_rid"]])
+            n += 1
+        if n:
+            changed[tbl] = n
+    return changed
+
+
+def _ca_void_paper_stop_exits(conn, base: str, ex: str) -> int:
+    """A paper swing stop exit taken on/after the ex-date off the un-adjusted stop was false: mark it void so the
+    real holding is not sold off it (_swing_paper_exit_on_record ignores voided rows)."""
+    since = (dt.datetime.strptime(ex, "%Y-%m-%d") - dt.datetime(1970, 1, 1)).total_seconds() - 19800  # 00:00 IST
+    n = 0
+    for t in conn.execute("SELECT rowid AS _rid, symbol, raw_payload, ts FROM trades WHERE action = 'sell' AND ts >= ?",
+                          (since,)).fetchall():
+        if _ca_base(t["symbol"]) != base:
+            continue
+        try:
+            p = json.loads(t["raw_payload"] or "{}")
+        except Exception:  # noqa: BLE001
+            continue
+        if "stop" not in str(p.get("exit_reason") or "").lower() or p.get("voided_corporate_action"):
+            continue
+        p["voided_corporate_action"] = ex
+        conn.execute("UPDATE trades SET raw_payload = ? WHERE rowid = ?", (json.dumps(p), t["_rid"]))
+        n += 1
+    return n
+
+
+def _apply_corporate_actions(conn, today=None, fetch=None, live_fn=None) -> dict:
+    """B-1765: re-base every held symbol for bonus/split/consolidation ex-dates in (held-since, today]. Idempotent via
+    corporate_action_applied. Returns a summary. Never raises."""
+    today = today or ist_now().date()
+    live_fn = live_fn or _swing_live_ltp
+    summary = {"checked": 0, "applied": [], "unchecked": [], "errors": []}
+    try:
+        held = _ca_held_symbols(conn)
+    except Exception as e:  # noqa: BLE001
+        summary["errors"].append(str(e)[:200])
+        return summary
+    floor = today - dt.timedelta(days=_CA_LOOKBACK_DAYS)
+    for base, since_s in sorted(held.items()):
+        try:
+            since = floor if since_s >= "9999" else max(
+                floor, dt.datetime.strptime(since_s, "%Y-%m-%d").date() + dt.timedelta(days=1))
+        except (ValueError, OverflowError):  # no date column or junk: look back the full window
+            since = floor
+        since = min(since, today)
+        res = (fetch or corporate_actions.actions_for)(base, since, today)
+        if not res.get("checked"):
+            summary["unchecked"].append(base)
+            continue
+        summary["checked"] += 1
+        for ev in res.get("events") or []:
+            ex = ev["ex_date"].strftime("%Y-%m-%d") if hasattr(ev["ex_date"], "strftime") else str(ev["ex_date"])
+            if conn.execute("SELECT 1 FROM corporate_action_applied WHERE symbol = ? AND ex_date = ?",
+                            (base, ex)).fetchone():
+                continue
+            f = float(ev["factor"])
+            try:
+                live = float(live_fn(base + ".NS") or 0)
+            except Exception:  # noqa: BLE001
+                live = 0.0
+            changed = _ca_apply_one(conn, base, ex, f, live)
+            voided = _ca_void_paper_stop_exits(conn, base, ex)
+            detail = json.dumps({"changed": changed, "voided_paper_stop_exits": voided, "live": live})
+            conn.execute("INSERT OR REPLACE INTO corporate_action_applied (symbol, ex_date, factor, purpose, source, "
+                         "applied_at, detail) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                         (base, ex, f, ev.get("purpose"), ev.get("source"), time.time(), detail))
+            conn.commit()
+            summary["applied"].append({"symbol": base, "ex_date": ex, "factor": round(f, 6), "changed": changed,
+                                       "voided": voided})
+            try:
+                _log_real_order_event(conn, base + ".NS", "sl", "corporate_action_rebased",
+                                      new_state=f"prices x{f:.4f}, paper qty /{f:.4f}",
+                                      detail=detail[:300],
+                                      reason=f"B-1765 {ev.get('purpose')} (ex {ex}, {ev.get('source')}): stored "
+                                             "entry/stop/trail re-based so the stop is not falsely breached")
+            except Exception:  # noqa: BLE001
+                pass
+            print(f"[CORP-ACTION] {base} ex {ex} factor {f:.4f} applied: {changed} voided={voided}")
+    return summary
+
+
+def _corporate_actions_daily(now=None) -> dict | None:
+    """Scheduler hook: from 08:30 IST on NSE trading days, until every held symbol had a source answer (then every
+    2 h, cached). Runs before the 09:15 open protect pass reads the stops."""
+    now = now or ist_now()
+    day = now.strftime("%Y-%m-%d")
+    if not is_nse_trading_day(now.date()) or now.time() < dt.time(8, 30) or now.time() > dt.time(15, 30):
+        return None
+    last = _ca_daily_done.get(day)
+    if last and time.time() - last < 2 * 3600:
+        return None
+    with closing(get_db()) as conn:
+        s = _apply_corporate_actions(conn, today=now.date())
+    if not s["unchecked"]:
+        _ca_daily_done[day] = time.time()
+    elif _ca_alarm_day.get(day) != len(s["unchecked"]):
+        _ca_alarm_day[day] = len(s["unchecked"])
+        print(f"[CORP-ACTION-ALERT] no corporate-action source answered for {s['unchecked']}; the price-gap guard "
+              "still holds stop exits on bonus/split-sized gaps")
+    return s
+
+
+_ca_hold_logged: dict = {}
+
+
+def _ca_hold_suspected_gap(conn, symbol: str, live: float, ref: float, what: str) -> bool:
+    """B-1765 guard: True (hold, do not sell) when live vs a stored price is a bonus/split-sized gap that no applied
+    corporate action explains. Tries the corporate-action pass once first; if that re-based the row the caller
+    re-reads it next pass. Logs and alarms once per symbol per day."""
+    f = corporate_actions.suspect_factor(live, ref)
+    if not f:
+        return False
+    base = _ca_base(symbol)
+    try:
+        if conn.execute("SELECT 1 FROM corporate_action_applied WHERE symbol = ? AND ex_date >= ?",
+                        (base, (ist_now() - dt.timedelta(days=_CA_LOOKBACK_DAYS)).strftime("%Y-%m-%d"))).fetchone():
+            row_ref = None  # an action was applied; a gap that still remains vs this stored value is checked below
+            for tbl, col in (("real_positions_swing", "stop_loss"), ("real_positions_swing", "entry_price")):
+                r = conn.execute(f"SELECT {col} FROM {tbl} WHERE symbol = ?", (symbol,)).fetchone()
+                row_ref = row_ref or (r[0] if r else None)
+            if row_ref and not corporate_actions.suspect_factor(live, row_ref):
+                return False  # the stored row is already re-based; the caller holds a stale value, re-read next pass
+    except Exception:  # noqa: BLE001
+        pass
+    today = ist_now().strftime("%Y-%m-%d")
+    if _ca_hold_logged.get((symbol, what)) != today:
+        _ca_hold_logged[(symbol, what)] = today
+        try:
+            _apply_corporate_actions(conn)
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            _log_real_order_event(conn, symbol, "exit", "held_suspected_corporate_action",
+                                  new_state="no sell sent; stop/entry need a bonus/split re-base",
+                                  reason=f"B-1765 {what}: live Rs{live:.2f} vs stored Rs{ref:.2f} = x{live / ref:.3f}, "
+                                         f"matches a corporate-action factor {f:.4f}; selling would act on a "
+                                         "pre-bonus/split price")
+        except Exception:  # noqa: BLE001
+            pass
+        print(f"[CORP-ACTION-ALERT] {symbol} {what} held: live {live} vs stored {ref} (x{live / ref:.3f}) "
+              f"looks like an un-applied bonus/split (factor {f:.4f}). Check NSE corporate actions.")
+    return True
+
+
 def _swing_paper_exit_on_record(conn, symbol):
     """Exit reason of the latest paper swing SELL recorded for `symbol` after its
     real_positions_swing row opened, else None."""
@@ -28982,7 +29227,10 @@ def _swing_paper_exit_on_record(conn, symbol):
     if not t:
         return None
     try:
-        return json.loads(t["raw_payload"] or "{}").get("exit_reason") or "paper swing exit (reason field empty)"
+        p = json.loads(t["raw_payload"] or "{}")
+        if p.get("voided_corporate_action"):
+            return None  # B-1765: a stop "hit" off the un-adjusted pre-bonus/split stop is not an exit decision
+        return p.get("exit_reason") or "paper swing exit (reason field empty)"
     except Exception:
         return "paper swing exit (payload unreadable)"
 
@@ -34447,6 +34695,10 @@ async def _scheduler_tick():
             print(f"[order_log] B-1448 tick flush failed (non-fatal): {e}")
         if _no_entry_day_check(conn):  # B-1509: durable record of a trading day with zero real entries
             _git_tier_push_wake.set()
+        try:  # B-1765: bonus/split re-base of held positions BEFORE anything reads a stop (08:30 IST on)
+            await _real_off_loop(_corporate_actions_daily)
+        except Exception as e:  # noqa: BLE001
+            print(f"[B-1765] corporate-action pass failed (non-fatal; the gap guard still holds): {e}")
         try:  # B-1512: market-open event (protect every holding first, then replay market_closed triggers)
             await _real_off_loop(_market_open_event_check)
         except Exception as e:  # noqa: BLE001
@@ -38858,6 +39110,8 @@ def _swing_stop_breached_exit(conn, symbol: str, stop: float, ltp: float, label:
     # stop >= ltp * 0.999 is exactly where _swing_stop_below_price used to LOWER the stop 1% under the market
     if not (ltp > 0 and stop > 0 and stop >= ltp * 0.999):
         return False
+    if _ca_hold_suspected_gap(conn, symbol, ltp, stop, f"{label} breach"):
+        return True  # B-1765: looks like an un-applied bonus/split, not a real breach - no sell, no stale SL
     _n = ist_now()
     if _nse_closed_day(_n) or not (dt.time(9, 15) <= _n.time() < dt.time(15, 15)):
         return False  # outside the session a market sell is rejected; the 09:15 pass handles it
@@ -40952,6 +41206,10 @@ def _open_protect_prearm() -> dict:
         kotak_neo.pin_order_session(kotak_neo.login(), _OPEN_PROTECT_PIN_SECONDS)
     except Exception as e:  # noqa: BLE001 - placements then log in on their own, slower but still protected
         print(f"[open_protect] pre-arm login failed (placements will log in themselves): {e}")
+    try:  # B-1765: re-base stops for a bonus/split ex-date first (no-op when the 08:30 pass already did it)
+        _corporate_actions_daily()
+    except Exception as e:  # noqa: BLE001
+        print(f"[open_protect] corporate-action pass failed: {e}")
     holdings = _kotak_holdings_open_by_trdsym()
     rows = []
     with closing(get_db()) as conn:
@@ -40987,6 +41245,12 @@ def _open_protect_place_one(item: dict, order_rows: list) -> dict:
     import kotak_real_orders
     try:
         if item["kind"] == "swing_row":
+            _ltp = _swing_live_ltp(item.get("symbol") or "")
+            if _ltp > 0 and corporate_actions.suspect_factor(_ltp, item["stop"]) and item["stop"] > _ltp:
+                # B-1765: a SELL stop this far above the market is a pre-bonus/split stop; it would sell at once
+                print(f"[CORP-ACTION-ALERT] open protect skipped {item['kotak_trading_symbol']}: stop {item['stop']} "
+                      f"vs live {_ltp} looks un-adjusted for a bonus/split")
+                return {"item": item, "res": {"ok": False, "detail": "B-1765 held: stop looks pre-bonus/split"}}
             return {"item": item, "res": kotak_real_orders.ensure_resting_sl(
                 item["kotak_trading_symbol"], item["qty"], item["stop"])}
         return {"item": item, "heal": _heal_swing_holding_core(item["kotak_trading_symbol"], item["held"], order_rows)}
