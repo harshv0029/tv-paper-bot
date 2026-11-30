@@ -151019,7 +151019,91 @@
    "prev_state": "queued at open",
    "new_state": "dropped",
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing sector_rotation__momentum_n200_main1p__long__1d__atr6d0_flclose_h20_l5_n5__v1: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs1921.00 - capped to 0 by remaining daily cap Rs6131.71 (max 3) and/or real capital Rs6325.87 (max 3)"
+  },
+  {
+   "id": 12586,
+   "ts": 1796010401.844859,
+   "symbol": "LODHA.NS",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "queued_trigger_dropped",
+   "order_id": null,
+   "prev_state": "queued at open",
+   "new_state": "dropped",
+   "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing sector_rotation__momentum_n200_main1p__long__1d__atr6d0_flclose_h20_l5_n5__v1: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs1275.80 - capped to 0 by remaining daily cap Rs6131.71 (max 4) and/or real capital Rs6325.87 (max 4)"
+  },
+  {
+   "id": 12587,
+   "ts": 1796010402.6419156,
+   "symbol": "GODREJPROP.NS",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "queued_trigger_dropped",
+   "order_id": null,
+   "prev_state": "queued at open",
+   "new_state": "dropped",
+   "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing sector_rotation__momentum_n200_main1p__long__1d__atr6d0_flclose_h20_l5_n5__v1: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs1968.90 - capped to 0 by remaining daily cap Rs6131.71 (max 3) and/or real capital Rs6325.87 (max 3)"
+  },
+  {
+   "id": 12588,
+   "ts": 1796010402.6491258,
+   "symbol": "MARKET:NSE",
+   "kotak_trading_symbol": null,
+   "leg": "market",
+   "event": "market_open_event",
+   "order_id": null,
+   "prev_state": "closed",
+   "new_state": "open",
+   "detail": "reason: NSE market opened (calendar session window): protection pass, then queued-entry replay | {\"segment\": \"nse\", \"calendar_open\": true, \"ticks\": {\"open\": true, \"reason\": \"15 nse symbols printed new trades today within 120s\", \"symbols\": [\"KALYANKJIL.NS\", \"LAURUSLABS.NS\", \"LICI.NS\", \"LT.NS\", \"M&M.NS\", \"MARUTI.NS\", \"MAZDOCK.NS\", \"NATIONALUM.NS\", \"NESTLEIND.NS\", \"NMDC.NS\"], \"count\": 15, \"segment\": \"nse\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 40.9}, \"replay\": {\"placed\": 1, \"dropped\": 36, \"requeued\": 0, \"considered\": 37}}"
+  },
+  {
+   "id": 12589,
+   "ts": 1796010402.9572287,
+   "symbol": "WIPRO.NS",
+   "kotak_trading_symbol": "WIPRO-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261130000013103",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs180.88",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs180.88 already covers the position (target stop Rs180.88), adopted, nothing placed"
+  },
+  {
+   "id": 12590,
+   "ts": 1796010407.952851,
+   "symbol": "HINDPETRO.NS",
+   "kotak_trading_symbol": "HINDPETRO-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261130000013257",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs377.90",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs377.90 already covers the position (target stop Rs377.90), adopted, nothing placed"
+  },
+  {
+   "id": 12591,
+   "ts": 1796010482.6100075,
+   "symbol": "AMBUJACEM.NS",
+   "kotak_trading_symbol": "AMBUJACEM-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261130000011362",
+   "prev_state": "resting @ Rs362.4",
+   "new_state": "cancelled (position exiting)",
+   "detail": "reason: reversal__island_none_tfs__long__1d__atr4_within8__nonovl__v2 paper swing exit: island_rule_exit"
+  },
+  {
+   "id": 12592,
+   "ts": 1796010482.617287,
+   "symbol": "AMBUJACEM.NS",
+   "kotak_trading_symbol": "AMBUJACEM-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 2 @ Rs400.40",
+   "new_state": "market SELL about to be sent to Kotak",
+   "detail": "reason: reversal__island_none_tfs__long__1d__atr4_within8__nonovl__v2 paper swing exit: island_rule_exit"
   }
  ],
- "synced_at_utc": "2026-11-30T03:46:43Z"
+ "synced_at_utc": "2026-11-30T03:48:04Z"
 }
