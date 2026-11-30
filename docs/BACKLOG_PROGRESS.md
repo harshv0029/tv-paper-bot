@@ -19,12 +19,12 @@ Total rows: 1517 | closed: 1050 | not closed: 467
 | DONE-MERGED | 22 |
 | SUPERSEDED | 19 |
 | DONE-PENDING-VERIFY | 16 |
-| BUILT | 13 |
+| BUILT | 12 |
 | UNKNOWN | 10 |
 | P3 | 9 |
 | PARKED | 8 |
+| USER | 8 |
 | HARNESS-BUILT-RUN-PENDING | 7 |
-| USER | 7 |
 | RESEARCH | 7 |
 | OPEN-PARKED | 6 |
 | FROM | 5 |
@@ -384,7 +384,7 @@ Total rows: 1517 | closed: 1050 | not closed: 467
 | B-1742 | P2 | OPEN | 2026-11-26 15:55 IST |  |
 | B-1748 | P2 | OPEN | 2026-11-27 09:25 IST, found answering the user's "has any viable strategy triggered on NIFTY 50 or SENSEX?"... |  |
 | B-1751 | P2 | OPEN | 2026-11-27 14:05 IST |  |
-| B-1752 | P2 | BUILT | 2026-11-27 14:30 IST | needs, awaiting, waiting |
+| B-1752 | P2 | USER | 2026-11-27 14:30 IST | needs, awaiting, waiting |
 | B-1756 | P2 | OPEN | 2026-11-27 15:50 IST | blocked |
 | B-1759 | P2 | VIEW | 2026-11-27 23:00 IST | pending |
 | B-1766 | P2 | BUILT | 2026-11-30 09:50 IST |  |
