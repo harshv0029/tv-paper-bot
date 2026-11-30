@@ -152699,7 +152699,19 @@
    "prev_state": "no position",
    "new_state": "long 1 @ Rs358.05",
    "detail": "reason: swing entry signal from strategy macddiv__hist_any__long__1h__atr3_w5__nonovl__v2 passed the PFnet gate"
+  },
+  {
+   "id": 12726,
+   "ts": 1796028373.9392934,
+   "symbol": "NYKAA.NS",
+   "kotak_trading_symbol": "NYKAA-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261130000479367",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs349.50",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
   }
  ],
- "synced_at_utc": "2026-11-30T08:45:59Z"
+ "synced_at_utc": "2026-11-30T08:46:16Z"
 }
