@@ -44429,6 +44429,21 @@ FNO_MOMO_VARIANTS = FNO_MOMO_VARIANTS + ({"tag": FNO_MOMO_ATMC_TAG, "gate": FNO_
                                           "trail": FNO_MOMO_TRAIL_PCT},
                                          {"tag": FNO_MOMO_ATMCL_TAG, "gate": FNO_ATMC_GATE, "allow_expiry": True,
                                           "trail": FNO_MOMO_TRAIL_PCT, "min_leverage": FNO_ATMC_MIN_LEVERAGE})
+# B-1772 (user 2026-11-30 21:45 IST "create further variants by taking best of each world ... back it with research ...
+#   make it run from tomorrow"): an exit grid on the B-1771 lev40 ATM-chain twin (same entry: the only positive universe
+#   on 30-Nov), each knob taken from a variant that did better on it. (1) 5% trail: on 30-Nov the fast5m trail5 twin beat
+#   trail2 at observed fills (-2.7 vs -3.2) and 2% stops filled ~1.2 points under the stop; practitioner sources say a
+#   stop inside the premium's noise gets hit by slippage. (2) 30-min hold: winners were still rising at the 15-min exit
+#   (NIFTY 13:05 +30% at 17 min); practitioner time stops are ~30 min. (3) 12% target: the pullback family's fixed
+#   target (B-1728); sources favour a fixed target for scalps. One knob changes per tag so each is judged against
+#   B-1771 on the same scans. PAPER ONLY; real wiring still needs pooled PFnet > 1.00 and the user's go.
+FNO_ATMCL_GRID = (("trail5_hold15", 0.05, None, 15), ("trail2_hold30", 0.02, None, 30), ("trail5_hold30", 0.05, None, 30),
+                  ("trail5_tgt12_hold30", 0.05, 0.12, 30))
+FNO_MOMO_ATMCL_GRID_TAGS = tuple(FNO_MOMO_ATMCL_TAG.replace("__trail2_hold15__", f"__{p}__") for p, *_ in FNO_ATMCL_GRID)
+FNO_MOMO_VARIANTS = FNO_MOMO_VARIANTS + tuple(
+    dict({"tag": t, "gate": FNO_ATMC_GATE, "allow_expiry": True, "trail": tr, "min_leverage": FNO_ATMC_MIN_LEVERAGE,
+          "max_hold_s": hold * 60}, **({"target": tg} if tg else {}))
+    for t, (_, tr, tg, hold) in zip(FNO_MOMO_ATMCL_GRID_TAGS, FNO_ATMCL_GRID))
 FNO_MOMO_ALL_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_RETIRED_VARIANTS
 _FNO_MOMO_STATES = {v["tag"]: (_FNO_MOMO_STATE if v["tag"] == FNO_MOMO_TAG else {"last_scan_ts": 0.0, "last_scan": None})
                     for v in FNO_MOMO_ALL_VARIANTS}
@@ -44959,8 +44974,9 @@ def _fno_momo_step(conn, now=None, snapshot=None, now_ts=None, variant=None, quo
         elif _fno_quote_stale(held_path, price, now_ts):
             reason = FNO_STALE_EXIT_REASON  # B-1750: frozen quote; the row is left out of the View 6 stats
         elif (variant["gate"] in ("fast_v3", "pullback_v4", FNO_ATMC_GATE)
-              and now_ts - (row["opened_ts"] or now_ts) >= FNO_V3_MAX_HOLD_S):
-            reason = "time_exit_15min"  # B-1715: the fast plan holds at most 15 min
+              and now_ts - (row["opened_ts"] or now_ts) >= variant.get("max_hold_s", FNO_V3_MAX_HOLD_S)):
+            reason = ("time_exit_15min" if variant.get("max_hold_s", FNO_V3_MAX_HOLD_S) == FNO_V3_MAX_HOLD_S
+                      else f"time_exit_{int(variant['max_hold_s'] // 60)}min")  # B-1715 15 min; B-1772 per-variant hold
         elif variant["gate"] != FNO_ATMC_GATE and snap.get("ok") and row["contract"] not in top:  # B-1757: never atmc
             reason = "confidence_lost_top3"
         elif senti is False:

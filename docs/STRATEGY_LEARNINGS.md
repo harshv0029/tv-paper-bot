@@ -2772,3 +2772,10 @@ Profit-booking / exit takeaway: on a 1-share delivery holding, Rs23.60 DP is pai
 - The pullback twins' replay edge (B-1728, synthetic premiums on the thin FINNIFTY proxy) did not survive real monthly premiums: all four lost about 23% with every entry in a monthly leg.
 - Paper twin lev40 built; one day and one direction is not proof, so judge it at 30 paired trades.
 - Profit-booking / exit takeaway: on a high-leverage weekly leg the 15-min stop cut winners that were still rising (+30% at 17 min). On a low-leverage monthly leg no exit can rescue the trade, because the upside is not there. Fix the leg choice first, then test a longer hold or a target-then-trail on weekly legs only. Judge stops by the seen fill: a 2% stop filled about 1.2 points worse on average, and 1-DTE legs can gap far past it.
+
+### 2026-11-30 B-1772 View 6: exit grid on the high-leverage ATM-chain leg
+- One day (30-Nov, bullish, CE only) said the ENTRY universe matters most (atm10 +23.3% observed vs most-active -2.7..-23%), and the B-1771 leverage >= 40 filter keeps the weekly legs. The exit is still the 2%/15-min fast_v3 exit, which (a) filled ~1.2 pts under its 2% stop and (b) cut weekly winners still rising at 15 min.
+- Web check: no rigorous study of trailing-vs-time exits on NSE weekly options found; practitioner consensus is a stop outside premium noise, a ~30-min time stop, and a fixed target for scalps. Treated as hypotheses, not evidence.
+- So 4 paper twins, one knob each vs B-1771: 5% trail, 30-min hold, both, both + 12% target. Judge after >= 10 trading days and both CE and PE days; never tune off one day.
+- Rank 1 on one day is not a ranking: track per-tag daily rank from 01-Dec before calling any variant "the best".
+- Profit-booking / exit takeaway: a 2% trail on an option premium is inside its tick noise and pays slippage; test wider trails and longer holds on high-leverage weekly legs before shortening anything.

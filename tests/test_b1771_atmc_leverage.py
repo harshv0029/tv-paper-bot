@@ -31,7 +31,7 @@ def test_low_leverage_monthly_leg_skipped_only_by_the_twin():
 
 def test_registered_paper_only_twin():
     assert VL["tag"] == main.FNO_MOMO_ATMCL_TAG and VL["gate"] == main.FNO_ATMC_GATE and VL["min_leverage"] == 40.0
-    assert ACTIVE[-1] is VL and VL["trail"] == 0.02
+    assert ACTIVE[-5] is VL and VL["trail"] == 0.02
     d = next(x for x in sr.REGISTRY if x.name == VL["tag"])
     assert d.metrics is None and d.categories == (sr.TradeCategory.OPTIONS,) and not d.is_wired()
     assert main._is_strategy_viable_for_real_money(VL["tag"], check_switch=False) is False
