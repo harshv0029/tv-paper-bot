@@ -17379,7 +17379,8 @@ def _real_qty_skip_status(max_by_capital) -> str:
 # reject flags, so no trigger is ever missed silently: (1) viability (the user's View 1 definition / PFnet floor),
 # (2) money (what Kotak's free cash can buy), (3) other rule conditions (sector cap on invested + available, cutoffs,
 # ticks, tolerance, duplicates, ...).
-_REJECT_FLAG_VIABILITY = frozenset({"skipped_strategy_not_viable", "skipped_dp_charge_drag"})  # + B-1659
+_REJECT_FLAG_VIABILITY = frozenset({"skipped_strategy_not_viable", "skipped_dp_charge_drag",
+                                    "skipped_dp_min_notional"})  # + B-1659, B-1662
 _REJECT_FLAG_MONEY = frozenset({REAL_LOW_BALANCE_STATUS, "skipped_insufficient_real_qty", "skipped_capital_unavailable",
                                 "skipped_over_daily_cap", "skipped_margin_unaffordable",
                                 "skipped_only_one_leg_affordable"})
@@ -28449,6 +28450,22 @@ def _real_swing_qty_by_risk(conn, symbol, ltp: float, stop_loss, short: bool = F
 
 
 DP_CHARGE_PER_SELL_INR = 23.60  # B-1659: Kotak DP charge per scrip per delivery-sell day (ledger JV, incl. GST)
+DP_MAX_PCT_OF_NOTIONAL = 0.5  # B-1662 (user 2026-12-01 "Do it now"): DP charge may be at most 0.5% of the position
+DP_MIN_NOTIONAL_INR = round(DP_CHARGE_PER_SELL_INR * 100.0 / DP_MAX_PCT_OF_NOTIONAL, 2)  # Rs4,720
+
+
+def _dp_min_notional_block(qty, price) -> str | None:
+    """B-1662: flat floor for a delivery (CNC) entry: qty x price must be >= DP_MIN_NOTIONAL_INR so the flat DP charge
+    stays <= 0.5%. Applies to every strategy, explorer overrides and runs without pfgross included (the B-1659
+    PFnet check returns None for those). Returns the skip detail, or None when the entry may proceed."""
+    try:
+        notional = float(qty) * float(price)
+    except (TypeError, ValueError):
+        return None
+    if notional <= 0 or notional >= DP_MIN_NOTIONAL_INR:
+        return None
+    return (f"position Rs{notional:.2f} < Rs{DP_MIN_NOTIONAL_INR:,.0f} minimum: DP charge Rs{DP_CHARGE_PER_SELL_INR:.2f} "
+            f"would be {100.0 * DP_CHARGE_PER_SELL_INR / notional:.2f}% (max {DP_MAX_PCT_OF_NOTIONAL}%)")
 
 
 def _pfnet_with_extra_cost(m, extra_pct: float):
@@ -28678,6 +28695,12 @@ def _maybe_place_real_swing_entry(conn, symbol, paper_qty, paper_entry_price, pa
     if _cap_block:
         _log_real_attempt(conn, symbol, "B", "skipped_sector_cap", kotak_trading_symbol=kotak_symbol,
                           price_est=ltp, strategy=strategy, detail=_cap_block)
+        return
+
+    _dpmin = _dp_min_notional_block(qty, ltp)  # B-1662 (user 2026-12-01): DP charge <= 0.5% of the position
+    if _dpmin:
+        _log_real_attempt(conn, symbol, "B", "skipped_dp_min_notional", kotak_trading_symbol=kotak_symbol,
+                          price_est=ltp, strategy=strategy, detail=_dpmin)
         return
 
     _dp = _dp_charge_verdict(strategy, qty, ltp)  # B-1659 (user 2026-11-21 "Yes"): flat DP charge per delivery sell
