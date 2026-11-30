@@ -11,8 +11,10 @@ def test_offhours_zero_ends_with_november(monkeypatch):
     assert main._upstash_offhours_zero(dt.datetime(2026, 12, 1, 2, 0)) is False
     assert main._upstash_offhours_zero(dt.datetime(2026, 12, 5, 20, 0)) is False  # Saturday night
 
-def test_shipped_months_are_november_only():
-    import ast, pathlib
+def test_shipped_months_are_empty_b1774():
+    """B-1774 (user 2026-11-30 22:41 IST): the off-hours pause is removed now, until the user says otherwise."""
+    import pathlib
     src = pathlib.Path(main.__file__).read_text()
     line = next(x for x in src.splitlines() if x.startswith("_UPSTASH_OFFHOURS_ZERO_MONTHS ="))
-    assert ast.literal_eval(line.split("=", 1)[1].strip().replace("frozenset(", "").rstrip(")")) == {"2026-11"}
+    assert line.split("=", 1)[1].strip() == "frozenset()"
+    assert main._upstash_offhours_zero(dt.datetime(2026, 11, 30, 23, 0)) is False

@@ -265,7 +265,9 @@ UPSTASH_REDIS_REST_TOKEN = os.environ.get("UPSTASH_REDIS_REST_TOKEN")
 # window's open every Upstash WRITE stays refused until _upstash_offhours_catchup() has re-run the boot restores;
 # otherwise the first push would overwrite the mirror with the journal-only state. There is no automatic exception:
 # Claude asks the user before any off-hours Upstash use.
-_UPSTASH_OFFHOURS_ZERO_MONTHS = frozenset({"2026-11"})
+# B-1774 (user 2026-11-30 22:41 IST "restriction on upstash gets removed now onwards until further notice"):
+# no month is paused any more; re-add a "YYYY-MM" only on the user's word.
+_UPSTASH_OFFHOURS_ZERO_MONTHS = frozenset()
 _UPSTASH_OFFHOURS: dict = {"catchup_pending": False, "catchup_thread": None, "slot_select_deferred": False,
                            "blocked": 0, "by_kind": {}, "last_blocked_ist": None, "last_log_ts": 0.0,
                            "catchup_done_ist": None, "catchup_error": None}

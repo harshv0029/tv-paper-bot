@@ -110,7 +110,8 @@ def test_slot_choice_deferred_off_hours(monkeypatch):
     assert main._upstash_select_slot_at_boot() is None and main._UPSTASH_OFFHOURS["slot_select_deferred"] is True
 
 
-def test_production_months_cover_november_only():
+def test_production_months_empty_since_b1774():
+    # B-1774 (user 2026-11-30 22:41 IST): the November-only pause was lifted early, until further notice.
     import importlib, ast, os
     src = open(os.path.join(os.path.dirname(__file__), "..", "main.py")).read()
-    assert '_UPSTASH_OFFHOURS_ZERO_MONTHS = frozenset({"2026-11"})' in src
+    assert '_UPSTASH_OFFHOURS_ZERO_MONTHS = frozenset()' in src
