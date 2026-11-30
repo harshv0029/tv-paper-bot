@@ -151259,7 +151259,19 @@
    "prev_state": null,
    "new_state": "cancelled before the exit",
    "detail": "reason: time_exit_backstop: expected exit 2026-11-30 09:27 IST reached (immediate: no strategy time stop (adopted holding / unknown tag), closed by the time-exit sweep (B-1637))"
+  },
+  {
+   "id": 12606,
+   "ts": 1796011794.4283128,
+   "symbol": "BANKINDIA.NS",
+   "kotak_trading_symbol": "BANKINDIA-EQ",
+   "leg": "exit",
+   "event": "time_exit_deferred",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "open sell order(s) not yet cancelled - no market sell sent (no double sell)",
+   "detail": "reason: time_exit_backstop: expected exit 2026-11-30 09:39 IST reached (immediate: no strategy time stop (adopted holding / unknown tag), closed by the time-exit sweep (B-1637)) | {'ok': False, 'cancelled': [], 'remaining': None, 'detail': 'could not read order book: Kotak Neo totp_validate failed: error in parsing jwt Token used before issued'}"
   }
  ],
- "synced_at_utc": "2026-11-30T03:58:01Z"
+ "synced_at_utc": "2026-11-30T04:09:57Z"
 }
