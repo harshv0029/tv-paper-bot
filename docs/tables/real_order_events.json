@@ -151859,7 +151859,19 @@
    "prev_state": "none",
    "new_state": "resting SELL trigger Rs452.70",
    "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs452.70 (target stop Rs452.70)"
+  },
+  {
+   "id": 12656,
+   "ts": 1796018602.2220578,
+   "symbol": "GODFRYPHLP.NS",
+   "kotak_trading_symbol": null,
+   "leg": "short_cover",
+   "event": "skipped_no_real_row",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "no real short row in this app; no order sent",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-11-30T06:02:58Z"
+ "synced_at_utc": "2026-11-30T06:03:26Z"
 }
