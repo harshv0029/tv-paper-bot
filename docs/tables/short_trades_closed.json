@@ -371,7 +371,55 @@
       "pnl_inr": 3.4500000000000455,
       "exit_reason": "eod_squareoff",
       "strategy": "news_event__confirmed__short__1d__v1"
+    },
+    {
+      "id": 32,
+      "ts": 1796012163.2113843,
+      "symbol": "NMDC.NS",
+      "qty": 1.0,
+      "entry_price": 67.75,
+      "exit_price": 68.44000244140625,
+      "fx_to_inr": 1.0,
+      "pnl_inr": -0.69000244140625,
+      "exit_reason": "short_swing_rule_exit",
+      "strategy": "reversal__island_px20_tfs__short__1d__atr4_within8__nonovl__v2"
+    },
+    {
+      "id": 33,
+      "ts": 1796013426.4118357,
+      "symbol": "APLAPOLLO.NS",
+      "qty": 1.0,
+      "entry_price": 1563.0999755859375,
+      "exit_price": 1571.7,
+      "fx_to_inr": 1.0,
+      "pnl_inr": -8.600024414062545,
+      "exit_reason": "state_exit",
+      "strategy": "chan_kalman__band_mr__short__5m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2"
+    },
+    {
+      "id": 34,
+      "ts": 1796018602.160633,
+      "symbol": "GODFRYPHLP.NS",
+      "qty": 1.0,
+      "entry_price": 1931.5999755859375,
+      "exit_price": 1905.7,
+      "fx_to_inr": 1.0,
+      "pnl_inr": 25.899975585937455,
+      "exit_reason": "state_exit",
+      "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2"
+    },
+    {
+      "id": 35,
+      "ts": 1796024043.1219792,
+      "symbol": "ENRIN.NS",
+      "qty": 1.0,
+      "entry_price": 3294.800048828125,
+      "exit_price": 3305.0,
+      "fx_to_inr": 1.0,
+      "pnl_inr": -10.199951171875,
+      "exit_reason": "state_exit",
+      "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2"
     }
   ],
-  "synced_at_utc": "2026-11-27T11:33:02Z"
+  "synced_at_utc": "2026-11-30T12:34:19Z"
 }
