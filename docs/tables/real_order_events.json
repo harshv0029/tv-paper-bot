@@ -152423,7 +152423,19 @@
    "prev_state": null,
    "new_state": "cancelled before the exit",
    "detail": "reason: time_exit_backstop: expected exit 2026-11-30 13:24 IST reached (immediate: no strategy time stop (adopted holding / unknown tag), closed by the time-exit sweep (B-1637))"
+  },
+  {
+   "id": 12703,
+   "ts": 1796025542.3283432,
+   "symbol": "GAIL.NS",
+   "kotak_trading_symbol": "GAIL-EQ",
+   "leg": "entry",
+   "event": "confirmed",
+   "order_id": "261130000427324",
+   "prev_state": "no position",
+   "new_state": "long 9 @ Rs185.99",
+   "detail": "reason: swing entry signal from strategy macddiv__line_any__long__1h__atr3_w5__nonovl__v2 passed the PFnet gate"
   }
  ],
- "synced_at_utc": "2026-11-30T07:55:11Z"
+ "synced_at_utc": "2026-11-30T07:59:15Z"
 }
