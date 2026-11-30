@@ -152783,7 +152783,19 @@
    "prev_state": "none",
    "new_state": "resting SELL trigger Rs146.69",
    "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs146.69 (target stop Rs144.33); strategy stop Rs144.33 is outside the day's price band, so the stop rests at the band floor Rs146.69"
+  },
+  {
+   "id": 12733,
+   "ts": 1796030561.6030333,
+   "symbol": "IRCTC.NS",
+   "kotak_trading_symbol": "IRCTC-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261130000527024",
+   "prev_state": "no live resting SL at Kotak (holdings + order book checked first)",
+   "new_state": "resting SELL trigger Rs452.70",
+   "detail": "reason: delivery holding found with no live SL; previous day's stop carried over"
   }
  ],
- "synced_at_utc": "2026-11-30T09:22:23Z"
+ "synced_at_utc": "2026-11-30T09:22:45Z"
 }
