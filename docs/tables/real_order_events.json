@@ -152375,7 +152375,19 @@
    "prev_state": null,
    "new_state": "holdings unreadable - retry next pass",
    "detail": "reason: entry-day stop Rs1764.50 breached (live Rs913.30); the stop is never lowered, so the holding is sold"
+  },
+  {
+   "id": 12699,
+   "ts": 1796024932.1269205,
+   "symbol": "BANKINDIA.NS",
+   "kotak_trading_symbol": "BANKINDIA-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261130000411623",
+   "prev_state": null,
+   "new_state": "cancelled before the exit",
+   "detail": "reason: time_exit_backstop: expected exit 2026-11-30 13:18 IST reached (immediate: no strategy time stop (adopted holding / unknown tag), closed by the time-exit sweep (B-1637))"
   }
  ],
- "synced_at_utc": "2026-11-30T07:48:51Z"
+ "synced_at_utc": "2026-11-30T07:49:17Z"
 }
