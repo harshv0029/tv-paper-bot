@@ -17,22 +17,6 @@
    "symbol": "ABCAPITAL.NS"
   },
   {
-   "day": "2026-11-23",
-   "entry_order_id": "261123000031453",
-   "entry_price": 400.4,
-   "first_seen_day": "2026-11-23",
-   "is_short": 0,
-   "kotak_trading_symbol": "AMBUJACEM-EQ",
-   "opened_at": 1795405635.4101439,
-   "owner": "swing",
-   "qty": 2,
-   "sl_trigger_price": 362.4,
-   "source": "holding",
-   "stop_loss": 362.39073460490215,
-   "strategy": "reversal__island_none_tfs__long__1d__atr4_within8__nonovl__v2",
-   "symbol": "AMBUJACEM.NS"
-  },
-  {
    "day": "2026-11-27",
    "entry_order_id": "261127000359476",
    "entry_price": 547.7,
