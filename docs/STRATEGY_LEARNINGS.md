@@ -2850,3 +2850,10 @@ Profit-booking / exit takeaway: debit structures trail the NET position value (2
 max hold; the iron fly books at 30% of the credit and cuts at a loss of 1x the credit, hold 60 min; everything is out
 by 15:10 IST. Compare each spread with its View 6 parent on the same entries to see whether the sold leg's cost cut
 beats the capped upside.
+
+### 2026-12-01 B-1806 Upstash bandwidth: trust the provider's meter
+- The self-meter said 39 MB for the day; Upstash said 1.05 GB. A meter that resets on restart and skips boot reads
+  cannot drive a budget guard. Pace by the provider's own figure, spreading what is left over the days left.
+- Every deploy costs ~60-100 MB of boot restore reads; batch deploys.
+- Profit-booking / exit takeaway: none directly; keeping Upstash inside the free tier protects the real-money state
+  mirrors that SL and exit healing depend on.

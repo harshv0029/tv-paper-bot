@@ -68,13 +68,15 @@ def test_no_rank_exit_for_a_twin(db):
     assert _open(db) is not None
 
 
-def test_offhours_upstash_slowdowns_removed(monkeypatch):
-    assert main._UPSTASH_OFF_HOURS_SLOWDOWN == 1 and main.CLOSED_MARKET_UPSTASH_SLOWDOWN == 1
+def test_offhours_upstash_switch_off_b1806(monkeypatch):
+    # B-1777 removed the off-hours slowdowns; B-1806 (user 2026-12-01 "switch off when not needed") restores them
+    assert main._UPSTASH_OFF_HOURS_SLOWDOWN == 6
     monkeypatch.setattr(main, "_upstash_budget_level", lambda: 0)
-    for closed in (True, False):
-        monkeypatch.setattr(main, "all_markets_closed", lambda *a, closed=closed, **k: closed)
-        monkeypatch.setattr(main, "_upstash_in_market_hours", lambda: False)
-        assert main._upstash_noncritical_interval(300) == 300
+    monkeypatch.setattr(main, "_upstash_in_market_hours", lambda: False)
+    monkeypatch.setattr(main, "all_markets_closed", lambda *a, **k: True)
+    assert main._upstash_noncritical_interval(300) is None
+    monkeypatch.setattr(main, "all_markets_closed", lambda *a, **k: False)
+    assert main._upstash_noncritical_interval(300) == 1800
     monkeypatch.setattr(main, "_upstash_budget_level", lambda: 2)
     assert main._upstash_noncritical_interval(300) is None  # the budget guard still applies
 

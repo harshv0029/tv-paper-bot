@@ -25441,13 +25441,45 @@ def _upstash_today_budget() -> tuple:
     return max(b, 0), max(o, 0)
 
 
+# B-1806 (user 2026-12-01 22:10 IST: "it has crossed daily cumulative limits. optimise it so that it comes within limit
+# soon and does not end before month end"): the self-meter showed 39 MB while Upstash's own month figure was 1.05 GB
+# (11 restarts; counts lost between persists; ~10 boot read paths unmetered), so the guard never engaged. Upstash's
+# figure is ground truth: at the first official read of each IST day the month-to-date total is the baseline, and
+# today's allowance is what is left of the month (less the 5% reserve) spread evenly over the days left. Overspend is
+# absorbed across the rest of the month instead of a multi-day blackout, and the month can never run out early.
+_UPSTASH_OFFICIAL_BASE: dict = {"day": None, "bytes": None, "ops": None}
+
+
+def _upstash_official_frac(now=None):
+    """Share of today's allowance used per Upstash's own figures (bytes or requests, larger), or None when unknown."""
+    d = _UPSTASH_OFFICIAL_CACHE.get("data") or {}
+    cb, co = d.get("month_bandwidth_bytes"), d.get("month_requests")
+    if not isinstance(cb, (int, float)) or not isinstance(co, (int, float)):
+        return None
+    t = ist_now() if now is None else now
+    day = t.strftime("%Y-%m-%d")
+    base = _UPSTASH_OFFICIAL_BASE
+    if base["day"] != day or base["bytes"] is None or cb < base["bytes"] or co < (base["ops"] or 0):
+        base.update(day=day, bytes=cb, ops=co)  # first read today, or Upstash's month counter reset
+    days_left = calendar.monthrange(t.year, t.month)[1] - t.day + 1
+    keep = 1 - _UPSTASH_MONTH_RESERVE_FRAC
+    allow_b = max(keep * _UPSTASH_MONTHLY_BYTES - base["bytes"], 0) / days_left
+    allow_o = max(keep * _UPSTASH_MONTHLY_OPS - base["ops"], 0) / days_left
+    ub, uo = cb - base["bytes"], co - base["ops"]
+    fb = ub / allow_b if allow_b else float("inf") if ub else 0.0
+    fo = uo / allow_o if allow_o else float("inf") if uo else 0.0
+    return max(fb, fo)
+
+
 def _upstash_budget_frac() -> float:
-    """Share of today's (cumulative) budget used: the larger of bytes and commands. inf when nothing is left."""
+    """Share of today's (cumulative) budget used: the larger of bytes and commands. inf when nothing is left.
+    B-1806: also Upstash's own figure vs the even share of what is left of the month (larger wins)."""
     _, b, o = _upstash_usage_totals()
     bb, ob = _upstash_today_budget()
     fb = b / bb if bb else float("inf") if b else 0.0
     fo = o / ob if ob else float("inf") if o else 0.0
-    return max(fb, fo)
+    off = _upstash_official_frac()
+    return max(fb, fo, off or 0.0)
 
 
 def _upstash_meter(key: str, nbytes: int, op: str) -> None:
@@ -25512,7 +25544,7 @@ def _upstash_budget_level() -> int:
     return max(lvl, _upstash_storage_level())
 
 
-_UPSTASH_OFF_HOURS_SLOWDOWN = 1  # B-1342 was 6; B-1777 (user 2026-11-30 23:15 IST "Yes" to removing the off-hours slowdowns): off
+_UPSTASH_OFF_HOURS_SLOWDOWN = 6  # B-1806 (user 2026-12-01 "switch off when not needed"): back to 6. B-1342 was 6; B-1777 (user 2026-11-30 23:15 IST "Yes" to removing the off-hours slowdowns): off
 
 
 # B-1569 (2026-11-14, user: "on closed market day set the limitations for optimised usage"): each category has its own
@@ -25584,8 +25616,8 @@ def _upstash_noncritical_interval(base_sec: float):
     if lvl >= 2:
         return None
     ival = base_sec * (_UPSTASH_CONSERVE_SLOWDOWN if lvl == 1 else 1)
-    if all_markets_closed():  # B-1569: nothing trades anywhere -> dashboard data can wait (still pushed if changed)
-        return ival * CLOSED_MARKET_UPSTASH_SLOWDOWN
+    if all_markets_closed():  # B-1806 (user 2026-12-01 22:15 IST "make it switch off when not needed"): OFF
+        return None           # when nothing trades anywhere; real-money state never goes through this path
     return ival if _upstash_in_market_hours() else ival * _UPSTASH_OFF_HOURS_SLOWDOWN
 
 
@@ -25620,13 +25652,18 @@ def _upstash_usage_persist(force: bool = False) -> None:
             _upstash_usage_base.clear()
             if prev.get("day") == day:
                 _upstash_usage_base.update(prev.get("families") or {})
+                ob = prev.get("official_base") or {}
+                if ob.get("day") == day and isinstance(ob.get("bytes"), (int, float)):  # B-1806: keep the day's baseline
+                    _UPSTASH_OFFICIAL_BASE.update(day=day, bytes=ob["bytes"], ops=ob.get("ops") or 0)
             _upstash_month_load(prev, day)  # B-1577
             _upstash_usage_base_day = day
             if not _upstash_usage_day:
                 _upstash_meter(_UPSTASH_USAGE_KEY, 0, "get")
         fams, b, o = _upstash_usage_totals()
         month_days = {**_upstash_month_prior, day: [b, o]}  # B-1577
-        _upstash_set(_UPSTASH_USAGE_KEY, json.dumps({"day": day, "families": fams, "month_days": month_days},
+        _upstash_official_frac()  # B-1806: fix today's official baseline before saving it
+        _upstash_set(_UPSTASH_USAGE_KEY, json.dumps({"day": day, "families": fams, "month_days": month_days,
+                                                     "official_base": dict(_UPSTASH_OFFICIAL_BASE)},
                                                     separators=(",", ":")))
         lvl = _upstash_budget_level()
         if lvl != _upstash_budget_last_level:
@@ -36069,6 +36106,19 @@ _VIABLE_STACK_RECOVER_LOCK = threading.Lock()
 _VIABLE_STACK_FIRST_SIGHT_LOCK = threading.Lock()
 _VIABLE_STACK_REDIS_KEY = "tv_paper_bot:viable_stack:direct:v1"
 _VIABLE_STACK_MIRROR_STATE = {"last_push_ok": None, "last_push_ts": None, "last_error": None, "last_restore": None}
+# B-1806: the ~3 MB key was read 3-4x per boot (restore, merge, push union) plus the write; one process owns it
+# (instance lease), so the last value read or written is reused for 10 min instead of re-reading Upstash.
+_VIABLE_STACK_RAW_CACHE = {"raw": None, "ts": 0.0}
+_VIABLE_STACK_RAW_TTL = 600
+
+
+def _viable_stack_remote_raw():
+    c = _VIABLE_STACK_RAW_CACHE
+    if c["raw"] is not None and time.time() - c["ts"] < _VIABLE_STACK_RAW_TTL:
+        return c["raw"]
+    raw = _upstash_get(_VIABLE_STACK_REDIS_KEY)
+    c.update(raw=raw, ts=time.time())
+    return raw
 
 
 def _viable_stack_push_direct(allow_drop: bool = False) -> bool:
@@ -36094,7 +36144,7 @@ def _viable_stack_push_direct(allow_drop: bool = False) -> bool:
             return True
         if not allow_drop:
             try:
-                raw = _upstash_get(_VIABLE_STACK_REDIS_KEY)
+                raw = _viable_stack_remote_raw()
                 seen = {(round(float(r["created_at"] or 0), 3), str(r["label"] or "")) for r in rows}
                 for r in (json.loads(raw) if raw else []):
                     k = (round(float(r.get("created_at") or 0), 3), str(r.get("label") or ""))
@@ -36106,9 +36156,13 @@ def _viable_stack_push_direct(allow_drop: bool = False) -> bool:
                 print(f"[VIABLE-STACK] push union read failed, not pushing: {e}")
                 return False
         payload = json.dumps(rows)
+        if not allow_drop and _VIABLE_STACK_RAW_CACHE["raw"] == payload:  # B-1806: remote already holds it, no SET
+            st.update(last_push_ok=True, last_push_ts=time.time(), last_error=None, last_local_sig=local_sig)
+            return True
         _upstash_set(_VIABLE_STACK_REDIS_KEY, payload)
         # B-1698: lean mode trusts the SET's 200 (raise_for_status) instead of a ~3 MB read-back GET
         ok = True if _upstash_lean() else _upstash_get(_VIABLE_STACK_REDIS_KEY) == payload
+        _VIABLE_STACK_RAW_CACHE.update(raw=payload if ok else None, ts=time.time())
         st.update(last_push_ok=ok, last_push_ts=time.time(), last_error=None if ok else "read-back mismatch",
                   last_local_sig=local_sig if ok else None)
         return ok
@@ -36123,7 +36177,7 @@ def _restore_viable_stack_direct() -> int:
     try:
         if not (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN):
             return 0
-        raw = _upstash_get(_VIABLE_STACK_REDIS_KEY)
+        raw = _viable_stack_remote_raw()
         if not raw:
             return 0
         rows = json.loads(raw)[-VIABLE_STACK_SIZE:]
@@ -36310,7 +36364,7 @@ def _viable_stack_merge_remote() -> int:
         remote = []
         try:
             if UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN and not os.environ.get("PYTEST_CURRENT_TEST"):
-                raw = _upstash_get(_VIABLE_STACK_REDIS_KEY)
+                raw = _viable_stack_remote_raw()
                 for r in (json.loads(raw) if raw else []):
                     remote.append((r.get("created_at"), r.get("label"), r.get("names")))
         except Exception as e:  # noqa: BLE001

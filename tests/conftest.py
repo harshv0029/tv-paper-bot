@@ -409,3 +409,14 @@ def _upstash_usage_fresh_each_test(monkeypatch):
     import main
     monkeypatch.setattr(main, "_upstash_usage", {})
     monkeypatch.setattr(main, "_upstash_usage_base", {})
+
+
+@pytest.fixture(autouse=True)
+def _reset_viable_stack_raw_cache():
+    """B-1806: the per-process ~3 MB stack read cache must not carry one test's fake Upstash value into the next."""
+    try:
+        import main
+        main._VIABLE_STACK_RAW_CACHE.update(raw=None, ts=0.0)
+    except Exception:
+        pass
+    yield
