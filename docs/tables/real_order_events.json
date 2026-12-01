@@ -162095,7 +162095,19 @@
    "prev_state": null,
    "new_state": "held with its SL - exit sent at the NSE open",
    "detail": "reason: B-1645 outside NSE session; deferred: retry of paper swing exit already recorded: macddiv_max_hold_timeout"
+  },
+  {
+   "id": 13509,
+   "ts": 1796120782.2788265,
+   "symbol": "NMDC.NS",
+   "kotak_trading_symbol": null,
+   "leg": "exit",
+   "event": "exit_deferred_off_session",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "held with its SL - exit sent at the NSE open",
+   "detail": "reason: B-1645 outside NSE session; deferred: macddiv__line_any__long__1h__atr3_w5__nonovl__v2 paper swing exit: macddiv_max_hold_timeout"
   }
  ],
- "synced_at_utc": "2026-12-01T10:01:42Z"
+ "synced_at_utc": "2026-12-01T10:26:24Z"
 }
