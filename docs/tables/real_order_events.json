@@ -157331,7 +157331,55 @@
    "prev_state": "none",
    "new_state": "resting SELL trigger Rs882.25",
    "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs882.25 (target stop Rs882.25)"
+  },
+  {
+   "id": 13112,
+   "ts": 1796104820.7743838,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261201000376983",
+   "prev_state": "resting @ Rs882.25",
+   "new_state": "cancelled (position exiting)",
+   "detail": "reason: retry of paper swing exit already recorded: oneil_stop_hit"
+  },
+  {
+   "id": 13113,
+   "ts": 1796104820.7952013,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 4 @ Rs923.80",
+   "new_state": "market SELL about to be sent to Kotak",
+   "detail": "reason: retry of paper swing exit already recorded: oneil_stop_hit"
+  },
+  {
+   "id": 13114,
+   "ts": 1796104827.8576553,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "exit",
+   "event": "kotak_rejected",
+   "order_id": "261201000382758",
+   "prev_state": "sent to Kotak",
+   "new_state": "rejected",
+   "detail": "reason: real market SELL exit; Kotak rejected it | Kotak rejRsn: RMS:Rule: Check T1 holdings including TT/BE/Z/T/TS ,Used:4.00, Available:2.00  for entity account-*** across exchange across segment across product"
+  },
+  {
+   "id": 13115,
+   "ts": 1796104827.962723,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "exit",
+   "event": "failed",
+   "order_id": null,
+   "prev_state": "long 4 @ Rs923.80",
+   "new_state": "still open (exit attempt failed)",
+   "detail": "reason: retry of paper swing exit already recorded: oneil_stop_hit | order 261201000382758 rejected: RMS:Rule: Check T1 holdings including TT/BE/Z/T/TS ,Used:4.00, Available:2.00  for entity account-*** across exchange across segment across product "
   }
  ],
- "synced_at_utc": "2026-12-01T05:58:13Z"
+ "synced_at_utc": "2026-12-01T06:00:40Z"
 }
