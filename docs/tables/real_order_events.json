@@ -154631,7 +154631,19 @@
    "prev_state": "live SL at Kotak",
    "new_state": "resting SELL trigger Rs241.80",
    "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs241.80 already covers the position (target stop Rs214.03), adopted, nothing placed"
+  },
+  {
+   "id": 12887,
+   "ts": 1796097098.8261714,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "sl",
+   "event": "kotak_rejected",
+   "order_id": "261201000050955",
+   "prev_state": "sent to Kotak",
+   "new_state": "rejected",
+   "detail": "reason: resting SELL stop-loss to protect an open long/swing position; Kotak rejected it | Kotak rejRsn: RMS:Rule: Check T1 holdings including TT/BE/Z/T/TS ,Used:4.00, Available:2.00  for entity account-*** across exchange across segment across product"
   }
  ],
- "synced_at_utc": "2026-12-01T03:46:37Z"
+ "synced_at_utc": "2026-12-01T03:51:41Z"
 }
