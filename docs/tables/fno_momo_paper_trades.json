@@ -1700,7 +1700,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 2071.0, \"oi_change\": -812.0, \"oi_build\": \"short_covering\", \"oi_change_basis\": \"since 09:40 IST\", \"iv_pct\": 21.11, \"delta\": -0.6638, \"gamma\": 0.000263, \"theta_per_day\": -104.5154, \"vega_per_vol_pt\": 23.9527, \"theta_frac\": 0.1154, \"days_to_expiry\": 2.21}, \"index_pct\": -0.65, \"nifty_pct\": -0.87, \"rank\": 34, \"gate\": \"strict\"}",
    "trough_price": 905.75,
    "price_path": "[[1796101450.8,905.75],[1796101493.4,912.55],[1796101561.5,938.75]]"
+  },
+  {
+   "tag": "fno_mostactive_momo__trendday_pullback5m_delta_ivrel_noexp__long_opt__5m__trail12_tgt12_hold15__v1",
+   "day": "2026-12-01",
+   "status": "open",
+   "contract": "BANKNIFTY 65100 PE 29-Dec-2026",
+   "underlying": "BANKNIFTY",
+   "option_type": "PE",
+   "opened_ts": 1796101645.9106803,
+   "entry_price": 1645.8,
+   "peak_price": 1645.8,
+   "stop_price": 1448.304,
+   "last_price": 1645.8,
+   "last_ts": 1796101645.9106803,
+   "entry_pchange": 3.03,
+   "open_reason": "BANKNIFTY ATM +-10 leg (best 2.14% 5-min rise of the passing legs), 199 contracts, index -1.0% / NIFTY -0.87%, gate pullback_v4 on atm10_top5; OI short_covering, IV 18.27%, delta -0.5666, theta -15.9488/day (1.0% of premium); 5m 2.14% / 15m None% / 1h None%, IV vs index median 17.41%, 28.2 days to expiry, OI change -9.0 (since 09:40 IST)",
+   "close_ts": null,
+   "close_price": null,
+   "close_reason": null,
+   "gross_pct": null,
+   "net_pct": null,
+   "stop_at_exit": null,
+   "observed_exit_price": null,
+   "observed_net_pct": null,
+   "entry_meta": "{\"metrics\": {\"oi\": 241.0, \"oi_change\": -9.0, \"oi_build\": \"short_covering\", \"oi_change_basis\": \"since 09:40 IST\", \"iv_pct\": 18.27, \"delta\": -0.5666, \"gamma\": 0.000121, \"theta_per_day\": -15.9488, \"vega_per_vol_pt\": 70.1373, \"theta_frac\": 0.0097, \"days_to_expiry\": 28.2, \"chg15_pct\": null, \"chg5_pct\": 2.14, \"chg60_pct\": null}, \"index_pct\": -1.0, \"nifty_pct\": -0.87, \"rank\": 42, \"gate\": \"pullback_v4\"}",
+   "trough_price": 1645.8,
+   "price_path": "[[1796101645.9, 1645.8]]"
   }
  ],
- "synced_at_utc": "2026-12-01T05:06:25Z"
+ "synced_at_utc": "2026-12-01T05:07:28Z"
 }
