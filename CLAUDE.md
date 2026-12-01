@@ -97,8 +97,10 @@ full file wins.
 - Single-leg options (user 2026-11-27, B-1757): candidates come from each index's ATM +-10 strike legs (CE+PE), chosen by
   our own logic, plus (user 2026-12-01, B-1786) each index's top-5 most-traded contracts, for every View 6
   variant. No exit by most-active rank. Real single-leg entries are gated by View 6's own option viability
-  rule (B-1794, user 2026-12-01), not View 1. Sizing when wired (B-1797): the same daily risk cap as View 4
+  rule (B-1794, user 2026-12-01), not View 1. Sizing (B-1797): the same daily risk cap as View 4
   (realised loss + open reserved risk) and at most 50% of free Kotak cash across all single-leg options.
+  Wired live (B-1799): real leg mirrors the paper entry (last entry 14:45), Kotak SL trails at the variant's
+  trail, sold when the paper twin closes, swept 15:10 IST.
 - `docs/STRATEGY_LEARNINGS.md`: add an entry for every strategy, result or exit discussion.
   End each entry with a "Profit-booking / exit takeaway" line.
 

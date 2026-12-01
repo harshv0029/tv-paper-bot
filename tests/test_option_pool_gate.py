@@ -19,3 +19,9 @@ def test_pool_only_buy_or_options():
 def test_unknown_or_empty_fails_closed():
     assert main._option_pool_allows(None) is False
     assert main._option_pool_allows("no_such_tag") is False
+
+
+def test_b1799_view6_tag_is_in_the_pool():
+    """B-1799: a View 6 tag maps to its own registry entry (registered OPTIONS)."""
+    import main
+    assert main._option_pool_allows(main.FNO_MOMO_VARIANTS[0]["tag"]) is True
