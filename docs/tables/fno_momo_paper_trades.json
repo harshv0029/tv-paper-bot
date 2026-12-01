@@ -1515,7 +1515,7 @@
   {
    "tag": "fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1",
    "day": "2026-12-01",
-   "status": "open",
+   "status": "closed",
    "contract": "SENSEX 85000 PE 03-Dec-2026",
    "underlying": "SENSEX",
    "option_type": "PE",
@@ -1523,22 +1523,22 @@
    "entry_price": 749.7,
    "peak_price": 749.7,
    "stop_price": 734.706,
-   "last_price": 749.7,
-   "last_ts": 1796096782.3130631,
+   "last_price": 617.55,
+   "last_ts": 1796098000.9622998,
    "entry_pchange": 20.63,
    "open_reason": "top2 SENSEX by contracts traded, +20.63% (largest), index -0.54% / NIFTY -0.45%, gate basic; OI flat, IV 19.65%, delta -0.6182, theta -100.8821/day (13.5% of premium)",
-   "close_ts": null,
-   "close_price": null,
-   "close_reason": null,
-   "gross_pct": null,
-   "net_pct": null,
-   "stop_at_exit": null,
-   "observed_exit_price": null,
-   "observed_net_pct": null,
+   "close_ts": 1796098000.9622998,
+   "close_price": 734.706,
+   "close_reason": "trailing_sl",
+   "gross_pct": -2.0,
+   "net_pct": -2.8,
+   "stop_at_exit": 734.706,
+   "observed_exit_price": 617.55,
+   "observed_net_pct": -18.4271,
    "entry_meta": "{\"metrics\": {\"oi\": 18223.0, \"oi_change\": 0.0, \"oi_build\": \"flat\", \"oi_change_basis\": \"since 09:15 IST\", \"iv_pct\": 19.65, \"delta\": -0.6182, \"gamma\": 0.000292, \"theta_per_day\": -100.8821, \"vega_per_vol_pt\": 25.3686, \"theta_frac\": 0.1346, \"days_to_expiry\": 2.26}, \"index_pct\": -0.54, \"nifty_pct\": -0.45, \"rank\": 2, \"gate\": \"basic\"}",
-   "trough_price": 749.7,
-   "price_path": "[[1796096782.3, 749.7]]"
+   "trough_price": 617.55,
+   "price_path": "[[1796096782.3,749.7],[1796098001.0,617.55]]"
   }
  ],
- "synced_at_utc": "2026-12-01T03:46:32Z"
+ "synced_at_utc": "2026-12-01T04:06:55Z"
 }
