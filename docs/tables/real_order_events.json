@@ -154943,7 +154943,19 @@
    "prev_state": "none",
    "new_state": "resting BUY trigger Rs276.25",
    "detail": "reason: resting buy-stop placed so the open short is protected"
+  },
+  {
+   "id": 12913,
+   "ts": 1796098051.6582704,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": null,
+   "leg": "sl",
+   "event": "aligned_to_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "912.9",
+   "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
   }
  ],
- "synced_at_utc": "2026-12-01T04:04:17Z"
+ "synced_at_utc": "2026-12-01T04:07:35Z"
 }
