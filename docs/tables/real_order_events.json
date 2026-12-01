@@ -162419,7 +162419,19 @@
    "prev_state": null,
    "new_state": "none",
    "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
+  },
+  {
+   "id": 13536,
+   "ts": 1796125496.4511838,
+   "symbol": "NMDC.NS",
+   "kotak_trading_symbol": null,
+   "leg": "exit",
+   "event": "exit_deferred_off_session",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "held with its SL - exit sent at the NSE open",
+   "detail": "reason: B-1645 outside NSE session; deferred: macddiv__line_any__long__1h__atr3_w5__nonovl__v2 paper swing exit: macddiv_max_hold_timeout"
   }
  ],
- "synced_at_utc": "2026-12-01T11:26:59Z"
+ "synced_at_utc": "2026-12-01T11:44:58Z"
 }
