@@ -161317,7 +161317,7 @@
    "detail": "reason: delivery holding found with no live SL; previous day's stop carried over | no SL placement after 15:15 IST"
   },
   {
-   "id": 13445,
+   "id": 13444,
    "ts": 1796118335.59459,
    "symbol": "PNB.NS",
    "kotak_trading_symbol": "PNB-EQ",
@@ -161329,7 +161329,7 @@
    "detail": "reason: delivery holding found with no live SL; previous day's stop carried over | no SL placement after 15:15 IST"
   },
   {
-   "id": 13444,
+   "id": 13445,
    "ts": 1796118335.607206,
    "symbol": "MAHABANK.NS",
    "kotak_trading_symbol": "MAHABANK-EQ",
@@ -161449,7 +161449,7 @@
    "detail": "reason: delivery holding found with no live SL; previous day's stop carried over | no SL placement after 15:15 IST"
   },
   {
-   "id": 13457,
+   "id": 13455,
    "ts": 1796118342.5003207,
    "symbol": "SBILIFE.NS",
    "kotak_trading_symbol": "SBILIFE-EQ",
@@ -161473,7 +161473,7 @@
    "detail": "reason: delivery holding found with no live SL; previous day's stop carried over | no SL placement after 15:15 IST"
   },
   {
-   "id": 13455,
+   "id": 13457,
    "ts": 1796118342.5307984,
    "symbol": "NMDC.NS",
    "kotak_trading_symbol": "NMDC-EQ",
@@ -161497,7 +161497,7 @@
    "detail": "reason: delivery holding found with no live SL; previous day's stop carried over | no SL placement after 15:15 IST"
   },
   {
-   "id": 13467,
+   "id": 13459,
    "ts": 1796118348.09588,
    "symbol": "PIIND.NS",
    "kotak_trading_symbol": "PIIND-EQ",
@@ -161509,7 +161509,7 @@
    "detail": "reason: delivery holding found with no live SL; previous day's stop carried over | no SL placement after 15:15 IST"
   },
   {
-   "id": 13462,
+   "id": 13460,
    "ts": 1796118348.1742826,
    "symbol": "ZYDUSLIFE.NS",
    "kotak_trading_symbol": "ZYDUSLIFE-EQ",
@@ -161521,7 +161521,7 @@
    "detail": "reason: delivery holding found with no live SL; previous day's stop carried over | no SL placement after 15:15 IST"
   },
   {
-   "id": 13466,
+   "id": 13461,
    "ts": 1796118348.31765,
    "symbol": "SBILIFE.NS",
    "kotak_trading_symbol": "SBILIFE-EQ",
@@ -161533,7 +161533,7 @@
    "detail": "reason: macddiv__line_any__long__1h__atr3_w5__nonovl__v2 paper swing exit: macddiv_max_hold_timeout"
   },
   {
-   "id": 13460,
+   "id": 13462,
    "ts": 1796118350.1050522,
    "symbol": "HINDPETRO.NS",
    "kotak_trading_symbol": "HINDPETRO-EQ",
@@ -161545,7 +161545,7 @@
    "detail": "reason: delivery holding found with no live SL; previous day's stop carried over | no SL placement after 15:15 IST"
   },
   {
-   "id": 13464,
+   "id": 13463,
    "ts": 1796118350.1370056,
    "symbol": "NHPC.NS",
    "kotak_trading_symbol": "NHPC-EQ",
@@ -161557,7 +161557,7 @@
    "detail": "reason: delivery holding found with no live SL; previous day's stop carried over | no SL placement after 15:15 IST"
   },
   {
-   "id": 13461,
+   "id": 13464,
    "ts": 1796118350.7197385,
    "symbol": "SUPREMEIND.NS",
    "kotak_trading_symbol": "SUPREMEIND-EQ",
@@ -161569,7 +161569,7 @@
    "detail": "reason: delivery holding found with no live SL; previous day's stop carried over | no SL placement after 15:15 IST"
   },
   {
-   "id": 13463,
+   "id": 13465,
    "ts": 1796118350.9878607,
    "symbol": "MAZDOCK.NS",
    "kotak_trading_symbol": "MAZDOCK-EQ",
@@ -161581,7 +161581,7 @@
    "detail": "reason: delivery holding found with no live SL; previous day's stop carried over | no SL placement after 15:15 IST"
   },
   {
-   "id": 13459,
+   "id": 13466,
    "ts": 1796118350.9898968,
    "symbol": "INDUSTOWER.NS",
    "kotak_trading_symbol": "INDUSTOWER-EQ",
@@ -161593,7 +161593,7 @@
    "detail": "reason: delivery holding found with no live SL; previous day's stop carried over | no SL placement after 15:15 IST"
   },
   {
-   "id": 13465,
+   "id": 13467,
    "ts": 1796118350.9954033,
    "symbol": "NYKAA.NS",
    "kotak_trading_symbol": "NYKAA-EQ",
@@ -162133,5 +162133,5 @@
    "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
   }
  ],
- "synced_at_utc": "2026-12-01T11:03:22Z"
+ "synced_at_utc": "2026-12-01T11:15:24Z"
 }
