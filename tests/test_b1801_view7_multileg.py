@@ -204,3 +204,12 @@ def test_wired_and_paper_only():
     for bad in ("place_real", "kotak", "_real_fo_buy", "real_fo_positions"):
         assert bad not in src.lower()
     assert open("static/trade-view7.html").read().count("/fno-ml-paper") >= 1
+
+
+def test_view7_html_single_style_block_b1804():
+    """B-1804: a stray </style> leaked CSS as visible text on /trade-view7."""
+    import pathlib, re
+    html = pathlib.Path(__file__).resolve().parent.parent.joinpath("static/trade-view7.html").read_text()
+    assert html.count("<style>") == html.count("</style>") == 1
+    body = html.split("</style>", 1)[1]
+    assert not re.search(r"^\s*[.\w#-]+\{[^}]*:[^}]*\}", body.split("<script", 1)[0], re.M)
