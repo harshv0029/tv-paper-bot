@@ -6159,7 +6159,7 @@
   {
    "tag": "fno_atmchain_momo__atm10_mom5m15m_idxconfirm_delta_ivrel__long_opt__5m__trail2_hold15__v1",
    "day": "2026-12-01",
-   "status": "open",
+   "status": "closed",
    "contract": "BANKNIFTY 64800 PE 29-Dec-2026",
    "underlying": "BANKNIFTY",
    "option_type": "PE",
@@ -6167,21 +6167,21 @@
    "entry_price": 1382.9,
    "peak_price": 1382.9,
    "stop_price": 1355.242,
-   "last_price": 1359.05,
-   "last_ts": 1796115352.7538054,
+   "last_price": 1327.3,
+   "last_ts": 1796115514.023702,
    "entry_pchange": -1.83,
    "open_reason": "ATM+6 BANKNIFTY (ATM 64200.0) best score 6.12 of all ATM +-10 legs, 3703 contracts, index -0.95% / NIFTY -1.03%, gate atmchain_v1; OI long_unwinding, IV 17.21%, delta -0.5301, theta -15.408/day (1.1% of premium); 5m 4.64% / 15m 4.44% / 1h None%, IV vs index median 17.22%, 28.05 days to expiry, OI change -63.0 (since 13:34 IST)",
-   "close_ts": null,
-   "close_price": null,
-   "close_reason": null,
-   "gross_pct": null,
-   "net_pct": null,
-   "stop_at_exit": null,
-   "observed_exit_price": null,
-   "observed_net_pct": null,
+   "close_ts": 1796115514.023702,
+   "close_price": 1355.242,
+   "close_reason": "trailing_sl",
+   "gross_pct": -2.0,
+   "net_pct": -2.8,
+   "stop_at_exit": 1355.242,
+   "observed_exit_price": 1327.3,
+   "observed_net_pct": -4.8205,
    "entry_meta": "{\"metrics\": {\"oi\": 1039.0, \"oi_change\": -63.0, \"oi_build\": \"long_unwinding\", \"oi_change_basis\": \"since 13:34 IST\", \"iv_pct\": 17.21, \"delta\": -0.5301, \"gamma\": 0.00013, \"theta_per_day\": -15.408, \"vega_per_vol_pt\": 70.7637, \"theta_frac\": 0.0111, \"days_to_expiry\": 28.05, \"chg15_pct\": 4.44, \"chg5_pct\": 4.64, \"score\": 6.12, \"leverage\": 24.6}, \"index_pct\": -0.95, \"nifty_pct\": -1.03, \"rank\": 6, \"gate\": \"atmchain_v1\"}",
-   "trough_price": 1359.05,
-   "price_path": "[[1796115135.1,1382.9],[1796115352.8,1359.05]]"
+   "trough_price": 1327.3,
+   "price_path": "[[1796115135.1,1382.9],[1796115352.8,1359.05],[1796115514.0,1327.3]]"
   },
   {
    "tag": "fno_atmchain_momo__atm10_mom5m15m_idxconfirm_delta_ivrel_lev40__long_opt__5m__trail2_hold15__v1",
@@ -6319,5 +6319,5 @@
    "price_path": "[[1796115161.4,442.0],[1796115356.3,408.95]]"
   }
  ],
- "synced_at_utc": "2026-12-01T08:57:22Z"
+ "synced_at_utc": "2026-12-01T08:58:45Z"
 }
