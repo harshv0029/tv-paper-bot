@@ -1511,7 +1511,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 2911.0, \"oi_change\": 460.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:15 IST\", \"iv_pct\": 19.14, \"delta\": 0.4738, \"gamma\": 0.00051, \"theta_per_day\": -6.5169, \"vega_per_vol_pt\": 16.2281, \"theta_frac\": 0.0235, \"days_to_expiry\": 29.04, \"chg15_pct\": 0.07, \"chg5_pct\": 1.34, \"score\": 1.3633}, \"index_pct\": 0.69, \"nifty_pct\": 1.29, \"rank\": 6, \"gate\": \"atmchain_v1\"}",
    "trough_price": 275.75,
    "price_path": "[[1796029193.3,277.05],[1796029308.3,276.65],[1796029415.5,277.7],[1796029486.9,279.0],[1796029585.1,277.75],[1796029690.4,275.75],[1796029770.3,277.35],[1796029870.6,275.8],[1796029969.8,281.65],[1796030180.6,283.0]]"
+  },
+  {
+   "tag": "fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1",
+   "day": "2026-12-01",
+   "status": "open",
+   "contract": "SENSEX 85000 PE 03-Dec-2026",
+   "underlying": "SENSEX",
+   "option_type": "PE",
+   "opened_ts": 1796096782.3130631,
+   "entry_price": 749.7,
+   "peak_price": 749.7,
+   "stop_price": 734.706,
+   "last_price": 749.7,
+   "last_ts": 1796096782.3130631,
+   "entry_pchange": 20.63,
+   "open_reason": "top2 SENSEX by contracts traded, +20.63% (largest), index -0.54% / NIFTY -0.45%, gate basic; OI flat, IV 19.65%, delta -0.6182, theta -100.8821/day (13.5% of premium)",
+   "close_ts": null,
+   "close_price": null,
+   "close_reason": null,
+   "gross_pct": null,
+   "net_pct": null,
+   "stop_at_exit": null,
+   "observed_exit_price": null,
+   "observed_net_pct": null,
+   "entry_meta": "{\"metrics\": {\"oi\": 18223.0, \"oi_change\": 0.0, \"oi_build\": \"flat\", \"oi_change_basis\": \"since 09:15 IST\", \"iv_pct\": 19.65, \"delta\": -0.6182, \"gamma\": 0.000292, \"theta_per_day\": -100.8821, \"vega_per_vol_pt\": 25.3686, \"theta_frac\": 0.1346, \"days_to_expiry\": 2.26}, \"index_pct\": -0.54, \"nifty_pct\": -0.45, \"rank\": 2, \"gate\": \"basic\"}",
+   "trough_price": 749.7,
+   "price_path": "[[1796096782.3, 749.7]]"
   }
  ],
- "synced_at_utc": "2026-11-30T18:59:52Z"
+ "synced_at_utc": "2026-12-01T03:46:32Z"
 }
