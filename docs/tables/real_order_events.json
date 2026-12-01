@@ -154091,7 +154091,55 @@
    "prev_state": "none (retry)",
    "new_state": "resting SELL trigger Rs340.85",
    "detail": "reason: swing position had no resting stop-loss in the app's row (retry); placed at Rs340.85 (target stop Rs324.95); strategy stop Rs324.95 is outside the day's price band, so the stop rests at the band floor Rs340.85"
+  },
+  {
+   "id": 12842,
+   "ts": 1796096743.19296,
+   "symbol": "IDFCFIRSTB.NS",
+   "kotak_trading_symbol": "IDFCFIRSTB-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261201000015754",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs80.31",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs80.31 already covers the position (target stop Rs78.35), adopted, nothing placed"
+  },
+  {
+   "id": 12843,
+   "ts": 1796096745.7473238,
+   "symbol": "BANKINDIA.NS",
+   "kotak_trading_symbol": "BANKINDIA-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261201000016043",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs147.84",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs147.84 already covers the position (target stop Rs144.33), adopted, nothing placed"
+  },
+  {
+   "id": 12844,
+   "ts": 1796096748.0489726,
+   "symbol": "PNB.NS",
+   "kotak_trading_symbol": "PNB-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261201000015437",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs134.95",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs134.95 already covers the position (target stop Rs132.25), adopted, nothing placed"
+  },
+  {
+   "id": 12845,
+   "ts": 1796096751.502083,
+   "symbol": "UNIONBANK.NS",
+   "kotak_trading_symbol": "UNIONBANK-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261201000015560",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs197.56",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs197.56 already covers the position (target stop Rs197.56), adopted, nothing placed"
   }
  ],
- "synced_at_utc": "2026-12-01T03:45:43Z"
+ "synced_at_utc": "2026-12-01T03:46:11Z"
 }
