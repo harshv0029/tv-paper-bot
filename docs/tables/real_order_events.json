@@ -154067,7 +154067,19 @@
    "prev_state": "closed",
    "new_state": "open",
    "detail": "reason: MCX market opened (live ticks: 2 mcx symbols printed new trades today within 120s): protection pass, then queued-entry replay | {\"segment\": \"mcx\", \"calendar_open\": false, \"ticks\": {\"open\": true, \"reason\": \"2 mcx symbols printed new trades today within 120s\", \"symbols\": [\"CL=F\", \"GC=F\"], \"count\": 2, \"segment\": \"mcx\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 6.1}, \"replay\": {\"note\": \"no queued-entry engine for mcx\"}}"
+  },
+  {
+   "id": 12840,
+   "ts": 1796096722.3070898,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "reroute",
+   "event": "swing_1d_state_restored",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2: entry 2026-11-27 @ Rs1847.60, stop Rs1764.50, ATR14 Rs22.55, peak close Rs1847.60",
+   "detail": "reason: B-1615: paper swing exit state was lost; rebuilt from the real row and daily bars so the daily engine evaluates this position's own exit rule again (no order placed by the rebuild)"
   }
  ],
- "synced_at_utc": "2026-12-01T03:30:21Z"
+ "synced_at_utc": "2026-12-01T03:45:24Z"
 }
