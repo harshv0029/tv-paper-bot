@@ -161,22 +161,6 @@
    "symbol": "INDUSTOWER.NS"
   },
   {
-   "day": "2026-12-01",
-   "entry_order_id": "261201000154402",
-   "entry_price": 692.05,
-   "first_seen_day": "2026-12-01",
-   "is_short": 1,
-   "kotak_trading_symbol": "KALYANKJIL-EQ",
-   "opened_at": 1796098744.0104249,
-   "owner": "short",
-   "qty": 1,
-   "sl_trigger_price": 706.8,
-   "source": "position",
-   "stop_loss": null,
-   "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2",
-   "symbol": "KALYANKJIL.NS"
-  },
-  {
    "day": "2026-11-30",
    "entry_order_id": "261130000017260",
    "entry_price": 97.08,
