@@ -162083,7 +162083,19 @@
    "prev_state": null,
    "new_state": "held with its SL - exit sent at the NSE open",
    "detail": "reason: B-1645 outside NSE session; deferred: retry of paper swing exit already recorded: macddiv_max_hold_timeout"
+  },
+  {
+   "id": 13508,
+   "ts": 1796119250.6311655,
+   "symbol": "SUPREMEIND.NS",
+   "kotak_trading_symbol": null,
+   "leg": "exit",
+   "event": "exit_deferred_off_session",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "held with its SL - exit sent at the NSE open",
+   "detail": "reason: B-1645 outside NSE session; deferred: retry of paper swing exit already recorded: macddiv_max_hold_timeout"
   }
  ],
- "synced_at_utc": "2026-12-01T10:00:54Z"
+ "synced_at_utc": "2026-12-01T10:01:42Z"
 }
