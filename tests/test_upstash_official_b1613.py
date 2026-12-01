@@ -43,3 +43,12 @@ def test_b1613_no_key_or_failure_keeps_endpoint_working():
 def test_b1613_view4_prefers_official_figure():
     s = open(os.path.join(os.path.dirname(__file__), "..", "static", "trade-view4.html")).read()
     assert "upstash_official.month_bandwidth_bytes" in s and "from Upstash" in s
+
+
+def test_mgmt_creds_accept_user_env_names_b1805():
+    import main
+    env = {"UPSTASH_MGMT_EMAIL": "", "UPSTASH_MGMT_API_KEY": "a@b.c", "UPSTASH_MGMT_API_KEY_0029": "k-123"}
+    with patch.dict(os.environ, env):
+        assert main._upstash_mgmt_creds() == ("a@b.c", "k-123")
+    with patch.dict(os.environ, {"UPSTASH_MGMT_EMAIL": "a@b.c", "UPSTASH_MGMT_API_KEY": "k", "UPSTASH_MGMT_API_KEY_0029": ""}):
+        assert main._upstash_mgmt_creds() == ("a@b.c", "k")
