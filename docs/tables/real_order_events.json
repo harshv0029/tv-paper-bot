@@ -158147,7 +158147,31 @@
    "prev_state": "none",
    "new_state": "resting SELL trigger Rs882.25",
    "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs882.25 (target stop Rs882.25)"
+  },
+  {
+   "id": 13180,
+   "ts": 1796106131.538621,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261201000421654",
+   "prev_state": "resting @ Rs882.25",
+   "new_state": "cancelled (position exiting)",
+   "detail": "reason: retry of paper swing exit already recorded: oneil_stop_hit"
+  },
+  {
+   "id": 13181,
+   "ts": 1796106131.5497673,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 4 @ Rs923.80",
+   "new_state": "market SELL about to be sent to Kotak",
+   "detail": "reason: retry of paper swing exit already recorded: oneil_stop_hit"
   }
  ],
- "synced_at_utc": "2026-12-01T06:21:24Z"
+ "synced_at_utc": "2026-12-01T06:22:14Z"
 }
