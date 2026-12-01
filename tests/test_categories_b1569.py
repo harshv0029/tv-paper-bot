@@ -56,7 +56,7 @@ def test_closed_market_slows_tick_and_noncritical_writers(monkeypatch):
     monkeypatch.setattr(main, "all_markets_closed", lambda now=None, buffer_min=15: True)
     assert main._scheduler_sleep_after_tick(5.0) == main.CLOSED_MARKET_TICK_SECONDS - 5.0
     monkeypatch.setattr(main, "_upstash_budget_level", lambda: 0)
-    assert main._upstash_noncritical_interval(300) == 300 * main.CLOSED_MARKET_UPSTASH_SLOWDOWN
-    assert main.CLOSED_MARKET_UPSTASH_SLOWDOWN == 1 and main._UPSTASH_OFF_HOURS_SLOWDOWN == 1  # B-1777
+    assert main._upstash_noncritical_interval(300) is None  # B-1806: switched off when every market is closed
+    assert main._UPSTASH_OFF_HOURS_SLOWDOWN == 6  # B-1806
     monkeypatch.setattr(main, "all_markets_closed", lambda now=None, buffer_min=15: False)
     assert main._scheduler_sleep_after_tick(5.0) == main.SCHEDULER_INTERVAL_SECONDS - 5.0
