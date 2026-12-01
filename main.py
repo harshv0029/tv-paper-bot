@@ -1134,6 +1134,11 @@ def init_db():
                 conn.execute("ALTER TABLE fno_momo_paper_trades ADD COLUMN " + _col)
             except Exception:
                 pass
+        # B-1794 (user 2026-12-01): View 6's own viability definition for single-leg options (slots, OR). Newest row
+        # is the live one; older rows are history. Upstash generic mirror + restore-on-wipe (no state on Render's disk).
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS fno_option_viability (id INTEGER PRIMARY KEY AUTOINCREMENT, slots TEXT NOT NULL,"
+            " saved_at REAL NOT NULL, saved_by TEXT)")
         # B-1719: one row per View 6 paper scan per tag (entered or the skip reason, plus each checked contract's
         # skip), so skipped setups can be replayed later. Git tier (no Upstash use); 10 days kept on disk.
         conn.execute(
@@ -25198,6 +25203,7 @@ _GENERIC_MIRROR_TABLES = (
     "fno_momo_paper_trades",  # B-1676 (paper only)
     "fno_momo_scan_log",  # B-1719 (paper only, git tier)
     "idxopt_futvol",  # B-1746 (paper only, git tier)
+    "fno_option_viability",  # B-1794: View 6 single-leg option viability slots
     "corporate_action_applied",  # B-1765: once-only bonus/split re-base journal (a re-apply would halve stops twice)
 )
 _GENERIC_MIRROR_ALWAYS_RESTORE = ("trading_control", "real_trading_control")
@@ -46128,6 +46134,161 @@ def india_vix_history(range: str = "1d"):
     elif hit:
         return dict(hit[1], error=err or "no data; showing the last good copy")
     return out
+
+
+# ---- B-1794 (user 2026-12-01): separate viability condition for single-leg option trading, set in View 6 ----------
+# Same slot idea as View 1 (B-1513): up to FNO_OPT_VIAB_SLOTS_MAX named slots, a variant is viable when ANY enabled slot
+# admits it (OR), the first admitting slot is recorded. Each slot ANDs five KPIs from View 6's "Daily net P&L by variant"
+# table, every bound optional (blank = no limit):
+#   1. Min capital: the variant's "Min capital required" >= cap_min
+#   2. Max capital: the variant's "Max capital required" <= cap_max   (1+2: its 1-lot outlay fits inside [cap_min, cap_max])
+#   3. Profit range: "Profit (INR)" within [profit_min, profit_max]
+#   4. Total % range: "Total %" within [total_min, total_max]
+#   5. Rank c..d: rank by Total % (1 = highest, among variants with closed trades) within [rank_from, rank_to]
+# Derived live from the raw table every call (no stored viable flag). View 6 is PAPER ONLY today: this definition decides
+# no real order until single-leg options are wired to real money with the user's explicit yes.
+FNO_OPT_VIAB_SLOTS_MAX = 8
+_FNO_OPT_VIAB_FIELDS = ("cap_min", "cap_max", "profit_min", "profit_max", "total_min", "total_max", "rank_from", "rank_to")
+
+
+def _fno_opt_viab_slot(d: dict, idx: int) -> dict | None:
+    """Normalize one slot from the API; None when a bound is not a number or a range is inverted."""
+    out = {"name": (re.sub(r"\s+", " ", str(d.get("name") or f"Slot {idx}")).strip()[:40] or f"Slot {idx}"),
+           "enabled": bool(d.get("enabled", True))}
+    try:
+        for k in _FNO_OPT_VIAB_FIELDS:
+            v = d.get(k)
+            out[k] = None if v in (None, "") else float(v)
+    except (TypeError, ValueError):
+        return None
+    for lo, hi in (("cap_min", "cap_max"), ("profit_min", "profit_max"), ("total_min", "total_max"),
+                   ("rank_from", "rank_to")):
+        if out[lo] is not None and out[hi] is not None and out[lo] > out[hi]:
+            return None
+    for k in ("rank_from", "rank_to"):
+        if out[k] is not None:
+            if out[k] < 1 or out[k] != int(out[k]):
+                return None
+            out[k] = int(out[k])
+    return out
+
+
+def _fno_opt_viab_slots(conn) -> tuple:
+    """(slots, saved_at) of the live definition; ([], None) when none was ever saved."""
+    r = conn.execute("SELECT slots, saved_at FROM fno_option_viability ORDER BY saved_at DESC, id DESC LIMIT 1").fetchone()
+    if not r:
+        return [], None
+    try:
+        raw = json.loads(r[0])
+    except (TypeError, ValueError):
+        raw = []
+    slots = [s for s in (_fno_opt_viab_slot(d, i) for i, d in enumerate(raw if isinstance(raw, list) else [], 1)
+                         if isinstance(d, dict)) if s is not None]
+    return slots, r[1]
+
+
+def _fno_opt_viab_ranks(variants: dict) -> dict:
+    """tag -> rank by Total % (1 = highest). Only variants with at least one closed trade are ranked; ties share order
+    of the tag name so the rank is stable."""
+    rows = [(t, v.get("net_pct_sum") or 0.0) for t, v in variants.items() if (v.get("n") or 0) > 0]
+    rows.sort(key=lambda x: (-x[1], x[0]))
+    return {t: i for i, (t, _) in enumerate(rows, start=1)}
+
+
+def _fno_opt_viab_fails(slot: dict, v: dict, rank) -> list:
+    """Which KPIs of one slot this variant's table row fails (empty = admitted)."""
+    out = []
+
+    def _chk(name, val, lo, hi):
+        if lo is None and hi is None:
+            return
+        if val is None or (lo is not None and val < lo) or (hi is not None and val > hi):
+            out.append(name)
+    if slot["cap_min"] is not None:
+        _chk("min_capital", v.get("min_capital_inr"), slot["cap_min"], None)
+    if slot["cap_max"] is not None:
+        _chk("max_capital", v.get("max_capital_inr"), None, slot["cap_max"])
+    _chk("profit", v.get("net_pnl_inr") if (v.get("n") or 0) > 0 else None, slot["profit_min"], slot["profit_max"])
+    _chk("total_pct", v.get("net_pct_sum") if (v.get("n") or 0) > 0 else None, slot["total_min"], slot["total_max"])
+    _chk("rank", rank, slot["rank_from"], slot["rank_to"])
+    return out
+
+
+def _fno_opt_viab_eval(slots: list, variants: dict) -> dict:
+    """tag -> {"rank", "admitted_by" (first enabled admitting slot or None), "fails": {slot name: [kpi...]}}."""
+    ranks = _fno_opt_viab_ranks(variants)
+    out = {}
+    for t, v in variants.items():
+        fails, adm = {}, None
+        for s in slots:
+            if not s["enabled"]:
+                continue
+            f = _fno_opt_viab_fails(s, v, ranks.get(t))
+            fails[s["name"]] = f
+            if not f and adm is None:
+                adm = s["name"]
+        out[t] = {"rank": ranks.get(t), "admitted_by": adm, "fails": fails}
+    return out
+
+
+def _fno_option_viable(tag: str) -> tuple:
+    """(viable, admitting slot or reason) for one View 6 variant under the live definition. For the future real-money
+    wiring of single-leg options (not called by any real-order path yet)."""
+    with closing(get_db()) as c:
+        slots, _ = _fno_opt_viab_slots(c)
+    if not any(s["enabled"] for s in slots):
+        return False, "no_definition"
+    ev = _fno_opt_viab_eval(slots, fno_momo_paper(limit=1)["variants"]).get(tag)
+    if ev is None:
+        return False, "unknown_tag"
+    return (True, ev["admitted_by"]) if ev["admitted_by"] else (False, "no_slot_admits")
+
+
+@app.get("/fno-option-viability")
+def fno_option_viability_get():
+    """B-1794: the live View 6 option viability slots and, per variant, its Total % rank and the admitting slot."""
+    with closing(get_db()) as c:
+        slots, saved = _fno_opt_viab_slots(c)
+    ev = _fno_opt_viab_eval(slots, fno_momo_paper(limit=1)["variants"])
+    counts = {s["name"]: sum(1 for e in ev.values() if not e["fails"].get(s["name"], ["off"])) for s in slots}
+    saved_ist = ((dt.datetime.utcfromtimestamp(saved) + dt.timedelta(minutes=IST_OFFSET_MIN)).strftime(
+        "%Y-%m-%d %H:%M:%S IST") if saved else None)
+    return {"slots": [dict(s, count=counts.get(s["name"]),
+                           admits_first=sum(1 for e in ev.values() if e["admitted_by"] == s["name"])) for s in slots],
+            "saved_ist": saved_ist, "variants": ev, "viable_n": sum(1 for e in ev.values() if e["admitted_by"]),
+            "mode": "definition only: View 6 trades are paper; no real order uses this yet"}
+
+
+@app.post("/fno-option-viability")
+async def fno_option_viability_set(request: Request):
+    """B-1794: body {"slots": [{name, enabled, cap_min, cap_max, profit_min, profit_max, total_min, total_max,
+    rank_from, rank_to}, ...]} saves a NEW live definition (history kept, newest wins). No token, same as View 1."""
+    body = await request.json()
+    raw = body.get("slots")
+    if not isinstance(raw, list) or not raw:
+        raise HTTPException(status_code=400, detail="slots must be a non-empty list")
+    if len(raw) > FNO_OPT_VIAB_SLOTS_MAX:
+        raise HTTPException(status_code=400, detail=f"at most {FNO_OPT_VIAB_SLOTS_MAX} slots")
+    slots = []
+    for i, d in enumerate(raw, start=1):
+        s = _fno_opt_viab_slot(d, i) if isinstance(d, dict) else None
+        if s is None:
+            raise HTTPException(status_code=400, detail=f"slot {i}: a bound is not a number, a range is inverted, "
+                                                        "or the rank is not a whole number >= 1")
+        slots.append(s)
+    if len({s["name"].lower() for s in slots}) != len(slots):
+        raise HTTPException(status_code=400, detail="slot names must be unique")
+    if not any(s["enabled"] for s in slots):
+        raise HTTPException(status_code=400, detail="keep at least one slot enabled")
+    with closing(get_db()) as c:
+        c.execute("INSERT INTO fno_option_viability (slots, saved_at, saved_by) VALUES (?, ?, 'view6')",
+                  (json.dumps(slots, separators=(",", ":")), time.time()))
+        c.commit()
+    try:
+        sync_generic_tables_external(only=("fno_option_viability",))
+    except Exception as e:
+        print(f"[fno_option_viability] mirror push failed (non-fatal, the 5-min sync retries): {e}")
+    return fno_option_viability_get()
 
 
 @app.get("/trade-view6")

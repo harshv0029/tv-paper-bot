@@ -2806,3 +2806,12 @@ holding ("Check T1 holdings ... Available:N"). Re-sending the same full-quantity
 and cancelled the protective stop each time. On 30-Nov, before B-1765, the same holding was nearly sold on a pre-bonus stop.
 Profit-booking / exit takeaway: on a bonus/split holding, re-base first, then exit what Kotak allows; a full-quantity retry
 loop neither books the loss nor protects the rest.
+
+## 2026-12-01 B-1794 Single-leg options get their own viability rule (View 6)
+The user wants option variants judged on their own forward record, not on View 1's PFnet/min-trades/hold factors
+(no backtest exists for option premiums). The rule reads the same table the user reviews daily: capital band
+(min capital >= X, max capital <= Y), profit INR range, Total % range, and a rank window c..d by Total %. Ranking
+is relative, so a variant can fall out of a top-N window without getting worse; pairing the rank with an absolute
+floor (Total % from > 0) avoids admitting the "best of a losing set".
+Profit-booking / exit takeaway: the viability rule picks which variants may trade; exits stay with each variant's own
+trailing SL, so admitting a variant never changes how its trades are closed.
