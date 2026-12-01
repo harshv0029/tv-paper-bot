@@ -305,38 +305,6 @@
    "symbol": "PNB.NS"
   },
   {
-   "day": "2026-11-25",
-   "entry_order_id": "261125000402073",
-   "entry_price": 1837.0,
-   "first_seen_day": "2026-11-25",
-   "is_short": 0,
-   "kotak_trading_symbol": "SBILIFE-EQ",
-   "opened_at": 1795589540.94139,
-   "owner": "swing",
-   "qty": 1,
-   "sl_trigger_price": 1798.4,
-   "source": "holding",
-   "stop_loss": 1798.350027656595,
-   "strategy": "macddiv__line_any__long__1h__atr3_w5__nonovl__v2",
-   "symbol": "SBILIFE.NS"
-  },
-  {
-   "day": "2026-11-25",
-   "entry_order_id": "261125000402709",
-   "entry_price": 3164.3,
-   "first_seen_day": "2026-11-25",
-   "is_short": 0,
-   "kotak_trading_symbol": "SUPREMEIND-EQ",
-   "opened_at": 1795589577.8688855,
-   "owner": "swing",
-   "qty": 1,
-   "sl_trigger_price": 3093.2,
-   "source": "holding",
-   "stop_loss": 3093.1246700034803,
-   "strategy": "macddiv__line_any__long__1h__atr3_w5__nonovl__v2",
-   "symbol": "SUPREMEIND.NS"
-  },
-  {
    "day": "2026-11-27",
    "entry_order_id": "261127000051405",
    "entry_price": 923.8,
