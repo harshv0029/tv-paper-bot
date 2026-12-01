@@ -161651,7 +161651,31 @@
    "prev_state": "sent to Kotak",
    "new_state": "rejected",
    "detail": "reason: real market SELL exit; Kotak rejected it | Kotak rejRsn: OMS: Trading session is in Transition to CAS session"
+  },
+  {
+   "id": 13472,
+   "ts": 1796118389.5888975,
+   "symbol": "SUPREMEIND.NS",
+   "kotak_trading_symbol": "SUPREMEIND-EQ",
+   "leg": "exit",
+   "event": "failed",
+   "order_id": null,
+   "prev_state": "long 1 @ Rs3164.30",
+   "new_state": "still open (exit attempt failed)",
+   "detail": "reason: macddiv__line_any__long__1h__atr3_w5__nonovl__v2 paper swing exit: macddiv_max_hold_timeout | order 261201000867674 rejected: OMS: Trading session is in Transition to CAS session"
+  },
+  {
+   "id": 13473,
+   "ts": 1796118413.5821002,
+   "symbol": "SBILIFE.NS",
+   "kotak_trading_symbol": "SBILIFE-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 1 @ Rs1837.00",
+   "new_state": "market SELL about to be sent to Kotak",
+   "detail": "reason: retry of paper swing exit already recorded: macddiv_max_hold_timeout"
   }
  ],
- "synced_at_utc": "2026-12-01T09:46:32Z"
+ "synced_at_utc": "2026-12-01T09:46:57Z"
 }
