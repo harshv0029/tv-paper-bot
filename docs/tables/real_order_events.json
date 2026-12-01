@@ -155003,7 +155003,19 @@
    "prev_state": "resting SELL trigger Rs912.90",
    "new_state": "resting SELL trigger Rs918.05",
    "detail": "reason: oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2 trail rule raised the stop from Rs912.90 to Rs918.05 | daily oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2 stop ratchet (replaced; Kotak order book scanned first)"
+  },
+  {
+   "id": 12918,
+   "ts": 1796098745.351272,
+   "symbol": "KALYANKJIL.NS",
+   "kotak_trading_symbol": "KALYANKJIL-EQ",
+   "leg": "short_entry",
+   "event": "confirmed",
+   "order_id": "261201000154402",
+   "prev_state": "no position",
+   "new_state": "short 1 @ Rs692.05",
+   "detail": "reason: paper short entry signal from strategy chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2 passed the PFnet gate"
   }
  ],
- "synced_at_utc": "2026-12-01T04:16:10Z"
+ "synced_at_utc": "2026-12-01T04:19:07Z"
 }
