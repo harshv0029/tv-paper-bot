@@ -111,3 +111,70 @@ def test_mirrored_and_restored_after_wipe(monkeypatch):
                 assert slots[0]["name"] == "Keep" and slots[0]["rank_to"] == 3
                 return
     pytest.fail("option viability slots were not restored after the wipe")
+
+
+# ---- B-1796: second copy in git (View 1 parity) ----
+def test_git_restore_after_full_wipe(monkeypatch):
+    hist = [{"slots": [{"name": "Old", "enabled": True, "rank_from": 1, "rank_to": 5}], "saved_at": 100.0},
+            {"slots": [{"name": "New", "enabled": True, "rank_from": 1, "rank_to": 2}], "saved_at": 200.0}]
+    monkeypatch.setattr(main, "_fno_opt_viab_git_rows", lambda: hist)
+    monkeypatch.setitem(main._FNO_OPT_VIAB_GIT_STATE, "restored", False)
+    with closing(main.get_db()) as c:
+        slots, saved = main._fno_opt_viab_slots(c)
+        assert [s["name"] for s in slots] == ["New"] and saved == 200.0
+        assert c.execute("SELECT COUNT(*) FROM fno_option_viability").fetchone()[0] == 2
+        main._fno_opt_viab_slots(c)  # once per process: no duplicate rows
+        assert c.execute("SELECT COUNT(*) FROM fno_option_viability").fetchone()[0] == 2
+
+
+def test_git_restore_never_overrides_a_newer_local_save(monkeypatch):
+    monkeypatch.setattr(main, "_fno_opt_viab_git_rows", lambda: [
+        {"slots": [{"name": "Git", "enabled": True}], "saved_at": 100.0}])
+    monkeypatch.setitem(main._FNO_OPT_VIAB_GIT_STATE, "restored", False)
+    with closing(main.get_db()) as c:
+        c.execute("INSERT INTO fno_option_viability (slots, saved_at, saved_by) VALUES (?, 300.0, 'view6')",
+                  ('[{"name":"Local","enabled":true}]',))
+        c.commit()
+        assert main._fno_opt_viab_slots(c)[0][0]["name"] == "Local"
+
+
+def test_push_git_unions_remote_and_skips_unreadable(monkeypatch):
+    import base64
+    import json
+    calls = []
+
+    class R:
+        def __init__(self, code, body=None):
+            self.status_code, self._b = code, body or {}
+
+        def json(self):
+            return self._b
+
+        def raise_for_status(self):
+            pass
+    remote = {"history": [{"slots": [{"name": "Remote"}], "saved_at": 50.0}]}
+    monkeypatch.setenv("GITHUB_SYNC_TOKEN", "x")
+    monkeypatch.setattr(main.requests, "get", lambda *a, **k: R(200, {
+        "sha": "s", "content": base64.b64encode(json.dumps(remote).encode()).decode()}))
+    monkeypatch.setattr(main.requests, "put", lambda url, **k: calls.append(k["json"]) or R(200))
+    with closing(main.get_db()) as c:
+        c.execute("INSERT INTO fno_option_viability (slots, saved_at, saved_by) VALUES ('[{\"name\":\"L\"}]', 90.0, 'v')")
+        c.commit()
+    assert main._fno_opt_viab_push_git() is True
+    body = json.loads(base64.b64decode(calls[0]["content"]))
+    assert [r["saved_at"] for r in body["history"]] == [90.0, 50.0] and calls[0]["branch"] == "data-viable-stack"
+    monkeypatch.setattr(main.requests, "get", lambda *a, **k: R(500))
+    assert main._fno_opt_viab_push_git() is False and len(calls) == 1
+
+
+def test_post_starts_git_push(monkeypatch):
+    started = []
+    monkeypatch.setattr(main, "_fno_opt_viab_push_git", lambda: started.append(1) or True)
+    r = TestClient(main.app).post("/fno-option-viability", json={"slots": [{"name": "A"}]})
+    assert r.status_code == 200
+    import time as _t
+    for _ in range(50):
+        if started:
+            break
+        _t.sleep(0.02)
+    assert started

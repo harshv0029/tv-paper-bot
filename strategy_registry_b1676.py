@@ -215,6 +215,7 @@ def build():
     ))
     out = _atm10_move(out)  # B-1777
     out += _u5_grid()  # B-1780
+    out += _b1798_grid()  # B-1798
     out = [dataclasses.replace(d, notes=REACTIVATED_X + d.notes) if "RETIRED" in (d.notes or "") else d
            for d in out]  # B-1778
     for knob, desc in ATMCL_GRID:  # B-1772 exit grid on the lev40 twin
@@ -286,4 +287,35 @@ def _u5_grid():
                            "top-5 most-active contracts, deduped; premium must be rising. Entry: " + sdesc + "; " +
                            ldesc + ". Exit: " + edesc + ", sentiment flip, stale quote, 15:15 forced; never the "
                            "most-active rank exit. Entries 09:15-15:10 IST. Net of 0.8% cost. PAPER ONLY.")))
+    return out
+
+
+B1798_KNOBS = (("prem50", "premium <= Rs50"), ("prem150", "premium <= Rs150"),
+               ("1000to1300", "entries 10:00-13:00 IST only"), ("weekly", "NIFTY and SENSEX legs only"),
+               ("expday", "only legs expiring today (0-DTE)"),
+               ("brk15", "premium above its own 15-min high (premium breakout confirms)"),
+               ("prem150_1000to1300_brk15", "premium <= Rs150, 10:00-13:00 IST, premium above its 15-min high"),
+               ("weekly_prem150_1000to1300", "NIFTY/SENSEX only, premium <= Rs150, 10:00-13:00 IST"))
+B1798_BASES = (("mom5m15m_idxdir_delta_ivatm_lev40", "trail2_hold15", "2% trail, 15-min hold", None),
+               ("trendday_nobreadth_pullback5m_delta_ivrel_lev40", "trail5_hold30", "5% trail, 30-min hold",
+                ("brk15", "1000to1300")))
+
+
+def _b1798_grid():
+    """B-1798: leg-filter knobs on the two best 01-Dec paper bases (PAPER)."""
+    out = []
+    for sig, ex, edesc, only in B1798_BASES:
+        for k, kdesc in B1798_KNOBS:
+            if only and k not in only:
+                continue
+            out.append(sr.StrategyDef(
+                name=f"fno_atm10top5_momo__{sig}_{k}__long_opt__5m__{ex}__v1", asset_class=sr.AssetClass.OPTIONS,
+                categories=(sr.TradeCategory.OPTIONS,), timeframe="5m", status=sr.StrategyStatus.RESEARCH,
+                entry_fn=None, metrics=None, source="main.py FNO_MOMO_B1798_GRID universe atm10_top5 (B-1798)",
+                evidence=("01-Dec paper record (213 non-stale closes, 1.5 days): premium < Rs50 avg +17.8% (n=22), "
+                          "Rs300+ -1.2% (n=162); NIFTY +11.8% avg vs BANKNIFTY -2.2%; 12:xx entries +15.6% avg vs "
+                          "13-15h -2.5%; 62% of entries never rose 1%. Hypotheses only; no replay possible (no "
+                          "intraday premium history)."),
+                notes=("ACTIVE paper plan. Base " + sig + " (B-1780 grid) plus: " + kdesc + ". Exit: " + edesc +
+                       ", sentiment flip, stale quote, 15:15 forced. Net of 0.8% cost. PAPER ONLY.")))
     return out

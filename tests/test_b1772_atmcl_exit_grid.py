@@ -7,7 +7,7 @@ GRID = [v for v in ACTIVE if v["tag"] in main.FNO_MOMO_ATMCL_GRID_TAGS]
 
 
 def test_grid_shape_and_tags():
-    assert len(GRID) == 4 and list(ACTIVE[-4:]) == GRID
+    assert len(GRID) == 4 and list(ACTIVE[-4 - len(main.FNO_MOMO_B1798_GRID):len(ACTIVE) - len(main.FNO_MOMO_B1798_GRID)]) == GRID  # B-1798 grid follows
     got = {v["tag"].split("__")[-2]: (v["trail"], v.get("target"), v["max_hold_s"]) for v in GRID}
     assert got == {"trail5_hold15": (0.05, None, 900), "trail2_hold30": (0.02, None, 1800),
                    "trail5_hold30": (0.05, None, 1800), "trail5_tgt12_hold30": (0.05, 0.12, 1800)}
