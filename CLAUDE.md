@@ -69,7 +69,8 @@ full file wins.
   sector cap is 25% of the whole account.
 - A fired trigger is never dropped silently. It is rejected only under the viability, money
   or other-rule flags, with a logged `skipped_*`. The 1-share round-up (B-1509) is OFF since 2026-11-27 (B-1761);
-  real positions exit in one order, no tranches (B-1762).
+  real positions exit in one order, no tranches (B-1762),
+  except a bonus/split holding Kotak lets sell only in part: sell that part, the rest once credited (B-1795, user 2026-12-01).
 - Single-strike options always use a trailing SL.
 - Every resolution is applied to every category it can touch: buy, short, swing,
   bidirectional, futures, options, options_multi, commodity, currency. Add a per-category
@@ -95,7 +96,8 @@ full file wins.
 - NSE official MCP (`mcp__NSE_Bhavcopy__*`, `mcp__NSE_LIVE__*`, B-1669): user 2026-11-22 "use them whenever you think useful". Research, reviews and data checks only; never a real entry/SL source (1-3 min delayed, informational terms).
 - Single-leg options (user 2026-11-27, B-1757): candidates come from each index's ATM +-10 strike legs (CE+PE), chosen by
   our own logic, plus (user 2026-12-01, B-1786) each index's top-5 most-traded contracts, for every View 6
-  variant. No exit by most-active rank.
+  variant. No exit by most-active rank. Real single-leg entries are gated by View 6's own option viability
+  rule (B-1794, user 2026-12-01), not View 1.
 - `docs/STRATEGY_LEARNINGS.md`: add an entry for every strategy, result or exit discussion.
   End each entry with a "Profit-booking / exit takeaway" line.
 
