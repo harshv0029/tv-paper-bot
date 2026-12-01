@@ -155029,6 +155029,18 @@
    "detail": "reason: resting buy-stop placed so the open short is protected"
   },
   {
+   "id": 12922,
+   "ts": 1796099237.2964764,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "cancel",
+   "event": "kotak_cancelled",
+   "order_id": "261201000132622",
+   "prev_state": "sent to Kotak",
+   "new_state": "cancel accepted",
+   "detail": "reason: cancel of a resting order; Kotak accepted it"
+  },
+  {
    "id": 12920,
    "ts": 1796099245.917746,
    "symbol": "TECHM.NS",
@@ -155053,5 +155065,5 @@
    "detail": "reason: oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2 trail rule raised the stop from Rs918.05 to Rs916.85 | daily oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2 stop ratchet (replaced; Kotak order book scanned first)"
   }
  ],
- "synced_at_utc": "2026-12-01T04:27:53Z"
+ "synced_at_utc": "2026-12-01T04:29:15Z"
 }
