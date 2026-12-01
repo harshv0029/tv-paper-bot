@@ -28287,6 +28287,9 @@ def _maybe_place_real_swing_exit(conn, symbol, reason: str = None):
                    f"not sending a second one (the SL stays resting)")
         return
 
+    if _swing_exit_t1_blocked(conn, symbol, row):
+        return  # B-1791: Kotak RMS said only part is sellable; keep the SL resting instead of cancel + doomed SELL
+
     if row["sl_order_id"]:
         cancel_result = kotak_real_orders.cancel_real_order(row["sl_order_id"])
         if cancel_result.get("ok"):
@@ -28333,6 +28336,7 @@ def _maybe_place_real_swing_exit(conn, symbol, reason: str = None):
     else:
         print(f"[REAL SWING] exit FAILED for {row['kotak_trading_symbol']}: {result.get('detail')} - "
               f"position still tracked open, will retry next day's scan")
+        _note_swing_exit_t1_rejection(symbol, row["qty"], result.get("detail"))
         _log_real_attempt(
             conn, symbol, "S", "failed", kotak_trading_symbol=row["kotak_trading_symbol"],
             qty=row["qty"], detail=result.get("detail"), raw_response=result.get("raw_response"),
@@ -28343,6 +28347,37 @@ def _maybe_place_real_swing_exit(conn, symbol, reason: str = None):
             prev_state=f"long {row['qty']} @ Rs{row['entry_price']:.2f}",
             new_state="still open (exit attempt failed)", detail=result.get("detail"),
         )
+
+
+_SWING_EXIT_T1_BLOCK: dict = {}  # symbol -> (epoch, sellable, qty) from Kotak's "Check T1 holdings" exit rejection
+SWING_EXIT_T1_RETRY_S = 1800  # B-1791: re-try the full exit at most every 30 min while Kotak says part is unsellable
+
+
+def _note_swing_exit_t1_rejection(symbol, qty, detail):
+    """B-1791 (TECHM 2026-12-01, 1:1 bonus): Kotak RMS rejected the market SELL of 4 with "Check T1 holdings ...
+    Available:2". Remember it so the exit retry stops cancelling the resting SL every pass for a SELL that cannot fill."""
+    import kotak_real_orders
+    avail = kotak_real_orders._t1_available_qty(detail)
+    if avail is not None and avail < int(qty or 0):
+        _SWING_EXIT_T1_BLOCK[symbol] = (time.time(), avail, int(qty or 0))
+
+
+def _swing_exit_t1_blocked(conn, symbol, row) -> bool:
+    """B-1791: True (hold, keep the SL) while a T1 'only N of qty sellable' exit rejection is under 30 min old.
+    Exit rules are unchanged (still one order for the whole qty, B-1762); only the doomed retry is skipped."""
+    hit = _SWING_EXIT_T1_BLOCK.get(symbol)
+    if not hit or int(row["qty"] or 0) != hit[2]:
+        return False
+    age = time.time() - hit[0]
+    if age >= SWING_EXIT_T1_RETRY_S:
+        _SWING_EXIT_T1_BLOCK.pop(symbol, None)
+        return False
+    _log_real_attempt(
+        conn, symbol, "S", "skipped_exit_t1_unsellable", kotak_trading_symbol=row["kotak_trading_symbol"],
+        qty=row["qty"], strategy=row["strategy"], leg="exit",
+        detail=f"Kotak RMS said only {hit[1]} of {hit[2]} sellable {age:.0f}s ago (T1 / bonus credit); the SL stays "
+               f"resting, full exit retried after {SWING_EXIT_T1_RETRY_S // 60} min (B-1791)")
+    return True
 
 
 def _kotak_bought_today(kotak_symbol):
