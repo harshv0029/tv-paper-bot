@@ -16,10 +16,10 @@ Total rows: 1552 | closed: 1057 | not closed: 495
 | BLOCKED | 58 |
 | P1 | 39 |
 | P2 | 38 |
-| BUILT | 25 |
+| BUILT | 23 |
 | DONE-MERGED | 22 |
+| USER | 21 |
 | SUPERSEDED | 19 |
-| USER | 19 |
 | DONE-PENDING-VERIFY | 16 |
 | UNKNOWN | 10 |
 | P3 | 9 |
@@ -404,8 +404,8 @@ Total rows: 1552 | closed: 1057 | not closed: 495
 | B-1796 | P2 | USER | 2026-12-01 IST |  |
 | B-1797 | P2 | OPEN | 2026-12-01 IST |  |
 | B-1798 | P2 | USER | 2026-12-01 IST |  |
-| B-1800 | P2 | BUILT | 2026-12-01 IST |  |
-| B-1801 | P2 | BUILT | 2026-12-01 IST | needs |
+| B-1800 | P2 | USER | 2026-12-01 IST |  |
+| B-1801 | P2 | USER | 2026-12-01 IST | needs |
 | B-1456 | P3 | PARKED | 2026-11-03 00:35 IST |  |
 | B-1457 | P3 | FROM | 2026-11-03 00:35 IST | owed, needs |
 | B-1503 | P3 | OPEN | 2026-11-06 | owed, follow-up |
