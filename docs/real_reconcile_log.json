@@ -3910,5 +3910,150 @@
     "governance_backfilled_swing": [],
     "unprotected_positions_count": 0,
     "unprotected_positions": []
+  },
+  {
+    "reconciled_at_utc": 1796156421.7659028,
+    "real_balance_inr": null,
+    "qty_corrected_count": 0,
+    "qty_corrected": [],
+    "holdings_unprotected": [
+      {
+        "kotak_trading_symbol": "FEDERALBNK-EQ",
+        "qty": 2,
+        "is_short": false
+      },
+      {
+        "kotak_trading_symbol": "IDFCFIRSTB-EQ",
+        "qty": 2,
+        "is_short": false
+      },
+      {
+        "kotak_trading_symbol": "MAHABANK-EQ",
+        "qty": 2,
+        "is_short": false
+      },
+      {
+        "kotak_trading_symbol": "INDIANB-EQ",
+        "qty": 1,
+        "is_short": false
+      },
+      {
+        "kotak_trading_symbol": "PNB-EQ",
+        "qty": 1,
+        "is_short": false
+      },
+      {
+        "kotak_trading_symbol": "UNIONBANK-EQ",
+        "qty": 1,
+        "is_short": false
+      },
+      {
+        "kotak_trading_symbol": "BIOCON-EQ",
+        "qty": 1,
+        "is_short": false
+      },
+      {
+        "kotak_trading_symbol": "HCLTECH-EQ",
+        "qty": 1,
+        "is_short": false
+      },
+      {
+        "kotak_trading_symbol": "TECHM-EQ",
+        "qty": 4,
+        "is_short": false
+      },
+      {
+        "kotak_trading_symbol": "WIPRO-EQ",
+        "qty": 2,
+        "is_short": false
+      },
+      {
+        "kotak_trading_symbol": "ABCAPITAL-EQ",
+        "qty": 1,
+        "is_short": false
+      },
+      {
+        "kotak_trading_symbol": "ATGL-EQ",
+        "qty": 1,
+        "is_short": false
+      },
+      {
+        "kotak_trading_symbol": "GAIL-EQ",
+        "qty": 9,
+        "is_short": false
+      },
+      {
+        "kotak_trading_symbol": "VEDL-EQ",
+        "qty": 2,
+        "is_short": false
+      },
+      {
+        "kotak_trading_symbol": "NMDC-EQ",
+        "qty": 31,
+        "is_short": false
+      },
+      {
+        "kotak_trading_symbol": "OIL-EQ",
+        "qty": 2,
+        "is_short": false
+      },
+      {
+        "kotak_trading_symbol": "PIIND-EQ",
+        "qty": 1,
+        "is_short": false
+      },
+      {
+        "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+        "qty": 1,
+        "is_short": false
+      },
+      {
+        "kotak_trading_symbol": "NHPC-EQ",
+        "qty": 5,
+        "is_short": false
+      },
+      {
+        "kotak_trading_symbol": "HINDPETRO-EQ",
+        "qty": 1,
+        "is_short": false
+      },
+      {
+        "kotak_trading_symbol": "MAZDOCK-EQ",
+        "qty": 1,
+        "is_short": false
+      },
+      {
+        "kotak_trading_symbol": "NYKAA-EQ",
+        "qty": 1,
+        "is_short": false
+      },
+      {
+        "kotak_trading_symbol": "INDUSTOWER-EQ",
+        "qty": 1,
+        "is_short": false
+      },
+      {
+        "kotak_trading_symbol": "MEESHO-EQ",
+        "qty": 1,
+        "is_short": false
+      }
+    ],
+    "swing_past_time_limit": [],
+    "holdings_healed": [],
+    "holdings_checked": 24,
+    "removed_ghost_count": 0,
+    "removed_ghosts": [],
+    "untracked_open_positions_count": 0,
+    "untracked_open_positions": [],
+    "adopted_count": 0,
+    "adopted": [],
+    "governance_backfilled_count": 0,
+    "governance_backfilled": [],
+    "governance_backfilled_short_count": 0,
+    "governance_backfilled_short": [],
+    "governance_backfilled_swing_count": 0,
+    "governance_backfilled_swing": [],
+    "unprotected_positions_count": 0,
+    "unprotected_positions": []
   }
 ]
