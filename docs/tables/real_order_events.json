@@ -154079,7 +154079,19 @@
    "prev_state": null,
    "new_state": "oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2: entry 2026-11-27 @ Rs1847.60, stop Rs1764.50, ATR14 Rs22.55, peak close Rs1847.60",
    "detail": "reason: B-1615: paper swing exit state was lost; rebuilt from the real row and daily bars so the daily engine evaluates this position's own exit rule again (no order placed by the rebuild)"
+  },
+  {
+   "id": 12841,
+   "ts": 1796096740.114089,
+   "symbol": "FEDERALBNK.NS",
+   "kotak_trading_symbol": "FEDERALBNK-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261201000015672",
+   "prev_state": "none (retry)",
+   "new_state": "resting SELL trigger Rs340.85",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); placed at Rs340.85 (target stop Rs324.95); strategy stop Rs324.95 is outside the day's price band, so the stop rests at the band floor Rs340.85"
   }
  ],
- "synced_at_utc": "2026-12-01T03:45:24Z"
+ "synced_at_utc": "2026-12-01T03:45:43Z"
 }
