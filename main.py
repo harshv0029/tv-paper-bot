@@ -25835,6 +25835,8 @@ _GENERIC_MIRROR_MERGE_LOG_TABLES = {
     # tick entered a trade before the boot restore reached this table, the restore saw a non-empty table and skipped,
     # and the next push replaced the remote copy. Merged on its natural key now (same fix as kotak_fill_ledger).
     "fno_momo_paper_trades": ("tag", "opened_ts", "contract"),
+    # B-1796: a save or the git restore before the Upstash restore must not make the restore skip (newest saved_at wins)
+    "fno_option_viability": ("saved_at", "slots"),
 }
 # Local rows that are only valid when the remote copy is empty: the ledger's one-time 'opening' rows are seeded on the
 # "first ever capture", which a pre-restore capture wrongly thinks it is; with a remote history they would double-count.
@@ -44633,6 +44635,31 @@ FNO_MOMO_ALL_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_RETIRED_VARIANTS
 #   gate. Tags stay as they are (immutable; the B-1773 daily matrix shows the switch day). Set in place so every tuple
 #   above (twins, grid, reactivated, atmchain set) sees the same dicts. No variant exits by most-active rank any more.
 #   PAPER ONLY.
+# B-1798 (user 2026-12-01 after market, see _fno_variant_leg_filter): a PAPER grid on the two best 01-Dec bases, one
+#   knob per tag (each judged against its base on the same scans) plus two combinations of the knobs the record favours.
+#   Base A = mom5m15m_idxdir_delta_ivatm_lev40 trail2_hold15 (+84.6% net, 3 trades); base B = the pullback lev40
+#   trail5_hold30 (+34.5%, 5 trades). Samples are 1-2 days: these are hypotheses to paper-test, never tuned for real.
+FNO_B1798_KNOBS = (("prem50", {"max_premium": 50.0}), ("prem150", {"max_premium": 150.0}),
+                   ("1000to1300", {"entry_window": (600, 780)}), ("weekly", {"underlyings": ("NIFTY", "SENSEX")}),
+                   ("expday", {"expiry_only": True}), ("brk15", {"breakout_s": 900}),
+                   ("prem150_1000to1300_brk15", {"max_premium": 150.0, "entry_window": (600, 780), "breakout_s": 900}),
+                   ("weekly_prem150_1000to1300", {"underlyings": ("NIFTY", "SENSEX"), "max_premium": 150.0,
+                                                  "entry_window": (600, 780)}))
+_B1798_BASE_A = next(v for v in FNO_MOMO_U5_GRID if v["tag"] ==
+                     "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_lev40__long_opt__5m__trail2_hold15__v1")
+_B1798_BASE_B = next(v for v in FNO_MOMO_U5_GRID if v["tag"] ==
+                     "fno_atm10top5_momo__trendday_nobreadth_pullback5m_delta_ivrel_lev40__long_opt__5m__trail5_hold30__v1")
+
+
+def _b1798_variant(base, knob, kw):
+    sig, rest = base["tag"].split("__long_opt__")
+    return dict(base, tag=f"{sig}_{knob}__long_opt__{rest}", **kw)
+
+
+FNO_MOMO_B1798_GRID = tuple(_b1798_variant(_B1798_BASE_A, k, kw) for k, kw in FNO_B1798_KNOBS) + tuple(
+    _b1798_variant(_B1798_BASE_B, k, kw) for k, kw in FNO_B1798_KNOBS if k in ("brk15", "1000to1300"))
+FNO_MOMO_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_B1798_GRID
+FNO_MOMO_ALL_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_RETIRED_VARIANTS
 FNO_MOMO_UNION_UNIVERSE = "atm10_top5"
 FNO_MOMO_UNION_SINCE = "2026-12-01"
 for _v in FNO_MOMO_ALL_VARIANTS:
@@ -44708,6 +44735,57 @@ def _fno_momo_is_expiry_day(contract: str, day: str) -> bool:
         return dt.datetime.strptime(str(contract).split()[-1], "%d-%b-%Y").strftime("%Y-%m-%d") == day
     except (ValueError, IndexError):
         return False
+
+
+# ---- B-1798 (user 2026-12-01 after market: "investigate trades in single leg option trading ... create further
+# permutations n combinations ... internet research ... newer strategies ... profit is higher tomorrow"): optional
+# per-variant leg filters, read off the 30-Nov/01-Dec paper record (213 non-stale closes). None of these keys is set on
+# an earlier variant, so every existing tag behaves exactly as before. PAPER ONLY.
+#   max_premium  : premium <= X (entries < Rs50 averaged +17.8% net, n=22; Rs300+ averaged -1.2%, n=162)
+#   underlyings  : only these indices (NIFTY +11.8% avg, SENSEX 0.0; BANKNIFTY -2.2%, MIDCPNIFTY -1.8%, FINNIFTY -4.6%)
+#   expiry_only  : the leg expires today (0-DTE gamma; NIFTY's 01-Dec expiry carried the day's winners)
+#   entry_window : (start_min, end_min) IST (12:xx entries +15.6% avg; 09:xx -4.3%, 13:xx -2.5%, 14:xx -2.4%, 15:xx -5.0%)
+#   breakout_s   : premium above its own high of the last N s (62% of entries never rose 1% above entry; practitioner
+#                  opening-range / premium-breakout rules ask the premium itself to confirm, not only the index)
+def _fno_variant_window_skip(variant, now):
+    w = (variant or {}).get("entry_window")
+    if not w:
+        return None
+    mins = now.hour * 60 + now.minute
+    return None if w[0] <= mins <= w[1] else "skipped_outside_variant_window"
+
+
+def _fno_premium_breakout(contract: str, px: float, now_ts: float, window_s: float):
+    """True when px is above every sample of the last window_s (excluding the newest few seconds); None while the
+    leg's history does not yet cover 2/3 of the window."""
+    pts = [(ts, p) for ts, p in (_fno_leg_hist(contract) or []) if 0 < now_ts - ts <= window_s and now_ts - ts > 5]
+    if not pts or now_ts - min(ts for ts, _ in pts) < window_s * 2 / 3:
+        return None
+    return px > max(p for _, p in pts)
+
+
+def _fno_variant_leg_filter(variant, now_ts: float, day: str):
+    """B-1798: a (row, underlying, premium) -> skip-or-None callable for the variant's leg filters; None when it has none."""
+    v = variant or {}
+    mp, und, exp, brk = v.get("max_premium"), v.get("underlyings"), v.get("expiry_only"), v.get("breakout_s")
+    if not (mp or und or exp or brk):
+        return None
+
+    def _f(r, u, px):
+        if und and u not in und:
+            return "skipped_variant_index"
+        if mp and px > float(mp):
+            return "skipped_premium_above_cap"
+        if exp and not _fno_momo_is_expiry_day(r.get("contract"), day):
+            return "skipped_not_expiry_day"
+        if brk:
+            b = _fno_premium_breakout(r.get("contract"), px, now_ts, float(brk))
+            if b is None:
+                return "skipped_breakout_warming_up"
+            if not b:
+                return "skipped_no_premium_breakout"
+        return None
+    return _f
 
 
 # ---- B-1681: OI + Greeks entry gate (user 2026-11-23 "It should be using OI and Greeks too for deciding trade entry")
@@ -44952,28 +45030,28 @@ def _fno_momo_v4_skip(row: dict, ot: str, u: str, m: dict, iv_med, pct: dict, de
 
 def _fno_momo_pick_v4(groups: dict, pct: dict, detail: dict, now, now_ts: float, day: str = "",
                       breadth: bool = True, windows=None, allow_expiry: bool = True, atm: bool = False,
-                      min_leverage=None):
+                      min_leverage=None, leg_filter=None):
     """B-1728: v2's checked pick with the pullback checks, ranked by the 5-min premium change (as the B-1727 study)."""
     mins = now.hour * 60 + now.minute
     return _fno_momo_pick_v2(groups, pct, detail, now, now_ts, day,
                              skip_fn=lambda r, ot, u, m, iv, p, d, dy: _fno_momo_v4_skip(r, ot, u, m, iv, p, d, dy,
                                                                                         now_ts, mins, breadth, windows,
                                                                                         allow_expiry),
-                             rank_key="chg5_pct", atm=atm, min_leverage=min_leverage)
+                             rank_key="chg5_pct", atm=atm, min_leverage=min_leverage, leg_filter=leg_filter)
 
 
 def _fno_momo_pick_v3(groups: dict, pct: dict, detail: dict, now, now_ts: float, day: str = "",
-                      allow_expiry: bool = False, atm: bool = False, min_leverage=None):
+                      allow_expiry: bool = False, atm: bool = False, min_leverage=None, leg_filter=None):
     """B-1715: as v2's checked pick, with the fast-plan checks, ranked by the 5-min premium rise."""
     mins = now.hour * 60 + now.minute
     return _fno_momo_pick_v2(groups, pct, detail, now, now_ts, day,
                              skip_fn=lambda r, ot, u, m, iv, p, d, dy: _fno_momo_v3_skip(r, ot, u, m, iv, p, d, dy,
                                                                                         now_ts, mins, allow_expiry),
-                             rank_key="chg5_pct", atm=atm, min_leverage=min_leverage)
+                             rank_key="chg5_pct", atm=atm, min_leverage=min_leverage, leg_filter=leg_filter)
 
 
 def _fno_momo_pick_v2(groups: dict, pct: dict, detail: dict, now, now_ts: float, day: str = "", skip_fn=None,
-                      rank_key: str = "chg15_pct", atm: bool = False, min_leverage=None):
+                      rank_key: str = "chg15_pct", atm: bool = False, min_leverage=None, leg_filter=None):
     """B-1714: (candidate, metrics, checked) - every top-5 contract per index is checked; the passing one with the
     largest 15-min change wins (ties: more contracts traded). checked = [{"contract", "skip"}] for View 6's why."""
     skip_fn = skip_fn or _fno_momo_v2_skip
@@ -45008,6 +45086,8 @@ def _fno_momo_pick_v2(groups: dict, pct: dict, detail: dict, now, now_ts: float,
                 lev = _fno_atmc_leverage(r, m, px)
                 if lev is None or lev < float(min_leverage):
                     skip = "skipped_low_leverage"
+            if skip is None and leg_filter is not None:  # B-1798: the variant's own leg filters
+                skip = leg_filter(r, u, px)
             checked.append({"contract": r["contract"], "skip": skip})
             if skip is None:
                 passed.append(({"contract": r["contract"], "underlying": u, "option_type": ot, "lastPrice": px,
@@ -45065,7 +45145,7 @@ def _fno_atmc_skip(row: dict, ot: str, u: str, m: dict, atm_iv, pct: dict, now_t
     return None
 
 
-def _fno_momo_pick_atmc(chains: dict, pct: dict, now, now_ts: float, min_leverage=None, extra=None):
+def _fno_momo_pick_atmc(chains: dict, pct: dict, now, now_ts: float, min_leverage=None, extra=None, leg_filter=None):
     """B-1757: (candidate, metrics, checked) over every index's cached ATM +-10 window (nearest expiry, CE + PE). The
     passing leg with the largest score (5-min change + 15-min change / 3) wins; ties: more contracts traded."""
     checked, passed = [], []
@@ -45090,6 +45170,8 @@ def _fno_momo_pick_atmc(chains: dict, pct: dict, now, now_ts: float, min_leverag
                   and _fno_num(r.get("strikePrice")) == _fno_num(atm)}
         for r, ot, px, m in legs:
             skip = _fno_atmc_skip(r, ot, u, m, atm_iv.get(ot), pct, now_ts, min_leverage)
+            if skip is None and leg_filter is not None:  # B-1798: the variant's own leg filters
+                skip = leg_filter(r, u, px)
             checked.append({"contract": r["contract"], "skip": skip})
             if skip is None:
                 k = _fno_num(r.get("strikePrice"))
@@ -45240,13 +45322,17 @@ def _fno_momo_step(conn, now=None, snapshot=None, now_ts=None, variant=None, quo
     elif scan_due and snap.get("ok"):
         state["last_scan_ts"] = now_ts
         v2 = variant["gate"] in ("mtf_v2", "fast_v3", "pullback_v4", FNO_ATMC_GATE)
-        if v2:  # B-1714 / B-1715 / B-1728 / B-1757
+        _lf = _fno_variant_leg_filter(variant, now_ts, day)  # B-1798 (None for every earlier variant)
+        _wskip = _fno_variant_window_skip(variant, now)
+        if v2 and _wskip:
+            cand, v2m, checked = None, None, [{"contract": None, "skip": _wskip}]
+        elif v2:  # B-1714 / B-1715 / B-1728 / B-1757
             if variant["gate"] == FNO_ATMC_GATE:
                 chains = _FNO_ATMC_CACHE.get("chains") or {}
                 if now_ts - (_FNO_ATMC_CACHE.get("ts") or 0.0) > FNO_ATMC_CHAIN_MAX_AGE_S:
                     chains = {}
                 cand, v2m, checked = _fno_momo_pick_atmc(
-                    chains, pct, now, now_ts, variant.get("min_leverage"),
+                    chains, pct, now, now_ts, variant.get("min_leverage"), leg_filter=_lf,
                     extra=(_fno_top5_extra(groups, {u: (w or ([], None))[0] for u, w in chains.items()})
                            if variant.get("universe") == "atm10_top5" else None))  # B-1780
                 if not chains:
@@ -45261,14 +45347,14 @@ def _fno_momo_step(conn, now=None, snapshot=None, now_ts=None, variant=None, quo
                                                        windows=variant.get("windows"),
                                                        allow_expiry=variant.get("allow_expiry", True),
                                                        atm=_fno_momo_is_atm10(variant),
-                                                       min_leverage=variant.get("min_leverage"))
+                                                       min_leverage=variant.get("min_leverage"), leg_filter=_lf)
             elif variant["gate"] == "fast_v3":
                 cand, v2m, checked = _fno_momo_pick_v3(_fno_atm10_groups(now_ts, _fno_top5_src(variant, groups))
                                                        if _fno_momo_is_atm10(variant)
                                                        else groups, pct, snap.get("index_detail") or {}, now, now_ts,
                                                        day, allow_expiry=bool(variant.get("allow_expiry")),
                                                        atm=_fno_momo_is_atm10(variant),
-                                                       min_leverage=variant.get("min_leverage"))
+                                                       min_leverage=variant.get("min_leverage"), leg_filter=_lf)
             else:
                 cand, v2m, checked = _fno_momo_pick_v2(_fno_atm10_groups(now_ts, _fno_top5_src(variant, groups))
                                                        if _fno_momo_is_atm10(variant) else groups,
@@ -46205,8 +46291,123 @@ def _fno_opt_viab_slot(d: dict, idx: int) -> dict | None:
     return out
 
 
+# B-1796 (user 2026-12-01 "I hope this ... viability rule is also wipe proof as it is done for view 1"): a second copy
+# in git, like View 1's stack (B-1312/B-1377): every save also commits docs/option_viability.json to the same side
+# branch (never main), as a UNION with the remote rows, and the first read after a wipe merges the git copy back.
+# Upstash (generic mirror) stays the first restore; git covers an Upstash wipe/pause. Newest saved_at wins either way.
+_FNO_OPT_VIAB_GIT_PATH = "docs/option_viability.json"
+FNO_OPT_VIAB_GIT_KEEP = 20
+_FNO_OPT_VIAB_GIT_STATE: dict = {"restored": False, "last_push": None}
+
+
+def _fno_opt_viab_key(r: dict) -> float:
+    return round(float(r.get("saved_at") or 0), 3)
+
+
+def _fno_opt_viab_rows(conn) -> list:
+    out = []
+    for slots, saved_at, by in conn.execute("SELECT slots, saved_at, saved_by FROM fno_option_viability "
+                                            "ORDER BY saved_at DESC LIMIT ?", (FNO_OPT_VIAB_GIT_KEEP,)).fetchall():
+        try:
+            out.append({"slots": json.loads(slots), "saved_at": saved_at, "saved_by": by})
+        except (TypeError, ValueError):
+            continue
+    return out
+
+
+def _fno_opt_viab_union(local: list, remote: list) -> list:
+    seen, out = set(), []
+    for r in list(local) + list(remote):
+        if not isinstance(r, dict) or not isinstance(r.get("slots"), list) or not r.get("saved_at"):
+            continue
+        k = _fno_opt_viab_key(r)
+        if k not in seen:
+            seen.add(k)
+            out.append({"slots": r["slots"], "saved_at": r["saved_at"], "saved_by": r.get("saved_by")})
+    return sorted(out, key=lambda r: float(r["saved_at"]), reverse=True)[:FNO_OPT_VIAB_GIT_KEEP]
+
+
+def _fno_opt_viab_push_git() -> bool:
+    """Commit the definition history to the side branch (union with the remote copy). Needs GITHUB_SYNC_TOKEN; never
+    raises; never blanks the git copy; skips (no overwrite) when the remote copy exists but cannot be read."""
+    token = os.environ.get("GITHUB_SYNC_TOKEN")
+    if not token:
+        return False
+    try:
+        with closing(get_db()) as c:
+            rows = _fno_opt_viab_rows(c)
+        if not rows:
+            return False
+        repo = os.environ.get("GITHUB_SYNC_REPO", "harshv0029/tv-paper-bot")
+        hdr = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
+        api = f"https://api.github.com/repos/{repo}"
+        cur = requests.get(f"{api}/contents/{_FNO_OPT_VIAB_GIT_PATH}", params={"ref": _VIABLE_STACK_GIT_BRANCH},
+                           headers=hdr, timeout=10)
+        if cur.status_code == 200:
+            data = json.loads(base64.b64decode(cur.json().get("content") or "").decode() or "{}")
+            rows = _fno_opt_viab_union(rows, (data.get("history") if isinstance(data, dict) else data) or [])
+        elif cur.status_code != 404:
+            _FNO_OPT_VIAB_GIT_STATE["last_push"] = f"skipped: remote read HTTP {cur.status_code}"
+            return False
+        payload = {"message": f"option viability saved ({len(rows)} versions)", "branch": _VIABLE_STACK_GIT_BRANCH,
+                   "content": base64.b64encode(json.dumps({"history": rows}, indent=2).encode()).decode()}
+        if cur.status_code == 200:
+            payload["sha"] = cur.json().get("sha")
+        requests.put(f"{api}/contents/{_FNO_OPT_VIAB_GIT_PATH}", headers=hdr, json=payload, timeout=15).raise_for_status()
+        _FNO_OPT_VIAB_GIT_STATE["last_push"] = f"ok at {time.time():.0f}"
+        return True
+    except Exception as e:  # noqa: BLE001
+        _FNO_OPT_VIAB_GIT_STATE["last_push"] = f"failed: {str(e)[:160]}"
+        print(f"[fno_option_viability] git push failed: {e}")
+        return False
+
+
+def _fno_opt_viab_git_rows() -> list:
+    """History rows from the shipped docs/option_viability.json and the side branch's public raw copy. Never raises."""
+    out = []
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), _FNO_OPT_VIAB_GIT_PATH), encoding="utf-8") as f:
+            d = json.load(f)
+        out += (d.get("history") if isinstance(d, dict) else d) or []
+    except Exception:  # noqa: BLE001
+        pass
+    if not os.environ.get("PYTEST_CURRENT_TEST"):
+        try:
+            repo = os.environ.get("GITHUB_SYNC_REPO", "harshv0029/tv-paper-bot")
+            r = requests.get(f"https://raw.githubusercontent.com/{repo}/{_VIABLE_STACK_GIT_BRANCH}/"
+                             f"{_FNO_OPT_VIAB_GIT_PATH}", timeout=8)
+            if r.status_code == 200:
+                d = r.json()
+                out += (d.get("history") if isinstance(d, dict) else d) or []
+        except Exception as e:  # noqa: BLE001
+            print(f"[fno_option_viability] side-branch fetch skipped: {e}")
+    return out
+
+
+def _fno_opt_viab_restore_git(conn) -> int:
+    """Once per process: add git rows missing locally (matched on saved_at). Never drops a local row."""
+    if _FNO_OPT_VIAB_GIT_STATE["restored"]:
+        return 0
+    _FNO_OPT_VIAB_GIT_STATE["restored"] = True
+    have = {_fno_opt_viab_key({"saved_at": r[0]}) for r in conn.execute("SELECT saved_at FROM fno_option_viability")}
+    n = 0
+    for r in _fno_opt_viab_union([], _fno_opt_viab_git_rows()):
+        if _fno_opt_viab_key(r) not in have:
+            conn.execute("INSERT INTO fno_option_viability (slots, saved_at, saved_by) VALUES (?, ?, ?)",
+                         (json.dumps(r["slots"], separators=(",", ":")), r["saved_at"], r.get("saved_by") or "git"))
+            n += 1
+    if n:
+        conn.commit()
+        print(f"[fno_option_viability] restored {n} definition(s) from git")
+    return n
+
+
 def _fno_opt_viab_slots(conn) -> tuple:
     """(slots, saved_at) of the live definition; ([], None) when none was ever saved."""
+    try:
+        _fno_opt_viab_restore_git(conn)
+    except Exception as e:  # noqa: BLE001
+        print(f"[fno_option_viability] git restore failed (non-fatal): {e}")
     r = conn.execute("SELECT slots, saved_at FROM fno_option_viability ORDER BY saved_at DESC, id DESC LIMIT 1").fetchone()
     if not r:
         return [], None
@@ -46320,6 +46521,7 @@ async def fno_option_viability_set(request: Request):
         sync_generic_tables_external(only=("fno_option_viability",))
     except Exception as e:
         print(f"[fno_option_viability] mirror push failed (non-fatal, the 5-min sync retries): {e}")
+    threading.Thread(target=_fno_opt_viab_push_git, daemon=True).start()  # B-1796: second copy in git
     return fno_option_viability_get()
 
 

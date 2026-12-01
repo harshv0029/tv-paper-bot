@@ -2815,3 +2815,16 @@ is relative, so a variant can fall out of a top-N window without getting worse; 
 floor (Total % from > 0) avoids admitting the "best of a losing set".
 Profit-booking / exit takeaway: the viability rule picks which variants may trade; exits stay with each variant's own
 trailing SL, so admitting a variant never changes how its trades are closed.
+
+## 2026-12-01 B-1798 View 6 paper record: where single-leg option profit came from (213 closes, 30-Nov + 01-Dec)
+Entry timing is the leak: 133 of 213 entries never rose 1% above the entry premium and lost about 2.9% each (the 0.8%
+cost plus the stop). The money came from cheap, high-gamma legs: premium under Rs50 averaged +17.8% net (n=22, 86% wins)
+while Rs300+ legs averaged -1.2% (n=162). NIFTY (weekly expiry on 01-Dec) carried the day (+11.8% avg); BANKNIFTY,
+MIDCPNIFTY and FINNIFTY (monthly, low leverage) lost. 12:xx IST entries averaged +15.6%; 09:xx and 13:00-15:10 entries
+lost. Web research found no published backtest of option-premium breakout or expiry-gamma rules, only practitioner
+advice that the premium itself (straddle chart, premium breakout) must confirm a move. All of this is 1.5 days and is
+dominated by one expiry session, so the B-1798 grid tests each idea as its own paper tag instead of changing any
+existing variant.
+Profit-booking / exit takeaway: fixed targets (+11.2% avg when hit) and time exits beat the 2% trailing stop, which
+mostly stopped out flat; the big winners were captured near their peak (MFE ~24.6%, exit ~24.1%), so the exit is not
+the leak, the entry is.
