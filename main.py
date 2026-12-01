@@ -25347,8 +25347,18 @@ _UPSTASH_OFFICIAL_CACHE: dict = {"at": 0.0, "url": "", "data": None, "error": No
 _UPSTASH_OFFICIAL_TTL = 900
 
 
+def _upstash_mgmt_creds():
+    """B-1805: Render env names as the user set them (UPSTASH_MGMT_API_KEY_0029 = key, UPSTASH_MGMT_API_KEY = email)
+    plus the documented names. Values are sorted by shape (the one with '@' is the email); never logged."""
+    e, k, k29 = ((os.environ.get(n) or "").strip() for n in
+                 ("UPSTASH_MGMT_EMAIL", "UPSTASH_MGMT_API_KEY", "UPSTASH_MGMT_API_KEY_0029"))
+    if not e and "@" in k:
+        e, k = k, ""
+    return (e or None), (k29 or k or None)
+
+
 def _upstash_official_month(http_get=None, now=None):
-    email, key = os.environ.get("UPSTASH_MGMT_EMAIL"), os.environ.get("UPSTASH_MGMT_API_KEY")
+    email, key = _upstash_mgmt_creds()
     if not (email and key and UPSTASH_REDIS_REST_URL):
         _UPSTASH_OFFICIAL_CACHE["error"] = "UPSTASH_MGMT_EMAIL / UPSTASH_MGMT_API_KEY not set"
         return None
