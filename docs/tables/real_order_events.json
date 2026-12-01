@@ -160475,7 +160475,55 @@
    "prev_state": "sent to Kotak",
    "new_state": "rejected",
    "detail": "reason: resting SELL stop-loss to protect an open long/swing position; Kotak rejected it | repeat #2 within 300s: RMS:Rule: Check T1 holdings including TT/BE/Z/T/TS ,Used:4.0"
+  },
+  {
+   "id": 13374,
+   "ts": 1796110722.6669698,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261201000598122",
+   "prev_state": "resting SELL SL",
+   "new_state": "cancelled",
+   "detail": "reason: replaced by a higher stop Rs882.25 (the stop only ratchets up; target stop Rs882.25)"
+  },
+  {
+   "id": 13375,
+   "ts": 1796110722.702917,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261201000599012",
+   "prev_state": "live SL 261201000598122 below the target stop",
+   "new_state": "resting SELL trigger Rs882.25",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); placed at Rs882.25 (target stop Rs882.25)"
+  },
+  {
+   "id": 13376,
+   "ts": 1796110735.4371252,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261201000599012",
+   "prev_state": "resting @ Rs882.25",
+   "new_state": "cancelled (position exiting)",
+   "detail": "reason: retry of paper swing exit already recorded: oneil_stop_hit"
+  },
+  {
+   "id": 13377,
+   "ts": 1796110735.4476197,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 4 @ Rs923.80",
+   "new_state": "market SELL about to be sent to Kotak",
+   "detail": "reason: retry of paper swing exit already recorded: oneil_stop_hit"
   }
  ],
- "synced_at_utc": "2026-12-01T07:38:40Z"
+ "synced_at_utc": "2026-12-01T07:39:07Z"
 }
