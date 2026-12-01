@@ -161891,7 +161891,67 @@
    "prev_state": "long 1 @ Rs1837.00",
    "new_state": "market SELL about to be sent to Kotak",
    "detail": "reason: retry of paper swing exit already recorded: macddiv_max_hold_timeout"
+  },
+  {
+   "id": 13492,
+   "ts": 1796118554.3503742,
+   "symbol": "SBILIFE.NS",
+   "kotak_trading_symbol": "SBILIFE-EQ",
+   "leg": "exit",
+   "event": "kotak_rejected",
+   "order_id": "261201000874079",
+   "prev_state": "sent to Kotak",
+   "new_state": "rejected",
+   "detail": "reason: real market SELL exit; Kotak rejected it | repeat #5 within 300s: OMS: Trading session is in Transition to CAS session"
+  },
+  {
+   "id": 13493,
+   "ts": 1796118554.4008892,
+   "symbol": "SBILIFE.NS",
+   "kotak_trading_symbol": "SBILIFE-EQ",
+   "leg": "exit",
+   "event": "failed",
+   "order_id": null,
+   "prev_state": "long 1 @ Rs1837.00",
+   "new_state": "still open (exit attempt failed)",
+   "detail": "reason: retry of paper swing exit already recorded: macddiv_max_hold_timeout | order 261201000874079 rejected: OMS: Trading session is in Transition to CAS session"
+  },
+  {
+   "id": 13494,
+   "ts": 1796118556.3191996,
+   "symbol": "SUPREMEIND.NS",
+   "kotak_trading_symbol": "SUPREMEIND-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 1 @ Rs3164.30",
+   "new_state": "market SELL about to be sent to Kotak",
+   "detail": "reason: retry of paper swing exit already recorded: macddiv_max_hold_timeout"
+  },
+  {
+   "id": 13495,
+   "ts": 1796118563.2738838,
+   "symbol": "SUPREMEIND.NS",
+   "kotak_trading_symbol": "SUPREMEIND-EQ",
+   "leg": "exit",
+   "event": "kotak_rejected",
+   "order_id": "261201000874363",
+   "prev_state": "sent to Kotak",
+   "new_state": "rejected",
+   "detail": "reason: real market SELL exit; Kotak rejected it | repeat #5 within 300s: OMS: Trading session is in Transition to CAS session"
+  },
+  {
+   "id": 13496,
+   "ts": 1796118563.305032,
+   "symbol": "SUPREMEIND.NS",
+   "kotak_trading_symbol": "SUPREMEIND-EQ",
+   "leg": "exit",
+   "event": "failed",
+   "order_id": null,
+   "prev_state": "long 1 @ Rs3164.30",
+   "new_state": "still open (exit attempt failed)",
+   "detail": "reason: retry of paper swing exit already recorded: macddiv_max_hold_timeout | order 261201000874363 rejected: OMS: Trading session is in Transition to CAS session"
   }
  ],
- "synced_at_utc": "2026-12-01T09:49:09Z"
+ "synced_at_utc": "2026-12-01T09:49:32Z"
 }
