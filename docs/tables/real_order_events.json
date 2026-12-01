@@ -160943,7 +160943,43 @@
    "prev_state": "none",
    "new_state": "resting SELL trigger Rs882.25",
    "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs882.25 (target stop Rs882.25)"
+  },
+  {
+   "id": 13413,
+   "ts": 1796112312.8233352,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "sl",
+   "event": "kotak_rejected",
+   "order_id": "261201000642587",
+   "prev_state": "sent to Kotak",
+   "new_state": "rejected",
+   "detail": "reason: resting SELL stop-loss to protect an open long/swing position; Kotak rejected it | repeat #2 within 300s: RMS:Rule: Check T1 holdings including TT/BE/Z/T/TS ,Used:4.0"
+  },
+  {
+   "id": 13414,
+   "ts": 1796112323.8361125,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261201000642166",
+   "prev_state": "resting SELL SL",
+   "new_state": "cancelled",
+   "detail": "reason: replaced by a higher stop Rs882.25 (the stop only ratchets up; target stop Rs882.25)"
+  },
+  {
+   "id": 13415,
+   "ts": 1796112323.8720925,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261201000642839",
+   "prev_state": "live SL 261201000642166 below the target stop",
+   "new_state": "resting SELL trigger Rs882.25",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); placed at Rs882.25 (target stop Rs882.25)"
   }
  ],
- "synced_at_utc": "2026-12-01T08:05:14Z"
+ "synced_at_utc": "2026-12-01T08:05:33Z"
 }
