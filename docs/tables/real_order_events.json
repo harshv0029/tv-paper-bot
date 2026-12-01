@@ -160979,7 +160979,19 @@
    "prev_state": "live SL 261201000642166 below the target stop",
    "new_state": "resting SELL trigger Rs882.25",
    "detail": "reason: swing position had no resting stop-loss in the app's row (retry); placed at Rs882.25 (target stop Rs882.25)"
+  },
+  {
+   "id": 13416,
+   "ts": 1796112606.4922624,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "kotak",
+   "event": "kotak_order_not_in_app_log",
+   "order_id": "261201000641123",
+   "prev_state": null,
+   "new_state": "rejected",
+   "detail": "reason: UNLOGGED - no app log row for this Kotak order (placed outside a logging path or manually); Kotak facts: 01-Dec-2026 13:34:17 S L qty 4 trg 0.00 status rejected rejRsn RMS:Rule: Check T1 holdings including TT/BE/Z/T/TS ,Used:4.00, Available:2.00  for entity account-*** across exchange "
   }
  ],
- "synced_at_utc": "2026-12-01T08:05:33Z"
+ "synced_at_utc": "2026-12-01T08:10:36Z"
 }
