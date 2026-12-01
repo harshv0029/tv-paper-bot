@@ -154691,7 +154691,19 @@
    "prev_state": null,
    "new_state": "prices x0.5000, paper qty /0.5000",
    "detail": "reason: B-1765 Bonus 1:1 (ex 2026-11-30, nse): stored entry/stop/trail re-based so the stop is not falsely breached | {\"changed\": {\"real_positions_swing\": 1, \"signal_state_swing\": 1, \"tracked_union\": 1, \"swing_entry_stop\": 1, \"positions\": 1}, \"voided_paper_stop_exits\": 0, \"live\": 925.4}"
+  },
+  {
+   "id": 12892,
+   "ts": 1796097741.6566224,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": null,
+   "leg": "exit",
+   "event": "held_suspected_corporate_action",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "no sell sent; stop/entry need a bonus/split re-base",
+   "detail": "reason: B-1765 strategy stop through the market at placement (B-1520) breach: live Rs917.50 vs stored Rs1764.50 = x0.520, matches a corporate-action factor 0.5000; selling would act on a pre-bonus/split price"
   }
  ],
- "synced_at_utc": "2026-12-01T04:00:37Z"
+ "synced_at_utc": "2026-12-01T04:02:26Z"
 }
