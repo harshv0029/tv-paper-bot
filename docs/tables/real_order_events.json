@@ -161999,7 +161999,19 @@
    "prev_state": "long 1 @ Rs3164.30",
    "new_state": "closed",
    "detail": "reason: retry of paper swing exit already recorded: macddiv_max_hold_timeout | fill not yet confirmed by Kotak"
+  },
+  {
+   "id": 13501,
+   "ts": 1796118860.3215363,
+   "symbol": "SBILIFE.NS",
+   "kotak_trading_symbol": "SBILIFE-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 1 @ Rs1837.00",
+   "new_state": "market SELL about to be sent to Kotak",
+   "detail": "reason: retry of paper swing exit already recorded: macddiv_max_hold_timeout"
   }
  ],
- "synced_at_utc": "2026-12-01T09:51:00Z"
+ "synced_at_utc": "2026-12-01T09:54:35Z"
 }
