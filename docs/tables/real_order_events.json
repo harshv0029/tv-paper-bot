@@ -159815,7 +159815,55 @@
    "prev_state": "long 4 @ Rs923.80",
    "new_state": "still open (exit attempt failed)",
    "detail": "reason: retry of paper swing exit already recorded: oneil_stop_hit | order 261201000579295 rejected: RMS:Rule: Check T1 holdings including TT/BE/Z/T/TS ,Used:4.00, Available:2.00  for entity account-*** across exchange across segment across product "
+  },
+  {
+   "id": 13319,
+   "ts": 1796110135.545142,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261201000577179",
+   "prev_state": "resting @ Rs882.25",
+   "new_state": "cancelled (position exiting)",
+   "detail": "reason: retry of paper swing exit already recorded: oneil_stop_hit"
+  },
+  {
+   "id": 13320,
+   "ts": 1796110135.5542016,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 4 @ Rs923.80",
+   "new_state": "market SELL about to be sent to Kotak",
+   "detail": "reason: retry of paper swing exit already recorded: oneil_stop_hit"
+  },
+  {
+   "id": 13321,
+   "ts": 1796110141.5493839,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "exit",
+   "event": "kotak_rejected",
+   "order_id": "261201000580556",
+   "prev_state": "sent to Kotak",
+   "new_state": "rejected",
+   "detail": "reason: real market SELL exit; Kotak rejected it | repeat #4 within 300s: RMS:Rule: Check T1 holdings including TT/BE/Z/T/TS ,Used:4.0"
+  },
+  {
+   "id": 13322,
+   "ts": 1796110141.5737567,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "exit",
+   "event": "failed",
+   "order_id": null,
+   "prev_state": "long 4 @ Rs923.80",
+   "new_state": "still open (exit attempt failed)",
+   "detail": "reason: retry of paper swing exit already recorded: oneil_stop_hit | order 261201000580556 rejected: RMS:Rule: Check T1 holdings including TT/BE/Z/T/TS ,Used:4.00, Available:2.00  for entity account-*** across exchange across segment across product "
   }
  ],
- "synced_at_utc": "2026-12-01T07:28:49Z"
+ "synced_at_utc": "2026-12-01T07:29:06Z"
 }
