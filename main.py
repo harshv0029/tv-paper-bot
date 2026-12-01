@@ -20557,6 +20557,8 @@ def _option_pool_allows(strategy_tag: str | None) -> bool:
     intraday buy strategy. A strategy registered ONLY in swing, short_sell, futures or bidirectional is excluded;
     unrecognised tags fail closed."""
     registry_name = _STRATEGY_TAG_TO_REGISTRY_NAME.get(strategy_tag or "")
+    if not registry_name and (strategy_tag or "") in _FNO_MOMO_STATES:
+        registry_name = strategy_tag  # B-1799: a View 6 tag is its own registry name (registered OPTIONS)
     if not registry_name:
         return False
     import strategy_registry as sr
@@ -20568,7 +20570,8 @@ def _option_pool_allows(strategy_tag: str | None) -> bool:
 
 
 def _real_fo_buy_contract(conn, leg_key: str, fo_underlying: str, contract: dict, strategy_tag, tag_col: str,
-                          reason: str, trail_dist: float | None = None, budget_inr: float | None = None):
+                          reason: str, trail_dist: float | None = None, budget_inr: float | None = None,
+                          extra_reserved_inr: float = 0.0, risk_pct: float | None = None):
     """Shared real BUY of ONE resolved option contract (caps, loss budget,
     margin check, order, row insert, initial trailing SL). Used by the index
     mirror (ATM strike) and the per-strike setup scan (the strike whose own
@@ -20662,11 +20665,13 @@ def _real_fo_buy_contract(conn, leg_key: str, fo_underlying: str, contract: dict
     # not per unit, and refuse when it exceeds what is left of today's loss budget.
     _cap = loss_check.get("cap_inr")
     if _cap is not None and loss_check.get("real_pnl_today") is not None:
-        _left = _cap + min(loss_check["real_pnl_today"], 0.0)
+        _left = _cap + min(loss_check["real_pnl_today"], 0.0) - max(extra_reserved_inr or 0.0, 0.0)  # B-1799/B-1797
         # B-1323: worst case is the initial stop PLUS the SL-limit offset (the stop is a limit 5% under
         # its trigger, so a gap can fill that far below), not the 3% stop alone; shrink the lots to fit
         # what is left of the budget instead of skipping the trade.
         _risk_pct = max(FO_STRIKE_TRAIL_MAX_PCT, FO_OPTION_INITIAL_STOP_PCT) + FO_OPTION_SL_LIMIT_OFFSET_PCT
+        if risk_pct:
+            _risk_pct = max(_risk_pct, float(risk_pct))  # B-1799: a wider View 6 trail risks more per lot
         _unit_risk = contract["lot_size"] * contract["premium"] * _risk_pct / 100.0
         _lots_fit = int(_left // _unit_risk) if _unit_risk > 0 else 0
         if _lots_fit < 1:
@@ -20981,7 +20986,9 @@ def _sync_real_fo_option_sl(conn, leg_key: str, reason: str = "trailing sync") -
     # user 2026-10-08: 3% initial stop below entry; once the premium is 1% above entry,
     # trail 1% below the highest LTP since entry; the trigger never lowers.
     entry = float(row["entry_price"])
-    if peak >= entry * (1 + FO_OPTION_TRAIL_ARM_PCT / 100.0):
+    if str(row["strategy_tag"]).startswith(FNO_V6_REAL_TAG_PREFIX) and row["trail_dist"]:
+        desired = max(prev_trigger, peak - float(row["trail_dist"]))  # B-1799: the View 6 variant's own trail
+    elif peak >= entry * (1 + FO_OPTION_TRAIL_ARM_PCT / 100.0):
         desired = max(prev_trigger, peak * (1 - FO_OPTION_TRAIL_PCT / 100.0))
     else:
         desired = max(prev_trigger, entry * (1 - FO_OPTION_INITIAL_STOP_PCT / 100.0))
@@ -45219,6 +45226,161 @@ def _fno_momo_path_add(row, price, now_ts) -> tuple:
     return trough, json.dumps(path, separators=(",", ":"))
 
 
+# ---- B-1799 (user 2026-12-01 "build and make it live"): View 6 single-leg options -> real orders ----
+# A View 6 paper entry is mirrored as a real BUY of the same contract through the real F&O engine
+# (_real_fo_buy_contract: spread, SL-placeable, daily F&O cap, joint loss cap, margin, initial SL, unwind) when:
+# the F&O real switch is on; the tag passes View 6's own option viability rule (B-1794); the time is before
+# FNO_V6_REAL_LAST_ENTRY_MIN; no real leg holds that contract. Sizing (B-1797): all single-leg View 6 legs together
+# use at most FNO_V6_REAL_CASH_FRAC of free Kotak cash (View 4 Capital card), else skipped_money; the lot count is
+# also cut to the daily risk cap left after realised loss AND the open legs' reserved risk. The Kotak SL trails at
+# the variant's own trail distance; the leg is sold when its paper twin closes, and at FNO_V6_REAL_FORCE_EXIT_MIN.
+FNO_V6_REAL_LEG_PREFIX = "V6:"
+FNO_V6_REAL_TAG_PREFIX = "single_leg_v6:"
+FNO_V6_REAL_CASH_FRAC = 0.5
+FNO_V6_REAL_LAST_ENTRY_MIN = 14 * 60 + 45  # longest View 6 hold is 30 min: out before 15:15
+FNO_V6_REAL_FORCE_EXIT_MIN = 15 * 60 + 10
+
+
+def _fno_v6_real_contract(underlying: str, option_type: str, expiry_label, strike):
+    """(Kotak contract dict with a fresh live premium, None) for the exact View 6 leg, or (None, reason)."""
+    import kotak_neo
+    import nse_fo_chain
+    ot = str(option_type or "").strip().lower()
+    if ot not in ("ce", "pe"):
+        return None, f"bad_option_type:{option_type}"
+    try:
+        want = dt.datetime.strptime(str(expiry_label), "%d-%b-%Y").date()
+        k = float(strike)
+    except (TypeError, ValueError):
+        return None, f"bad_leg:{expiry_label}/{strike}"
+    seg = nse_fo_chain._UNDERLYING_TO_SEGMENT.get(str(underlying).upper())
+    if not seg:
+        return None, f"no_segment:{underlying}"
+    rows, err = nse_fo_chain._fo_rows(str(underlying).upper(), option_type=ot)
+    if err:
+        return None, err
+    for r in rows or []:
+        try:
+            if (str(r.get("pOptionType", "")).strip().lower() != ot
+                    or nse_fo_chain._parse_expiry(r["pExpiryDate"]) != want
+                    or abs(float(r.get("dStrikePrice;")) / 100.0 - k) > 1e-6):
+                continue
+        except Exception:  # noqa: BLE001
+            continue
+        try:
+            q = kotak_neo.quotes([{"instrument_token": str(r["pSymbol"]), "exchange_segment": seg}], quote_type="ltp")
+        except Exception as e:  # noqa: BLE001
+            return None, f"quotes_error:{e}"
+        prem = nse_fo_chain._extract_ltp(q)
+        if not prem or prem <= 0:
+            return None, "no_live_premium"
+        return {"underlying": str(underlying).upper(), "right": "call" if ot == "ce" else "put",
+                "expiry": want.strftime("%Y-%m-%d"), "strike": k, "premium": round(float(prem), 2),
+                "kotak_trading_symbol": r["pTrdSymbol"], "instrument_token": str(r["pSymbol"]),
+                "exchange_segment": seg, "lot_size": int(r["lLotSize"])}, None
+    return None, "no_matching_kotak_contract"
+
+
+def _fno_v6_real_open_notional(conn) -> float:
+    r = conn.execute("SELECT COALESCE(SUM(qty * entry_price), 0) FROM real_fo_positions WHERE leg_key LIKE ?",
+                     (FNO_V6_REAL_LEG_PREFIX + "%",)).fetchone()
+    return float(r[0] or 0.0)
+
+
+def _fno_v6_real_reserved_inr(conn) -> float:
+    """B-1797: open real option legs' worst-case loss (stop distance + the SL-limit offset), for the daily risk cap."""
+    tot = 0.0
+    for r in conn.execute("SELECT leg_key, qty, entry_price, trail_dist FROM real_fo_positions").fetchall():
+        q, e = int(r["qty"] or 0), float(r["entry_price"] or 0.0)
+        if str(r["leg_key"]).startswith(FNO_V6_REAL_LEG_PREFIX) and r["trail_dist"]:
+            tot += q * (float(r["trail_dist"]) + e * FO_OPTION_SL_LIMIT_OFFSET_PCT / 100.0)
+        else:
+            tot += q * e * (max(FO_STRIKE_TRAIL_MAX_PCT, FO_OPTION_INITIAL_STOP_PCT) + FO_OPTION_SL_LIMIT_OFFSET_PCT) / 100.0
+    return round(tot, 2)
+
+
+def _fno_v6_real_entry(conn, tag: str, variant: dict, cand: dict, why: str = "", now=None):
+    """Real mirror of one View 6 paper entry (see the block comment). Never raises; returns a status string."""
+    try:
+        if not is_real_fo_trading_enabled():
+            return "real_fo_off"
+        leg_key = FNO_V6_REAL_LEG_PREFIX + str(cand.get("contract"))
+        now = now or ist_now()
+        ok, vwhy = _fno_option_viable(tag)
+        if not ok:
+            _log_real_fo_attempt(conn, leg_key, "B", "skipped_option_not_viable", detail=f"B-1794 {vwhy}; tag={tag}")
+            return "skipped_option_not_viable"
+        if now.hour * 60 + now.minute > FNO_V6_REAL_LAST_ENTRY_MIN:
+            _log_real_fo_attempt(conn, leg_key, "B", "skipped_after_last_entry_time",
+                                 detail=f"B-1799 last real View 6 entry {FNO_V6_REAL_LAST_ENTRY_MIN // 60}:"
+                                        f"{FNO_V6_REAL_LAST_ENTRY_MIN % 60:02d} IST; tag={tag}")
+            return "skipped_after_last_entry_time"
+        if conn.execute("SELECT 1 FROM real_fo_positions WHERE leg_key = ?", (leg_key,)).fetchone():
+            _log_real_fo_attempt(conn, leg_key, "B", "skipped_already_open", detail=f"tag={tag}")
+            return "skipped_already_open"
+        leg = cand.get("row") or cand
+        contract, err = _fno_v6_real_contract(cand.get("underlying"), cand.get("option_type") or leg.get("optionType"),
+                                              leg.get("expiryDate"), leg.get("strikePrice"))
+        if contract is None:
+            _log_real_fo_attempt(conn, leg_key, "B", "skipped_no_contract", detail=f"{err}; tag={tag}")
+            return "skipped_no_contract"
+        free = _real_capital_cache.get("value")
+        lot_cost = contract["lot_size"] * contract["premium"]
+        if free is None:
+            _log_real_fo_attempt(conn, leg_key, "B", "skipped_money", kotak_trading_symbol=contract["kotak_trading_symbol"],
+                                 price_est=contract["premium"], detail="B-1797 free Kotak cash unknown")
+            return "skipped_money"
+        open_v6 = _fno_v6_real_open_notional(conn)
+        budget = FNO_V6_REAL_CASH_FRAC * (float(free) + open_v6) - open_v6
+        if budget < lot_cost:
+            _log_real_fo_attempt(conn, leg_key, "B", "skipped_money", kotak_trading_symbol=contract["kotak_trading_symbol"],
+                                 price_est=contract["premium"],
+                                 detail=f"B-1797 1 lot Rs{lot_cost:.2f} > Rs{budget:.2f} left of {FNO_V6_REAL_CASH_FRAC:.0%} "
+                                        f"of free cash Rs{float(free):.2f} (open View 6 legs Rs{open_v6:.2f})")
+            return "skipped_money"
+        trail = _fno_momo_trail(variant)
+        _real_fo_buy_contract(
+            conn, leg_key, contract["underlying"], contract, tag, FNO_V6_REAL_TAG_PREFIX + tag,
+            f"View 6 {tag} paper entry mirrored ({why[:200]}); viability slot {vwhy}; trail {trail:.0%}",
+            trail_dist=round(contract["premium"] * trail, 4), budget_inr=budget,
+            extra_reserved_inr=_fno_v6_real_reserved_inr(conn), risk_pct=trail * 100.0 + FO_OPTION_SL_LIMIT_OFFSET_PCT)
+        conn.commit()
+        placed = conn.execute("SELECT 1 FROM real_fo_positions WHERE leg_key = ?", (leg_key,)).fetchone()
+        return "placed" if placed else "not_placed"
+    except Exception as e:  # noqa: BLE001
+        print(f"[FNO_MOMO] real entry failed for {tag}: {str(e)[:200]}")
+        return "error"
+
+
+def _fno_v6_real_exit(conn, row, reason: str):
+    """Sells the real leg owned by this paper row's tag when the paper twin closes. Never raises."""
+    try:
+        r = conn.execute("SELECT * FROM real_fo_positions WHERE leg_key = ? AND strategy_tag = ?",
+                         (FNO_V6_REAL_LEG_PREFIX + str(row["contract"]), FNO_V6_REAL_TAG_PREFIX + str(row["tag"]))).fetchone()
+        if r:
+            _close_real_fo_option_leg(conn, r, reason)
+            conn.commit()
+    except Exception as e:  # noqa: BLE001
+        print(f"[FNO_MOMO] real exit failed: {str(e)[:200]}")
+
+
+def _fno_v6_real_sweep(conn, now=None):
+    """Sells every real View 6 leg at/after FNO_V6_REAL_FORCE_EXIT_MIN (before the exchange's 15:15 cancel)."""
+    now = now or ist_now()
+    if now.hour * 60 + now.minute < FNO_V6_REAL_FORCE_EXIT_MIN:
+        return 0
+    n = 0
+    for r in conn.execute("SELECT * FROM real_fo_positions WHERE leg_key LIKE ?", (FNO_V6_REAL_LEG_PREFIX + "%",)).fetchall():
+        try:
+            _close_real_fo_option_leg(conn, r, "B-1799 View 6 real force exit before the 15:15 order cancel")
+            n += 1
+        except Exception as e:  # noqa: BLE001
+            print(f"[FNO_MOMO] real sweep failed {r['leg_key']}: {str(e)[:200]}")
+    if n:
+        conn.commit()
+    return n
+
+
 def _fno_momo_close(conn, row, price: float, reason: str, now_ts: float, observed=None) -> dict:
     """`price` is the paper fill; `observed` the premium actually seen on that tick (B-1679 (a): both recorded).
     A trailing_sl exit fills at the resting stop level, as an SL-M sitting at the exchange from entry would; the
@@ -45235,6 +45397,7 @@ def _fno_momo_close(conn, row, price: float, reason: str, now_ts: float, observe
                   trough, path, row["id"]))
     print(f"[FNO_MOMO] PAPER exit {row['contract']} @ {price} (seen {observed}, stop {row['stop_price']}) "
           f"reason={reason} net={net}%")
+    _fno_v6_real_exit(conn, row, f"View 6 paper exit {reason} @ {price}")  # B-1799
     return {"action": "exit", "contract": row["contract"], "price": price, "observed": observed, "reason": reason,
             "net_pct": net}
 
@@ -45424,6 +45587,7 @@ def _fno_momo_step(conn, now=None, snapshot=None, now_ts=None, variant=None, quo
                 scan["entered"] = True
                 acts.append({"action": "entry", "contract": cand["contract"], "price": px, "reason": why})
                 print(f"[FNO_MOMO] PAPER entry {tag} {cand['contract']} @ {px} ({why})")
+                _fno_v6_real_entry(conn, tag, variant, cand, why, now=now)  # B-1799
         state["last_scan"] = scan
         _fno_momo_scan_log(conn, tag, day, scan)
     conn.commit()
@@ -45537,6 +45701,7 @@ def _fno_momo_tick_hook() -> None:
             snap = {"ok": False, "groups": {}}
         with closing(get_db()) as conn:
             _fno_momo_eod_sweep(conn, include_late=False)  # B-1686: retired / previous-day rows; the step owns 15:15
+            _fno_v6_real_sweep(conn)  # B-1799: real View 6 legs out before the 15:15 order cancel
             for v in FNO_MOMO_VARIANTS:  # B-1686: one active strategy
                 try:
                     _fno_momo_step(conn, snapshot=snap, variant=v, quote=_fno_contract_ltp)
@@ -46489,7 +46654,7 @@ def fno_option_viability_get():
     return {"slots": [dict(s, count=counts.get(s["name"]),
                            admits_first=sum(1 for e in ev.values() if e["admitted_by"] == s["name"])) for s in slots],
             "saved_ist": saved_ist, "variants": ev, "viable_n": sum(1 for e in ev.values() if e["admitted_by"]),
-            "mode": "definition only: View 6 trades are paper; no real order uses this yet"}
+            "mode": "live (B-1799): a viable variant's paper entry is also bought for real when the F&O real switch is on"}
 
 
 @app.post("/fno-option-viability")

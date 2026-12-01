@@ -2828,3 +2828,12 @@ existing variant.
 Profit-booking / exit takeaway: fixed targets (+11.2% avg when hit) and time exits beat the 2% trailing stop, which
 mostly stopped out flat; the big winners were captured near their peak (MFE ~24.6%, exit ~24.1%), so the exit is not
 the leak, the entry is.
+
+### B-1799 (2026-12-01): View 6 single-leg options go real
+Wiring, not a new result: a View 6 variant now takes real money only when it passes the user's own option viability
+rule (B-1794) and fits half of free Kotak cash (B-1797). The real leg copies the paper leg exactly (same contract, same
+trail from the peak, same exit moment), so the paper P&L table stays the honest preview of the real leg, minus
+slippage on market entry/exit and the 5% SL-limit offset on gaps.
+Profit-booking / exit takeaway: the real leg exits when its paper twin exits (trail, target or max hold) and never
+later than 15:10 IST; the Kotak SL trails at the variant's own distance, so a fast reversal is cut at the exchange
+even between 30 s ticks.
