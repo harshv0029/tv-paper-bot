@@ -4076,7 +4076,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 10486.0, \"oi_change\": -5152.0, \"oi_build\": \"short_covering\", \"oi_change_basis\": \"since 09:40 IST\", \"iv_pct\": 19.13, \"delta\": -0.5753, \"gamma\": 0.000317, \"theta_per_day\": -104.7414, \"vega_per_vol_pt\": 25.3245, \"theta_frac\": 0.1674, \"days_to_expiry\": 2.13, \"chg15_pct\": -19.7, \"chg5_pct\": -10.35, \"chg60_pct\": null}, \"index_pct\": -0.58, \"nifty_pct\": -0.86, \"rank\": 28, \"gate\": \"pullback_v4\"}",
    "trough_price": 584.0,
    "price_path": "[[1796107601.9,625.65],[1796107904.3,584.0]]"
+  },
+  {
+   "tag": "fno_atm10top5_momo__trendday_nobreadth_pullback5m_delta_ivrel_lev40__long_opt__5m__trail2_hold15__v1",
+   "day": "2026-12-01",
+   "status": "open",
+   "contract": "SENSEX 85000 PE 03-Dec-2026",
+   "underlying": "SENSEX",
+   "option_type": "PE",
+   "opened_ts": 1796108215.7906125,
+   "entry_price": 621.55,
+   "peak_price": 621.55,
+   "stop_price": 609.119,
+   "last_price": 621.55,
+   "last_ts": 1796108215.7906125,
+   "entry_pchange": 0.01,
+   "open_reason": "SENSEX ATM +-10 leg (best -11.21% 5-min rise of the passing legs), 212312 contracts, index -0.33% / NIFTY -0.5%, gate pullback_v4 on atm10_top5; OI short_covering, IV 19.29%, delta -0.57, theta -106.4745/day (17.1% of premium); 5m -11.21% / 15m -25.01% / 1h None%, IV vs index median 19.23%, 2.13 days to expiry, OI change -6867.0 (since 09:40 IST)",
+   "close_ts": null,
+   "close_price": null,
+   "close_reason": null,
+   "gross_pct": null,
+   "net_pct": null,
+   "stop_at_exit": null,
+   "observed_exit_price": null,
+   "observed_net_pct": null,
+   "entry_meta": "{\"metrics\": {\"oi\": 15259.0, \"oi_change\": -6867.0, \"oi_build\": \"short_covering\", \"oi_change_basis\": \"since 09:40 IST\", \"iv_pct\": 19.29, \"delta\": -0.57, \"gamma\": 0.000315, \"theta_per_day\": -106.4745, \"vega_per_vol_pt\": 25.4088, \"theta_frac\": 0.1713, \"days_to_expiry\": 2.13, \"chg15_pct\": -25.01, \"chg5_pct\": -11.21, \"chg60_pct\": null}, \"index_pct\": -0.33, \"nifty_pct\": -0.5, \"rank\": 28, \"gate\": \"pullback_v4\"}",
+   "trough_price": 621.55,
+   "price_path": "[[1796108215.8, 621.55]]"
   }
  ],
- "synced_at_utc": "2026-12-01T06:52:30Z"
+ "synced_at_utc": "2026-12-01T06:56:59Z"
 }
