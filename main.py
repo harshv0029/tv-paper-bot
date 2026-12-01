@@ -25348,6 +25348,9 @@ def _upstash_official_month(http_get=None, now=None):
                      "month_bandwidth_bytes": _num("total_monthly_bandwidth"),
                      "month_requests": _num("total_monthly_requests"),
                      "month_billing_usd": _num("total_monthly_billing"),
+                     # B-1788: data size held (free tier 250 MB); field name varies across API versions
+                     "storage_bytes": _num("current_storage", "total_storage", "storage", "db_disk_usage",
+                                           "total_monthly_storage"),
                      "fetched_at_ist": _ist_str(now)}
         c["error"] = None
     except Exception as e:  # never break the endpoint; keep the last good figure
@@ -25437,10 +25440,36 @@ def _upstash_usage_totals() -> tuple:
     return fams, tot_b, tot_o
 
 
+# B-1788 (user 2026-12-01 "commands 500k / bandwidth 10 GB / storage 250 MB are limits for the month ... optimise and
+#   track these so it does not get exhausted before month end"): commands and bandwidth were already paced (B-1577 /
+#   B-1691 cumulative daily budget, conserve 60%, critical 90%, 5% month reserve for real-money writes). Storage had no
+#   guard: research writes (tape, candles, paper mirrors) now also back off at 70% / 85% of 250 MB, read from Upstash's
+#   own figure (cached, management key). Unknown storage -> no extra limit (the command/byte pacing still applies).
+_UPSTASH_STORAGE_LIMIT_BYTES = 250_000_000
+_UPSTASH_STORAGE_CONSERVE_FRAC = 0.70
+_UPSTASH_STORAGE_CRITICAL_FRAC = 0.85
+
+
+def _upstash_storage_frac():
+    """Share of the 250 MB storage in use (Upstash's cached official figure), or None when unknown. Never fetches."""
+    d = _UPSTASH_OFFICIAL_CACHE.get("data") or {}
+    b = d.get("storage_bytes")
+    return None if not isinstance(b, (int, float)) else b / _UPSTASH_STORAGE_LIMIT_BYTES
+
+
+def _upstash_storage_level() -> int:
+    f = _upstash_storage_frac()
+    if f is None:
+        return 0
+    return 2 if f >= _UPSTASH_STORAGE_CRITICAL_FRAC else 1 if f >= _UPSTASH_STORAGE_CONSERVE_FRAC else 0
+
+
 def _upstash_budget_level() -> int:
-    """0 ok, 1 conserve, 2 critical - by the larger of bytes and commands used vs today's budget."""
+    """0 ok, 1 conserve, 2 critical - by the larger of bytes and commands used vs today's budget (B-1788: and the
+    storage held vs the 250 MB free tier)."""
     frac = _upstash_budget_frac()  # B-1577: cumulative over the month
-    return 2 if frac >= _UPSTASH_CRITICAL_FRAC else 1 if frac >= _UPSTASH_CONSERVE_FRAC else 0
+    lvl = 2 if frac >= _UPSTASH_CRITICAL_FRAC else 1 if frac >= _UPSTASH_CONSERVE_FRAC else 0
+    return max(lvl, _upstash_storage_level())
 
 
 _UPSTASH_OFF_HOURS_SLOWDOWN = 1  # B-1342 was 6; B-1777 (user 2026-11-30 23:15 IST "Yes" to removing the off-hours slowdowns): off
@@ -25543,6 +25572,7 @@ def _upstash_usage_persist(force: bool = False) -> None:
         if not force and now - _upstash_usage_last_persist < _UPSTASH_USAGE_PERSIST_SEC:
             return
         _upstash_usage_last_persist = now
+        _upstash_official_month()  # B-1788: refresh Upstash's own month + storage figures (15-min cache, no Redis quota)
         day = ist_now().strftime("%Y-%m-%d")
         if _upstash_usage_base_day != day:
             raw = _upstash_get(_UPSTASH_USAGE_KEY)
@@ -36638,6 +36668,10 @@ def upstash_usage():
             # B-1613: Upstash's own month-to-date figure (None until the management key is set on Render)
             "upstash_official": _upstash_official_month(),
             "upstash_official_error": _UPSTASH_OFFICIAL_CACHE["error"],
+            # B-1788: storage vs the 250 MB free tier (None until the management key is set) and the level it adds
+            "storage_limit_bytes": _UPSTASH_STORAGE_LIMIT_BYTES,
+            "storage_used_pct": (None if _upstash_storage_frac() is None else round(100 * _upstash_storage_frac(), 1)),
+            "storage_level": _upstash_storage_level(), "budget_level": _upstash_budget_level(),
             # B-1609: View 4 shows month usage vs the free-tier 10 GB / 500k-command monthly limit
             "month_limit_bytes": _UPSTASH_MONTHLY_BYTES,
             "month_used_pct": round(100 * (sum(v[0] for v in _upstash_month_prior.values()) + tot) / _UPSTASH_MONTHLY_BYTES, 2),
