@@ -155063,7 +155063,31 @@
    "prev_state": "resting SELL trigger Rs918.05",
    "new_state": "resting SELL trigger Rs916.85",
    "detail": "reason: oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2 trail rule raised the stop from Rs918.05 to Rs916.85 | daily oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2 stop ratchet (replaced; Kotak order book scanned first)"
+  },
+  {
+   "id": 12923,
+   "ts": 1796099558.2541213,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261201000180633",
+   "prev_state": "resting @ Rs916.85",
+   "new_state": "cancelled (position exiting)",
+   "detail": "reason: oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2 paper swing exit: oneil_stop_hit"
+  },
+  {
+   "id": 12924,
+   "ts": 1796099558.2818975,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 4 @ Rs923.80",
+   "new_state": "market SELL about to be sent to Kotak",
+   "detail": "reason: oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2 paper swing exit: oneil_stop_hit"
   }
  ],
- "synced_at_utc": "2026-12-01T04:29:15Z"
+ "synced_at_utc": "2026-12-01T04:32:42Z"
 }
