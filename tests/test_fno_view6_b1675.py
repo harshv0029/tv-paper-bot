@@ -79,3 +79,12 @@ def test_page_route_and_tab():
     assert "60000" in r.text and "Contracts traded (lakh)" in r.text
     tabs = open(os.path.join(os.path.dirname(__file__), "..", "static", "trade-view-tabs.html")).read()
     assert 'data-src="/trade-view6"' in tabs and 'data-v="v6"' in tabs
+
+
+def test_tabs_shell_has_view7_and_scrolls_on_mobile():
+    """User 2026-12-01: View 7 tab on the same Trade View URL; View 1-7 buttons in a horizontal scroll strip."""
+    tabs = open(os.path.join(os.path.dirname(__file__), "..", "static", "trade-view-tabs.html")).read()
+    assert 'data-src="/trade-view7"' in tabs and 'data-v="v7"' in tabs
+    for n in range(1, 8):
+        assert f'data-v="v{n}"' in tabs
+    assert 'id="vbtns"' in tabs and "overflow-x:auto" in tabs
