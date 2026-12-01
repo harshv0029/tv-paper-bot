@@ -161963,7 +161963,43 @@
    "prev_state": "long 1 @ Rs1837.00",
    "new_state": "market SELL about to be sent to Kotak",
    "detail": "reason: retry of paper swing exit already recorded: macddiv_max_hold_timeout"
+  },
+  {
+   "id": 13498,
+   "ts": 1796118640.433311,
+   "symbol": "SBILIFE.NS",
+   "kotak_trading_symbol": "SBILIFE-EQ",
+   "leg": "exit",
+   "event": "confirmed",
+   "order_id": "261201000878953",
+   "prev_state": "long 1 @ Rs1837.00",
+   "new_state": "closed",
+   "detail": "reason: retry of paper swing exit already recorded: macddiv_max_hold_timeout | fill not yet confirmed by Kotak"
+  },
+  {
+   "id": 13499,
+   "ts": 1796118642.600465,
+   "symbol": "SUPREMEIND.NS",
+   "kotak_trading_symbol": "SUPREMEIND-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 1 @ Rs3164.30",
+   "new_state": "market SELL about to be sent to Kotak",
+   "detail": "reason: retry of paper swing exit already recorded: macddiv_max_hold_timeout"
+  },
+  {
+   "id": 13500,
+   "ts": 1796118655.1771452,
+   "symbol": "SUPREMEIND.NS",
+   "kotak_trading_symbol": "SUPREMEIND-EQ",
+   "leg": "exit",
+   "event": "confirmed",
+   "order_id": "261201000880232",
+   "prev_state": "long 1 @ Rs3164.30",
+   "new_state": "closed",
+   "detail": "reason: retry of paper swing exit already recorded: macddiv_max_hold_timeout | fill not yet confirmed by Kotak"
   }
  ],
- "synced_at_utc": "2026-12-01T09:50:34Z"
+ "synced_at_utc": "2026-12-01T09:51:00Z"
 }
