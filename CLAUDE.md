@@ -101,6 +101,8 @@ full file wins.
   (realised loss + open reserved risk) and at most 50% of free Kotak cash across all single-leg options.
   Wired live (B-1799): real leg mirrors the paper entry (last entry 14:45), Kotak SL trails at the variant's
   trail, sold when the paper twin closes, swept 15:10 IST.
+  Display name (B-1800, user 2026-12-01): `<roll>_SINGLE_<tag>`, roll = age (oldest = 1) from append-only
+  `docs/view6_rolls.json`; run `scripts/view6_rolls.py` after adding a variant. Tags stay immutable.
 - `docs/STRATEGY_LEARNINGS.md`: add an entry for every strategy, result or exit discussion.
   End each entry with a "Profit-booking / exit takeaway" line.
 

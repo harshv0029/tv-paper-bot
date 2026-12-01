@@ -44709,6 +44709,24 @@ def _fno_atm10_groups(now_ts: float, top5_from=None) -> dict:
         for u, extra in _fno_top5_extra(top5_from, g).items():
             g.setdefault(u, []).extend(extra)
     return g
+# B-1800 (user 2026-12-01): every View 6 variant shows as <roll>_SINGLE_<tag>, roll = age order (oldest = 1), from
+# docs/view6_rolls.json (append-only; scripts/view6_rolls.py numbers new tags). Display only: the tag stays immutable.
+def _fno_v6_load_rolls() -> dict:
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "view6_rolls.json")) as f:
+            return {str(k): int(v) for k, v in (json.load(f).get("rolls") or {}).items()}
+    except (OSError, ValueError, TypeError, AttributeError):
+        return {}
+
+
+FNO_V6_ROLLS = _fno_v6_load_rolls()
+
+
+def _fno_v6_name(tag: str) -> str:
+    r = FNO_V6_ROLLS.get(str(tag))
+    return f"{r}_SINGLE_{tag}" if r else str(tag)
+
+
 _FNO_MOMO_STATES = {v["tag"]: (_FNO_MOMO_STATE if v["tag"] == FNO_MOMO_TAG else {"last_scan_ts": 0.0, "last_scan": None})
                     for v in FNO_MOMO_ALL_VARIANTS}
 
@@ -45341,7 +45359,7 @@ def _fno_v6_real_entry(conn, tag: str, variant: dict, cand: dict, why: str = "",
         trail = _fno_momo_trail(variant)
         _real_fo_buy_contract(
             conn, leg_key, contract["underlying"], contract, tag, FNO_V6_REAL_TAG_PREFIX + tag,
-            f"View 6 {tag} paper entry mirrored ({why[:200]}); viability slot {vwhy}; trail {trail:.0%}",
+            f"View 6 {_fno_v6_name(tag)} paper entry mirrored ({why[:200]}); viability slot {vwhy}; trail {trail:.0%}",
             trail_dist=round(contract["premium"] * trail, 4), budget_inr=budget,
             extra_reserved_inr=_fno_v6_real_reserved_inr(conn), risk_pct=trail * 100.0 + FO_OPTION_SL_LIMIT_OFFSET_PCT)
         conn.commit()
@@ -46108,7 +46126,11 @@ def fno_momo_paper(limit: int = 100, tag: str = ""):
                 "avg_net_pct": round(sum(nets) / len(nets), 4) if nets else None}
     last = _FNO_MOMO_STATES[tag].get("last_scan")
     import strategy_registry as sr
-    return {"tag": tag, "gate": next(v["gate"] for v in FNO_MOMO_ALL_VARIANTS if v["tag"] == tag), "variants": per_var,
+    for _t, _pv in per_var.items():  # B-1800
+        if isinstance(_pv, dict):
+            _pv["roll"], _pv["name"] = FNO_V6_ROLLS.get(_t), _fno_v6_name(_t)
+    return {"tag": tag, "name": _fno_v6_name(tag), "roll": FNO_V6_ROLLS.get(tag),
+            "gate": next(v["gate"] for v in FNO_MOMO_ALL_VARIANTS if v["tag"] == tag), "variants": per_var,
             # B-1681 (user: "What backtesting showed"): stated plainly, from the registry entry, never invented
             "backtest": {"status": "none", "why": ("No backtest exists: NSE and BSE publish no free intraday option-"
                                                    "premium history, so this strategy is judged on its PAPER forward "
