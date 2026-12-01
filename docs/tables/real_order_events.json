@@ -154667,7 +154667,19 @@
    "prev_state": null,
    "new_state": "resting SELL trigger Rs912.90",
    "detail": "reason: the stop was already through the market when placed; a protective SL rests just under the price and the holding is closed at market (B-1520) | strategy stop Rs1764.50, live Rs917.50"
+  },
+  {
+   "id": 12890,
+   "ts": 1796097546.6005867,
+   "symbol": "PHOENIXLTD.NS",
+   "kotak_trading_symbol": null,
+   "leg": "short_cover",
+   "event": "skipped_no_real_row",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "no real short row in this app; no order sent",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-01T03:51:51Z"
+ "synced_at_utc": "2026-12-01T03:59:09Z"
 }
