@@ -1,0 +1,211 @@
+"""B-1801 View 7: multi-leg index option structures, PAPER ONLY (user 2026-12-01). Design: docs/VIEW7_MULTILEG_DESIGN.md.
+
+Pure logic (no DB, no network, no orders): variant grid, leg building from View 6's cached ATM +-10 chain window, the
+position mark, net P&L after the 0.8% cost model and the exit rules. main.py owns the table, the tick hook and the
+endpoints. There is no real-order path for View 7 anywhere.
+
+Sign convention: a leg's side is +1 (bought) or -1 (sold). Mark M = sum(side x price). A debit structure opens with
+M0 > 0, an iron butterfly with M0 < 0 (credit). P&L in premium points is M - M0 either way.
+"""
+from __future__ import annotations
+
+import datetime as dt
+
+ROUND_TRIP_COST_PCT = 0.8          # same 0.8% cost model as View 6, charged on every leg's own entry premium
+LAST_ENTRY_MIN = 14 * 60 + 45      # same last entry as View 6's real legs (B-1799)
+FORCE_EXIT_MIN = 15 * 60 + 10      # out before the exchange's 15:15 cancel, as View 6's real sweep
+STRADDLE_FIRST_MIN = 9 * 60 + 45   # brk15 needs a 15-min premium history first
+IFLY_FROM_MIN, IFLY_TO_MIN = 10 * 60, 13 * 60
+IFLY_MAX_INDEX_MOVE_PCT = 0.5      # "quiet day": index day move within +-0.5%
+BRK_WINDOW_S, BRK_MIN_SPAN_S = 15 * 60, 10 * 60
+WEEKLY_UNDERLYINGS = ("NIFTY", "SENSEX")
+
+V6_PARENTS = {  # signal code -> View 6 parent tag per exit (the View 6 paper entry is the spread's trigger)
+    "mom5m15m_idxdir_delta_ivatm": "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm__long_opt__5m__{ex}__v1",
+    "trendday_nobreadth_pullback5m_delta_ivrel":
+        "fno_atm10top5_momo__trendday_nobreadth_pullback5m_delta_ivrel__long_opt__5m__{ex}__v1",
+}
+EXITS = {"trail2_hold15": {"trail": 0.02, "target": None, "hold_min": 15},
+         "trail5_hold30": {"trail": 0.05, "target": None, "hold_min": 30},
+         "tgt12_hold30": {"trail": None, "target": 0.12, "hold_min": 30}}
+
+
+def _grid() -> tuple:
+    out = []
+    for k in (2, 4):
+        for sig, parent in V6_PARENTS.items():
+            for ex in ("trail2_hold15", "trail5_hold30"):
+                out.append(dict(EXITS[ex], structure="dspread", k=k, signal=sig, parent=parent.format(ex=ex),
+                                tag=f"fno_multileg__dspread{k}_{sig}__debit_long__5m__{ex}__v1", exit=ex))
+    for st, k in (("lstrad", 0), ("lstrang", 2)):
+        for ex in ("trail5_hold30", "tgt12_hold30"):
+            code = "lstrad" if st == "lstrad" else f"lstrang{k}"
+            out.append(dict(EXITS[ex], structure=st, k=k, trigger="brk15", exit=ex,
+                            tag=f"fno_multileg__{code}_brk15__neutral_long__5m__{ex}__v1"))
+    for flt in ("all", "expday", "weekly"):
+        knob = "" if flt == "all" else "_" + flt
+        out.append({"structure": "ifly", "k": 3, "filter": flt, "trail": None, "target": None, "hold_min": 60,
+                    "profit_frac": 0.30, "loss_frac": 1.0, "exit": "p30_l100_hold60",
+                    "tag": f"fno_multileg__ifly3_1000to1300{knob}__neutral_short__5m__p30_l100_hold60__v1"})
+    return tuple(out)
+
+
+VARIANTS = _grid()
+BY_TAG = {v["tag"]: v for v in VARIANTS}
+
+
+def _num(v) -> float:
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def opt_type(r: dict) -> str:
+    t = str(r.get("optionType") or "").upper()
+    if t in ("CE", "CALL", "C"):
+        return "CE"
+    if t in ("PE", "PUT", "P"):
+        return "PE"
+    return next((x for x in str(r.get("contract") or "").split() if x in ("CE", "PE")), "")
+
+
+def ladder(rows) -> list:
+    return sorted({_num(r.get("strikePrice")) for r in rows or [] if _num(r.get("strikePrice")) > 0})
+
+
+def find(rows, strike: float, ot: str):
+    return next((r for r in rows or [] if _num(r.get("strikePrice")) == strike and opt_type(r) == ot
+                 and _num(r.get("lastPrice")) > 0 and r.get("contract")), None)
+
+
+def leg(r: dict, side: int) -> dict:
+    px = _num(r.get("lastPrice"))
+    return {"contract": r["contract"], "side": side, "option_type": opt_type(r), "strike": _num(r.get("strikePrice")),
+            "expiry": r.get("expiryDate"), "entry": px, "last": px}
+
+
+def _offset(strikes: list, strike: float, n: int):
+    if strike not in strikes:
+        return None
+    i = strikes.index(strike) + n
+    return strikes[i] if 0 <= i < len(strikes) else None
+
+
+def build(var: dict, rows, atm, cand_row=None):
+    """(legs, None) or (None, skip reason). cand_row: the View 6 leg (debit spreads only)."""
+    strikes = ladder(rows)
+    st, k = var["structure"], var["k"]
+    if st == "dspread":
+        if not cand_row:
+            return None, "no_v6_leg"
+        ot, ks = opt_type(cand_row), _num(cand_row.get("strikePrice"))
+        far = _offset(strikes, ks, k if ot == "CE" else -k)  # further OTM: higher call strike / lower put strike
+        near_r = find(rows, ks, ot) or (cand_row if _num(cand_row.get("lastPrice")) > 0 else None)
+        far_r = find(rows, far, ot) if far is not None else None
+        if near_r is None or far_r is None:
+            return None, "far_leg_outside_window"
+        legs = [leg(near_r, 1), leg(far_r, -1)]
+    else:
+        a = _num(atm)
+        if a not in strikes:
+            return None, "no_atm"
+        if st == "lstrad":
+            pairs = [(a, "CE", 1), (a, "PE", 1)]
+        elif st == "lstrang":
+            pairs = [(_offset(strikes, a, k), "CE", 1), (_offset(strikes, a, -k), "PE", 1)]
+        elif st == "ifly":
+            pairs = [(a, "CE", -1), (a, "PE", -1), (_offset(strikes, a, k), "CE", 1), (_offset(strikes, a, -k), "PE", 1)]
+        else:
+            return None, "unknown_structure"
+        legs = []
+        for s, ot, side in pairs:
+            r = find(rows, s, ot) if s is not None else None
+            if r is None:
+                return None, "leg_outside_window"
+            legs.append(leg(r, side))
+    m0 = mark(legs, "entry")
+    if (st == "ifly" and m0 >= 0) or (st != "ifly" and m0 <= 0):
+        return None, "no_net_debit" if st != "ifly" else "no_net_credit"
+    return legs, None
+
+
+def mark(legs, key: str = "last") -> float:
+    return round(sum(lg["side"] * _num(lg[key]) for lg in legs), 4)
+
+
+def capital_pts(var: dict, legs) -> float:
+    """Most the position can lose per unit, in premium points: the net debit, or for the iron fly wing - credit."""
+    m0 = mark(legs, "entry")
+    if var["structure"] != "ifly":
+        return round(m0, 4)
+    atm = next(lg["strike"] for lg in legs if lg["side"] < 0)
+    wing = max(abs(lg["strike"] - atm) for lg in legs if lg["side"] > 0)
+    return round(wing + m0, 4)  # m0 = -credit
+
+
+def cost_pts(legs) -> float:
+    return round(sum(_num(lg["entry"]) for lg in legs) * ROUND_TRIP_COST_PCT / 100.0, 4)
+
+
+def net(var: dict, legs, m_now: float) -> tuple:
+    """(gross points, net points, net % of capital) after the 0.8% cost on every leg's entry premium."""
+    g = round(m_now - mark(legs, "entry"), 4)
+    n = round(g - cost_pts(legs), 4)
+    cap = capital_pts(var, legs)
+    return g, n, (round(n / cap * 100.0, 4) if cap > 0 else 0.0)
+
+
+def exit_reason(var: dict, m0: float, m_now: float, peak: float, opened_ts: float, now_ts: float, mins: int):
+    """First exit that applies, else None. peak = best mark seen (debit structures)."""
+    if mins >= FORCE_EXIT_MIN:
+        return "eod_1510"
+    if var["structure"] == "ifly":
+        credit = -m0
+        pnl = m_now - m0
+        if pnl >= var["profit_frac"] * credit:
+            return "profit_30pct_credit"
+        if -pnl >= var["loss_frac"] * credit:
+            return "loss_1x_credit"
+    else:
+        if var.get("target") and m_now >= m0 * (1.0 + var["target"]) - 1e-9:
+            return "target"
+        if var.get("trail") and m_now <= max(peak, m0) * (1.0 - var["trail"]):
+            return "trailing_sl"
+    if now_ts - opened_ts >= var["hold_min"] * 60:
+        return "max_hold"
+    return None
+
+
+def stop_value(var: dict, m0: float, peak: float):
+    if var["structure"] == "ifly":
+        return round(m0 - var["loss_frac"] * (-m0), 4)
+    return round(max(peak, m0) * (1.0 - var["trail"]), 4) if var.get("trail") else None
+
+
+def hist_add(hist: list, ts: float, v: float) -> list:
+    hist.append((ts, v))
+    while hist and ts - hist[0][0] > BRK_WINDOW_S + 60:
+        hist.pop(0)
+    return hist
+
+
+def brk_state(hist: list, ts: float, v: float):
+    """(window high before now, span seconds) over the previous 15 min of straddle samples."""
+    prev = [x for t, x in hist if ts - BRK_WINDOW_S <= t < ts]
+    span = (ts - min(t for t, _ in hist if ts - BRK_WINDOW_S <= t < ts)) if prev else 0.0
+    return (max(prev) if prev else None), span
+
+
+def is_expiry_day(rows, day: str) -> bool:
+    for r in rows or []:
+        try:
+            return dt.datetime.strptime(str(r.get("expiryDate")), "%d-%b-%Y").strftime("%Y-%m-%d") == day
+        except ValueError:
+            continue
+    return False
+
+
+def display_name(tag: str, rolls: dict) -> str:
+    r = rolls.get(tag)
+    return f"{r}_MULTI_{tag}" if r else tag

@@ -83,8 +83,11 @@
   const hm = s => s ? String(s).slice(11, 19) : "–";
   // B-1784 (user 2026-11-30): one distinct name per variant = universe · signal · exit (unique because the tag is)
   const UNIV = {fno_mostactive_momo: "MostActive", fno_atmchain_momo: "ATM±10", fno_atm10top5_momo: "ATM±10+Top5"};
-  const vname = tg => { const p = String(tg).split("__"); if (p.length < 5) return String(tg);
+  let ROLLS = {};  // B-1800: tag -> roll (age order, oldest = 1), from /fno-momo-paper
+  const vshort = tg => { const p = String(tg).split("__"); if (p.length < 5) return String(tg);
     return `${UNIV[p[0]] || p[0]} · ${p[1].replace(/^atm10_/, "")} · ${p[4]}`; };
+  const vname = tg => ROLLS[tg] ? `${ROLLS[tg]}_SINGLE_${vshort(tg)}` : vshort(tg);
+  const vfull = tg => ROLLS[tg] ? `${ROLLS[tg]}_SINGLE_${tg}` : String(tg);
   // B-1784: click any column header of a .sortable table to sort (again = reverse); kept across the 60 s refresh
   const SORT = {};
   function sortTable(id) {
@@ -140,12 +143,13 @@
     const r = await fetch("/fno-momo-paper?limit=50&tag=" + encodeURIComponent(sel.value), {cache: "no-store"});
     if (!r.ok) throw new Error("paper HTTP " + r.status);
     const j = await r.json();
+    Object.entries(j.variants || {}).forEach(([t, v]) => { if (v && v.roll) ROLLS[t] = v.roll; });  // B-1800
     const vs = Object.entries(j.variants || {});
     if (vs.length && sel.options.length !== vs.length) {  // B-1677: one option per paper variant, with its all-time net
       const cur = j.tag;
       sel.innerHTML = vs.map(([tg, v]) => `<option value="${esc(tg)}"${tg === cur ? " selected" : ""}>${esc(vname(tg))}${v.retired ? " (retired)" : ""} · ${v.n} trades · ${(num(v.net_pct_sum) ?? 0).toFixed(2)}% net</option>`).join("");
     }
-    document.getElementById("ptag").textContent = (j.category_label ? j.category_label + " · " : "") + (j.tag || "");
+    document.getElementById("ptag").textContent = (j.category_label ? j.category_label + " · " : "") + (j.name || j.tag || "");
     const o = j.open, t = j.today || {}, a = j.all || {}, s = j.last_scan;
     const live = o ? `${esc(o.contract)}` : "none";
     const openD = o ? `running ${pct(o.running_net_pct)} net · entry ${f2(o.entry_price)} · last ${f2(o.last_price)} (${hm(o.last_ist)}) · peak ${f2(o.peak_price)} · SL ${f2(o.stop_price)}<br>since ${hm(o.opened_ist)} IST` : "flat";
@@ -234,6 +238,7 @@
 
   // B-1773 (user 2026-11-30): rows = variants, columns = IST days (today first, back to the oldest variant's day 1)
   function matrix(j) {
+    Object.entries(j.variants || {}).forEach(([t, v]) => { if (v && v.roll) ROLLS[t] = v.roll; });  // B-1800
     const vs = Object.entries(j.variants || {}), today = (j.now_ist || "").slice(0, 10);
     const days = [...new Set([today, ...vs.flatMap(([, v]) => Object.keys(v.daily || {}))])].filter(Boolean).sort().reverse();
     const cell = (v, d) => {
@@ -244,7 +249,7 @@
     };
     const inr = c => c == null ? '<td class="num dim" data-v="">–</td>' : `<td class="num mono" data-v="${c}">₹${Math.round(c).toLocaleString("en-IN")}</td>`;  // B-1789
     document.getElementById("dmatrix").innerHTML = vs.length ? `<table class="sortable" id="mtable"><thead><tr><th>Variant</th><th title="B-1794: first enabled option-viability slot that admits this variant">Viable</th><th class="num" title="Rank by Total % (1 = highest)">Rank</th><th class="num" title="Smallest 1-lot premium outlay (entry premium x lot size, before charges) across every trade this variant has taken">Min capital required</th><th class="num" title="Largest 1-lot premium outlay (entry premium x lot size, before charges) across every trade this variant has taken">Max capital required</th><th class="num" title="Net profit in INR over every closed trade this variant has taken: net % (after the 0.8% cost model) x 1-lot capital; frozen-quote closes left out, open trades not counted">Profit (INR)</th><th class="num">Total %</th>${days.map(d => `<th class="num mono">${esc(d.slice(5))}${d === today ? "<br>today" : ""}</th>`).join("")}</tr></thead><tbody>` +
-      vs.map(([tg, v]) => `<tr${v.retired ? ' class="dim"' : ""}><td class="mono" title="${esc(tg)}" style="white-space:nowrap">${esc(vname(tg))}${v.retired ? " (retired)" : ""}</td>${vcell(tg)}${inr(v.min_capital_inr)}${inr(v.max_capital_inr)}<td class="num mono" data-v="${num(v.net_pnl_inr) ?? ""}" style="color:${(num(v.net_pnl_inr) ?? 0) < 0 ? "var(--neg,#c0392b)" : "inherit"}">${v.net_pnl_inr == null ? "–" : (v.net_pnl_inr < 0 ? "-₹" : "₹") + Math.round(Math.abs(v.net_pnl_inr)).toLocaleString("en-IN")}</td><td class="num mono" data-v="${num(v.net_pct_sum) ?? ""}">${pct(v.net_pct_sum)}<br><span class="dim" style="font-size:10px">${v.n || 0}t ${v.wins || 0}w</span></td>${days.map(d => cell(v, d)).join("")}</tr>`).join("") +
+      vs.map(([tg, v]) => `<tr${v.retired ? ' class="dim"' : ""}><td class="mono" title="${esc(vfull(tg))}" style="white-space:nowrap">${esc(vname(tg))}${v.retired ? " (retired)" : ""}</td>${vcell(tg)}${inr(v.min_capital_inr)}${inr(v.max_capital_inr)}<td class="num mono" data-v="${num(v.net_pnl_inr) ?? ""}" style="color:${(num(v.net_pnl_inr) ?? 0) < 0 ? "var(--neg,#c0392b)" : "inherit"}">${v.net_pnl_inr == null ? "–" : (v.net_pnl_inr < 0 ? "-₹" : "₹") + Math.round(Math.abs(v.net_pnl_inr)).toLocaleString("en-IN")}</td><td class="num mono" data-v="${num(v.net_pct_sum) ?? ""}">${pct(v.net_pct_sum)}<br><span class="dim" style="font-size:10px">${v.n || 0}t ${v.wins || 0}w</span></td>${days.map(d => cell(v, d)).join("")}</tr>`).join("") +
       "</tbody></table>" : '<div class="empty">No paper variants.</div>';
     sortTable("mtable");
   }

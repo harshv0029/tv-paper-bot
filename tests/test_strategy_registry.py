@@ -418,4 +418,5 @@ def test_options_multi_enum_b905():
     assert sr.TradeCategory.OPTIONS_MULTI.value == "options_multi"
     assert sr.TradeCategory.OPTIONS.value == "options"  # single-strike key never renamed
     assert len(sr.TradeCategory) == 9  # B-1569: + commodity, currency
-    assert sr.leaderboard(sr.TradeCategory.OPTIONS_MULTI) == []
+    # B-1801: only View 7 paper research variants (fno_multileg__*) live in options_multi
+    assert all(r["name"].startswith("fno_multileg__") for r in sr.leaderboard(sr.TradeCategory.OPTIONS_MULTI))

@@ -3339,6 +3339,11 @@ def _extend_with_sweeps():
         REGISTRY.extend(_b1676.build())
     except Exception:
         pass
+    try:
+        import strategy_registry_b1801 as _b1801  # B-1801 View 7 multi-leg paper forward test (never wired)
+        REGISTRY.extend(_b1801.build())
+    except Exception:
+        pass
 
 
 _extend_with_sweeps()

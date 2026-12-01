@@ -2837,3 +2837,16 @@ slippage on market entry/exit and the 5% SL-limit offset on gaps.
 Profit-booking / exit takeaway: the real leg exits when its paper twin exits (trail, target or max hold) and never
 later than 15:10 IST; the Kotak SL trails at the variant's own distance, so a fast reversal is cut at the exchange
 even between 30 s ticks.
+
+## 2026-12-01 B-1801 View 7: multi-leg index options (PAPER)
+User asked for a multi-leg view built from View 6's variables. Research found no published intraday multi-leg
+backtest with numbers, so View 7 is a paper forward test like View 6. Fifteen variants: debit spreads that ride a View 6
+parent's entry (buy its leg, sell 2 or 4 strikes further out: cheaper, less theta, upside capped), long straddles /
+strangles on a 15-min straddle-premium breakout (no direction guess: answers View 6's "62% of entries never rose 1%"),
+and iron butterflies 10:00-13:00 on quiet days (the only premium-selling structure; defined risk = wing - credit).
+P&L is the position's net mark (sum of side x premium) minus 0.8% of every leg's entry premium, as a % of the capital
+at risk (net debit, or wing - credit).
+Profit-booking / exit takeaway: debit structures trail the NET position value (2% or 5%) or take +12%, with a 15/30-min
+max hold; the iron fly books at 30% of the credit and cuts at a loss of 1x the credit, hold 60 min; everything is out
+by 15:10 IST. Compare each spread with its View 6 parent on the same entries to see whether the sold leg's cost cut
+beats the capped upside.
