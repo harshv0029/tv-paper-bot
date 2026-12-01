@@ -2352,7 +2352,7 @@
   {
    "tag": "fno_mostactive_momo__top3_max_gain_strictsenti__long_opt__5m__trail2__v1",
    "day": "2026-12-01",
-   "status": "open",
+   "status": "closed",
    "contract": "SENSEX 85100 PE 03-Dec-2026",
    "underlying": "SENSEX",
    "option_type": "PE",
@@ -2360,21 +2360,21 @@
    "entry_price": 927.4,
    "peak_price": 1006.35,
    "stop_price": 986.223,
-   "last_price": 1006.35,
-   "last_ts": 1796104879.6258073,
+   "last_price": 962.4,
+   "last_ts": 1796105277.1696427,
    "entry_pchange": 38.36,
    "open_reason": "SENSEX ATM +-10 leg (best None% 5-min rise of the passing legs), 28104 contracts, index -0.77% / NIFTY -0.9%, gate strict on atm10_top5; OI short_covering, IV 19.26%, delta -0.7077, theta -88.246/day (9.5% of premium)",
-   "close_ts": null,
-   "close_price": null,
-   "close_reason": null,
-   "gross_pct": null,
-   "net_pct": null,
-   "stop_at_exit": null,
-   "observed_exit_price": null,
-   "observed_net_pct": null,
+   "close_ts": 1796105277.1696427,
+   "close_price": 986.223,
+   "close_reason": "trailing_sl",
+   "gross_pct": 6.3428,
+   "net_pct": 5.5428,
+   "stop_at_exit": 986.223,
+   "observed_exit_price": 962.4,
+   "observed_net_pct": 2.974,
    "entry_meta": "{\"metrics\": {\"oi\": 2182.0, \"oi_change\": -701.0, \"oi_build\": \"short_covering\", \"oi_change_basis\": \"since 09:40 IST\", \"iv_pct\": 19.26, \"delta\": -0.7077, \"gamma\": 0.000274, \"theta_per_day\": -88.246, \"vega_per_vol_pt\": 22.3836, \"theta_frac\": 0.0952, \"days_to_expiry\": 2.18}, \"index_pct\": -0.77, \"nifty_pct\": -0.9, \"rank\": 36, \"gate\": \"strict\"}",
    "trough_price": 910.8,
-   "price_path": "[[1796103921.0,927.4],[1796104082.6,910.8],[1796104434.0,972.45],[1796104879.6,1006.35]]"
+   "price_path": "[[1796103921.0,927.4],[1796104082.6,910.8],[1796104434.0,972.45],[1796104879.6,1006.35],[1796105277.2,962.4]]"
   },
   {
    "tag": "fno_atmchain_momo__atm10_mom5m15m_idxconfirm_delta_ivrel__long_opt__5m__trail2_hold15__v1",
@@ -3027,7 +3027,7 @@
   {
    "tag": "fno_atmchain_momo__atm10_mom5m15m_idxconfirm_delta_ivrel_lev40__long_opt__5m__trail2_hold15__v1",
    "day": "2026-12-01",
-   "status": "open",
+   "status": "closed",
    "contract": "NIFTY 25850 PE 01-Dec-2026",
    "underlying": "NIFTY",
    "option_type": "PE",
@@ -3035,21 +3035,21 @@
    "entry_price": 39.5,
    "peak_price": 41.9,
    "stop_price": 41.062,
-   "last_price": 41.9,
-   "last_ts": 1796104884.9187326,
+   "last_price": 37.1,
+   "last_ts": 1796105280.8393986,
    "entry_pchange": 7.92,
    "open_reason": "ATM-1 NIFTY (ATM 25900.0) best score 41.1967 of all ATM +-10 legs, 5518840 contracts, index -1.02% / NIFTY -1.02%, gate atmchain_v1; OI long_buildup, IV 24.78%, delta -0.3988, theta -154.8838/day (392.1% of premium); 5m 37.39% / 15m 11.42% / 1h None%, IV vs index median 25.0%, 0.17 days to expiry, OI change 76763.0 (since 09:40 IST)",
-   "close_ts": null,
-   "close_price": null,
-   "close_reason": null,
-   "gross_pct": null,
-   "net_pct": null,
-   "stop_at_exit": null,
-   "observed_exit_price": null,
-   "observed_net_pct": null,
+   "close_ts": 1796105280.8393986,
+   "close_price": 41.062,
+   "close_reason": "trailing_sl",
+   "gross_pct": 3.9544,
+   "net_pct": 3.1544,
+   "stop_at_exit": 41.062,
+   "observed_exit_price": 37.1,
+   "observed_net_pct": -6.8759,
    "entry_meta": "{\"metrics\": {\"oi\": 309171.0, \"oi_change\": 76763.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:40 IST\", \"iv_pct\": 24.78, \"delta\": -0.3988, \"gamma\": 0.002782, \"theta_per_day\": -154.8838, \"vega_per_vol_pt\": 2.1622, \"theta_frac\": 3.9211, \"days_to_expiry\": 0.17, \"chg15_pct\": 11.42, \"chg5_pct\": 37.39, \"score\": 41.1967, \"leverage\": 261.33}, \"index_pct\": -1.02, \"nifty_pct\": -1.02, \"rank\": -1, \"gate\": \"atmchain_v1\"}",
-   "trough_price": 39.5,
-   "price_path": "[[1796104434.5,39.5],[1796104884.9,41.9]]"
+   "trough_price": 37.1,
+   "price_path": "[[1796104434.5,39.5],[1796104884.9,41.9],[1796105280.8,37.1]]"
   },
   {
    "tag": "fno_atm10top5_momo__fast5m_idxconfirm_delta_ivrel__long_opt__5m__trail5_tgt12_hold30__v1",
@@ -3133,5 +3133,5 @@
    "price_path": "[[1796105270.4, 312.95]]"
   }
  ],
- "synced_at_utc": "2026-12-01T06:07:59Z"
+ "synced_at_utc": "2026-12-01T06:08:23Z"
 }
