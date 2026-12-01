@@ -23,6 +23,8 @@
   td{padding:6px 10px;border-bottom:1px solid var(--border);white-space:nowrap;}
   .up{color:var(--up);} .down{color:var(--down);} .dim{color:var(--muted);font-weight:500;font-size:11px;}
   table.sortable th{cursor:pointer;user-select:none;} table.sortable th::after{content:attr(data-arrow);}
+  .rb{background:var(--panel-2);color:var(--muted);border:1px solid var(--border);border-radius:6px;font:600 10.5px 'IBM Plex Mono',monospace;padding:3px 8px;cursor:pointer;}
+  .rb.on{color:var(--text);border-color:var(--accent);}
   .empty{padding:14px;color:var(--muted);font-size:12px;}
   .err{color:var(--down);font-size:12px;}
   .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;}
@@ -45,6 +47,11 @@
 </table></div>
 
 <div class="grid" id="indices"></div>
+
+<h2>India VIX <span class="dim mono" id="vixhead"></span>
+  <span id="vixrng" style="margin-left:auto;display:flex;gap:4px"></span></h2>
+<div class="wrap" style="padding:8px 10px"><svg id="vixsvg" viewBox="0 0 800 220" preserveAspectRatio="none" style="width:100%;height:220px;display:block" role="img" aria-label="India VIX line chart"></svg>
+  <div class="dim mono" id="vixfoot" style="font-size:10px"></div></div>
 
 <h2>Daily net P&amp;L by variant <span class="dim mono">(B-1773: % net of cost, closed paper trades summed per IST day; newest day first, back to each variant's first trade day; click any column header to sort)</span></h2>
 <div class="wrap" id="dmatrix"><div class="empty">loading…</div></div>
@@ -168,12 +175,49 @@
     sortTable("mtable");
   }
 
+  // B-1787 (user 2026-12-01): India VIX line chart, default today, 1W/1M/3M/1Y buttons (Yahoo ^INDIAVIX, display only)
+  const VR = [["1d", "1D"], ["1w", "1W"], ["1m", "1M"], ["3m", "3M"], ["1y", "1Y"]];
+  let vixRange = "1d";
+  try { vixRange = localStorage.getItem("v6_vix_range") || "1d"; } catch (e) {}
+  function vixButtons() {
+    document.getElementById("vixrng").innerHTML = VR.map(([k, l]) =>
+      `<button class="rb${k === vixRange ? " on" : ""}" data-r="${k}">${l}</button>`).join("");
+  }
+  document.getElementById("vixrng").addEventListener("click", e => {
+    const b = e.target.closest("button[data-r]"); if (!b) return;
+    vixRange = b.dataset.r; try { localStorage.setItem("v6_vix_range", vixRange); } catch (e2) {}
+    vixButtons(); loadVix();
+  });
+  async function loadVix() {
+    const svg = document.getElementById("vixsvg");
+    const r = await fetch("/india-vix-history?range=" + vixRange, {cache: "no-store"});
+    if (!r.ok) throw new Error("vix HTTP " + r.status);
+    const j = await r.json(), P = j.points || [];
+    document.getElementById("vixhead").innerHTML = j.last == null ? "" : `${f2(j.last)} ${pct(j.change_pct)} over ${VR.find(x => x[0] === j.range)[1]}`;
+    if (P.length < 2) { svg.innerHTML = `<text x="400" y="110" text-anchor="middle" fill="currentColor" style="font-size:12px;fill:var(--muted)">${esc(j.error || "no VIX data yet")}</text>`; return; }
+    const W = 800, H = 220, L = 44, R = 8, T = 10, B = 24;
+    const ys = P.map(p => p[1]), lo = Math.min(...ys), hi = Math.max(...ys), pad = (hi - lo) * 0.08 || 0.5;
+    const y0 = lo - pad, y1 = hi + pad;
+    const X = i => L + (W - L - R) * i / (P.length - 1), Y = v => T + (H - T - B) * (1 - (v - y0) / (y1 - y0));
+    const up = ys[ys.length - 1] >= ys[0], col = up ? "var(--down)" : "var(--up)";  // VIX up = fear up
+    const ticks = [0, 0.25, 0.5, 0.75, 1].map(f => y0 + (y1 - y0) * f);
+    const lab = t => vixRange === "1d" ? t.slice(11) : vixRange === "1w" ? t.slice(5, 10) + " " + t.slice(11) : t.slice(5, 10);
+    const xi = [0, Math.floor((P.length - 1) / 3), Math.floor(2 * (P.length - 1) / 3), P.length - 1];
+    const d = P.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
+    svg.innerHTML = ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--border)"/><text x="${L - 6}" y="${Y(v) + 3}" text-anchor="end" style="font:10px 'IBM Plex Mono';fill:var(--muted)">${v.toFixed(2)}</text>`).join("")
+      + xi.map(i => `<text x="${X(i)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i === P.length - 1 ? "end" : "middle"}" style="font:10px 'IBM Plex Mono';fill:var(--muted)">${esc(lab(P[i][0]))}</text>`).join("")
+      + `<path d="${d}" fill="none" stroke="${col}" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`
+      + `<circle cx="${X(P.length - 1)}" cy="${Y(ys[ys.length - 1])}" r="3" fill="${col}"/>`;
+    document.getElementById("vixfoot").textContent = `${P.length} points · ${j.interval} bars · ${P[0][0]} to ${P[P.length - 1][0]} IST · Yahoo ^INDIAVIX, display only`;
+  }
+  vixButtons();
+
   let busy = false;
   async function refresh() {
     if (busy) return;
     busy = true;
     const msgs = [];
-    for (const fn of [loadIndices, loadPaper]) {
+    for (const fn of [loadIndices, loadPaper, loadVix]) {
       try { const m = await fn(); if (m) msgs.push(m); } catch (e) { msgs.push(e.message); }
     }
     document.getElementById("err").textContent = msgs.join(" · ");

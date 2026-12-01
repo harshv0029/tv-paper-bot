@@ -65,6 +65,9 @@ def db(monkeypatch):
     # B-1686: the rule tests below exercise the shared step logic through the (retired) basic gate; tests of the one
     # active strategy restore ACTIVE explicitly
     monkeypatch.setattr(main, "FNO_MOMO_VARIANTS", (BASIC,))
+    for _v in main.FNO_MOMO_ALL_VARIANTS:  # B-1786: these tests pin the legacy top-3 rank path (union: test_b1786)
+        if _v["gate"] in ("basic", "strict", "oigreeks", "strict_oigreeks"):
+            monkeypatch.delitem(_v, "universe", raising=False)
     monkeypatch.setattr(main, "_FNO_PX_HIST_SYNC", {"restored": False, "last_save_ts": 0.0, "error": None})
     monkeypatch.setattr(main, "_FNO_MOMO_HEALTH", dict(main._FNO_MOMO_HEALTH, pass_started_ts=None, pass_done_ts=None,
                                                        last_error=None, sweeps=0, skipped_unhydrated=0))

@@ -18,7 +18,8 @@ def test_twins_mirror_the_retired_variants():
     for t, o in zip(TWINS, OLD):
         assert t["tag"] == o["tag"].replace("fno_mostactive_momo__", "fno_atmchain_momo__atm10_")
         assert {k: v for k, v in t.items() if k not in ("tag", "universe")} == {
-            k: v for k, v in o.items() if k != "tag"}
+            k: v for k, v in o.items() if k not in ("tag", "universe")}
+        assert t["universe"] == o["universe"] == "atm10_top5"  # B-1786: every variant reads the union
         assert main._fno_momo_is_atm10(t) and not t.get("retired") and t in ACTIVE
         assert o in ACTIVE  # B-1778
         d = next(x for x in sr.REGISTRY if x.name == t["tag"])
