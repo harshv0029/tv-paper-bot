@@ -155039,7 +155039,19 @@
    "prev_state": "sent to Kotak",
    "new_state": "rejected",
    "detail": "reason: resting SELL stop-loss to protect an open long/swing position; Kotak rejected it | Kotak rejRsn: RMS:Rule: Check T1 holdings including TT/BE/Z/T/TS ,Used:4.00, Available:2.00  for entity account-*** across exchange across segment across product"
+  },
+  {
+   "id": 12921,
+   "ts": 1796099255.1172283,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "sl",
+   "event": "trailed",
+   "order_id": "261201000180633",
+   "prev_state": "resting SELL trigger Rs918.05",
+   "new_state": "resting SELL trigger Rs916.85",
+   "detail": "reason: oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2 trail rule raised the stop from Rs918.05 to Rs916.85 | daily oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2 stop ratchet (replaced; Kotak order book scanned first)"
   }
  ],
- "synced_at_utc": "2026-12-01T04:27:28Z"
+ "synced_at_utc": "2026-12-01T04:27:53Z"
 }
