@@ -28327,16 +28327,16 @@ def _maybe_place_real_swing_exit(conn, symbol, reason: str = None):
             _SWING_EXIT_T1_BLOCK.pop(symbol, None)
         else:
             conn.execute("DELETE FROM real_positions_swing WHERE symbol = ?", (symbol,))
+        _xdetail = "; ".join(x for x in (
+            None if result["fill_price_confirmed"] else "fill not yet confirmed by Kotak",
+            f"B-1795 partial exit: sold the {exit_qty} sellable shares, {_rest} bonus/split shares not yet "
+            f"credited stay tracked and are sold when Kotak allows" if _rest > 0 else None) if x) or None
         _log_real_attempt(
             conn, symbol, "S", "confirmed", kotak_trading_symbol=row["kotak_trading_symbol"],
             qty=exit_qty, price_est=result.get("fill_price"),
             notional_inr=exit_qty * result["fill_price"] if result.get("fill_price") else None,
             order_id=result["order_id"], raw_response=result.get("raw_response"),
-            detail="; ".join(x for x in (
-                None if result["fill_price_confirmed"] else "fill not yet confirmed by Kotak",
-                f"B-1795 partial exit: sold the {exit_qty} sellable shares, {_rest} bonus/split shares not yet "
-                f"credited stay tracked and are sold when Kotak allows" if _rest > 0 else None) if x) or None,
-            strategy=row["strategy"], leg="exit",
+            detail=_xdetail, strategy=row["strategy"], leg="exit",
         )
         conn.commit()
         _sync_real_positions_swing_external(conn)
