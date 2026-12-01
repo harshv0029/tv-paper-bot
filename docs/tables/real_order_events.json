@@ -160991,7 +160991,19 @@
    "prev_state": null,
    "new_state": "rejected",
    "detail": "reason: UNLOGGED - no app log row for this Kotak order (placed outside a logging path or manually); Kotak facts: 01-Dec-2026 13:34:17 S L qty 4 trg 0.00 status rejected rejRsn RMS:Rule: Check T1 holdings including TT/BE/Z/T/TS ,Used:4.00, Available:2.00  for entity account-*** across exchange "
+  },
+  {
+   "id": 13417,
+   "ts": 1796113715.4951954,
+   "symbol": "ZYDUSLIFE.NS",
+   "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+   "leg": "sl",
+   "event": "trailed",
+   "order_id": "261201000016485",
+   "prev_state": "resting SELL trigger Rs1142.40",
+   "new_state": "resting SELL trigger Rs1145.90",
+   "detail": "reason: minervini_vcp_livermore trail rule raised the stop from Rs1142.40 to Rs1145.90 | daily minervini_vcp_livermore stop ratchet (modified; Kotak order book scanned first)"
   }
  ],
- "synced_at_utc": "2026-12-01T08:10:36Z"
+ "synced_at_utc": "2026-12-01T08:29:02Z"
 }
