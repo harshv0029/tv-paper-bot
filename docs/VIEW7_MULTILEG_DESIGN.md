@@ -55,7 +55,7 @@ trail5_hold30 / tgt12_hold30; ifly3 x all/expday/weekly).
 5. Registry `strategy_registry_b1801.py` (RESEARCH, OPTIONS_MULTI), results log regenerated, learnings entry.
 6. Health counters and scheduler hook beside `_fno_momo_tick_hook` (never raises).
 
-## Stages
+## Stages (2 + 3 built 2026-12-01)
 1. This design + backlog row (done 2026-12-01).
 2. Engine + table + mirror + endpoints + tests.
 3. Page + viability + roll names + registry/docs; full suite; commit; deploy on the user's word.

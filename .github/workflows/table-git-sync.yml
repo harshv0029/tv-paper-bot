@@ -55,6 +55,18 @@ jobs:
             elif [ -f $f ] && [ "$(jq -S .rows /tmp/fmp.json)" = "$(jq -S .rows $f)" ]; then echo "paper trades: no change"
             else jq --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '{rows: .rows, synced_at_utc: $ts}' /tmp/fmp.json > $f; fi
           else echo "skip paper trades (fetch failed)"; fi
+      - name: Archive View 7 multi-leg paper trades (B-1801)
+        run: |
+          f=docs/tables/fno_ml_paper_trades.json
+          if curl -sS --retry 4 --retry-delay 5 --retry-connrefused -m 45 \
+               "https://tv-paper-bot-gdan.onrender.com/fno-ml-paper-export" -o /tmp/fml.json \
+             && jq -e '.rows' /tmp/fml.json > /dev/null; then
+            n=$(jq '.rows|length' /tmp/fml.json); g=0
+            [ -f $f ] && g=$(jq '.rows|length' $f)
+            if [ "$n" -lt "$g" ]; then echo "View 7 trades: server $n < git $g, keeping git copy"
+            elif [ -f $f ] && [ "$(jq -S .rows /tmp/fml.json)" = "$(jq -S .rows $f)" ]; then echo "View 7 trades: no change"
+            else jq --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '{rows: .rows, synced_at_utc: $ts}' /tmp/fml.json > $f; fi
+          else echo "skip View 7 trades (fetch failed)"; fi
       - name: Commit if changed
         run: |
           git config user.name "tv-paper-bot journal sync"

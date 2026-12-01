@@ -103,6 +103,8 @@ full file wins.
   trail, sold when the paper twin closes, swept 15:10 IST.
   Display name (B-1800, user 2026-12-01): `<roll>_SINGLE_<tag>`, roll = age (oldest = 1) from append-only
   `docs/view6_rolls.json`; run `scripts/view6_rolls.py` after adding a variant. Tags stay immutable.
+- View 7 multi-leg options (B-1801, user 2026-12-01): PAPER ONLY, `fno_multileg.py` + `_fno_ml_*`, /trade-view7, own
+  viability rule (definition only), names `<roll>_MULTI_<tag>` (`docs/view7_rolls.json`, `scripts/view7_rolls.py`).
 - `docs/STRATEGY_LEARNINGS.md`: add an entry for every strategy, result or exit discussion.
   End each entry with a "Profit-booking / exit takeaway" line.
 

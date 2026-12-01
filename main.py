@@ -1134,6 +1134,21 @@ def init_db():
                 conn.execute("ALTER TABLE fno_momo_paper_trades ADD COLUMN " + _col)
             except Exception:
                 pass
+        # B-1801: View 7 multi-leg PAPER trades (legs JSON) and View 7's own viability slots. Upstash generic mirror.
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS fno_ml_paper_trades (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, tag TEXT NOT NULL, day TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'open', structure TEXT NOT NULL, underlying TEXT NOT NULL,
+                legs TEXT NOT NULL, opened_ts REAL NOT NULL, entry_value REAL NOT NULL, peak_value REAL NOT NULL,
+                trough_value REAL NOT NULL, stop_value REAL, last_value REAL, last_ts REAL, capital_pts REAL,
+                open_reason TEXT, entry_meta TEXT, close_ts REAL, close_value REAL, close_reason TEXT,
+                gross_pts REAL, net_pts REAL, net_pct REAL
+            )
+            """
+        )
+        conn.execute("CREATE TABLE IF NOT EXISTS fno_ml_viability (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                     "slots TEXT NOT NULL, saved_at REAL NOT NULL, saved_by TEXT)")
         # B-1794 (user 2026-12-01): View 6's own viability definition for single-leg options (slots, OR). Newest row
         # is the live one; older rows are history. Upstash generic mirror + restore-on-wipe (no state on Render's disk).
         conn.execute(
@@ -25211,6 +25226,8 @@ _GENERIC_MIRROR_TABLES = (
     "fno_momo_scan_log",  # B-1719 (paper only, git tier)
     "idxopt_futvol",  # B-1746 (paper only, git tier)
     "fno_option_viability",  # B-1794: View 6 single-leg option viability slots
+    "fno_ml_paper_trades",  # B-1801 View 7 (paper only)
+    "fno_ml_viability",  # B-1801 View 7 slots
     "corporate_action_applied",  # B-1765: once-only bonus/split re-base journal (a re-apply would halve stops twice)
 )
 _GENERIC_MIRROR_ALWAYS_RESTORE = ("trading_control", "real_trading_control")
@@ -25844,6 +25861,8 @@ _GENERIC_MIRROR_MERGE_LOG_TABLES = {
     "fno_momo_paper_trades": ("tag", "opened_ts", "contract"),
     # B-1796: a save or the git restore before the Upstash restore must not make the restore skip (newest saved_at wins)
     "fno_option_viability": ("saved_at", "slots"),
+    "fno_ml_paper_trades": ("tag", "opened_ts", "underlying"),  # B-1801
+    "fno_ml_viability": ("saved_at", "slots"),  # B-1801
 }
 # Local rows that are only valid when the remote copy is empty: the ledger's one-time 'opening' rows are seeded on the
 # "first ever capture", which a pre-restore capture wrongly thinks it is; with a remote history they would double-count.
@@ -45606,6 +45625,7 @@ def _fno_momo_step(conn, now=None, snapshot=None, now_ts=None, variant=None, quo
                 acts.append({"action": "entry", "contract": cand["contract"], "price": px, "reason": why})
                 print(f"[FNO_MOMO] PAPER entry {tag} {cand['contract']} @ {px} ({why})")
                 _fno_v6_real_entry(conn, tag, variant, cand, why, now=now)  # B-1799
+                _fno_ml_on_v6_entry(conn, tag, cand, now=now, now_ts=now_ts)  # B-1801 View 7 (paper)
         state["last_scan"] = scan
         _fno_momo_scan_log(conn, tag, day, scan)
     conn.commit()
@@ -45704,6 +45724,7 @@ def _fno_momo_tick_hook() -> None:
         if not _fno_momo_due():  # B-1684 (2): outside the window only the cheap EOD sweep runs
             with closing(get_db()) as conn:
                 _fno_momo_eod_sweep(conn)
+                _fno_ml_tick(conn, due=False)  # B-1801
             if _fno_tape_window():  # B-1687 (b): 09:15-09:30 and 15:20-15:30 keep the tape flowing
                 try:
                     _fno_by_index_snapshot()
@@ -45727,12 +45748,264 @@ def _fno_momo_tick_hook() -> None:
                     _FNO_MOMO_HEALTH["last_error"] = f"{v['gate']}: {str(e)[:200]}"
                     print(f"[FNO_MOMO] paper pass {v['gate']} failed (non-fatal): {str(e)[:200]}")
             _idxopt_tick(conn)  # B-1746 index ATM option paper engine (never raises)
+            _fno_ml_tick(conn, snap=snap)  # B-1801 View 7 multi-leg paper (never raises)
     except Exception as e:  # noqa: BLE001
         _FNO_MOMO_HEALTH["last_error"] = str(e)[:200]
         print(f"[FNO_MOMO] paper pass failed (non-fatal): {str(e)[:200]}")
     finally:
         _FNO_MOMO_HEALTH["pass_done_ts"] = time.time()
 
+
+# ---------------------------------------------------------------------------------------------------------------
+# B-1801 (user 2026-12-01 "Start creating view 7 for multi leg option trading paper only"): View 7 multi-leg index
+# option PAPER engine. Pure logic in fno_multileg.py; legs priced from View 6's cached ATM +-10 chain window (no new
+# fetch). PAPER ONLY: there is no Kotak order call anywhere in this block or in fno_multileg.py.
+import fno_multileg as _fml
+
+FNO_ML_CATEGORY = "options_multi"   # TradeCategory.OPTIONS_MULTI, "Multi leg option"
+_FNO_ML_TABLE = "fno_ml_paper_trades"
+_FNO_ML_STATE: dict = {v["tag"]: {"last_skip": None, "last_ts": None} for v in _fml.VARIANTS}
+_FNO_ML_PREM_HIST: dict = {}        # underlying -> [(ts, ATM straddle premium)]; signal samples, rebuilt in 15 min
+_FNO_ML_HEALTH = {"pass_started_ts": None, "pass_done_ts": None, "last_error": None, "entries": 0, "exits": 0,
+                  "skipped_unhydrated": 0}
+
+
+def _fno_ml_load_rolls() -> dict:
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "view7_rolls.json")) as f:
+            return {str(k): int(v) for k, v in (json.load(f).get("rolls") or {}).items()}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+FNO_V7_ROLLS = _fno_ml_load_rolls()
+
+
+def _fno_ml_name(tag: str) -> str:
+    return _fml.display_name(tag, FNO_V7_ROLLS)
+
+
+def _fno_ml_table_ready() -> bool:
+    if not (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN) or _FNO_ML_TABLE in _generic_mirror_hydrated:
+        return True
+    try:
+        hydrate_generic_tables_from_external(only={_FNO_ML_TABLE})
+    except Exception as e:  # noqa: BLE001
+        print(f"[FNO_ML] table restore retry failed (non-fatal): {str(e)[:160]}")
+    return _FNO_ML_TABLE in _generic_mirror_hydrated
+
+
+def _fno_ml_chains(now_ts: float) -> dict:
+    if now_ts - (_FNO_ATMC_CACHE.get("ts") or 0.0) > FNO_ATMC_CHAIN_MAX_AGE_S:
+        return {}
+    return _FNO_ATMC_CACHE.get("chains") or {}
+
+
+def _fno_ml_skip(tag: str, why: str, now_ts: float) -> None:
+    _FNO_ML_STATE.setdefault(tag, {}).update(last_skip=why, last_ts=now_ts)
+
+
+def _fno_ml_open(conn, var: dict, u: str, legs: list, why: str, now_ts: float, day: str, meta: dict) -> dict:
+    m0 = _fml.mark(legs, "entry")
+    conn.execute("INSERT INTO fno_ml_paper_trades (tag, day, status, structure, underlying, legs, opened_ts, "
+                 "entry_value, peak_value, trough_value, stop_value, last_value, last_ts, capital_pts, open_reason, "
+                 "entry_meta) VALUES (?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                 (var["tag"], day, var["structure"], u, json.dumps(legs), now_ts, m0, m0, m0,
+                  _fml.stop_value(var, m0, m0), m0, now_ts, _fml.capital_pts(var, legs), why, json.dumps(meta)))
+    _FNO_ML_HEALTH["entries"] += 1
+    _fno_ml_skip(var["tag"], "entered", now_ts)
+    print(f"[FNO_ML] PAPER entry {_fno_ml_name(var['tag'])} {u} {[lg['contract'] for lg in legs]} net {m0} ({why})")
+    return {"action": "entry", "tag": var["tag"], "underlying": u, "value": m0}
+
+
+def _fno_ml_close(conn, row, var: dict, legs: list, m_now: float, reason: str, now_ts: float) -> dict:
+    g, n, pct = _fml.net(var, legs, m_now)
+    conn.execute("UPDATE fno_ml_paper_trades SET status = 'closed', legs = ?, last_value = ?, last_ts = ?, close_ts = ?, "
+                 "close_value = ?, close_reason = ?, gross_pts = ?, net_pts = ?, net_pct = ? WHERE id = ?",
+                 (json.dumps(legs), m_now, now_ts, now_ts, m_now, reason, g, n, pct, row["id"]))
+    _FNO_ML_HEALTH["exits"] += 1
+    print(f"[FNO_ML] PAPER exit {_fno_ml_name(var['tag'])} {reason} net {n} pts ({pct}%)")
+    return {"action": "exit", "tag": var["tag"], "reason": reason, "net_pct": pct}
+
+
+def _fno_ml_reprice(legs: list, rows) -> list:
+    px = {r.get("contract"): _fno_num(r.get("lastPrice")) for r in rows or []}
+    for lg in legs:
+        p = px.get(lg["contract"]) or 0.0
+        if p > 0:
+            lg["last"] = p
+    return legs
+
+
+def _fno_ml_manage(conn, row, now, now_ts: float, chains: dict) -> list:
+    var = _fml.BY_TAG.get(row["tag"])
+    legs = json.loads(row["legs"])
+    mins = now.hour * 60 + now.minute
+    if var is None or row["day"] != now.strftime("%Y-%m-%d"):  # retired tag or left open by a down bot
+        return [_fno_ml_close(conn, row, var or {"structure": row["structure"], "k": 0}, legs, row["last_value"],
+                              "stale_prev_day_close", now_ts)]
+    legs = _fno_ml_reprice(legs, ((chains.get(row["underlying"]) or ([], None))[0]))
+    m = _fml.mark(legs)
+    peak, trough = max(row["peak_value"], m), min(row["trough_value"], m)
+    why = _fml.exit_reason(var, row["entry_value"], m, peak, row["opened_ts"], now_ts, mins)
+    if why:
+        return [_fno_ml_close(conn, row, var, legs, m, why, now_ts)]
+    conn.execute("UPDATE fno_ml_paper_trades SET legs = ?, last_value = ?, last_ts = ?, peak_value = ?, trough_value = ?, "
+                 "stop_value = ? WHERE id = ?", (json.dumps(legs), m, now_ts, peak, trough,
+                                                 _fml.stop_value(var, row["entry_value"], peak), row["id"]))
+    return []
+
+
+def _fno_ml_open_row(conn, tag: str):
+    return conn.execute("SELECT * FROM fno_ml_paper_trades WHERE status = 'open' AND tag = ? ORDER BY id DESC LIMIT 1",
+                        (tag,)).fetchone()
+
+
+def _fno_ml_step(conn, now=None, now_ts=None, chains=None, pct=None) -> list:
+    """B-1801 one View 7 pass (PAPER): manage every open position, then the time-driven entries (long straddle /
+    strangle on a 15-min premium breakout, iron fly 10:00-13:00 on a quiet day). Debit spreads enter from the View 6
+    hook (_fno_ml_on_v6_entry)."""
+    now = now or ist_now()
+    now_ts = time.time() if now_ts is None else now_ts
+    if not _nse_regular_trading_day(now):
+        return []
+    chains = _fno_ml_chains(now_ts) if chains is None else chains
+    pct = pct or {}
+    mins, day, acts = now.hour * 60 + now.minute, now.strftime("%Y-%m-%d"), []
+    for row in conn.execute("SELECT * FROM fno_ml_paper_trades WHERE status = 'open'").fetchall():
+        acts += _fno_ml_manage(conn, row, now, now_ts, chains)
+    straddle = {}
+    for u, (rows, atm) in ((u, (w or ([], None))) for u, w in chains.items()):
+        a = _fno_num(atm)
+        ce, pe = _fml.find(rows, a, "CE"), _fml.find(rows, a, "PE")
+        if ce and pe:
+            v = _fno_num(ce["lastPrice"]) + _fno_num(pe["lastPrice"])
+            hi, span = _fml.brk_state(_FNO_ML_PREM_HIST.get(u, []), now_ts, v)
+            straddle[u] = (v, hi, span, rows, atm)
+            _fml.hist_add(_FNO_ML_PREM_HIST.setdefault(u, []), now_ts, v)
+    for var in _fml.VARIANTS:
+        if var["structure"] == "dspread" or _fno_ml_open_row(conn, var["tag"]) is not None:
+            continue
+        tag = var["tag"]
+        if var["structure"] == "ifly":
+            if not (_fml.IFLY_FROM_MIN <= mins <= _fml.IFLY_TO_MIN):
+                continue
+        elif not (_fml.STRADDLE_FIRST_MIN <= mins <= _fml.LAST_ENTRY_MIN):
+            continue
+        best, skip = None, "no_chain"
+        for u, (v, hi, span, rows, atm) in straddle.items():
+            if hi is None or span < _fml.BRK_MIN_SPAN_S:
+                skip = "premium_history_short"
+                continue
+            if var["structure"] == "ifly":
+                if var["filter"] == "weekly" and u not in _fml.WEEKLY_UNDERLYINGS:
+                    continue
+                if var["filter"] == "expday" and not _fml.is_expiry_day(rows, day):
+                    skip = "not_expiry_day"
+                    continue
+                mv = pct.get(u)
+                if mv is None or abs(_fno_num(mv)) > _fml.IFLY_MAX_INDEX_MOVE_PCT:
+                    skip = "index_moving"
+                    continue
+                if not v < hi:
+                    skip = "premium_not_decaying"
+                    continue
+                score = (hi - v) / hi
+            else:
+                if not v > hi:
+                    skip = "no_premium_breakout"
+                    continue
+                score = (v - hi) / hi
+            if best is None or score > best[0]:
+                best = (score, u, v, hi, rows, atm)
+        if best is None:
+            _fno_ml_skip(tag, skip, now_ts)
+            continue
+        _, u, v, hi, rows, atm = best
+        legs, skip = _fml.build(var, rows, atm)
+        if legs is None:
+            _fno_ml_skip(tag, skip, now_ts)
+            continue
+        word = "breakout above" if var["structure"] != "ifly" else "decay below"
+        why = (f"{u} ATM {atm} straddle {round(v, 2)} {word} its 15-min high {round(hi, 2)}; index "
+               f"{pct.get(u)}% today")
+        acts.append(_fno_ml_open(conn, var, u, legs, why, now_ts, day, {"straddle": v, "high15": hi,
+                                                                         "index_pct": pct.get(u)}))
+    conn.commit()
+    if acts:
+        sync_generic_tables_external(only=(_FNO_ML_TABLE,))
+    return acts
+
+
+def _fno_ml_on_v6_entry(conn, parent_tag: str, cand: dict, now=None, now_ts=None, chains=None) -> list:
+    """B-1801: a View 6 paper entry triggers every View 7 debit spread whose parent it is (buy that leg, sell the
+    same type k strikes further OTM). Never raises: View 7 can never break View 6."""
+    acts = []
+    try:
+        now = now or ist_now()
+        now_ts = time.time() if now_ts is None else now_ts
+        mins, day = now.hour * 60 + now.minute, now.strftime("%Y-%m-%d")
+        chains = _fno_ml_chains(now_ts) if chains is None else chains
+        for var in _fml.VARIANTS:
+            if var.get("parent") != parent_tag:
+                continue
+            if mins > _fml.LAST_ENTRY_MIN:
+                _fno_ml_skip(var["tag"], "after_last_entry_time", now_ts)
+                continue
+            if _fno_ml_open_row(conn, var["tag"]) is not None:
+                _fno_ml_skip(var["tag"], "already_open", now_ts)
+                continue
+            u = cand.get("underlying")
+            rows, atm = (chains.get(u) or ([], None))
+            legs, skip = _fml.build(var, rows, atm, cand_row=dict(cand.get("row") or {}, contract=cand.get("contract"),
+                                                                  lastPrice=cand.get("lastPrice")))
+            if legs is None:
+                _fno_ml_skip(var["tag"], skip, now_ts)
+                continue
+            why = f"View 6 {_fno_v6_name(parent_tag)} bought {cand.get('contract')}; sold {legs[1]['contract']}"
+            acts.append(_fno_ml_open(conn, var, u, legs, why, now_ts, day, {"parent": parent_tag}))
+        if acts:
+            conn.commit()
+            sync_generic_tables_external(only=(_FNO_ML_TABLE,))
+    except Exception as e:  # noqa: BLE001
+        _FNO_ML_HEALTH["last_error"] = f"v6 hook: {str(e)[:200]}"
+        print(f"[FNO_ML] View 6 hook failed (non-fatal): {str(e)[:200]}")
+    return acts
+
+
+def _fno_ml_eod_sweep(conn, now=None, now_ts=None) -> list:
+    """Outside the window: any open View 7 row from an earlier day, or still open at/after 15:10, closes at its last
+    mark (bot down at the exit)."""
+    now = now or ist_now()
+    now_ts = time.time() if now_ts is None else now_ts
+    mins, day, acts = now.hour * 60 + now.minute, now.strftime("%Y-%m-%d"), []
+    for row in conn.execute("SELECT * FROM fno_ml_paper_trades WHERE status = 'open'").fetchall():
+        if row["day"] != day or mins >= _fml.FORCE_EXIT_MIN:
+            var = _fml.BY_TAG.get(row["tag"]) or {"structure": row["structure"], "k": 0}
+            acts.append(_fno_ml_close(conn, row, var, json.loads(row["legs"]), row["last_value"],
+                                      "stale_prev_day_close" if row["day"] != day else "eod_1510", now_ts))
+    if acts:
+        conn.commit()
+        sync_generic_tables_external(only=(_FNO_ML_TABLE,))
+    return acts
+
+
+def _fno_ml_tick(conn, snap=None, due=True) -> None:
+    """B-1801 scheduler hook (inside _fno_momo_tick_hook). Never raises."""
+    _FNO_ML_HEALTH["pass_started_ts"] = time.time()
+    try:
+        if not _fno_ml_table_ready():
+            _FNO_ML_HEALTH["skipped_unhydrated"] += 1
+            return
+        if not due:
+            _fno_ml_eod_sweep(conn)
+            return
+        _fno_ml_step(conn, pct=(snap or {}).get("index_pct") or {})
+    except Exception as e:  # noqa: BLE001
+        _FNO_ML_HEALTH["last_error"] = str(e)[:200]
+        print(f"[FNO_ML] paper pass failed (non-fatal): {str(e)[:200]}")
+    finally:
+        _FNO_ML_HEALTH["pass_done_ts"] = time.time()
 
 # ---------------------------------------------------------------------------------------------------------------
 # B-1746 (user 2026-11-27 "C"): index ATM single-leg option PAPER engine, two triggers x two volume treatments run
@@ -46716,4 +46989,141 @@ async def fno_option_viability_set(request: Request):
 def trade_view6():
     """B-1675: most-traded index options per index + the B-1676 paper strategy panel. Research display only."""
     return FileResponse("static/trade-view6.html", headers={"Cache-Control": "no-store, max-age=0"})
+
+
+# B-1801 View 7 endpoints (PAPER). Variant table rows carry the same KPI keys as View 6 (n, net_pct_sum, net_pnl_inr,
+# min/max_capital_inr) so View 6's slot parser and evaluator are reused for View 7's own viability definition.
+def _fno_ml_ist(ts):
+    return (dt.datetime.utcfromtimestamp(ts) + dt.timedelta(minutes=IST_OFFSET_MIN)).strftime(
+        "%Y-%m-%d %H:%M:%S IST") if ts else None
+
+
+def _fno_ml_variants(conn) -> dict:
+    out = {}
+    for v in _fml.VARIANTS:
+        rows = conn.execute("SELECT status, day, net_pct, net_pts, capital_pts, close_reason, underlying FROM "
+                            "fno_ml_paper_trades WHERE tag = ?", (v["tag"],)).fetchall()
+        nets, daily, caps, pnl = [], {}, [], 0.0
+        for st, day, npct, npts, cap, why, u in rows:
+            lot = _fno_lot_size_cached(u)
+            if lot and cap:
+                caps.append(round(cap * lot, 2))
+            if st != "closed" or str(why or "").startswith("stale_"):
+                continue
+            nets.append(npct or 0.0)
+            pnl += (npts or 0.0) * (lot or 0)
+            d = daily.setdefault(day, {"net_pct": 0.0, "n": 0, "wins": 0})
+            d["net_pct"] = round(d["net_pct"] + (npct or 0.0), 4)
+            d["n"] += 1
+            d["wins"] += (npct or 0.0) > 0
+        gw, gl = sum(x for x in nets if x > 0), -sum(x for x in nets if x < 0)
+        out[v["tag"]] = {"structure": v["structure"], "exit": v["exit"], "parent": v.get("parent"),
+                         "name": _fno_ml_name(v["tag"]), "roll": FNO_V7_ROLLS.get(v["tag"]),
+                         "n": len(nets), "wins": sum(1 for x in nets if x > 0), "net_pct_sum": round(sum(nets), 4),
+                         "pf_net": round(gw / gl, 3) if gl > 0 else None, "daily": daily,
+                         "min_capital_inr": min(caps) if caps else None, "max_capital_inr": max(caps) if caps else None,
+                         "net_pnl_inr": round(pnl, 2), "last_skip": _FNO_ML_STATE.get(v["tag"], {}).get("last_skip"),
+                         "last_skip_ist": _fno_ml_ist(_FNO_ML_STATE.get(v["tag"], {}).get("last_ts"))}
+    return out
+
+
+@app.get("/fno-ml-paper")
+def fno_ml_paper(limit: int = 100):
+    """B-1801 View 7 PAPER state: open positions with each leg, recent trades (IST), per-variant totals net of the
+    0.8% cost model (charged on every leg)."""
+    with closing(get_db()) as conn:
+        rows = [dict(r) for r in conn.execute("SELECT * FROM fno_ml_paper_trades ORDER BY id DESC LIMIT ?",
+                                              (max(1, min(int(limit), 500)),)).fetchall()]
+        variants = _fno_ml_variants(conn)
+    for r in rows:
+        r["name"] = _fno_ml_name(r["tag"])
+        r["opened_ist"], r["closed_ist"], r["last_ist"] = (_fno_ml_ist(r.get("opened_ts")), _fno_ml_ist(r.get("close_ts")),
+                                                           _fno_ml_ist(r.get("last_ts")))
+        for k in ("legs", "entry_meta"):
+            try:
+                r[k] = json.loads(r[k]) if r.get(k) else None
+            except (TypeError, ValueError):
+                r[k] = None
+        var = _fml.BY_TAG.get(r["tag"])
+        if r["status"] == "open" and var and r["legs"]:
+            r["running_net_pct"] = _fml.net(var, r["legs"], r["last_value"])[2]
+    import strategy_registry as sr
+    return {"mode": "paper", "category": FNO_ML_CATEGORY,
+            "category_label": sr.CATEGORY_LABELS.get(FNO_ML_CATEGORY, FNO_ML_CATEGORY),
+            "cost_pct_round_trip": ROUND_TRIP_COST_PCT, "variants": variants,
+            "open": [r for r in rows if r["status"] == "open"], "trades": rows,
+            "health": {k: (_fno_ml_ist(v) if k.endswith("_ts") else v) for k, v in _FNO_ML_HEALTH.items()},
+            "last_push_ist": _fno_ml_ist(_generic_mirror_last_push_ts.get(_FNO_ML_TABLE)),
+            "now_ist": ist_now().strftime("%Y-%m-%d %H:%M:%S IST")}
+
+
+@app.get("/fno-ml-paper-export")
+def fno_ml_paper_export():
+    """B-1801: every View 7 paper row for the git archive (table-git-sync.yml). 503 until the boot restore reached the
+    table, so a partial table never reaches git."""
+    if UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN and _FNO_ML_TABLE not in _generic_mirror_hydrated:
+        raise HTTPException(status_code=503, detail="table not yet restored")
+    with closing(get_db()) as conn:
+        rows = [dict(r) for r in conn.execute("SELECT * FROM fno_ml_paper_trades ORDER BY id").fetchall()]
+    return {"count": len(rows), "rows": rows}
+
+
+def _fno_ml_viab_slots(conn) -> tuple:
+    r = conn.execute("SELECT slots, saved_at FROM fno_ml_viability ORDER BY saved_at DESC, id DESC LIMIT 1").fetchone()
+    if r is None:
+        return [], None
+    try:
+        raw = json.loads(r[0])
+    except (TypeError, ValueError):
+        raw = []
+    slots = [s for s in (_fno_opt_viab_slot(d, i) for i, d in enumerate(raw if isinstance(raw, list) else [], 1)
+                         if isinstance(d, dict)) if s is not None]
+    return slots, r[1]
+
+
+@app.get("/fno-ml-viability")
+def fno_ml_viability_get():
+    """B-1801: View 7's own viability slots (same 5 KPIs as View 6). Definition only: View 7 is paper, nothing real."""
+    with closing(get_db()) as c:
+        slots, saved = _fno_ml_viab_slots(c)
+        ev = _fno_opt_viab_eval(slots, _fno_ml_variants(c))
+    counts = {s["name"]: sum(1 for e in ev.values() if not e["fails"].get(s["name"], ["off"])) for s in slots}
+    return {"slots": [dict(s, count=counts.get(s["name"])) for s in slots], "saved_ist": _fno_ml_ist(saved),
+            "variants": ev, "viable_n": sum(1 for e in ev.values() if e["admitted_by"]),
+            "mode": "definition only (B-1801): View 7 is paper; no real order follows from this rule"}
+
+
+@app.post("/fno-ml-viability")
+async def fno_ml_viability_set(request: Request):
+    """B-1801: body {"slots": [...]} as View 6's POST /fno-option-viability; saves a new View 7 definition."""
+    body = await request.json()
+    raw = body.get("slots")
+    if not isinstance(raw, list) or not raw or len(raw) > FNO_OPT_VIAB_SLOTS_MAX:
+        raise HTTPException(status_code=400, detail=f"slots must be a list of 1 to {FNO_OPT_VIAB_SLOTS_MAX}")
+    slots = []
+    for i, d in enumerate(raw, start=1):
+        s = _fno_opt_viab_slot(d, i) if isinstance(d, dict) else None
+        if s is None:
+            raise HTTPException(status_code=400, detail=f"slot {i}: a bound is not a number, a range is inverted, "
+                                                        "or the rank is not a whole number >= 1")
+        slots.append(s)
+    if len({s["name"].lower() for s in slots}) != len(slots):
+        raise HTTPException(status_code=400, detail="slot names must be unique")
+    if not any(s["enabled"] for s in slots):
+        raise HTTPException(status_code=400, detail="keep at least one slot enabled")
+    with closing(get_db()) as c:
+        c.execute("INSERT INTO fno_ml_viability (slots, saved_at, saved_by) VALUES (?, ?, 'view7')",
+                  (json.dumps(slots, separators=(",", ":")), time.time()))
+        c.commit()
+    try:
+        sync_generic_tables_external(only=("fno_ml_viability",))
+    except Exception as e:  # noqa: BLE001
+        print(f"[fno_ml_viability] mirror push failed (non-fatal, the 5-min sync retries): {e}")
+    return fno_ml_viability_get()
+
+
+@app.get("/trade-view7")
+def trade_view7_page():
+    """B-1801: View 7 multi-leg index options (PAPER)."""
+    return FileResponse("static/trade-view7.html", headers={"Cache-Control": "no-store, max-age=0"})
 

@@ -16,7 +16,7 @@ Total rows: 1552 | closed: 1057 | not closed: 495
 | BLOCKED | 58 |
 | P1 | 39 |
 | P2 | 38 |
-| BUILT | 24 |
+| BUILT | 25 |
 | DONE-MERGED | 22 |
 | SUPERSEDED | 19 |
 | USER | 19 |
@@ -37,7 +37,6 @@ Total rows: 1552 | closed: 1057 | not closed: 495
 | DAILY | 3 |
 | PORT | 3 |
 | TODO | 2 |
-| IN | 2 |
 | DISPATCH-READY | 2 |
 | BUILT-ON-BRANCH | 2 |
 | F | 2 |
@@ -45,6 +44,7 @@ Total rows: 1552 | closed: 1057 | not closed: 495
 | BLOCKED-ON-RUN | 1 |
 | HARNESS-RUN-DONE | 1 |
 | IN-PROGRESS | 1 |
+| IN | 1 |
 | DONE-ON-BRANCH | 1 |
 | OPENED | 1 |
 | WAITING-ON-WORKFLOW | 1 |
@@ -405,7 +405,7 @@ Total rows: 1552 | closed: 1057 | not closed: 495
 | B-1797 | P2 | OPEN | 2026-12-01 IST |  |
 | B-1798 | P2 | USER | 2026-12-01 IST |  |
 | B-1800 | P2 | BUILT | 2026-12-01 IST |  |
-| B-1801 | P2 | IN | 2026-12-01 IST |  |
+| B-1801 | P2 | BUILT | 2026-12-01 IST | needs |
 | B-1456 | P3 | PARKED | 2026-11-03 00:35 IST |  |
 | B-1457 | P3 | FROM | 2026-11-03 00:35 IST | owed, needs |
 | B-1503 | P3 | OPEN | 2026-11-06 | owed, follow-up |

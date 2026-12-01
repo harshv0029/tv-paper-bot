@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Trade View 7 - multi-leg options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#080b0f;--panel:#12181f;--panel-2:#161e27;--border:#232d3a;--text:#e7ecf2;--muted:#7c8a9c;--up:#22c55e;--down:#ef4444;--accent:#3b82f6;--warn:#f59e0b;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-system,sans-serif;padding:16px;}
+  .mono{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums;}
+  h1{font-size:16px;font-weight:700;margin:0 0 3px;}
+  h2{font-size:13px;font-weight:700;margin:18px 0 6px;display:flex;gap:8px;align-items:baseline;}
+  .sub{color:var(--muted);font-size:11px;margin-bottom:10px;line-height:1.5;}
+  .mode{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;background:rgba(245,158,11,.14);color:var(--warn);}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:12px;}
+  .wrap{background:var(--panel);border:1px solid var(--border);border-radius:10px;overflow:auto;}
+  table{border-collapse:collapse;width:100%;font-size:11.5px;}
+  th{background:var(--panel-2);color:var(--muted);text-transform:uppercase;font-size:9.5px;letter-spacing:.05em;padding:8px 10px;text-align:left;white-space:nowrap;}
+  th.num,td.num{text-align:right;}
+  td{padding:6px 10px;border-bottom:1px solid var(--border);white-space:nowrap;}
+  .up{color:var(--up);} .down{color:var(--down);} .dim{color:var(--muted);font-weight:500;font-size:11px;}
+  table.sortable th{cursor:pointer;user-select:none;} table.sortable th::after{content:attr(data-arrow);}
+  .rb{background:var(--panel-2);color:var(--muted);border:1px solid var(--border);border-radius:6px;font:600 10.5px 'IBM Plex Mono',monospace;padding:3px 8px;cursor:pointer;}
+  .rb.on{color:var(--text);border-color:var(--accent);}
+  .empty{padding:14px;color:var(--muted);font-size:12px;}
+  .err{color:var(--down);font-size:12px;}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:10px 12px;}
+  .card .k{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.05em;}
+  .card .v{font-size:18px;font-weight:700;margin:4px 0 2px;}
+  .card .d{color:var(--muted);font-size:10.5px;line-height:1.5;}
+</style>
+  input.vi{width:74px;background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:3px 5px;font:500 11px 'IBM Plex Mono',monospace;}
+  .legs{font-size:10.5px;color:var(--muted);line-height:1.6;}
+</style>
+</head>
+<body>
+<h1>View 7 · Multi-leg index options <span class="mode">paper only</span></h1>
+<div class="sub">Debit spreads triggered by View 6's signals, long straddles and strangles on a 15-minute premium
+breakout, and iron butterflies on quiet mornings. Legs are priced from View 6's ATM ±10 chain window. Every P&amp;L is net
+of the 0.8% cost on each leg. No real order is ever placed from this view. Design: docs/VIEW7_MULTILEG_DESIGN.md (B-1801).</div>
+<div id="health" class="sub mono"></div>
+
+<h2>Open positions</h2>
+<div class="wrap"><table><thead><tr><th>Variant</th><th>Index</th><th>Opened</th><th>Legs</th><th class="num">Entry net</th>
+<th class="num">Last net</th><th class="num">Stop</th><th class="num">Running net %</th><th>Why</th></tr></thead>
+<tbody id="open"></tbody></table></div>
+
+<h2>View 7 viability rule <span class="dim">definition only: View 7 is paper, nothing real follows</span></h2>
+<div class="wrap"><table><thead><tr><th>Slot</th><th>On</th><th>Min cap ₹</th><th>Max cap ₹</th><th>Profit ₹ from</th>
+<th>to</th><th>Total % from</th><th>to</th><th>Rank from</th><th>to</th><th class="num">Admits</th></tr></thead>
+<tbody id="viab"></tbody></table></div>
+<div style="margin:6px 0"><button class="rb" id="addslot">+ slot</button> <button class="rb on" id="saveviab">Save rule</button>
+<span id="viabmsg" class="dim"></span></div>
+
+<h2>Daily net P&amp;L by variant <span class="dim">net %, closed trades; click a header to sort</span></h2>
+<div class="wrap"><table class="sortable" id="matrix"><thead></thead><tbody></tbody></table></div>
+
+<h2>Recent trades</h2>
+<div class="wrap"><table><thead><tr><th>Variant</th><th>Index</th><th>Opened</th><th>Closed</th><th>Legs</th>
+<th class="num">Entry</th><th class="num">Exit</th><th class="num">Net pts</th><th class="num">Net %</th><th>Exit reason</th>
+</tr></thead><tbody id="trades"></tbody></table></div>
+
+<script>
+const VF = ["cap_min", "cap_max", "profit_min", "profit_max", "total_min", "total_max", "rank_from", "rank_to"];
+let VIAB = {variants: {}}, SLOTS = [], SORT = {k: "total", d: -1};
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const pc = x => x == null ? "–" : `<span class="${x > 0 ? "up" : x < 0 ? "down" : ""}">${(+x).toFixed(2)}</span>`;
+const short = n => String(n || "").replace("fno_multileg__", "");
+const legs = ls => (ls || []).map(l => `${l.side > 0 ? "B" : "S"} ${esc(l.contract)} @ ${(+l.entry).toFixed(2)}→${(+l.last).toFixed(2)}`).join("<br>");
+
+function load() {
+  Promise.all([fetch("/fno-ml-paper?limit=200").then(r => r.json()), fetch("/fno-ml-viability").then(r => r.json())])
+    .then(([p, v]) => { VIAB = v; if (!SLOTS.length) SLOTS = v.slots || []; render(p); renderViab(); })
+    .catch(e => { document.getElementById("health").innerHTML = `<span class="err">${esc(e)}</span>`; });
+}
+
+function render(p) {
+  const h = p.health || {};
+  document.getElementById("health").textContent = `${p.now_ist} · last pass ${h.pass_done_ts || "–"} · entries ${h.entries} · exits ${h.exits}` +
+    ` · last backup ${p.last_push_ist || "–"}${h.last_error ? " · error: " + h.last_error : ""}`;
+  document.getElementById("open").innerHTML = (p.open || []).map(r => `<tr><td class="mono" title="${esc(r.tag)}">${esc(r.name)}</td>
+    <td>${esc(r.underlying)}</td><td class="mono">${esc(r.opened_ist)}</td><td class="legs mono">${legs(r.legs)}</td>
+    <td class="num mono">${(+r.entry_value).toFixed(2)}</td><td class="num mono">${(+r.last_value).toFixed(2)}</td>
+    <td class="num mono">${r.stop_value == null ? "–" : (+r.stop_value).toFixed(2)}</td><td class="num mono">${pc(r.running_net_pct)}</td>
+    <td class="dim">${esc(r.open_reason)}</td></tr>`).join("") || `<tr><td colspan="9" class="empty">No open View 7 position.</td></tr>`;
+  document.getElementById("trades").innerHTML = (p.trades || []).filter(r => r.status === "closed").slice(0, 100).map(r => `<tr>
+    <td class="mono" title="${esc(r.tag)}">${esc(r.name)}</td><td>${esc(r.underlying)}</td><td class="mono">${esc(r.opened_ist)}</td>
+    <td class="mono">${esc(r.closed_ist)}</td><td class="legs mono">${legs(r.legs)}</td><td class="num mono">${(+r.entry_value).toFixed(2)}</td>
+    <td class="num mono">${(+r.close_value).toFixed(2)}</td><td class="num mono">${pc(r.net_pts)}</td><td class="num mono">${pc(r.net_pct)}</td>
+    <td>${esc(r.close_reason)}</td></tr>`).join("") || `<tr><td colspan="10" class="empty">No closed View 7 trade yet.</td></tr>`;
+  matrix(p.variants || {});
+}
+
+function matrix(vs) {
+  const days = [...new Set(Object.values(vs).flatMap(v => Object.keys(v.daily || {})))].sort().reverse();
+  const ev = VIAB.variants || {};
+  const rows = Object.entries(vs).map(([t, v]) => ({t, v, roll: v.roll || 0, total: v.net_pct_sum, rank: (ev[t] || {}).rank,
+    viable: (ev[t] || {}).admitted_by || "", n: v.n}));
+  rows.sort((a, b) => { const x = a[SORT.k], y = b[SORT.k]; return (x == null) - (y == null) || (x > y ? 1 : x < y ? -1 : 0) * SORT.d; });
+  const th = (k, l) => `<th data-k="${k}" data-arrow="${SORT.k === k ? (SORT.d > 0 ? " ▲" : " ▼") : ""}">${l}</th>`;
+  const tb = document.getElementById("matrix");
+  tb.tHead.innerHTML = `<tr>${th("roll", "Variant")}${th("viable", "Viable")}${th("rank", "Rank")}${th("n", "Trades")}${th("total", "Total %")}` +
+    `<th>Min cap ₹</th><th>Max cap ₹</th><th>Profit ₹</th><th>Last skip</th>${days.map(d => `<th class="num">${d}</th>`).join("")}</tr>`;
+  tb.tBodies[0].innerHTML = rows.map(({t, v, rank, viable}) => `<tr><td class="mono" title="${esc(t)}">${esc(v.roll + "_MULTI_" + short(t))}</td>
+    <td>${viable ? `<span class="up">${esc(viable)}</span>` : "–"}</td><td class="num mono">${rank || "–"}</td><td class="num mono">${v.n}</td>
+    <td class="num mono">${pc(v.net_pct_sum)}</td><td class="num mono">${v.min_capital_inr ?? "–"}</td><td class="num mono">${v.max_capital_inr ?? "–"}</td>
+    <td class="num mono">${pc(v.net_pnl_inr)}</td><td class="dim">${esc(v.last_skip || "")}</td>
+    ${days.map(d => `<td class="num mono">${v.daily && v.daily[d] ? pc(v.daily[d].net_pct) : ""}</td>`).join("")}</tr>`).join("");
+  tb.tHead.querySelectorAll("th[data-k]").forEach(h => h.onclick = () => {
+    SORT = {k: h.dataset.k, d: SORT.k === h.dataset.k ? -SORT.d : -1}; matrix(vs); });
+}
+
+function renderViab() {
+  const cnt = {}; (VIAB.slots || []).forEach(s => cnt[s.name] = s.count);
+  document.getElementById("viab").innerHTML = SLOTS.map((s, i) => `<tr><td><input class="vi" data-i="${i}" data-f="name" value="${esc(s.name)}"></td>
+    <td><input type="checkbox" data-i="${i}" data-f="enabled" ${s.enabled !== false ? "checked" : ""}></td>
+    ${VF.map(f => `<td><input class="vi mono" data-i="${i}" data-f="${f}" value="${s[f] == null ? "" : s[f]}"></td>`).join("")}
+    <td class="num mono">${cnt[s.name] ?? "–"}</td></tr>`).join("") || `<tr><td colspan="11" class="empty">No View 7 rule saved yet.</td></tr>`;
+  document.querySelectorAll("#viab input").forEach(el => el.onchange = () => {
+    const s = SLOTS[+el.dataset.i], f = el.dataset.f;
+    s[f] = f === "enabled" ? el.checked : f === "name" ? el.value : (el.value.trim() === "" ? null : +el.value); });
+}
+
+document.getElementById("addslot").onclick = () => { SLOTS.push({name: "Slot " + (SLOTS.length + 1), enabled: true}); renderViab(); };
+document.getElementById("saveviab").onclick = () => {
+  fetch("/fno-ml-viability", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({slots: SLOTS})})
+    .then(r => r.json().then(j => ({ok: r.ok, j}))).then(({ok, j}) => {
+      document.getElementById("viabmsg").textContent = ok ? `Saved ${j.saved_ist} · ${j.viable_n} variant(s) admitted` : (j.detail || "save failed");
+      if (ok) { VIAB = j; SLOTS = j.slots; load(); } });
+};
+load(); setInterval(load, 30000);
+</script>
+</body>
+</html>
