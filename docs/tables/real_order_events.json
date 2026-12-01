@@ -154835,7 +154835,79 @@
    "prev_state": "live SL at Kotak",
    "new_state": "resting SELL trigger Rs221.44",
    "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs221.44 already covers the position (target stop Rs221.44), adopted, nothing placed"
+  },
+  {
+   "id": 12904,
+   "ts": 1796097778.1023908,
+   "symbol": "MAHABANK.NS",
+   "kotak_trading_symbol": "MAHABANK-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261201000018070",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs89.51",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs89.51 already covers the position (target stop Rs89.51), adopted, nothing placed"
+  },
+  {
+   "id": 12905,
+   "ts": 1796097779.9413545,
+   "symbol": "IRCTC.NS",
+   "kotak_trading_symbol": "IRCTC-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261201000017996",
+   "prev_state": null,
+   "new_state": "cancelled before the exit",
+   "detail": "reason: time_exit_backstop: expected exit 2026-12-01 09:32 IST reached (immediate: no strategy time stop (adopted holding / unknown tag), closed by the time-exit sweep (B-1637))"
+  },
+  {
+   "id": 12906,
+   "ts": 1796097781.4252546,
+   "symbol": "IRCTC.NS",
+   "kotak_trading_symbol": "IRCTC-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 1 @ Rs479.13",
+   "new_state": "market SELL about to be sent to Kotak",
+   "detail": "reason: time_exit_backstop: expected exit 2026-12-01 09:32 IST reached (immediate: no strategy time stop (adopted holding / unknown tag), closed by the time-exit sweep (B-1637))"
+  },
+  {
+   "id": 12907,
+   "ts": 1796097782.2769966,
+   "symbol": "GAIL.NS",
+   "kotak_trading_symbol": "GAIL-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261201000018521",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs182.43",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs182.43 already covers the position (target stop Rs182.43), adopted, nothing placed"
+  },
+  {
+   "id": 12908,
+   "ts": 1796097786.6724133,
+   "symbol": "INDIANB.NS",
+   "kotak_trading_symbol": "INDIANB-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261201000020493",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs921.95",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs921.95 already covers the position (target stop Rs921.95), adopted, nothing placed"
+  },
+  {
+   "id": 12909,
+   "ts": 1796097789.0537577,
+   "symbol": "IRCTC.NS",
+   "kotak_trading_symbol": "IRCTC-EQ",
+   "leg": "exit",
+   "event": "confirmed",
+   "order_id": "261201000106253",
+   "prev_state": "long 1 @ Rs479.13",
+   "new_state": "closed",
+   "detail": "reason: time_exit_backstop: expected exit 2026-12-01 09:32 IST reached (immediate: no strategy time stop (adopted holding / unknown tag), closed by the time-exit sweep (B-1637))"
   }
  ],
- "synced_at_utc": "2026-12-01T04:02:56Z"
+ "synced_at_utc": "2026-12-01T04:03:14Z"
 }
