@@ -158471,7 +158471,31 @@
    "prev_state": "long 4 @ Rs923.80",
    "new_state": "market SELL about to be sent to Kotak",
    "detail": "reason: retry of paper swing exit already recorded: oneil_stop_hit"
+  },
+  {
+   "id": 13207,
+   "ts": 1796107628.2537906,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "exit",
+   "event": "kotak_rejected",
+   "order_id": "261201000471256",
+   "prev_state": "sent to Kotak",
+   "new_state": "rejected",
+   "detail": "reason: real market SELL exit; Kotak rejected it | Kotak rejRsn: RMS:Rule: Check T1 holdings including TT/BE/Z/T/TS ,Used:4.00, Available:2.00  for entity account-*** across exchange across segment across product"
+  },
+  {
+   "id": 13208,
+   "ts": 1796107628.443014,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "exit",
+   "event": "failed",
+   "order_id": null,
+   "prev_state": "long 4 @ Rs923.80",
+   "new_state": "still open (exit attempt failed)",
+   "detail": "reason: retry of paper swing exit already recorded: oneil_stop_hit | order 261201000471256 rejected: RMS:Rule: Check T1 holdings including TT/BE/Z/T/TS ,Used:4.00, Available:2.00  for entity account-*** across exchange across segment across product "
   }
  ],
- "synced_at_utc": "2026-12-01T06:47:08Z"
+ "synced_at_utc": "2026-12-01T06:47:37Z"
 }
