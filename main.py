@@ -45742,12 +45742,25 @@ def fno_momo_paper(limit: int = 100, tag: str = ""):
                     d["n"] += 1
                     d["wins"] += (r[0] or 0.0) > 0
             first = conn.execute("SELECT MIN(day) FROM fno_momo_paper_trades WHERE tag = ?", (v["tag"],)).fetchone()[0]
+            # B-1789 (user 2026-12-01): min / max capital (1 lot x entry premium) over every trade this variant ever took
+            caps, pnl_inr = [], 0.0
+            for e, u, st, npct, why in conn.execute("SELECT entry_price, underlying, status, net_pct, close_reason FROM "
+                                                    "fno_momo_paper_trades WHERE tag = ?", (v["tag"],)).fetchall():
+                c = _fno_min_capital_inr(e, _fno_lot_size_cached(u))
+                if c is None:
+                    continue
+                caps.append(c)
+                # B-1789: INR profit = net % (after the 0.8% cost model) x 1-lot capital, closed trades, frozen quotes out
+                if st == "closed" and not _fno_momo_is_stale_close(why):
+                    pnl_inr += c * (npct or 0.0) / 100.0
             gw, gl = sum(x for x in nets if x > 0), -sum(x for x in nets if x < 0)
             per_var[v["tag"]] = {"gate": v["gate"], "retired": bool(v.get("retired")),
                                  "trail_pct": round(_fno_momo_trail(v) * 100, 2), "target_pct": round((v.get("target") or 0) * 100, 2) or None, "n": len(nets), "wins": sum(1 for x in nets if x > 0),
                                  "net_pct_sum": round(sum(nets), 4),
                                  "pf_net": round(gw / gl, 3) if gl > 0 else None,  # B-1681: profit factor, net
-                                 "stale_excluded": len(allr) - len(nets), "daily": daily, "first_day": first}
+                                 "stale_excluded": len(allr) - len(nets), "daily": daily, "first_day": first,
+                                 "min_capital_inr": min(caps) if caps else None, "max_capital_inr": max(caps) if caps else None,
+                                 "net_pnl_inr": round(pnl_inr, 2)}
     for r in rows:
         r["opened_ist"], r["closed_ist"] = _ist(r.get("opened_ts")), _ist(r.get("close_ts"))
         # user 2026-11-23: running P&L on the open row (last seen premium vs entry, net of the 0.8% cost model)
