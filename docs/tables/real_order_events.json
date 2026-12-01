@@ -154679,7 +154679,19 @@
    "prev_state": null,
    "new_state": "no real short row in this app; no order sent",
    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 12891,
+   "ts": 1796097626.7044513,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": null,
+   "leg": "sl",
+   "event": "corporate_action_rebased",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "prices x0.5000, paper qty /0.5000",
+   "detail": "reason: B-1765 Bonus 1:1 (ex 2026-11-30, nse): stored entry/stop/trail re-based so the stop is not falsely breached | {\"changed\": {\"real_positions_swing\": 1, \"signal_state_swing\": 1, \"tracked_union\": 1, \"swing_entry_stop\": 1, \"positions\": 1}, \"voided_paper_stop_exits\": 0, \"live\": 925.4}"
   }
  ],
- "synced_at_utc": "2026-12-01T03:59:09Z"
+ "synced_at_utc": "2026-12-01T04:00:37Z"
 }
