@@ -408,8 +408,8 @@ Total rows: 1556 | closed: 1057 | not closed: 499
 | B-1800 | P2 | USER | 2026-12-01 IST |  |
 | B-1801 | P2 | USER | 2026-12-01 IST | needs |
 | B-1802 | P2 | USER | 2026-12-01 IST |  |
-| B-1804 | P2 | VIEW | FIXED (on branch; awaiting deploy) | owed, awaiting, waiting |
-| B-1805 | P2 | UPSTASH | FIXED (deploying) |  |
+| B-1804 | P2 | VIEW | DEPLOYED (deploy-gate run 46690781966, 2026-12-01 21:57 IST) | owed |
+| B-1805 | P2 | UPSTASH | DEPLOYED (deploy-gate run 46690781966, 2026-12-01 21:57 IST; /upstash-usage upstash_official live, error null) |  |
 | B-1456 | P3 | PARKED | 2026-11-03 00:35 IST |  |
 | B-1457 | P3 | FROM | 2026-11-03 00:35 IST | owed, needs |
 | B-1503 | P3 | OPEN | 2026-11-06 | owed, follow-up |
