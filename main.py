@@ -28293,7 +28293,9 @@ def _maybe_place_real_swing_exit(conn, symbol, reason: str = None):
                    f"not sending a second one (the SL stays resting)")
         return
 
-    if _swing_exit_t1_blocked(conn, symbol, row):
+    _part = _swing_exit_ca_partial_qty(conn, symbol, row)  # B-1795: bonus/split exception to one-order exits
+    _exit_qty = _part or int(row["qty"])
+    if not _part and _swing_exit_t1_blocked(conn, symbol, row):
         return  # B-1791: Kotak RMS said only part is sellable; keep the SL resting instead of cancel + doomed SELL
 
     if row["sl_order_id"]:
@@ -28316,17 +28318,25 @@ def _maybe_place_real_swing_exit(conn, symbol, reason: str = None):
     _why_log(
         conn, symbol, "exit", "intent", kotak_trading_symbol=row["kotak_trading_symbol"],
         prev_state=f"long {row['qty']} @ Rs{row['entry_price']:.2f}", new_state="market SELL about to be sent to Kotak")
-    result = kotak_real_orders.place_real_exit(row["kotak_trading_symbol"], row["qty"])
+    result = kotak_real_orders.place_real_exit(row["kotak_trading_symbol"], _exit_qty)
     if result.get("ok"):
-        conn.execute("DELETE FROM real_positions_swing WHERE symbol = ?", (symbol,))
         exit_qty = int(result["qty"])
+        _rest = int(row["qty"]) - exit_qty if _part else 0
+        if _rest > 0:  # B-1795: the unsellable bonus/split shares stay tracked; the exit retry sells them once credited
+            conn.execute("UPDATE real_positions_swing SET qty = ?, sl_order_id = NULL WHERE symbol = ?", (_rest, symbol))
+            _SWING_EXIT_T1_BLOCK.pop(symbol, None)
+        else:
+            conn.execute("DELETE FROM real_positions_swing WHERE symbol = ?", (symbol,))
+        _xdetail = "; ".join(x for x in (
+            None if result["fill_price_confirmed"] else "fill not yet confirmed by Kotak",
+            f"B-1795 partial exit: sold the {exit_qty} sellable shares, {_rest} bonus/split shares not yet "
+            f"credited stay tracked and are sold when Kotak allows" if _rest > 0 else None) if x) or None
         _log_real_attempt(
             conn, symbol, "S", "confirmed", kotak_trading_symbol=row["kotak_trading_symbol"],
             qty=exit_qty, price_est=result.get("fill_price"),
             notional_inr=exit_qty * result["fill_price"] if result.get("fill_price") else None,
             order_id=result["order_id"], raw_response=result.get("raw_response"),
-            detail=None if result["fill_price_confirmed"] else "fill not yet confirmed by Kotak",
-            strategy=row["strategy"], leg="exit",
+            detail=_xdetail, strategy=row["strategy"], leg="exit",
         )
         conn.commit()
         _sync_real_positions_swing_external(conn)
@@ -28353,6 +28363,28 @@ def _maybe_place_real_swing_exit(conn, symbol, reason: str = None):
             prev_state=f"long {row['qty']} @ Rs{row['entry_price']:.2f}",
             new_state="still open (exit attempt failed)", detail=result.get("detail"),
         )
+
+
+SWING_EXIT_CA_PARTIAL_DAYS = 15  # B-1795: a bonus/split applied this recently allows the partial-exit exception
+
+
+def _swing_exit_ca_partial_qty(conn, symbol, row) -> int:
+    """B-1795 (user 2026-12-01 "This rule is exception applicable on split or bonus share cases. So make an exception"):
+    the one-order exit rule (B-1762) has ONE exception. When Kotak RMS rejected the full exit with "only N of qty
+    sellable" (T1, B-1791) AND a bonus/split was applied to this symbol in the last SWING_EXIT_CA_PARTIAL_DAYS days
+    (corporate_action_applied, B-1765), sell the N sellable shares now; the rest stay tracked and the exit retry sells
+    them once credited. Returns N, or 0 (no exception: the normal single full-qty exit / B-1791 hold applies)."""
+    hit = _SWING_EXIT_T1_BLOCK.get(symbol)
+    qty = int(row["qty"] or 0)
+    if not hit or hit[2] != qty or not (0 < hit[1] < qty):
+        return 0
+    try:
+        since = (ist_now() - dt.timedelta(days=SWING_EXIT_CA_PARTIAL_DAYS)).strftime("%Y-%m-%d")
+        ca = conn.execute("SELECT factor FROM corporate_action_applied WHERE symbol = ? AND ex_date >= ? AND factor > 0 AND ABS(factor - 1) > 0.000001",
+                          (_ca_base(symbol), since)).fetchone()
+    except Exception:  # noqa: BLE001
+        return 0
+    return int(hit[1]) if ca else 0
 
 
 _SWING_EXIT_T1_BLOCK: dict = {}  # symbol -> (epoch, sellable, qty) from Kotak's "Check T1 holdings" exit rejection
