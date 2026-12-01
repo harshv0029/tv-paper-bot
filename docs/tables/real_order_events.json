@@ -157583,7 +157583,67 @@
    "prev_state": "long 4 @ Rs923.80",
    "new_state": "market SELL about to be sent to Kotak",
    "detail": "reason: retry of paper swing exit already recorded: oneil_stop_hit"
+  },
+  {
+   "id": 13133,
+   "ts": 1796105358.6012487,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": null,
+   "leg": "sl",
+   "event": "cleared_no_live_sl_at_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "none",
+   "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
+  },
+  {
+   "id": 13134,
+   "ts": 1796105362.4423745,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "exit",
+   "event": "kotak_rejected",
+   "order_id": "261201000405337",
+   "prev_state": "sent to Kotak",
+   "new_state": "rejected",
+   "detail": "reason: real market SELL exit; Kotak rejected it | repeat #4 within 300s: RMS:Rule: Check T1 holdings including TT/BE/Z/T/TS ,Used:4.0"
+  },
+  {
+   "id": 13135,
+   "ts": 1796105362.4611347,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "exit",
+   "event": "failed",
+   "order_id": null,
+   "prev_state": "long 4 @ Rs923.80",
+   "new_state": "still open (exit attempt failed)",
+   "detail": "reason: retry of paper swing exit already recorded: oneil_stop_hit | order 261201000405337 rejected: RMS:Rule: Check T1 holdings including TT/BE/Z/T/TS ,Used:4.00, Available:2.00  for entity account-*** across exchange across segment across product "
+  },
+  {
+   "id": 13136,
+   "ts": 1796105375.3948953,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "sl",
+   "event": "kotak_rejected",
+   "order_id": "261201000405569",
+   "prev_state": "sent to Kotak",
+   "new_state": "rejected",
+   "detail": "reason: resting SELL stop-loss to protect an open long/swing position; Kotak rejected it | Kotak rejRsn: RMS:Rule: Check T1 holdings including TT/BE/Z/T/TS ,Used:4.00, Available:2.00  for entity account-*** across exchange across segment across product"
+  },
+  {
+   "id": 13137,
+   "ts": 1796105381.237247,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261201000405662",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs882.25",
+   "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs882.25 (target stop Rs882.25)"
   }
  ],
- "synced_at_utc": "2026-12-01T06:09:18Z"
+ "synced_at_utc": "2026-12-01T06:09:43Z"
 }
