@@ -33,6 +33,22 @@
    "symbol": "ATGL.NS"
   },
   {
+   "day": "2026-11-27",
+   "entry_order_id": null,
+   "entry_price": 160.615,
+   "first_seen_day": "2026-11-27",
+   "is_short": 0,
+   "kotak_trading_symbol": "BANKINDIA-EQ",
+   "opened_at": 1795772796.7706723,
+   "owner": "swing",
+   "qty": 2,
+   "sl_trigger_price": 146.69,
+   "source": "holding",
+   "stop_loss": 126.73,
+   "strategy": "holding_atr_stop",
+   "symbol": "BANKINDIA.NS"
+  },
+  {
    "day": "2026-11-09",
    "entry_order_id": "261109000191497",
    "entry_price": 373.3,
@@ -75,7 +91,7 @@
    "owner": "swing",
    "qty": 9,
    "sl_trigger_price": 182.43,
-   "source": "holding",
+   "source": "position",
    "stop_loss": 182.4329335384223,
    "strategy": "macddiv__line_any__long__1h__atr3_w5__nonovl__v2",
    "symbol": "GAIL.NS"
@@ -139,7 +155,7 @@
    "owner": "swing",
    "qty": 1,
    "sl_trigger_price": 921.95,
-   "source": "holding",
+   "source": "position",
    "stop_loss": 921.9101766530641,
    "strategy": "macddiv__line_any__long__1h__atr3_w5__nonovl__v2",
    "symbol": "INDIANB.NS"
@@ -162,6 +178,22 @@
   },
   {
    "day": "2026-11-30",
+   "entry_order_id": null,
+   "entry_price": 479.13,
+   "first_seen_day": "2026-11-27",
+   "is_short": 0,
+   "kotak_trading_symbol": "IRCTC-EQ",
+   "opened_at": 1796010328.7479203,
+   "owner": "swing",
+   "qty": 1,
+   "sl_trigger_price": 452.7,
+   "source": "holding",
+   "stop_loss": 452.66,
+   "strategy": "holding_atr_stop",
+   "symbol": "IRCTC.NS"
+  },
+  {
+   "day": "2026-11-30",
    "entry_order_id": "261130000017260",
    "entry_price": 97.08,
    "first_seen_day": "2026-11-30",
@@ -171,7 +203,7 @@
    "owner": "swing",
    "qty": 2,
    "sl_trigger_price": 89.51,
-   "source": "holding",
+   "source": "position",
    "stop_loss": 89.50857434953961,
    "strategy": "oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2",
    "symbol": "MAHABANK.NS"
@@ -251,7 +283,7 @@
    "owner": "swing",
    "qty": 1,
    "sl_trigger_price": 349.5,
-   "source": "holding",
+   "source": "position",
    "stop_loss": 349.48436323300456,
    "strategy": "macddiv__hist_any__long__1h__atr3_w5__nonovl__v2",
    "symbol": "NYKAA.NS"
@@ -305,6 +337,38 @@
    "symbol": "PNB.NS"
   },
   {
+   "day": "2026-11-25",
+   "entry_order_id": "261125000402073",
+   "entry_price": 1837.0,
+   "first_seen_day": "2026-11-25",
+   "is_short": 0,
+   "kotak_trading_symbol": "SBILIFE-EQ",
+   "opened_at": 1795589540.94139,
+   "owner": "swing",
+   "qty": 1,
+   "sl_trigger_price": 1798.4,
+   "source": "holding",
+   "stop_loss": 1798.350027656595,
+   "strategy": "macddiv__line_any__long__1h__atr3_w5__nonovl__v2",
+   "symbol": "SBILIFE.NS"
+  },
+  {
+   "day": "2026-11-25",
+   "entry_order_id": "261125000402709",
+   "entry_price": 3164.3,
+   "first_seen_day": "2026-11-25",
+   "is_short": 0,
+   "kotak_trading_symbol": "SUPREMEIND-EQ",
+   "opened_at": 1795589577.8688855,
+   "owner": "swing",
+   "qty": 1,
+   "sl_trigger_price": 3093.2,
+   "source": "holding",
+   "stop_loss": 3093.1246700034803,
+   "strategy": "macddiv__line_any__long__1h__atr3_w5__nonovl__v2",
+   "symbol": "SUPREMEIND.NS"
+  },
+  {
    "day": "2026-11-27",
    "entry_order_id": "261127000051405",
    "entry_price": 923.8,
@@ -347,7 +411,7 @@
    "owner": "swing",
    "qty": 2,
    "sl_trigger_price": 221.44,
-   "source": "holding",
+   "source": "position",
    "stop_loss": 215.61126906652208,
    "strategy": "reversal__island_none_tfs__long__1d__atr4_within8__nonovl__v2",
    "symbol": "VEDL.NS"
