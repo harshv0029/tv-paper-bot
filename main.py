@@ -25348,6 +25348,9 @@ def _upstash_official_month(http_get=None, now=None):
                      "month_bandwidth_bytes": _num("total_monthly_bandwidth"),
                      "month_requests": _num("total_monthly_requests"),
                      "month_billing_usd": _num("total_monthly_billing"),
+                     # B-1788: data size held (free tier 250 MB); field name varies across API versions
+                     "storage_bytes": _num("current_storage", "total_storage", "storage", "db_disk_usage",
+                                           "total_monthly_storage"),
                      "fetched_at_ist": _ist_str(now)}
         c["error"] = None
     except Exception as e:  # never break the endpoint; keep the last good figure
@@ -25437,10 +25440,36 @@ def _upstash_usage_totals() -> tuple:
     return fams, tot_b, tot_o
 
 
+# B-1788 (user 2026-12-01 "commands 500k / bandwidth 10 GB / storage 250 MB are limits for the month ... optimise and
+#   track these so it does not get exhausted before month end"): commands and bandwidth were already paced (B-1577 /
+#   B-1691 cumulative daily budget, conserve 60%, critical 90%, 5% month reserve for real-money writes). Storage had no
+#   guard: research writes (tape, candles, paper mirrors) now also back off at 70% / 85% of 250 MB, read from Upstash's
+#   own figure (cached, management key). Unknown storage -> no extra limit (the command/byte pacing still applies).
+_UPSTASH_STORAGE_LIMIT_BYTES = 250_000_000
+_UPSTASH_STORAGE_CONSERVE_FRAC = 0.70
+_UPSTASH_STORAGE_CRITICAL_FRAC = 0.85
+
+
+def _upstash_storage_frac():
+    """Share of the 250 MB storage in use (Upstash's cached official figure), or None when unknown. Never fetches."""
+    d = _UPSTASH_OFFICIAL_CACHE.get("data") or {}
+    b = d.get("storage_bytes")
+    return None if not isinstance(b, (int, float)) else b / _UPSTASH_STORAGE_LIMIT_BYTES
+
+
+def _upstash_storage_level() -> int:
+    f = _upstash_storage_frac()
+    if f is None:
+        return 0
+    return 2 if f >= _UPSTASH_STORAGE_CRITICAL_FRAC else 1 if f >= _UPSTASH_STORAGE_CONSERVE_FRAC else 0
+
+
 def _upstash_budget_level() -> int:
-    """0 ok, 1 conserve, 2 critical - by the larger of bytes and commands used vs today's budget."""
+    """0 ok, 1 conserve, 2 critical - by the larger of bytes and commands used vs today's budget (B-1788: and the
+    storage held vs the 250 MB free tier)."""
     frac = _upstash_budget_frac()  # B-1577: cumulative over the month
-    return 2 if frac >= _UPSTASH_CRITICAL_FRAC else 1 if frac >= _UPSTASH_CONSERVE_FRAC else 0
+    lvl = 2 if frac >= _UPSTASH_CRITICAL_FRAC else 1 if frac >= _UPSTASH_CONSERVE_FRAC else 0
+    return max(lvl, _upstash_storage_level())
 
 
 _UPSTASH_OFF_HOURS_SLOWDOWN = 1  # B-1342 was 6; B-1777 (user 2026-11-30 23:15 IST "Yes" to removing the off-hours slowdowns): off
@@ -25543,6 +25572,7 @@ def _upstash_usage_persist(force: bool = False) -> None:
         if not force and now - _upstash_usage_last_persist < _UPSTASH_USAGE_PERSIST_SEC:
             return
         _upstash_usage_last_persist = now
+        _upstash_official_month()  # B-1788: refresh Upstash's own month + storage figures (15-min cache, no Redis quota)
         day = ist_now().strftime("%Y-%m-%d")
         if _upstash_usage_base_day != day:
             raw = _upstash_get(_UPSTASH_USAGE_KEY)
@@ -36638,6 +36668,10 @@ def upstash_usage():
             # B-1613: Upstash's own month-to-date figure (None until the management key is set on Render)
             "upstash_official": _upstash_official_month(),
             "upstash_official_error": _UPSTASH_OFFICIAL_CACHE["error"],
+            # B-1788: storage vs the 250 MB free tier (None until the management key is set) and the level it adds
+            "storage_limit_bytes": _UPSTASH_STORAGE_LIMIT_BYTES,
+            "storage_used_pct": (None if _upstash_storage_frac() is None else round(100 * _upstash_storage_frac(), 1)),
+            "storage_level": _upstash_storage_level(), "budget_level": _upstash_budget_level(),
             # B-1609: View 4 shows month usage vs the free-tier 10 GB / 500k-command monthly limit
             "month_limit_bytes": _UPSTASH_MONTHLY_BYTES,
             "month_used_pct": round(100 * (sum(v[0] for v in _upstash_month_prior.values()) + tot) / _UPSTASH_MONTHLY_BYTES, 2),
@@ -44520,6 +44554,16 @@ FNO_MOMO_REACTIVATED_B1778 = tuple({k: x for k, x in v.items() if k != "retired"
 FNO_MOMO_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_REACTIVATED_B1778 + _FNO_MOMO_ATMC_SET  # atmchain set stays last
 FNO_MOMO_RETIRED_VARIANTS = ()
 FNO_MOMO_ALL_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_RETIRED_VARIANTS
+# B-1786 (user 2026-12-01 "i hope now your monitoring set for each of trade entry is plus minus 10 from atm and top 5
+#   most traded contract for the day ... if not implemented then implement that"): EVERY View 6 variant's entry
+#   candidates = each index's ATM +-10 legs (CE + PE) + its top-5 most-traded contracts (the B-1780 union), whatever its
+#   gate. Tags stay as they are (immutable; the B-1773 daily matrix shows the switch day). Set in place so every tuple
+#   above (twins, grid, reactivated, atmchain set) sees the same dicts. No variant exits by most-active rank any more.
+#   PAPER ONLY.
+FNO_MOMO_UNION_UNIVERSE = "atm10_top5"
+FNO_MOMO_UNION_SINCE = "2026-12-01"
+for _v in FNO_MOMO_ALL_VARIANTS:
+    _v["universe"] = FNO_MOMO_UNION_UNIVERSE
 
 
 def _fno_momo_is_atm10(variant) -> bool:
@@ -44551,7 +44595,8 @@ def _fno_atm10_groups(now_ts: float, top5_from=None) -> dict:
     """B-1777: {index: [ATM +-10 legs]} from the tape's cached chain window; {} when older than FNO_ATMC_CHAIN_MAX_AGE_S.
     B-1780: top5_from = the most-active groups -> each index's top-5 rows outside the window are added."""
     if now_ts - (_FNO_ATMC_CACHE.get("ts") or 0.0) > FNO_ATMC_CHAIN_MAX_AGE_S:
-        return {}
+        # B-1786: the ATM half is missing, the top-5 half of the union still stands
+        return {u: list((rows or [])[:5]) for u, rows in (top5_from or {}).items() if rows}
     g = {u: list((w or ([], None))[0] or []) for u, w in (_FNO_ATMC_CACHE.get("chains") or {}).items()}
     if top5_from is not None:
         for u, extra in _fno_top5_extra(top5_from, g).items():
@@ -44706,12 +44751,14 @@ def _fno_momo_oi_greeks_gate(m: dict):
     return True, None
 
 
-def _fno_momo_pick(groups: dict, day: str = ""):
+def _fno_momo_pick(groups: dict, day: str = "", top_n=FNO_MOMO_TOP_N):
     """Top FNO_MOMO_TOP_N by contracts traded per index -> the one with the largest positive % change, or None.
-    B-1679 (b): a contract expiring today is never picked (expiry-day premiums gap far past a 2% stop)."""
+    B-1679 (b): a contract expiring today is never picked (expiry-day premiums gap far past a 2% stop).
+    B-1786: top_n=None reads every row (the ATM +-10 + top-5 union)."""
     best = None
     for u in _FNO_INDEX_UNDERLYINGS:
-        for rank, r in enumerate((groups or {}).get(u, [])[:FNO_MOMO_TOP_N], 1):
+        rows = (groups or {}).get(u, [])
+        for rank, r in enumerate(rows if top_n is None else rows[:top_n], 1):
             if day and _fno_momo_is_expiry_day(r.get("contract"), day):
                 continue
             pc, px = _fno_num(r.get("pChange")), _fno_num(r.get("lastPrice"))
@@ -45131,7 +45178,7 @@ def _fno_momo_step(conn, now=None, snapshot=None, now_ts=None, variant=None, quo
                            if variant.get("universe") == "atm10_top5" else None))  # B-1780
                 if not chains:
                     checked = [{"contract": None, "skip": "skipped_atm_chain_unavailable"}]
-            elif _fno_momo_is_atm10(variant) and not _fno_atm10_groups(now_ts):
+            elif _fno_momo_is_atm10(variant) and not _fno_atm10_groups(now_ts, _fno_top5_src(variant, groups)):
                 cand, v2m, checked = None, None, [{"contract": None, "skip": "skipped_atm_chain_unavailable"}]
             elif variant["gate"] == "pullback_v4":
                 cand, v2m, checked = _fno_momo_pick_v4(_fno_atm10_groups(now_ts, _fno_top5_src(variant, groups))
@@ -45150,13 +45197,21 @@ def _fno_momo_step(conn, now=None, snapshot=None, now_ts=None, variant=None, quo
                                                        atm=_fno_momo_is_atm10(variant),
                                                        min_leverage=variant.get("min_leverage"))
             else:
-                cand, v2m, checked = _fno_momo_pick_v2(groups, pct, snap.get("index_detail") or {}, now, now_ts, day)
+                cand, v2m, checked = _fno_momo_pick_v2(_fno_atm10_groups(now_ts, _fno_top5_src(variant, groups))
+                                                       if _fno_momo_is_atm10(variant) else groups,
+                                                       pct, snap.get("index_detail") or {}, now, now_ts, day,
+                                                       atm=_fno_momo_is_atm10(variant))  # B-1786: mtf_v2 on the union
             scan = {"ts": now_ts, "candidate": cand, "entered": False, "skip": None, "checked": checked[:30]}
+        elif _fno_momo_is_atm10(variant):  # B-1786: the rank gates read the union (largest day % of every leg)
+            ug = _fno_atm10_groups(now_ts, _fno_top5_src(variant, groups))
+            cand = _fno_momo_pick(ug, day, top_n=None) if ug else None
+            scan = {"ts": now_ts, "candidate": cand, "entered": False,
+                    "skip": None if ug else "skipped_atm_chain_unavailable"}
         else:
             cand = _fno_momo_pick(groups, day)
             scan = {"ts": now_ts, "candidate": cand, "entered": False, "skip": None}
         if cand is None:
-            scan["skip"] = _fno_momo_v2_top_skip(checked) if v2 else "skipped_no_positive_candidate"
+            scan["skip"] = _fno_momo_v2_top_skip(checked) if v2 else (scan["skip"] or "skipped_no_positive_candidate")
         else:
             if v2:
                 senti = True
@@ -45951,6 +46006,80 @@ def trade_view3():
 def trade_view4():
     """Live end-to-end flow (user 2026-10-21): queue -> scan -> decision -> real order -> open position/stop, animated. Read-only."""
     return FileResponse("static/trade-view4.html", headers={"Cache-Control": "no-store, max-age=0"})
+
+
+# B-1787 (user 2026-12-01 "for india vix ... create its line graph for the day, with an option to see the time frame
+#   change like 1 week, 1 month and so on"): Yahoo ^INDIAVIX closes for View 6's chart. Display only (never an entry
+#   input). In-memory cache per range: 60 s for the day, 30 min for longer ranges.
+VIX_RANGES = {"1d": ("1d", "5m", 60), "1w": ("5d", "15m", 1800), "1m": ("1mo", "1h", 1800),
+              "3m": ("3mo", "1d", 1800), "1y": ("1y", "1d", 1800)}
+_VIX_CACHE: dict = {}
+
+
+def _vix_points(df) -> list:
+    if df is None or df.empty:
+        return []
+    if isinstance(df.columns, pd.MultiIndex):
+        df.columns = df.columns.get_level_values(0)
+    out = []
+    for ts, px in df["Close"].dropna().items():
+        t = pd.Timestamp(ts)
+        t = (t.tz_localize("UTC") if t.tzinfo is None else t).tz_convert("Asia/Kolkata")
+        out.append([t.strftime("%Y-%m-%d %H:%M"), round(float(px), 2)])
+    return out
+
+
+def _vix_tape_points(day: str, conn=None) -> list:
+    """B-1787: [["YYYY-MM-DD HH:MM", vix]] from the day's fno_tape rows (local SQLite only, no Upstash read)."""
+    own = conn is None
+    c = conn or get_db()
+    try:
+        _fno_tape_ensure(c)
+        out = []
+        for m, p in c.execute("SELECT minute, payload FROM fno_tape WHERE day = ? ORDER BY minute", (day,)).fetchall():
+            try:
+                v = _fno_num(((json.loads(p) or {}).get("vix") or {}).get("last"))
+            except (TypeError, ValueError):
+                continue
+            if v > 0:
+                out.append([f"{day} {m}", round(v, 2)])
+        return out
+    except Exception:  # noqa: BLE001
+        return []
+    finally:
+        if own:
+            c.close()
+
+
+@app.get("/india-vix-history")
+def india_vix_history(range: str = "1d"):
+    rng = range if range in VIX_RANGES else "1d"
+    period, interval, ttl = VIX_RANGES[rng]
+    hit = _VIX_CACHE.get(rng)
+    if hit and time.time() - hit[0] < ttl:
+        return hit[1]
+    pts, err = [], None
+    try:
+        pts = _vix_points(yf.download("^INDIAVIX", period=period, interval=interval, progress=False, threads=False))
+        if not pts and rng == "1d":  # no session yet today: the latest session from 5 days of bars
+            pts = _vix_points(yf.download("^INDIAVIX", period="5d", interval=interval, progress=False, threads=False))
+            pts = [p for p in pts if p[0][:10] == pts[-1][0][:10]] if pts else []
+    except Exception as e:  # noqa: BLE001
+        err = f"{type(e).__name__}: {str(e)[:120]}"
+    src = "yahoo ^INDIAVIX"
+    if not pts and rng == "1d":  # Yahoo empty or down: the bot's own per-minute VIX from today's F&O tape
+        pts, src = _vix_tape_points(ist_now().strftime("%Y-%m-%d")), "fno_tape (NSE allIndices, per minute)"
+    if not pts and not err:
+        err = "no VIX data from Yahoo" + (" or today's tape" if rng == "1d" else "")
+    out = {"range": rng, "interval": interval if src.startswith("yahoo") else "1m", "points": pts, "error": err,
+           "source": src,
+           "last": pts[-1][1] if pts else None,
+           "change_pct": round((pts[-1][1] / pts[0][1] - 1) * 100, 2) if len(pts) > 1 and pts[0][1] else None}
+    if pts:
+        _VIX_CACHE[rng] = (time.time(), out)
+    elif hit:
+        return dict(hit[1], error=err or "no data; showing the last good copy")
+    return out
 
 
 @app.get("/trade-view6")

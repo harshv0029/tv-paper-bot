@@ -154,9 +154,9 @@ def test_no_top3_exit_for_the_atmchain_variant(db):
     assert main._fno_momo_step(db, now=MON, snapshot=snap, now_ts=T0, variant=VA, quote=lambda c, u: 101.5) == []
     assert _open(db) is not None
     db.execute("DELETE FROM fno_momo_paper_trades")
-    _hold(db, V3["tag"], T0 - 120, path)  # control: the most-active plan does exit on rank loss
+    _hold(db, V3["tag"], T0 - 120, path)  # B-1786: the most-active plan reads the union now - no rank exit either
     acts = main._fno_momo_step(db, now=MON, snapshot=snap, now_ts=T0, variant=V3, quote=lambda c, u: 101.5)
-    assert [a["reason"] for a in acts] == ["confidence_lost_top3"]
+    assert acts == []
 
 
 @pytest.mark.parametrize("now_off,px,pct,want", [

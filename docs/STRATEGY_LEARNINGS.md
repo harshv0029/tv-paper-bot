@@ -2791,3 +2791,11 @@ Profit-booking / exit takeaway: on a 1-share delivery holding, Rs23.60 DP is pai
 - Design: one factor changes per comparison on the same scans, so the daily net matrix gives each factor's marginal effect (signal, leverage filter, exit) instead of one tuned winner. Read it as main effects first, interactions only once >= 10 days with CE and PE days exist.
 - Risk of the wide window: 09:15-09:30 premiums are noisy and spreads wide; first-15-min entries will show it. Compare pre/post-09:30 entries per tag before trusting any.
 - Profit-booking / exit takeaway: the exit factor (2% trail/15 min vs 5% trail/30 min vs + 12% target) is tested across all three entry signals, so a better exit must win across signals, not only for one.
+
+### 2026-12-01 Weekly context review (B-1785)
+The largest repeat costs this week were multi-call live checks (dispatch, poll, parse) and full-suite output; both are now one script call that prints only what is needed. Unused connectors (Apollo.io, 104 tool names) still cost every turn.
+Profit-booking / exit takeaway: none (process only); lower context keeps more room for the trade reviews that do find profit.
+
+### 2026-12-01 View 6 union universe on every variant (B-1786)
+Every View 6 paper variant now chooses from each index ATM +-10 legs plus its top-5 most-traded contracts. Variants that differed only by universe now trade the same legs, so from 01-Dec their rows in the daily matrix should match; any gap between them is noise in the paper engine, not a strategy edge. Judge the union against each tag's pre-01-Dec days.
+Profit-booking / exit takeaway: the most-active rank exit (confidence_lost_top3) is gone for every variant; exits are now trail, time, target, 15:15, stale quote and sentiment only, so compare the old rank gates' hold times before and after 01-Dec.

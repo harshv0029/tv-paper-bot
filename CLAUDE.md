@@ -12,7 +12,8 @@ full file wins.
   (~0.4 MB), `main.py` or `docs/CLAUDE_RULES_FULL.md` whole. Grep by ID or keyword, then
   read only that line range.
 - To pick work, read `docs/BACKLOG_PROGRESS.md` (generated, short), not the backlog itself.
-- Diag logs: `python3 scripts/diag_json.py <log> key a.b` prints only the named keys.
+- Live checks: `scripts/diag.sh /health <log> [kotak] key a.b` (dispatch, wait, print named keys only).
+  Full suite: `scripts/suite.sh <log>` (ast.parse + suite, prints failures + 1 summary line).
 - Test output: run pytest with `-q` to a log file and show only the `tail -3`. Focused
   tests while working; the full suite (~20 min) runs once, in the background, before a commit.
 - Edit the backlog and learnings with append, sed or Edit on the exact rows. Never rewrite
@@ -93,7 +94,8 @@ full file wins.
 - Re-test every registry tag every 6 months (`scripts/retest_due.py`).
 - NSE official MCP (`mcp__NSE_Bhavcopy__*`, `mcp__NSE_LIVE__*`, B-1669): user 2026-11-22 "use them whenever you think useful". Research, reviews and data checks only; never a real entry/SL source (1-3 min delayed, informational terms).
 - Single-leg options (user 2026-11-27, B-1757): candidates come from each index's ATM +-10 strike legs (CE+PE), chosen by
-  our own logic. The View 6 most-traded-5 list is for the user's eyes only; never rank or exit by it.
+  our own logic, plus (user 2026-12-01, B-1786) each index's top-5 most-traded contracts, for every View 6
+  variant. No exit by most-active rank.
 - `docs/STRATEGY_LEARNINGS.md`: add an entry for every strategy, result or exit discussion.
   End each entry with a "Profit-booking / exit takeaway" line.
 
