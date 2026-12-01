@@ -154703,7 +154703,67 @@
    "prev_state": null,
    "new_state": "no sell sent; stop/entry need a bonus/split re-base",
    "detail": "reason: B-1765 strategy stop through the market at placement (B-1520) breach: live Rs917.50 vs stored Rs1764.50 = x0.520, matches a corporate-action factor 0.5000; selling would act on a pre-bonus/split price"
+  },
+  {
+   "id": 12893,
+   "ts": 1796097747.145217,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": null,
+   "leg": "exit",
+   "event": "held_suspected_corporate_action",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "no sell sent; stop/entry need a bonus/split re-base",
+   "detail": "reason: B-1765 entry-day stop breach: live Rs917.25 vs stored Rs1764.50 = x0.520, matches a corporate-action factor 0.5000; selling would act on a pre-bonus/split price"
+  },
+  {
+   "id": 12894,
+   "ts": 1796097747.7479618,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": null,
+   "leg": "exit",
+   "event": "held_suspected_corporate_action",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "no sell sent; stop/entry need a bonus/split re-base",
+   "detail": "reason: B-1765 paper stop exit: live Rs924.20 vs stored Rs1847.60 = x0.500, matches a corporate-action factor 0.5000; selling would act on a pre-bonus/split price"
+  },
+  {
+   "id": 12895,
+   "ts": 1796097751.4654157,
+   "symbol": "ABCAPITAL.NS",
+   "kotak_trading_symbol": "ABCAPITAL-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261201000017469",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs385.60",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs385.60 already covers the position (target stop Rs373.25), adopted, nothing placed"
+  },
+  {
+   "id": 12896,
+   "ts": 1796097755.88806,
+   "symbol": "WIPRO.NS",
+   "kotak_trading_symbol": "WIPRO-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261201000017873",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs180.88",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs180.88 already covers the position (target stop Rs180.88), adopted, nothing placed"
+  },
+  {
+   "id": 12897,
+   "ts": 1796097758.8337739,
+   "symbol": "BANKINDIA.NS",
+   "kotak_trading_symbol": "BANKINDIA-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261201000016043",
+   "prev_state": null,
+   "new_state": "cancelled before the exit",
+   "detail": "reason: time_exit_backstop: expected exit 2026-12-01 09:32 IST reached (immediate: no strategy time stop (adopted holding / unknown tag), closed by the time-exit sweep (B-1637))"
   }
  ],
- "synced_at_utc": "2026-12-01T04:02:26Z"
+ "synced_at_utc": "2026-12-01T04:02:41Z"
 }
