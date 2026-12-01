@@ -16,10 +16,10 @@ Total rows: 1550 | closed: 1057 | not closed: 493
 | BLOCKED | 58 |
 | P1 | 39 |
 | P2 | 38 |
-| BUILT | 24 |
+| BUILT | 23 |
 | DONE-MERGED | 22 |
 | SUPERSEDED | 19 |
-| USER | 18 |
+| USER | 19 |
 | DONE-PENDING-VERIFY | 16 |
 | UNKNOWN | 10 |
 | P3 | 9 |
@@ -328,7 +328,7 @@ Total rows: 1550 | closed: 1057 | not closed: 493
 | B-1775 | P1 | BUILT | 2026-11-30 22:41 IST | blocked, verify, needs |
 | B-1791 | P1 | BUILT | 2026-12-01 IST | blocked, needs, awaiting, waiting |
 | B-1795 | P1 | BUILT | 2026-12-01 IST | owed, awaiting, waiting |
-| B-1799 | P1 | BUILT | 2026-12-01 IST |  |
+| B-1799 | P1 | USER | 2026-12-01 IST |  |
 | B-311 | P2 | PARKED | User deferred 'later' | blocked, owner |
 | B-834 | P2 | PARKED | Sub-250-n O'Neil cells >=1.1 (flagprice 1d/1w n=28-226, hft 1d n=119-126 and 1w n=124-127; 20 cells) are an... |  |
 | B-842 | P2 | OPEN | Bidirectional follow-up from the trade-management run: the short brk20_min_rr mirror (atr3_rr4 2.468) beats... | needs, follow-up |
