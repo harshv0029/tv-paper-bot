@@ -13,16 +13,21 @@
   /* fixed tab bar: never scrolls; only the view below it does */
   #tabs{position:fixed;top:0;left:0;right:0;height:48px;display:flex;gap:8px;align-items:center;padding:0 16px;
         background:var(--panel);border-bottom:1px solid var(--border);z-index:10;}
-  #tabs button{background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:8px;
+  /* View buttons scroll sideways on narrow screens (mobile); health pill stays pinned right */
+  #vbtns{flex:1 1 auto;min-width:0;display:flex;gap:8px;align-items:center;overflow-x:auto;overflow-y:hidden;
+         -webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;scrollbar-width:none;}
+  #vbtns::-webkit-scrollbar{display:none;}
+  #tabs button{flex:none;white-space:nowrap;scroll-snap-align:start;background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:8px;
                padding:7px 16px;font:600 13px 'Inter',sans-serif;cursor:pointer;}
   #tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff;}
   /* B-1358: system health pill on the shell, so EVERY view shows Render/Upstash/freeze/memory problems in red */
-  #sys{margin-left:auto;min-width:0;max-width:60%;display:flex;align-items:center;gap:6px;font:600 12px 'Inter',sans-serif;
+  #sys{margin-left:auto;min-width:0;max-width:40%;flex:none;display:flex;align-items:center;gap:6px;font:600 12px 'Inter',sans-serif;
        color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid var(--border);border-radius:8px;padding:6px 10px;}
   #sys span{overflow:hidden;text-overflow:ellipsis;}
   #sys i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--muted);}
   #sys.ok{color:#22c55e;} #sys.ok i{background:#22c55e;}
   #sys.bad{color:#fff;background:#b91c1c;border-color:#ef4444;} #sys.bad i{background:#fff;}
+  @media (max-width:600px){#tabs{padding:0 8px;} #sys{padding:6px 8px;} #sys span{display:none;}}
   #views{position:fixed;top:48px;left:0;right:0;bottom:0;}
   #views iframe{display:none;width:100%;height:100%;border:0;background:var(--bg);}
   #views iframe.on{display:block;}
@@ -30,12 +35,15 @@
 </head>
 <body>
 <nav id="tabs">
+ <div id="vbtns">
   <button data-v="v1">View 1</button>
   <button data-v="v2">View 2</button>
   <button data-v="v3">View 3</button>
   <button data-v="v4">View 4 · Live</button>
   <button data-v="v5">View 5 · News</button>
   <button data-v="v6">View 6 · Index options</button>
+  <button data-v="v7">View 7 · Multi-leg</button>
+ </div>
   <div id="sys" title="System health"><i></i><span id="sysTxt">checking…</span></div>
 </nav>
 <div id="views">
@@ -45,6 +53,7 @@
   <iframe id="v4" title="View 4" data-src="/trade-view4"></iframe>
   <iframe id="v5" title="View 5" data-src="/trade-view5"></iframe>
   <iframe id="v6" title="View 6" data-src="/trade-view6"></iframe>
+  <iframe id="v7" title="View 7" data-src="/trade-view7"></iframe>
 </div>
 <script>
   // Each view keeps its own page and 10s polling; a view loads on its first click, then stays loaded so switching is instant.
@@ -55,7 +64,10 @@
       if (on && !f.src) f.src = f.dataset.src + location.search;
       f.classList.toggle("on", on);
     });
-    document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+    document.querySelectorAll("#tabs button").forEach(b => {
+      b.classList.toggle("on", b.dataset.v === v);
+      if (b.dataset.v === v) b.scrollIntoView({block: "nearest", inline: "nearest"});
+    });
     if (location.hash !== "#" + v) history.replaceState(null, "", "#" + v);
   }
   document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => show(b.dataset.v));
