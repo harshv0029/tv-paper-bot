@@ -154907,7 +154907,19 @@
    "prev_state": "long 1 @ Rs479.13",
    "new_state": "closed",
    "detail": "reason: time_exit_backstop: expected exit 2026-12-01 09:32 IST reached (immediate: no strategy time stop (adopted holding / unknown tag), closed by the time-exit sweep (B-1637))"
+  },
+  {
+   "id": 12910,
+   "ts": 1796097791.1015918,
+   "symbol": "NYKAA.NS",
+   "kotak_trading_symbol": "NYKAA-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261201000020675",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs349.50",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs349.50 already covers the position (target stop Rs349.50), adopted, nothing placed"
   }
  ],
- "synced_at_utc": "2026-12-01T04:03:14Z"
+ "synced_at_utc": "2026-12-01T04:03:46Z"
 }
