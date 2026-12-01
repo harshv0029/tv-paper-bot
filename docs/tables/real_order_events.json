@@ -154919,7 +154919,19 @@
    "prev_state": "live SL at Kotak",
    "new_state": "resting SELL trigger Rs349.50",
    "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs349.50 already covers the position (target stop Rs349.50), adopted, nothing placed"
+  },
+  {
+   "id": 12911,
+   "ts": 1796097827.5242157,
+   "symbol": "TMPV.NS",
+   "kotak_trading_symbol": "TMPV-EQ",
+   "leg": "short_entry",
+   "event": "confirmed",
+   "order_id": "261201000109180",
+   "prev_state": "no position",
+   "new_state": "short 3 @ Rs270.20",
+   "detail": "reason: paper short entry signal from strategy chan_kalman__band_mr__short__15m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2 passed the PFnet gate"
   }
  ],
- "synced_at_utc": "2026-12-01T04:03:46Z"
+ "synced_at_utc": "2026-12-01T04:04:00Z"
 }
