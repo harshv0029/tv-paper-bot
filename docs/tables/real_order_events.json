@@ -162791,7 +162791,31 @@
    "prev_state": "resting",
    "new_state": "filled @ Rs377.90",
    "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=S qty=1"
+  },
+  {
+   "id": 13567,
+   "ts": 1796183383.1842928,
+   "symbol": "VEDL.NS",
+   "kotak_trading_symbol": "VEDL-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261202000015687",
+   "prev_state": "resting @ Rs221.44",
+   "new_state": "cancelled (position exiting)",
+   "detail": "reason: reversal__island_none_tfs__long__1d__atr4_within8__nonovl__v2 paper swing exit: island_rule_exit"
+  },
+  {
+   "id": 13568,
+   "ts": 1796183383.1910605,
+   "symbol": "VEDL.NS",
+   "kotak_trading_symbol": "VEDL-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 2 @ Rs246.12",
+   "new_state": "market SELL about to be sent to Kotak",
+   "detail": "reason: reversal__island_none_tfs__long__1d__atr4_within8__nonovl__v2 paper swing exit: island_rule_exit"
   }
  ],
- "synced_at_utc": "2026-12-02T03:47:50Z"
+ "synced_at_utc": "2026-12-02T03:49:45Z"
 }
