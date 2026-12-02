@@ -1498,7 +1498,7 @@
    "buy_amt": 0.0,
    "sell_qty": 1.0,
    "sell_amt": 377.9,
-   "updated_at": 1796194454.808271
+   "updated_at": 1796194758.8270981
   },
   {
    "day": "2026-12-02",
@@ -1510,7 +1510,7 @@
    "buy_amt": 0.0,
    "sell_qty": 1.0,
    "sell_amt": 921.95,
-   "updated_at": 1796194454.808271
+   "updated_at": 1796194758.8270981
   },
   {
    "day": "2026-12-02",
@@ -1522,7 +1522,7 @@
    "buy_amt": 0.0,
    "sell_qty": 31.0,
    "sell_amt": 2127.84,
-   "updated_at": 1796194454.808271
+   "updated_at": 1796194758.8270981
   },
   {
    "day": "2026-12-02",
@@ -1532,9 +1532,21 @@
    "seg": "nse_cm",
    "buy_qty": 1.0,
    "buy_amt": 1750.8,
-   "sell_qty": 0.0,
-   "sell_amt": 0.0,
-   "updated_at": 1796194454.808271
+   "sell_qty": 1.0,
+   "sell_amt": 1736.7,
+   "updated_at": 1796194758.8270981
+  },
+  {
+   "day": "2026-12-02",
+   "trdsym": "PIIND-EQ",
+   "prod": "CNC",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 1.0,
+   "sell_amt": 1632.5,
+   "updated_at": 1796194758.8270981
   },
   {
    "day": "2026-12-02",
@@ -1546,7 +1558,7 @@
    "buy_amt": 6400.0,
    "sell_qty": 80.0,
    "sell_amt": 6170.0,
-   "updated_at": 1796194454.808271
+   "updated_at": 1796194758.8270981
   },
   {
    "day": "2026-12-02",
@@ -1554,11 +1566,11 @@
    "prod": "NRML",
    "source": "kotak_positions",
    "seg": "bse_fo",
-   "buy_qty": 40.0,
-   "buy_amt": 6452.0,
-   "sell_qty": 20.0,
-   "sell_amt": 3061.0,
-   "updated_at": 1796194454.808271
+   "buy_qty": 80.0,
+   "buy_amt": 13041.0,
+   "sell_qty": 60.0,
+   "sell_amt": 9858.0,
+   "updated_at": 1796194758.8270981
   },
   {
    "day": "2026-12-02",
@@ -1570,7 +1582,7 @@
    "buy_amt": 0.0,
    "sell_qty": 2.0,
    "sell_amt": 478.2,
-   "updated_at": 1796194454.808271
+   "updated_at": 1796194758.8270981
   },
   {
    "day": "2026-12-02",
@@ -1582,8 +1594,8 @@
    "buy_amt": 0.0,
    "sell_qty": 2.0,
    "sell_amt": 387.0,
-   "updated_at": 1796194454.808271
+   "updated_at": 1796194758.8270981
   }
  ],
- "synced_at_utc": "2026-12-02T06:55:37Z"
+ "synced_at_utc": "2026-12-02T06:59:48Z"
 }
