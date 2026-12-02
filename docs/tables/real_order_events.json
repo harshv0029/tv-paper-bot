@@ -163559,7 +163559,19 @@
    "prev_state": null,
    "new_state": "closed_per_kotak",
    "detail": "reason: Kotak positions show no open qty (trailing SL hit or position closed at Kotak)"
+  },
+  {
+   "id": 13631,
+   "ts": 1796204155.922103,
+   "symbol": "SAIL.NS",
+   "kotak_trading_symbol": null,
+   "leg": "exit",
+   "event": "retry_refused_no_paper_exit",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "held - no sell placed",
+   "detail": "reason: paper swing row is missing but no paper swing exit is on record; a missing row is not an exit decision, so the real holding is kept with its stop-loss"
   }
  ],
- "synced_at_utc": "2026-12-02T09:35:12Z"
+ "synced_at_utc": "2026-12-02T09:35:58Z"
 }
