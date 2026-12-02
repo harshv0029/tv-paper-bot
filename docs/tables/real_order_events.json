@@ -163055,7 +163055,19 @@
    "prev_state": null,
    "new_state": "sl_placed",
    "detail": "reason: initial protective SL right after entry | trailing SL trigger 153.3 (peak 156.35, ltp 156.35)"
+  },
+  {
+   "id": 13589,
+   "ts": 1796191697.6118703,
+   "symbol": "V6:SENSEX 82800 PE 03-Dec-2026",
+   "kotak_trading_symbol": "SENSEX26D0382800PE",
+   "leg": "fo_exit",
+   "event": "confirmed",
+   "order_id": "261202000288186",
+   "prev_state": null,
+   "new_state": "confirmed",
+   "detail": "reason: View 6 paper exit trailing_sl @ 152.635"
   }
  ],
- "synced_at_utc": "2026-12-02T06:07:29Z"
+ "synced_at_utc": "2026-12-02T06:08:21Z"
 }
