@@ -162971,7 +162971,19 @@
    "prev_state": null,
    "new_state": "closed_per_kotak",
    "detail": "reason: View 6 paper exit trailing_sl @ 82.663 | Kotak positions show no open qty, no exit order sent"
+  },
+  {
+   "id": 13582,
+   "ts": 1796191340.3843584,
+   "symbol": "V6:SENSEX 82400 PE 03-Dec-2026",
+   "kotak_trading_symbol": "SENSEX26D0382400PE",
+   "leg": "fo_entry",
+   "event": "confirmed",
+   "order_id": "261202000274615",
+   "prev_state": null,
+   "new_state": "confirmed",
+   "detail": "reason: View 6 1_SINGLE_fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1 paper entry mirrored (SENSEX ATM +-10 leg (best None% 5-min rise of the passing legs), 720557 contracts, index -1.24% / NIFTY -1.09%, gate basic on atm10_top5 | OI long_buildup, IV 20.94%, delta -0.1408, theta -92.5349/day ); viability slot Slot 1; trail 2%; spread 0.2% (bid 71.95 ask 72.1); trailing SL follows"
   }
  ],
- "synced_at_utc": "2026-12-02T05:59:58Z"
+ "synced_at_utc": "2026-12-02T06:02:23Z"
 }
