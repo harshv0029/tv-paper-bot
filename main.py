@@ -46106,6 +46106,8 @@ def _fno_ml_manage(conn, row, now, now_ts: float, chains: dict) -> list:
     if var is None or row["day"] != now.strftime("%Y-%m-%d"):  # retired tag or left open by a down bot
         return [_fno_ml_close(conn, row, var or {"structure": row["structure"], "k": 0}, legs, row["last_value"],
                               "stale_prev_day_close", now_ts)]
+    if now_ts - float(row["last_ts"] or row["opened_ts"] or now_ts) > FNO_ML_STALE_GAP_S:  # B-1839 down bot/stale restore
+        return [_fno_ml_close(conn, row, var, legs, row["last_value"], "stale_gap_close", now_ts)]
     legs = _fno_ml_reprice(legs, ((chains.get(row["underlying"]) or ([], None))[0]))
     m = _fml.mark(legs)
     peak, trough = max(row["peak_value"], m), min(row["trough_value"], m)
@@ -46116,6 +46118,27 @@ def _fno_ml_manage(conn, row, now, now_ts: float, chains: dict) -> list:
                  "stop_value = ? WHERE id = ?", (json.dumps(legs), m, now_ts, peak, trough,
                                                  _fml.stop_value(var, row["entry_value"], peak), row["id"]))
     return []
+
+
+FNO_ML_STALE_GAP_S = 600  # B-1839: no mark for 10 min (bot down, or a stale Upstash copy restored) -> void the row
+_FNO_ML_OVERHELD_DONE = {"done": False}
+
+
+def _fno_ml_void_overheld(conn) -> int:
+    """B-1839: a 'max_hold' close far past its hold (e.g. 02-Dec rows restored from a paused Upstash copy and closed
+    198 min after a 15/30-min hold) has a P&L from the wrong time. Re-label it 'stale_overheld_max_hold' so the stats
+    (which skip 'stale_*') drop it. Idempotent; once per process."""
+    if _FNO_ML_OVERHELD_DONE["done"]:
+        return 0
+    n = 0
+    for v in _fml.VARIANTS:
+        n += conn.execute("UPDATE fno_ml_paper_trades SET close_reason = 'stale_overheld_max_hold' WHERE tag = ? AND "
+                          "status = 'closed' AND close_reason = 'max_hold' AND close_ts - opened_ts > ?",
+                          (v["tag"], v["hold_min"] * 60 + FNO_ML_STALE_GAP_S)).rowcount or 0
+    _FNO_ML_OVERHELD_DONE["done"] = True
+    if n:
+        print(f"[FNO_ML] B-1839 voided {n} over-held max_hold rows")
+    return n
 
 
 def _fno_ml_open_row(conn, tag: str):
@@ -46134,6 +46157,7 @@ def _fno_ml_step(conn, now=None, now_ts=None, chains=None, pct=None) -> list:
     chains = _fno_ml_chains(now_ts) if chains is None else chains
     pct = pct or {}
     mins, day, acts = now.hour * 60 + now.minute, now.strftime("%Y-%m-%d"), []
+    _fno_ml_void_overheld(conn)
     for row in conn.execute("SELECT * FROM fno_ml_paper_trades WHERE status = 'open'").fetchall():
         acts += _fno_ml_manage(conn, row, now, now_ts, chains)
     straddle = {}
