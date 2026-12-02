@@ -7,6 +7,21 @@
           "enabled": true,
           "cap_max": 100000.0,
           "profit_min": 1000.0,
+          "rank_to": 3,
+          "avg_min": 10.0,
+          "n_min": 1
+        }
+      ],
+      "saved_at": 1796203660.145857,
+      "saved_by": "view6"
+    },
+    {
+      "slots": [
+        {
+          "name": "Slot 1",
+          "enabled": true,
+          "cap_max": 100000.0,
+          "profit_min": 1000.0,
           "rank_to": 10,
           "avg_min": 10.0,
           "n_min": 1
