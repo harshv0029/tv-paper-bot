@@ -62,6 +62,6 @@ def test_view7_now_asks_the_same_four():  # B-1812 (user "Means remove the rest"
 
 def test_page_asks_four_bounds():
     html = open(os.path.join(os.path.dirname(main.__file__), "static", "trade-view6.html"), encoding="utf-8").read()
-    assert 'const VF = ["cap_max", "profit_min", "avg_min", "rank_to"]' in html
+    assert 'const VF = ["cap_max", "profit_min", "avg_min", "n_min", "rank_to"]' in html
     for h in ("Max capital", "Min profit", "Min avg return/trade %", "Max rank"):
         assert h in html

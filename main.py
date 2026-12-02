@@ -46855,14 +46855,15 @@ def india_vix_history(range: str = "1d"):
 # no real order until single-leg options are wired to real money with the user's explicit yes.
 FNO_OPT_VIAB_SLOTS_MAX = 8
 _FNO_OPT_VIAB_FIELDS = ("cap_min", "cap_max", "profit_min", "profit_max", "total_min", "total_max", "rank_from", "rank_to",
-                        "avg_min", "avg_max")
+                        "avg_min", "avg_max", "n_min")
 # B-1811 (user 2026-12-02 "Capital should ask Max capital, Profit should ask Min profit, Total % should ask Min total %,
 # Rank should ask Max rank"): View 6 asks one bound per KPI. The other four are ignored on read and dropped on save, so
 # the page shows exactly what the gate enforces (rank_to alone = ranks 1..d). View 7 asks the same four (B-1812).
 # B-1815 (user 2026-12-02 "Total % should be replaced by Avg return/trade, means per entry-exit pair, in both view 6 and
 # 7"): the KPI is avg_pct_per_trade (closed, non-stale trades' net % / their count) bounded by avg_min; rank is by it too.
 # A saved total_min (a Total % floor, e.g. 90) is dropped, never reread as a per-trade floor: the box starts blank.
-_FNO_OPT_VIAB_V6_FIELDS = ("cap_max", "profit_min", "avg_min", "rank_to")
+# B-1816 (user 2026-12-02 "All yes" to a "Min trades" box): n_min = the variant's closed-trade count must be >= it.
+_FNO_OPT_VIAB_V6_FIELDS = ("cap_max", "profit_min", "avg_min", "n_min", "rank_to")
 
 
 def _fno_opt_viab_v6(s: dict | None) -> dict | None:
@@ -46886,7 +46887,7 @@ def _fno_opt_viab_slot(d: dict, idx: int) -> dict | None:
                    ("avg_min", "avg_max"), ("rank_from", "rank_to")):
         if out[lo] is not None and out[hi] is not None and out[lo] > out[hi]:
             return None
-    for k in ("rank_from", "rank_to"):
+    for k in ("rank_from", "rank_to", "n_min"):
         if out[k] is not None:
             if out[k] < 1 or out[k] != int(out[k]):
                 return None
@@ -47087,6 +47088,7 @@ def _fno_opt_viab_fails(slot: dict, v: dict, rank) -> list:
     if g("total_min") is not None or g("total_max") is not None:
         _chk("total_pct", v.get("net_pct_sum") if (v.get("n") or 0) > 0 else None, g("total_min"), g("total_max"))
     _chk("avg_per_trade", _fno_avg_pct_per_trade(v), g("avg_min"), g("avg_max"))  # B-1815
+    _chk("trades", v.get("n") or 0, g("n_min"), None)  # B-1816
     _chk("rank", rank, g("rank_from"), g("rank_to"))
     return out
 
