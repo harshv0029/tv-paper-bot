@@ -46909,19 +46909,26 @@ def _fno_opt_viab_git_rows() -> list:
             if r.status_code == 200:
                 d = r.json()
                 out += (d.get("history") if isinstance(d, dict) else d) or []
+            elif r.status_code != 404:
+                _FNO_OPT_VIAB_GIT_STATE["fetch_failed"] = True  # B-1809: retry on the next read
         except Exception as e:  # noqa: BLE001
+            _FNO_OPT_VIAB_GIT_STATE["fetch_failed"] = True  # B-1809
             print(f"[fno_option_viability] side-branch fetch skipped: {e}")
     return out
 
 
 def _fno_opt_viab_restore_git(conn) -> int:
-    """Once per process: add git rows missing locally (matched on saved_at). Never drops a local row."""
+    """Once per process: add git rows missing locally (matched on saved_at). Never drops a local row. B-1809: the
+    once-only flag is set only after a git read that returned rows (or a clean 404), so a failed fetch at boot retries."""
     if _FNO_OPT_VIAB_GIT_STATE["restored"]:
         return 0
-    _FNO_OPT_VIAB_GIT_STATE["restored"] = True
+    _FNO_OPT_VIAB_GIT_STATE["fetch_failed"] = False
+    git_rows = _fno_opt_viab_git_rows()
+    if git_rows or not _FNO_OPT_VIAB_GIT_STATE.get("fetch_failed"):
+        _FNO_OPT_VIAB_GIT_STATE["restored"] = True
     have = {_fno_opt_viab_key({"saved_at": r[0]}) for r in conn.execute("SELECT saved_at FROM fno_option_viability")}
     n = 0
-    for r in _fno_opt_viab_union([], _fno_opt_viab_git_rows()):
+    for r in _fno_opt_viab_union([], git_rows):
         if _fno_opt_viab_key(r) not in have:
             conn.execute("INSERT INTO fno_option_viability (slots, saved_at, saved_by) VALUES (?, ?, ?)",
                          (json.dumps(r["slots"], separators=(",", ":")), r["saved_at"], r.get("saved_by") or "git"))
@@ -46934,6 +46941,7 @@ def _fno_opt_viab_restore_git(conn) -> int:
 
 def _fno_opt_viab_slots(conn) -> tuple:
     """(slots, saved_at) of the live definition; ([], None) when none was ever saved."""
+    _viab_ensure_restored("fno_option_viability")  # B-1809
     try:
         _fno_opt_viab_restore_git(conn)
     except Exception as e:  # noqa: BLE001
@@ -46948,6 +46956,26 @@ def _fno_opt_viab_slots(conn) -> tuple:
     slots = [s for s in (_fno_opt_viab_slot(d, i) for i, d in enumerate(raw if isinstance(raw, list) else [], 1)
                          if isinstance(d, dict)) if s is not None]
     return slots, r[1]
+
+
+def _viab_ensure_restored(table: str) -> bool:
+    """B-1809 root cause (2026-12-02: the View 6 option viability definition read as "none saved" after the 09:4x IST
+    B-1807 restart, so the page showed no slots and the real-entry gate saw no viable variant): the definition was
+    read before the boot Upstash restore reached its table (it sits late in the generic list) and the git copy did not
+    exist yet. Restore THIS table from Upstash first, on demand (the same pass the boot loop runs, with its backoff).
+    True when the table is restored or no Upstash is configured. Never raises."""
+    if not (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN) or table in _generic_mirror_hydrated:
+        return True
+    try:
+        hydrate_generic_tables_from_external(only={table})
+    except Exception as e:  # noqa: BLE001
+        print(f"[{table}] on-demand restore failed (non-fatal): {e}")
+    return table in _generic_mirror_hydrated
+
+
+def _fno_viab_restore_pending(table: str) -> bool:
+    """B-1809: the page says 'restoring' instead of 'no definition saved yet' while the restore has not finished."""
+    return bool(UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN) and table not in _generic_mirror_hydrated
 
 
 def _fno_opt_viab_ranks(variants: dict) -> dict:
@@ -47019,6 +47047,7 @@ def fno_option_viability_get():
     return {"slots": [dict(s, count=counts.get(s["name"]),
                            admits_first=sum(1 for e in ev.values() if e["admitted_by"] == s["name"])) for s in slots],
             "saved_ist": saved_ist, "variants": ev, "viable_n": sum(1 for e in ev.values() if e["admitted_by"]),
+            "restore_pending": _fno_viab_restore_pending("fno_option_viability"),  # B-1809
             "mode": "live (B-1799): a viable variant's paper entry is also bought for real when the F&O real switch is on"}
 
 
@@ -47139,6 +47168,7 @@ def fno_ml_paper_export():
 
 
 def _fno_ml_viab_slots(conn) -> tuple:
+    _viab_ensure_restored("fno_ml_viability")  # B-1809
     r = conn.execute("SELECT slots, saved_at FROM fno_ml_viability ORDER BY saved_at DESC, id DESC LIMIT 1").fetchone()
     if r is None:
         return [], None

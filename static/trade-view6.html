@@ -202,8 +202,8 @@
   function loadViab() {
     fetch("/fno-option-viability").then(r => r.json()).then(d => {
       viab = d;
-      document.getElementById("vb-live").textContent = d.saved_ist ? `live: ${d.slots.filter(x => x.enabled).length} of ${d.slots.length} slots on · ${d.viable_n} variants viable · saved ${d.saved_ist}` : "no definition saved yet";
-      if (!vbDirty) { vbDraft = (d.slots || []).map(x => ({...x})); vbRender(); }
+      document.getElementById("vb-live").textContent = d.saved_ist ? `live: ${d.slots.filter(x => x.enabled).length} of ${d.slots.length} slots on · ${d.viable_n} variants viable · saved ${d.saved_ist}` : (d.restore_pending ? "restoring the saved definition after a restart — do not re-enter it" : "no definition saved yet");
+      if (!vbDirty && !(d.restore_pending && !d.saved_ist)) { vbDraft = (d.slots || []).map(x => ({...x})); vbRender(); }  // B-1809
       if (lastJ) matrix(lastJ);
     }).catch(() => vbMsg("could not load the viability rule"));
   }
