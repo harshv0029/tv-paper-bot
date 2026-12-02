@@ -163343,7 +163343,31 @@
    "prev_state": null,
    "new_state": "confirmed",
    "detail": "reason: B-1459 trail breached: premium 158.25 at/under the intended trailing SL 161.8 (peak 165.1, resting trigger none) | exit at market"
+  },
+  {
+   "id": 13613,
+   "ts": 1796197712.749014,
+   "symbol": "HCLTECH.NS",
+   "kotak_trading_symbol": "HCLTECH-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261202000014498",
+   "prev_state": "resting @ Rs1301.3",
+   "new_state": "cancelled (position exiting)",
+   "detail": "reason: reversal__island_turn1cr_tfs__long__4h__atr2d5_within8__nonovl__v2 paper swing exit: island_rule_exit"
+  },
+  {
+   "id": 13614,
+   "ts": 1796197712.768347,
+   "symbol": "HCLTECH.NS",
+   "kotak_trading_symbol": "HCLTECH-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 1 @ Rs1369.40",
+   "new_state": "market SELL about to be sent to Kotak",
+   "detail": "reason: reversal__island_turn1cr_tfs__long__4h__atr2d5_within8__nonovl__v2 paper swing exit: island_rule_exit"
   }
  ],
- "synced_at_utc": "2026-12-02T07:03:43Z"
+ "synced_at_utc": "2026-12-02T07:48:36Z"
 }
