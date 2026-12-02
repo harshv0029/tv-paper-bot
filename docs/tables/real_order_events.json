@@ -162863,7 +162863,19 @@
    "prev_state": "long 2 @ Rs193.54",
    "new_state": "closed",
    "detail": "reason: gaps__common_fade__long__1d__atr3_nb5__v1 paper swing exit: gapfade_rule_exit"
+  },
+  {
+   "id": 13573,
+   "ts": 1796183740.8187373,
+   "symbol": "ZYDUSLIFE.NS",
+   "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+   "leg": "sl",
+   "event": "trailed",
+   "order_id": "261202000015153",
+   "prev_state": "resting SELL trigger Rs1142.40",
+   "new_state": "resting SELL trigger Rs1145.40",
+   "detail": "reason: minervini_vcp_livermore trail rule raised the stop from Rs1142.40 to Rs1145.40 | daily minervini_vcp_livermore stop ratchet (modified; Kotak order book scanned first)"
   }
  ],
- "synced_at_utc": "2026-12-02T03:50:12Z"
+ "synced_at_utc": "2026-12-02T03:55:47Z"
 }
