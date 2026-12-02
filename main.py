@@ -25459,6 +25459,8 @@ def _upstash_official_frac(now=None):
     t = ist_now() if now is None else now
     day = t.strftime("%Y-%m-%d")
     base = _UPSTASH_OFFICIAL_BASE
+    if base["day"] != day and not str(d.get("fetched_at_ist") or day).startswith(day):
+        return None  # B-1807: cached figure is from yesterday; a stale baseline bills the night's reads to today
     if base["day"] != day or base["bytes"] is None or cb < base["bytes"] or co < (base["ops"] or 0):
         base.update(day=day, bytes=cb, ops=co)  # first read today, or Upstash's month counter reset
     days_left = calendar.monthrange(t.year, t.month)[1] - t.day + 1
@@ -36837,6 +36839,9 @@ def upstash_usage():
             "storage_limit_bytes": _UPSTASH_STORAGE_LIMIT_BYTES,
             "storage_used_pct": (None if _upstash_storage_frac() is None else round(100 * _upstash_storage_frac(), 1)),
             "storage_level": _upstash_storage_level(), "budget_level": _upstash_budget_level(),
+            # B-1807: Upstash-figure pacing (share of today's even allowance; baseline = first read of the IST day)
+            "official_frac": (None if _upstash_official_frac() is None else round(_upstash_official_frac(), 3)),
+            "official_base_bytes": _UPSTASH_OFFICIAL_BASE.get("bytes"),
             # B-1609: View 4 shows month usage vs the free-tier 10 GB / 500k-command monthly limit
             "month_limit_bytes": _UPSTASH_MONTHLY_BYTES,
             "month_used_pct": round(100 * (sum(v[0] for v in _upstash_month_prior.values()) + tot) / _UPSTASH_MONTHLY_BYTES, 2),
