@@ -34153,6 +34153,53 @@ def _ensure_order_block_state_for_held(conn) -> list:
 
 
 _orphan_1h_state_last_day = None
+# B-1824 (2026-12-02 IST, SAIL.NS): the orphan rebuilds below latched once per IST DAY, even when the pass found no
+# orphan. After the 14:46 deploy boot the first tick ran before SAIL's real swing row came back, latched the day, and
+# the row that reappeared minutes later never got its 1h exit state: 15:05 retry_refused_no_paper_exit, no strategy
+# exit. Now each SYMBOL is handled once per IST day, so a row that appears later in the day is still rebuilt.
+_orphan_swing_done: dict = {}  # (kind, symbol) -> IST day it was handled
+_SWING_ENTRY_STRATEGY_RE = re.compile(r"swing entry signal from strategy (\S+) passed")
+
+
+def _orphan_swing_pending(kind: str, symbol: str, today: str) -> bool:
+    return _orphan_swing_done.get((kind, symbol)) != today
+
+
+def _orphan_swing_mark(kind: str, symbol: str, today: str) -> None:
+    _orphan_swing_done[(kind, symbol)] = today
+
+
+def _recover_swing_row_strategy(conn, row):
+    """B-1824: a real_positions_swing row re-created by a heal/backfill carries a placeholder strategy (e.g.
+    'holding_atr_stop') and the backfill time as opened_at, so no orphan rebuild matched its real strategy. The
+    durable real-order log (git + Upstash journaled) holds the entry: 'swing entry signal from strategy <tag> passed
+    the PFnet gate'. When the latest confirmed entry for the symbol has no confirmed exit after it, restore that tag
+    and the entry time onto the row. Changes no stop and places no order. Returns the (possibly updated) row."""
+    try:
+        ev = conn.execute(
+            "SELECT ts, detail FROM real_order_events WHERE symbol = ? AND leg = 'entry' AND event = 'confirmed' "
+            "ORDER BY ts DESC LIMIT 1", (row["symbol"],)).fetchone()
+        if not ev:
+            return row
+        m = _SWING_ENTRY_STRATEGY_RE.search(str(ev["detail"] or ""))
+        if not m or m.group(1) == row["strategy"]:
+            return row
+        if conn.execute("SELECT 1 FROM real_order_events WHERE symbol = ? AND leg = 'exit' AND event = 'confirmed' "
+                        "AND ts > ?", (row["symbol"], float(ev["ts"]))).fetchone():
+            return row  # that entry was already closed: this holding is a later/other one
+        opened = min(float(row["opened_at"] or ev["ts"]), float(ev["ts"]))
+        conn.execute("UPDATE real_positions_swing SET strategy = ?, opened_at = ? WHERE symbol = ?",
+                     (m.group(1), opened, row["symbol"]))
+        conn.commit()
+        _log_real_order_event(
+            conn, row["symbol"], "reroute", "swing_strategy_recovered", kotak_trading_symbol=row["kotak_trading_symbol"],
+            prev_state=f"strategy {row['strategy']!r}", new_state=f"strategy {m.group(1)!r}",
+            reason="B-1824: real swing row had a placeholder strategy after a restart; restored the entry's own "
+                   "strategy from the logged entry so its exit rule is rebuilt (no order placed)")
+        return conn.execute("SELECT * FROM real_positions_swing WHERE symbol = ?", (row["symbol"],)).fetchone() or row
+    except Exception as e:  # noqa: BLE001
+        print(f"[SWING] B-1824 strategy recovery failed for {row['symbol']} (non-fatal): {e}")
+        return row
 
 
 def _swing_1h_entry_bar(df1h, opened_at: float):
@@ -34189,26 +34236,28 @@ def _ensure_1h_swing_state_for_orphans(conn, fetch=None) -> list:
     are read first; a symbol Kotak does not show as held is skipped. Once per IST day."""
     global _orphan_1h_state_last_day
     today = ist_now().strftime("%Y-%m-%d")
-    if _orphan_1h_state_last_day == today:
-        return []
     fetch = fetch or fetch_ohlc
     live_1h = set(MACDDIV_LONG_LIVE_CELLS) | set(ENVELOPE_LONG_LIVE_CELLS) | set(CUP_CHEAT_LONG_LIVE_CELLS) | set(CHAN_KALMAN_1H_CELLS) | set(BRK20_1H_LONG_CELLS) \
         | set(SWING_LONG_4H_TAGS) | set(ISLAND_TFS_LONG_1H_TAGS)  # B-1603/B-1605/B-1600e: 4h island + pl1d + 1h island ride the 1h pass (entry_day = the 4h signal bar)
     orphans = [r for r in conn.execute("SELECT * FROM real_positions_swing").fetchall()
-               if not conn.execute("SELECT 1 FROM signal_state_swing WHERE symbol = ?", (r["symbol"],)).fetchone()]
+               if _orphan_swing_pending("1h", r["symbol"], today)
+               and not conn.execute("SELECT 1 FROM signal_state_swing WHERE symbol = ?", (r["symbol"],)).fetchone()]
     if not orphans:
-        _orphan_1h_state_last_day = today
-        return []
+        return []  # B-1824: no day latch; a row that appears later today is still rebuilt
     held = _kotak_holdings_open_by_trdsym()
     if held is None:
         return []  # unknown is not "not held": retry next tick
     out = []
     for row in orphans:
+        if row["strategy"] not in live_1h:
+            row = _recover_swing_row_strategy(conn, row)  # B-1824
         sym, strat = row["symbol"], row["strategy"]
         if strat not in live_1h:
             if strat not in ("order_block_delta", "gap_and_go"):  # those have their own restore (B-1364 / NYKAA)
                 out.append({"symbol": sym, "derived": False, "why": f"no 1h state rebuild for strategy {strat!r}"})
+            _orphan_swing_mark("1h", sym, today)
             continue
+        _orphan_swing_mark("1h", sym, today)
         if row["kotak_trading_symbol"] not in held and _kotak_symbol_still_open(row["kotak_trading_symbol"]) is not True:
             out.append({"symbol": sym, "derived": False, "why": "not held at Kotak"})
             continue
@@ -34264,24 +34313,29 @@ def _ensure_daily_swing_state_for_orphans(conn, fetch=None) -> list:
     no order and never moves a resting stop. Once per IST day."""
     global _orphan_1d_state_last_day
     today = ist_now().strftime("%Y-%m-%d")
-    if _orphan_1d_state_last_day == today:
-        return []
     fetch = fetch or fetch_ohlc
     own_restore = {"order_block_delta", "gap_and_go"}
     hourly = set(MACDDIV_LONG_LIVE_CELLS) | set(ENVELOPE_LONG_LIVE_CELLS) | set(CUP_CHEAT_LONG_LIVE_CELLS) | set(CHAN_KALMAN_1H_CELLS) \
         | set(BRK20_1H_LONG_CELLS) | set(SWING_LONG_4H_TAGS) | set(ISLAND_TFS_LONG_1H_TAGS)
-    orphans = [r for r in conn.execute("SELECT * FROM real_positions_swing").fetchall()
-               if r["strategy"] and r["strategy"] not in own_restore and r["strategy"] not in hourly
-               and not conn.execute("SELECT 1 FROM signal_state_swing WHERE symbol = ?", (r["symbol"],)).fetchone()]
+    orphans = []
+    for r in conn.execute("SELECT * FROM real_positions_swing").fetchall():
+        if not _orphan_swing_pending("1d", r["symbol"], today) or conn.execute(
+                "SELECT 1 FROM signal_state_swing WHERE symbol = ?", (r["symbol"],)).fetchone():
+            continue
+        r = _recover_swing_row_strategy(conn, r)  # B-1824: a placeholder tag must not be rebuilt as a daily rule
+        if r["strategy"] and r["strategy"] not in own_restore and r["strategy"] not in hourly:
+            orphans.append(r)
+        else:
+            _orphan_swing_mark("1d", r["symbol"], today)  # another rebuild owns it
     if not orphans:
-        _orphan_1d_state_last_day = today
-        return []
+        return []  # B-1824: no day latch; a row that appears later today is still rebuilt
     held = _kotak_holdings_open_by_trdsym()
     if held is None:
         return []  # unknown is not "not held": retry next tick
     out = []
     for row in orphans:
         sym, strat = row["symbol"], row["strategy"]
+        _orphan_swing_mark("1d", sym, today)
         if row["kotak_trading_symbol"] not in held and _kotak_symbol_still_open(row["kotak_trading_symbol"]) is not True:
             out.append({"symbol": sym, "derived": False, "why": "not held at Kotak"})
             continue
@@ -46507,7 +46561,7 @@ def fno_momo_paper(limit: int = 100, tag: str = ""):
                     d["wins"] += (r[0] or 0.0) > 0
             first = conn.execute("SELECT MIN(day) FROM fno_momo_paper_trades WHERE tag = ?", (v["tag"],)).fetchone()[0]
             # B-1789 (user 2026-12-01): min / max capital (1 lot x entry premium) over every trade this variant ever took
-            caps, pnl_inr, no_lot = [], 0.0, 0
+            caps, pnl_inr, no_lot, cap_used = [], 0.0, 0, 0.0
             for e, u, st, npct, why in conn.execute("SELECT entry_price, underlying, status, net_pct, close_reason FROM "
                                                     "fno_momo_paper_trades WHERE tag = ?", (v["tag"],)).fetchall():
                 c = _fno_min_capital_inr(e, _fno_lot_size_cached(u))
@@ -46518,6 +46572,7 @@ def fno_momo_paper(limit: int = 100, tag: str = ""):
                 # B-1789: INR profit = net % (after the 0.8% cost model) x 1-lot capital, closed trades, frozen quotes out
                 if st == "closed" and not _fno_momo_is_stale_close(why):
                     pnl_inr += c * (npct or 0.0) / 100.0
+                    cap_used += c  # B-1826: capital behind the INR profit (closed, non-stale trades)
             gw, gl = sum(x for x in nets if x > 0), -sum(x for x in nets if x < 0)
             per_var[v["tag"]] = {"gate": v["gate"], "retired": bool(v.get("retired")),
                                  "trail_pct": round(_fno_momo_trail(v) * 100, 2), "target_pct": round((v.get("target") or 0) * 100, 2) or None, "n": len(nets), "wins": sum(1 for x in nets if x > 0),
@@ -46527,7 +46582,8 @@ def fno_momo_paper(limit: int = 100, tag: str = ""):
                                  "stale_excluded": len(allr) - len(nets), "daily": daily, "first_day": first,
                                  "min_capital_inr": min(caps) if caps else None, "max_capital_inr": max(caps) if caps else None,
                                  "trades_without_lot": no_lot,  # B-1814
-                                 "net_pnl_inr": round(pnl_inr, 2)}
+                                 "net_pnl_inr": round(pnl_inr, 2),
+                                 "cap_weighted_pct": _fno_cap_weighted_pct(pnl_inr, cap_used)}  # B-1826
     for r in rows:
         r["opened_ist"], r["closed_ist"] = _ist(r.get("opened_ts")), _ist(r.get("close_ts"))
         # user 2026-11-23: running P&L on the open row (last seen premium vs entry, net of the 0.8% cost model)
@@ -47077,6 +47133,12 @@ def _fno_viab_restore_pending(table: str) -> bool:
     return bool(UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN) and table not in _generic_mirror_hydrated
 
 
+def _fno_cap_weighted_pct(pnl_inr: float, cap_used_inr: float):
+    """B-1826 (user 2026-12-02 "Yes"): Profit INR / total 1-lot capital of the same closed trades x 100. Same sign as
+    Profit INR, unlike the equal-weight Avg return/trade. None without capital. Display only (not in the rule)."""
+    return round(pnl_inr / cap_used_inr * 100.0, 4) if cap_used_inr and cap_used_inr > 0 else None
+
+
 def _fno_avg_pct_per_trade(v: dict):
     """B-1815: average net % per closed entry-exit pair (net of the 0.8% cost model); None without closed trades."""
     n = v.get("n") or 0
@@ -47214,7 +47276,7 @@ def _fno_ml_variants(conn) -> dict:
     for v in _fml.VARIANTS:
         rows = conn.execute("SELECT status, day, net_pct, net_pts, capital_pts, close_reason, underlying FROM "
                             "fno_ml_paper_trades WHERE tag = ?", (v["tag"],)).fetchall()
-        nets, daily, caps, pnl = [], {}, [], 0.0
+        nets, daily, caps, pnl, cap_used = [], {}, [], 0.0, 0.0
         for st, day, npct, npts, cap, why, u in rows:
             lot = _fno_lot_size_cached(u)
             if lot and cap:
@@ -47223,6 +47285,7 @@ def _fno_ml_variants(conn) -> dict:
                 continue
             nets.append(npct or 0.0)
             pnl += (npts or 0.0) * (lot or 0)
+            cap_used += (cap or 0.0) * (lot or 0)  # B-1826
             d = daily.setdefault(day, {"net_pct": 0.0, "n": 0, "wins": 0})
             d["net_pct"] = round(d["net_pct"] + (npct or 0.0), 4)
             d["n"] += 1
@@ -47234,7 +47297,8 @@ def _fno_ml_variants(conn) -> dict:
                          "avg_pct_per_trade": round(sum(nets) / len(nets), 4) if nets else None,  # B-1815
                          "pf_net": round(gw / gl, 3) if gl > 0 else None, "daily": daily,
                          "min_capital_inr": min(caps) if caps else None, "max_capital_inr": max(caps) if caps else None,
-                         "net_pnl_inr": round(pnl, 2), "last_skip": _FNO_ML_STATE.get(v["tag"], {}).get("last_skip"),
+                         "net_pnl_inr": round(pnl, 2), "cap_weighted_pct": _fno_cap_weighted_pct(pnl, cap_used),  # B-1826
+                         "last_skip": _FNO_ML_STATE.get(v["tag"], {}).get("last_skip"),
                          "last_skip_ist": _fno_ml_ist(_FNO_ML_STATE.get(v["tag"], {}).get("last_ts"))}
     return out
 
@@ -47384,8 +47448,18 @@ def fno_option_rejects(view: int = 6, mode: str = "rolling"):
         slots, _ = _fno_opt_viab_slots(c)
         paper = c.execute("SELECT tag, contract, underlying FROM fno_momo_paper_trades WHERE opened_ts >= ?",
                           (since,)).fetchall()
-        att = c.execute("SELECT leg_key, status, detail FROM real_fo_trades WHERE side = 'B' AND ts >= ? "
-                        "AND leg_key LIKE ?", (since, FNO_V6_REAL_LEG_PREFIX + "%")).fetchall()
+        # B-1827 (2026-12-02 IST): real_fo_trades rows written while Upstash refused the mirror (11:35-14:42) were
+        # lost at the deploy boots, so the box showed SENSEX placed 0 against 8 Kotak-confirmed entries. Confirmed
+        # entries now come from the durable order log (real_order_events: git + Upstash journaled); real_fo_trades
+        # gives only the skipped/failed attempts (skips are not orders, so they are not in the order log).
+        att = [(lk, st, d) for lk, st, d in c.execute(
+            "SELECT leg_key, status, detail FROM real_fo_trades WHERE side = 'B' AND ts >= ? AND leg_key LIKE ? "
+            "AND status != 'confirmed'", (since, FNO_V6_REAL_LEG_PREFIX + "%")).fetchall()]
+        for sym, det in c.execute(
+                "SELECT symbol, detail FROM real_order_events WHERE leg = 'fo_entry' AND event = 'confirmed' "
+                "AND ts >= ? AND symbol LIKE ?", (since, FNO_V6_REAL_LEG_PREFIX + "%")).fetchall():
+            m = re.search(r"View 6 \d+_SINGLE_(\S+)", str(det or ""))
+            att.append((sym, "confirmed", f"tag={m.group(1)}" if m else ""))
     ev = _fno_opt_viab_eval(slots, fno_momo_paper(limit=1)["variants"])
     und = {str(k): str(u) for _, k, u in paper}
     for tag, k, u in paper:
@@ -47405,7 +47479,8 @@ def fno_option_rejects(view: int = 6, mode: str = "rolling"):
         if st == "confirmed":
             o["placed"] += 1
             if tag:
-                o["strategies"].setdefault(_fno_v6_name(tag), {"fired": 0, "placed": 0, "viable": True, "factors": []})
+                o["strategies"].setdefault(_fno_v6_name(tag), {"fired": 0, "placed": 0, "viable": True,
+                                                              "factors": []})["placed"] += 1
             continue
         if not (st.startswith("skipped") or st == "failed"):
             continue

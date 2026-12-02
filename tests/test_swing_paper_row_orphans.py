@@ -24,6 +24,7 @@ def _fresh_db():
     main.DB_PATH = path
     main.init_db()
     main._orphan_1h_state_last_day = None
+    main._orphan_swing_done.clear()  # B-1824: per-symbol latch
 
 
 def _ist_epoch(s):
