@@ -43,14 +43,17 @@ breakout, and iron butterflies on quiet mornings. Legs are priced from View 6's 
 of the 0.8% cost on each leg. No real order is ever placed from this view. Design: docs/VIEW7_MULTILEG_DESIGN.md (B-1801).</div>
 <div id="health" class="sub mono"></div>
 
-<h2>Open positions</h2>
-<div class="wrap"><table><thead><tr><th>Variant</th><th>Index</th><th>Opened</th><th>Legs</th><th class="num">Entry net</th>
-<th class="num">Last net</th><th class="num">Stop</th><th class="num">Running net %</th><th>Why</th></tr></thead>
-<tbody id="open"></tbody></table></div>
+<h2>Positions <span class="dim">open and closed, by strategy (B-1813)</span></h2>
+<div style="margin:6px 0">Strategy: <select id="strat"><option value="">All strategies</option></select>
+<span id="stratn" class="dim"></span></div>
+<div class="wrap"><table><thead><tr><th>Status</th><th>Variant</th><th>Index</th><th>Opened</th><th>Closed</th><th>Legs</th>
+<th class="num">Entry net</th><th class="num">Last / exit net</th><th class="num">Stop</th><th class="num">Net %</th><th>Why / exit reason</th>
+</tr></thead><tbody id="pos"></tbody></table></div>
 
 <h2>View 7 viability rule <span class="dim">definition only: View 7 is paper, nothing real follows</span></h2>
-<div class="wrap"><table><thead><tr><th>Slot</th><th>On</th><th>Min cap ₹</th><th>Max cap ₹</th><th>Profit ₹ from</th>
-<th>to</th><th>Total % from</th><th>to</th><th>Rank from</th><th>to</th><th class="num">Admits</th></tr></thead>
+<div class="wrap"><table><thead><tr><th>Slot</th><th>On</th><th title="Variant's Max capital required at most this">Max capital ₹ &le;</th>
+<th title="Profit ₹ at least this">Min profit ₹ &ge;</th><th title="Total % at least this">Min total % &ge;</th>
+<th title="Rank by Total %, 1 = highest; admits ranks 1 to this">Max rank &le;</th><th class="num">Admits</th></tr></thead>
 <tbody id="viab"></tbody></table></div>
 <div style="margin:6px 0"><button class="rb" id="addslot">+ slot</button> <button class="rb on" id="saveviab">Save rule</button>
 <span id="viabmsg" class="dim"></span></div>
@@ -58,14 +61,9 @@ of the 0.8% cost on each leg. No real order is ever placed from this view. Desig
 <h2>Daily net P&amp;L by variant <span class="dim">net %, closed trades; click a header to sort</span></h2>
 <div class="wrap"><table class="sortable" id="matrix"><thead></thead><tbody></tbody></table></div>
 
-<h2>Recent trades</h2>
-<div class="wrap"><table><thead><tr><th>Variant</th><th>Index</th><th>Opened</th><th>Closed</th><th>Legs</th>
-<th class="num">Entry</th><th class="num">Exit</th><th class="num">Net pts</th><th class="num">Net %</th><th>Exit reason</th>
-</tr></thead><tbody id="trades"></tbody></table></div>
-
 <script>
-const VF = ["cap_min", "cap_max", "profit_min", "profit_max", "total_min", "total_max", "rank_from", "rank_to"];
-let VIAB = {variants: {}}, SLOTS = [], SORT = {k: "total", d: -1};
+const VF = ["cap_max", "profit_min", "total_min", "rank_to"];  // B-1812: one bound per KPI
+let VIAB = {variants: {}}, SLOTS = [], SORT = {k: "total", d: -1}, LASTP = null, STRAT = "";
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const pc = x => x == null ? "–" : `<span class="${x > 0 ? "up" : x < 0 ? "down" : ""}">${(+x).toFixed(2)}</span>`;
 const short = n => String(n || "").replace("fno_multileg__", "");
@@ -81,18 +79,32 @@ function render(p) {
   const h = p.health || {};
   document.getElementById("health").textContent = `${p.now_ist} · last pass ${h.pass_done_ts || "–"} · entries ${h.entries} · exits ${h.exits}` +
     ` · last backup ${p.last_push_ist || "–"}${h.last_error ? " · error: " + h.last_error : ""}`;
-  document.getElementById("open").innerHTML = (p.open || []).map(r => `<tr><td class="mono" title="${esc(r.tag)}">${esc(r.name)}</td>
-    <td>${esc(r.underlying)}</td><td class="mono">${esc(r.opened_ist)}</td><td class="legs mono">${legs(r.legs)}</td>
-    <td class="num mono">${(+r.entry_value).toFixed(2)}</td><td class="num mono">${(+r.last_value).toFixed(2)}</td>
-    <td class="num mono">${r.stop_value == null ? "–" : (+r.stop_value).toFixed(2)}</td><td class="num mono">${pc(r.running_net_pct)}</td>
-    <td class="dim">${esc(r.open_reason)}</td></tr>`).join("") || `<tr><td colspan="9" class="empty">No open View 7 position.</td></tr>`;
-  document.getElementById("trades").innerHTML = (p.trades || []).filter(r => r.status === "closed").slice(0, 100).map(r => `<tr>
-    <td class="mono" title="${esc(r.tag)}">${esc(r.name)}</td><td>${esc(r.underlying)}</td><td class="mono">${esc(r.opened_ist)}</td>
-    <td class="mono">${esc(r.closed_ist)}</td><td class="legs mono">${legs(r.legs)}</td><td class="num mono">${(+r.entry_value).toFixed(2)}</td>
-    <td class="num mono">${(+r.close_value).toFixed(2)}</td><td class="num mono">${pc(r.net_pts)}</td><td class="num mono">${pc(r.net_pct)}</td>
-    <td>${esc(r.close_reason)}</td></tr>`).join("") || `<tr><td colspan="10" class="empty">No closed View 7 trade yet.</td></tr>`;
+  LASTP = p; positions(p);
   matrix(p.variants || {});
 }
+
+function positions(p) {  // B-1813: one table, Status column, filtered by the strategy dropdown
+  const names = {}; Object.entries(p.variants || {}).forEach(([t, v]) => names[t] = (v.roll || 0) + "_MULTI_" + short(t));
+  (p.open || []).concat(p.trades || []).forEach(r => { if (r.tag && !names[r.tag]) names[r.tag] = r.name || short(r.tag); });
+  const sel = document.getElementById("strat");
+  const opts = Object.keys(names).sort((a, b) => String(names[a]).localeCompare(String(names[b]), undefined, {numeric: true}));
+  const want = `<option value="">All strategies</option>` + opts.map(t => `<option value="${esc(t)}"${t === STRAT ? " selected" : ""}>${esc(names[t])}</option>`).join("");
+  if (sel.dataset.sig !== opts.join("|") + "#" + STRAT) { sel.innerHTML = want; sel.dataset.sig = opts.join("|") + "#" + STRAT; }
+  const mine = r => !STRAT || r.tag === STRAT;
+  const op = (p.open || []).filter(mine).map(r => `<tr><td><span class="up">Open position</span></td><td class="mono" title="${esc(r.tag)}">${esc(r.name)}</td>
+    <td>${esc(r.underlying)}</td><td class="mono">${esc(r.opened_ist)}</td><td>–</td><td class="legs mono">${legs(r.legs)}</td>
+    <td class="num mono">${(+r.entry_value).toFixed(2)}</td><td class="num mono">${(+r.last_value).toFixed(2)}</td>
+    <td class="num mono">${r.stop_value == null ? "–" : (+r.stop_value).toFixed(2)}</td><td class="num mono">${pc(r.running_net_pct)}</td>
+    <td class="dim">${esc(r.open_reason)}</td></tr>`);
+  const cl = (p.trades || []).filter(r => r.status === "closed" && mine(r)).map(r => `<tr><td><span class="dim">Closed position</span></td>
+    <td class="mono" title="${esc(r.tag)}">${esc(r.name)}</td><td>${esc(r.underlying)}</td><td class="mono">${esc(r.opened_ist)}</td>
+    <td class="mono">${esc(r.closed_ist)}</td><td class="legs mono">${legs(r.legs)}</td><td class="num mono">${(+r.entry_value).toFixed(2)}</td>
+    <td class="num mono">${(+r.close_value).toFixed(2)}</td><td>–</td><td class="num mono">${pc(r.net_pct)}</td><td>${esc(r.close_reason)}</td></tr>`);
+  document.getElementById("stratn").textContent = `${op.length} open · ${cl.length} closed`;
+  document.getElementById("pos").innerHTML = op.concat(cl).join("") ||
+    `<tr><td colspan="11" class="empty">No View 7 position${STRAT ? " for this strategy" : ""} yet.</td></tr>`;
+}
+document.getElementById("strat").onchange = e => { STRAT = e.target.value; if (LASTP) positions(LASTP); };
 
 function matrix(vs) {
   const days = [...new Set(Object.values(vs).flatMap(v => Object.keys(v.daily || {})))].sort().reverse();
@@ -118,7 +130,7 @@ function renderViab() {
   document.getElementById("viab").innerHTML = SLOTS.map((s, i) => `<tr><td><input class="vi" data-i="${i}" data-f="name" value="${esc(s.name)}"></td>
     <td><input type="checkbox" data-i="${i}" data-f="enabled" ${s.enabled !== false ? "checked" : ""}></td>
     ${VF.map(f => `<td><input class="vi mono" data-i="${i}" data-f="${f}" value="${s[f] == null ? "" : s[f]}"></td>`).join("")}
-    <td class="num mono">${cnt[s.name] ?? "–"}</td></tr>`).join("") || `<tr><td colspan="11" class="empty">No View 7 rule saved yet.</td></tr>`;
+    <td class="num mono">${cnt[s.name] ?? "–"}</td></tr>`).join("") || `<tr><td colspan="7" class="empty">No View 7 rule saved yet.</td></tr>`;
   document.querySelectorAll("#viab input").forEach(el => el.onchange = () => {
     const s = SLOTS[+el.dataset.i], f = el.dataset.f;
     s[f] = f === "enabled" ? el.checked : f === "name" ? el.value : (el.value.trim() === "" ? null : +el.value); });

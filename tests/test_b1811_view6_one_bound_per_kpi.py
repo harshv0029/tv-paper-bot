@@ -35,7 +35,7 @@ def test_saved_definition_with_hidden_bounds_reads_as_four_fields():
         slots, _ = main._fno_opt_viab_slots(c)
     s = slots[0]
     assert (s["cap_max"], s["profit_min"], s["total_min"], s["rank_to"]) == (10000, 1000, 50, 5)
-    assert s["cap_min"] is None and s["profit_max"] is None and s["total_max"] is None and s["rank_from"] is None
+    assert not {"cap_min", "profit_max", "total_max", "rank_from"} & set(s)  # B-1812: removed
     ev = main._fno_opt_viab_eval(slots, V)
     assert ev["a"]["admitted_by"] == "Slot 1"  # min capital 500 and profit 2 lakh no longer exclude it
 
@@ -46,18 +46,18 @@ def test_post_drops_hidden_bounds():
          "rank_to": 5}]})
     assert r.status_code == 200
     s = r.json()["slots"][0]
-    assert s["cap_min"] is None and s["cap_max"] == 10000 and s["rank_to"] == 5
+    assert "cap_min" not in s and s["cap_max"] == 10000 and s["rank_to"] == 5
     with closing(main.get_db()) as c:
-        assert '"cap_min":null' in c.execute("SELECT slots FROM fno_option_viability").fetchone()[0]
+        assert "cap_min" not in c.execute("SELECT slots FROM fno_option_viability").fetchone()[0]
 
 
-def test_view7_keeps_full_bounds():
+def test_view7_now_asks_the_same_four():  # B-1812 (user "Means remove the rest")
     with closing(main.get_db()) as c:
         c.execute("INSERT INTO fno_ml_viability (slots, saved_at, saved_by) VALUES (?, 1.0, 'view7')",
                   ('[{"name":"M","enabled":true,"cap_min":1000,"rank_from":2,"rank_to":5}]',))
         c.commit()
         slots, _ = main._fno_ml_viab_slots(c)
-    assert slots[0]["cap_min"] == 1000 and slots[0]["rank_from"] == 2
+    assert "cap_min" not in slots[0] and "rank_from" not in slots[0] and slots[0]["rank_to"] == 5
 
 
 def test_page_asks_four_bounds():

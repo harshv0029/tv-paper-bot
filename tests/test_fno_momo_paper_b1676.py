@@ -221,7 +221,9 @@ def test_tick_wires_the_hook():
     import inspect
     src = inspect.getsource(main._scheduler_tick)
     # B-1684: the hook gates itself (full pass in the window, EOD sweep outside it)
-    assert "_fno_momo_tick_hook" in src and "_fno_momo_due()" in inspect.getsource(main._fno_momo_tick_hook)
+    # B-1810 stage 2: the tick launches through the shared _fno_momo_launch (also driven by _fno_momo_loop)
+    assert "_fno_momo_launch()" in src and "_fno_momo_tick_hook" in inspect.getsource(main._fno_momo_launch)
+    assert "_fno_momo_due()" in inspect.getsource(main._fno_momo_tick_hook)
 
 
 def test_mirrored_and_restored_after_wipe(monkeypatch):
@@ -621,7 +623,8 @@ def test_health_reports_a_hung_pass():
 def test_tick_launches_hook_off_window_too():
     import inspect
     src = inspect.getsource(main._scheduler_tick)
-    assert "if _fno_momo_task is None or _fno_momo_task.done():" in src
+    assert "_fno_momo_launch()" in src  # B-1810 stage 2: shared launcher, ungated by the window
+    assert "if _fno_momo_task is None or _fno_momo_task.done():" in inspect.getsource(main._fno_momo_launch)
 
 
 def test_15m_history_restores_after_a_wipe(monkeypatch):
