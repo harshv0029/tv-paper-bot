@@ -12,11 +12,11 @@ Total rows: 1562 | closed: 1057 | not closed: 505
 | CLOSED | 186 |
 | CLOSED-AS-EXPLAINED | 169 |
 | PARTIAL | 104 |
-| OPEN | 88 |
+| OPEN | 87 |
 | BLOCKED | 58 |
 | P1 | 39 |
 | P2 | 38 |
-| BUILT | 27 |
+| BUILT | 25 |
 | DONE-MERGED | 22 |
 | USER | 22 |
 | SUPERSEDED | 19 |
@@ -31,22 +31,22 @@ Total rows: 1562 | closed: 1057 | not closed: 505
 | PENDING | 4 |
 | PARKED-REASONED | 4 |
 | BUILT-DISPATCH-OWED | 4 |
+| VIEW | 4 |
 | OWNER-ACTION | 3 |
 | DEPLOYED | 3 |
 | P0 | 3 |
 | DAILY | 3 |
 | PORT | 3 |
 | TODO | 2 |
+| IN | 2 |
 | DISPATCH-READY | 2 |
 | BUILT-ON-BRANCH | 2 |
 | F | 2 |
 | WEEKLY | 2 |
-| VIEW | 2 |
 | UPSTASH | 2 |
 | BLOCKED-ON-RUN | 1 |
 | HARNESS-RUN-DONE | 1 |
 | IN-PROGRESS | 1 |
-| IN | 1 |
 | DONE-ON-BRANCH | 1 |
 | OPENED | 1 |
 | WAITING-ON-WORKFLOW | 1 |
@@ -331,8 +331,8 @@ Total rows: 1562 | closed: 1057 | not closed: 505
 | B-1795 | P1 | BUILT | 2026-12-01 IST | owed, awaiting, waiting |
 | B-1799 | P1 | USER | 2026-12-01 IST |  |
 | B-1806 | P1 | UPSTASH | DEPLOYED; 08:40 IST 2 Dec check: no restart, focandles SETs 0 overnight, official +198 MB mostly the 23:52 ... | follow-up |
-| B-1809 | P1 | BUILT | View 6 option viability definition "lost" after the 2026-12-02 ~09:45 IST restart (user report) | owed, pending |
-| B-1810 | P1 | OPEN | First scheduler tick after the 2026-12-02 09:40 IST boot (B-1807 deploy) took 1018.99 s (09:40:46 -> 09:57:... | pending |
+| B-1809 | P1 | VIEW | DEPLOYED 2026-12-02 10:07:43 IST boot (deploy-gate run 46810893165 success; live aacfb1733 contains e6b42d451) | owed, pending |
+| B-1810 | P1 | IN | First scheduler tick after the 2026-12-02 09:40 IST boot (B-1807 deploy) took 1018.99 s (09:40:46 -> 09:57:... | pending, needs |
 | B-311 | P2 | PARKED | User deferred 'later' | blocked, owner |
 | B-834 | P2 | PARKED | Sub-250-n O'Neil cells >=1.1 (flagprice 1d/1w n=28-226, hft 1d n=119-126 and 1w n=124-127; 20 cells) are an... |  |
 | B-842 | P2 | OPEN | Bidirectional follow-up from the trade-management run: the short brk20_min_rr mirror (atr3_rr4 2.468) beats... | needs, follow-up |
@@ -414,7 +414,7 @@ Total rows: 1562 | closed: 1057 | not closed: 505
 | B-1804 | P2 | VIEW | DEPLOYED (deploy-gate run 46690781966, 2026-12-01 21:57 IST) | owed |
 | B-1805 | P2 | UPSTASH | DEPLOYED (deploy-gate run 46690781966, 2026-12-01 21:57 IST; /upstash-usage upstash_official live, error null) |  |
 | B-1807 | P2 | BUILT | Upstash official pacing: never take the day baseline from a cached figure fetched yesterday (23:54 read bil... |  |
-| B-1811 | P2 | BUILT | View 6 option viability asks one bound per KPI (user 2026-12-02: "Capital should ask Max capital, Profit sh... |  |
+| B-1811 | P2 | VIEW | DEPLOYED 2026-12-02 10:07:43 IST boot (deploy-gate run 46810893165 success; live aacfb1733 contains e6b42d451) |  |
 | B-1456 | P3 | PARKED | 2026-11-03 00:35 IST |  |
 | B-1457 | P3 | FROM | 2026-11-03 00:35 IST | owed, needs |
 | B-1503 | P3 | OPEN | 2026-11-06 | owed, follow-up |

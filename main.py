@@ -26111,6 +26111,7 @@ def hydrate_generic_tables_from_external(only=None) -> int:
             continue
         if time.time() < _GENERIC_HYDRATE_FAIL.get(table, {}).get("next_try", 0.0):
             continue  # B-1698: backing off after a failed restore
+        _t_h = time.time()  # B-1810: per-table restore seconds in /scheduler-status phase_max_today ("hydrate:<table>")
         try:
             with closing(get_db()) as conn:
                 if _generic_hydrate_table(conn, table):
@@ -26126,6 +26127,9 @@ def hydrate_generic_tables_from_external(only=None) -> int:
         except Exception as e:
             _generic_hydrate_note_fail(table, f"{type(e).__name__}: {e}")
             print(f"[table_mirror] hydrate {table} failed (non-fatal, will retry): {e}")
+        finally:
+            if time.time() - _t_h >= 1.0:
+                _note_tick_phase(f"hydrate:{table}", time.time() - _t_h)
     return len(_generic_mirror_hydrated)
 
 
@@ -35207,7 +35211,8 @@ async def _scheduler_tick():
     except Exception as e:
         print(f"[entry_funnel] tick flush failed (non-fatal): {e}")
     try:
-        await asyncio.to_thread(sync_generic_tables_external)
+        # B-1810: timed (was untimed: the first tick after each boot spent ~14 min here restoring every table)
+        await _timed_aw(asyncio.to_thread(sync_generic_tables_external), "sync_generic_tables_external")
     except Exception as e:
         print(f"[table_mirror] tick sync failed (non-fatal): {e}")
     try:
