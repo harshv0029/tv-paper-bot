@@ -37,6 +37,9 @@ full file wins.
 - Deploy only on the user's explicit "deploy X" (sole exception: render-watch outage auto-deploy, user grant 2026-11-18, see the skill). Use `deploy-gate.yml` with ref `main` and
   source_ref set to the working branch. Real-exit fixes are shown to the user before deploy.
 - A commit to main restarts Render (~8-11 min). Batch merges.
+- ONE production deploy per day, at 08:30 IST, outside market hours (user 2026-12-02 "Make it a discipline").
+  The user's "deploy X" queues X in `docs/DEPLOY_QUEUE.md`; the 08:30 IST scheduled task deploys the queue once.
+  No other deploy that day (outage auto-deploy: see the full rules file). Never a deploy at another time on "deploy X".
 - GitHub Actions: one run in flight and one queued. Order by urgency: gate and safety first,
   small runs next, big matrices last.
 - Whenever you wait on a platform, arm a `send_later` check-in at the expected finish time.
