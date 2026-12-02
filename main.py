@@ -46507,7 +46507,7 @@ def fno_momo_paper(limit: int = 100, tag: str = ""):
                     d["wins"] += (r[0] or 0.0) > 0
             first = conn.execute("SELECT MIN(day) FROM fno_momo_paper_trades WHERE tag = ?", (v["tag"],)).fetchone()[0]
             # B-1789 (user 2026-12-01): min / max capital (1 lot x entry premium) over every trade this variant ever took
-            caps, pnl_inr, no_lot = [], 0.0, 0
+            caps, pnl_inr, no_lot, cap_used = [], 0.0, 0, 0.0
             for e, u, st, npct, why in conn.execute("SELECT entry_price, underlying, status, net_pct, close_reason FROM "
                                                     "fno_momo_paper_trades WHERE tag = ?", (v["tag"],)).fetchall():
                 c = _fno_min_capital_inr(e, _fno_lot_size_cached(u))
@@ -46518,6 +46518,7 @@ def fno_momo_paper(limit: int = 100, tag: str = ""):
                 # B-1789: INR profit = net % (after the 0.8% cost model) x 1-lot capital, closed trades, frozen quotes out
                 if st == "closed" and not _fno_momo_is_stale_close(why):
                     pnl_inr += c * (npct or 0.0) / 100.0
+                    cap_used += c  # B-1826: capital behind the INR profit (closed, non-stale trades)
             gw, gl = sum(x for x in nets if x > 0), -sum(x for x in nets if x < 0)
             per_var[v["tag"]] = {"gate": v["gate"], "retired": bool(v.get("retired")),
                                  "trail_pct": round(_fno_momo_trail(v) * 100, 2), "target_pct": round((v.get("target") or 0) * 100, 2) or None, "n": len(nets), "wins": sum(1 for x in nets if x > 0),
@@ -46527,7 +46528,8 @@ def fno_momo_paper(limit: int = 100, tag: str = ""):
                                  "stale_excluded": len(allr) - len(nets), "daily": daily, "first_day": first,
                                  "min_capital_inr": min(caps) if caps else None, "max_capital_inr": max(caps) if caps else None,
                                  "trades_without_lot": no_lot,  # B-1814
-                                 "net_pnl_inr": round(pnl_inr, 2)}
+                                 "net_pnl_inr": round(pnl_inr, 2),
+                                 "cap_weighted_pct": _fno_cap_weighted_pct(pnl_inr, cap_used)}  # B-1826
     for r in rows:
         r["opened_ist"], r["closed_ist"] = _ist(r.get("opened_ts")), _ist(r.get("close_ts"))
         # user 2026-11-23: running P&L on the open row (last seen premium vs entry, net of the 0.8% cost model)
@@ -47077,6 +47079,12 @@ def _fno_viab_restore_pending(table: str) -> bool:
     return bool(UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN) and table not in _generic_mirror_hydrated
 
 
+def _fno_cap_weighted_pct(pnl_inr: float, cap_used_inr: float):
+    """B-1826 (user 2026-12-02 "Yes"): Profit INR / total 1-lot capital of the same closed trades x 100. Same sign as
+    Profit INR, unlike the equal-weight Avg return/trade. None without capital. Display only (not in the rule)."""
+    return round(pnl_inr / cap_used_inr * 100.0, 4) if cap_used_inr and cap_used_inr > 0 else None
+
+
 def _fno_avg_pct_per_trade(v: dict):
     """B-1815: average net % per closed entry-exit pair (net of the 0.8% cost model); None without closed trades."""
     n = v.get("n") or 0
@@ -47214,7 +47222,7 @@ def _fno_ml_variants(conn) -> dict:
     for v in _fml.VARIANTS:
         rows = conn.execute("SELECT status, day, net_pct, net_pts, capital_pts, close_reason, underlying FROM "
                             "fno_ml_paper_trades WHERE tag = ?", (v["tag"],)).fetchall()
-        nets, daily, caps, pnl = [], {}, [], 0.0
+        nets, daily, caps, pnl, cap_used = [], {}, [], 0.0, 0.0
         for st, day, npct, npts, cap, why, u in rows:
             lot = _fno_lot_size_cached(u)
             if lot and cap:
@@ -47223,6 +47231,7 @@ def _fno_ml_variants(conn) -> dict:
                 continue
             nets.append(npct or 0.0)
             pnl += (npts or 0.0) * (lot or 0)
+            cap_used += (cap or 0.0) * (lot or 0)  # B-1826
             d = daily.setdefault(day, {"net_pct": 0.0, "n": 0, "wins": 0})
             d["net_pct"] = round(d["net_pct"] + (npct or 0.0), 4)
             d["n"] += 1
@@ -47234,7 +47243,8 @@ def _fno_ml_variants(conn) -> dict:
                          "avg_pct_per_trade": round(sum(nets) / len(nets), 4) if nets else None,  # B-1815
                          "pf_net": round(gw / gl, 3) if gl > 0 else None, "daily": daily,
                          "min_capital_inr": min(caps) if caps else None, "max_capital_inr": max(caps) if caps else None,
-                         "net_pnl_inr": round(pnl, 2), "last_skip": _FNO_ML_STATE.get(v["tag"], {}).get("last_skip"),
+                         "net_pnl_inr": round(pnl, 2), "cap_weighted_pct": _fno_cap_weighted_pct(pnl, cap_used),  # B-1826
+                         "last_skip": _FNO_ML_STATE.get(v["tag"], {}).get("last_skip"),
                          "last_skip_ist": _fno_ml_ist(_FNO_ML_STATE.get(v["tag"], {}).get("last_ts"))}
     return out
 

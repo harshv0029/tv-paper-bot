@@ -164,16 +164,16 @@ document.getElementById("strat").onchange = e => { STRAT = e.target.value; if (L
 function matrix(vs) {
   const days = [...new Set(Object.values(vs).flatMap(v => Object.keys(v.daily || {})))].sort().reverse();
   const ev = VIAB.variants || {};
-  const rows = Object.entries(vs).map(([t, v]) => ({t, v, roll: v.roll || 0, total: (v.avg_pct_per_trade ?? (v.n ? (v.net_pct_sum || 0) / v.n : null)), rank: (ev[t] || {}).rank,
+  const rows = Object.entries(vs).map(([t, v]) => ({t, v, roll: v.roll || 0, total: (v.avg_pct_per_trade ?? (v.n ? (v.net_pct_sum || 0) / v.n : null)), rank: (ev[t] || {}).rank, cw: v.cap_weighted_pct,
     viable: (ev[t] || {}).admitted_by || "", n: v.n}));
   rows.sort((a, b) => { const x = a[SORT.k], y = b[SORT.k]; return (x == null) - (y == null) || (x > y ? 1 : x < y ? -1 : 0) * SORT.d; });
   const th = (k, l) => `<th data-k="${k}" data-arrow="${SORT.k === k ? (SORT.d > 0 ? " ▲" : " ▼") : ""}">${l}</th>`;
   const tb = document.getElementById("matrix");
-  tb.tHead.innerHTML = `<tr>${th("roll", "Variant")}${th("viable", "Viable")}${th("rank", "Rank")}${th("n", "Trades")}${th("total", "Avg return/trade")}` +
+  tb.tHead.innerHTML = `<tr>${th("roll", "Variant")}${th("viable", "Viable")}${th("rank", "Rank")}${th("n", "Trades")}${th("total", "Avg return/trade")}${th("cw", "Capital-weighted return")}` +
     `<th>Min cap ₹</th><th>Max cap ₹</th><th>Profit ₹</th><th>Last skip</th>${days.map(d => `<th class="num">${d}</th>`).join("")}</tr>`;
   tb.tBodies[0].innerHTML = rows.map(({t, v, rank, viable}) => `<tr><td class="mono" title="${esc(t)}">${esc(v.roll + "_MULTI_" + short(t))}</td>
     <td>${viable ? `<span class="up">${esc(viable)}</span>` : "–"}</td><td class="num mono">${rank || "–"}</td><td class="num mono">${v.n}</td>
-    <td class="num mono">${pc((v.avg_pct_per_trade ?? (v.n ? (v.net_pct_sum || 0) / v.n : null)))}</td><td class="num mono">${v.min_capital_inr ?? "–"}</td><td class="num mono">${v.max_capital_inr ?? "–"}</td>
+    <td class="num mono">${pc((v.avg_pct_per_trade ?? (v.n ? (v.net_pct_sum || 0) / v.n : null)))}</td><td class="num mono" title="B-1826: Profit ₹ / total 1-lot capital x 100 (same sign as Profit ₹)">${pc(v.cap_weighted_pct)}</td><td class="num mono">${v.min_capital_inr ?? "–"}</td><td class="num mono">${v.max_capital_inr ?? "–"}</td>
     <td class="num mono">${pc(v.net_pnl_inr)}</td><td class="dim">${esc(v.last_skip || "")}</td>
     ${days.map(d => `<td class="num mono">${v.daily && v.daily[d] ? pc(v.daily[d].net_pct) : ""}</td>`).join("")}</tr>`).join("");
   tb.tHead.querySelectorAll("th[data-k]").forEach(h => h.onclick = () => {
