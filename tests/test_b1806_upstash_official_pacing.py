@@ -45,3 +45,16 @@ def test_budget_frac_takes_official_when_larger_b1806(monkeypatch):
     monkeypatch.setattr(main, "_upstash_official_frac", lambda now=None: 3.0)
     assert main._upstash_budget_frac() >= 3.0
     assert main._upstash_budget_level() == 2
+
+
+def test_official_baseline_waits_for_todays_read_b1807():
+    main._UPSTASH_OFFICIAL_BASE.update(day="2026-12-01", bytes=1_000, ops=10)
+    main._UPSTASH_OFFICIAL_CACHE["data"] = {"month_bandwidth_bytes": 1_201_727_130, "month_requests": 17_919,
+                                            "fetched_at_ist": "2026-12-01 23:54:00 IST"}
+    t = dt.datetime(2026, 12, 2, 0, 5)
+    assert main._upstash_official_frac(now=t) is None  # yesterday's cached figure never becomes today's baseline
+    assert main._UPSTASH_OFFICIAL_BASE["day"] == "2026-12-01"
+    main._UPSTASH_OFFICIAL_CACHE["data"] = {"month_bandwidth_bytes": 1_300_000_000, "month_requests": 19_000,
+                                            "fetched_at_ist": "2026-12-02 00:06:00 IST"}
+    assert main._upstash_official_frac(now=t) == 0.0
+    assert main._UPSTASH_OFFICIAL_BASE["bytes"] == 1_300_000_000
