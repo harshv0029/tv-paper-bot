@@ -163487,7 +163487,19 @@
    "prev_state": null,
    "new_state": "confirmed",
    "detail": "reason: View 6 1_SINGLE_fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1 paper entry mirrored (SENSEX ATM +-10 leg (best None% 5-min rise of the passing legs), 1823740 contracts, index -1.21% / NIFTY -1.14%, gate basic on atm10_top5 | OI long_buildup, IV 20.46%, delta -0.226, theta -127.9585/day); viability slot Slot 1; trail 2%; spread 0.3% (bid 119.55 ask 119.9); trailing SL follows"
+  },
+  {
+   "id": 13625,
+   "ts": 1796201647.1238556,
+   "symbol": "V6:SENSEX 82800 PE 03-Dec-2026",
+   "kotak_trading_symbol": "SENSEX26D0382800PE",
+   "leg": "fo_sl",
+   "event": "sl_placed",
+   "order_id": "261202000514903",
+   "prev_state": null,
+   "new_state": "sl_placed",
+   "detail": "reason: initial protective SL right after entry | trailing SL trigger 122.1 (peak 124.5, ltp 124.5)"
   }
  ],
- "synced_at_utc": "2026-12-02T08:53:56Z"
+ "synced_at_utc": "2026-12-02T08:54:24Z"
 }
