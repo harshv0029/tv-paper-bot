@@ -162779,7 +162779,19 @@
    "prev_state": null,
    "new_state": "macddiv__line_any__long__1h__atr3_w5__nonovl__v2: entry bar 2026-11-25 11:15 @ Rs67.17, stop Rs65.70",
    "detail": "reason: B-1381: paper swing exit state was lost; rebuilt from the real row and hourly bars so the 1h engine evaluates this cell's own exit rule again (no order placed by the rebuild)"
+  },
+  {
+   "id": 13566,
+   "ts": 1796183219.043059,
+   "symbol": "HINDPETRO.NS",
+   "kotak_trading_symbol": "HINDPETRO-EQ",
+   "leg": "sl",
+   "event": "filled",
+   "order_id": "261202000015729",
+   "prev_state": "resting",
+   "new_state": "filled @ Rs377.90",
+   "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=S qty=1"
   }
  ],
- "synced_at_utc": "2026-12-02T03:46:06Z"
+ "synced_at_utc": "2026-12-02T03:47:50Z"
 }
