@@ -34,8 +34,8 @@ def test_saved_definition_with_hidden_bounds_reads_as_four_fields():
         c.commit()
         slots, _ = main._fno_opt_viab_slots(c)
     s = slots[0]
-    assert (s["cap_max"], s["profit_min"], s["total_min"], s["rank_to"]) == (10000, 1000, 50, 5)
-    assert not {"cap_min", "profit_max", "total_max", "rank_from"} & set(s)  # B-1812: removed
+    assert (s["cap_max"], s["profit_min"], s["avg_min"], s["rank_to"]) == (10000, 1000, None, 5)
+    assert not {"cap_min", "profit_max", "total_min", "total_max", "rank_from"} & set(s)  # B-1812/B-1815: removed
     ev = main._fno_opt_viab_eval(slots, V)
     assert ev["a"]["admitted_by"] == "Slot 1"  # min capital 500 and profit 2 lakh no longer exclude it
 
@@ -62,6 +62,6 @@ def test_view7_now_asks_the_same_four():  # B-1812 (user "Means remove the rest"
 
 def test_page_asks_four_bounds():
     html = open(os.path.join(os.path.dirname(main.__file__), "static", "trade-view6.html"), encoding="utf-8").read()
-    assert 'const VF = ["cap_max", "profit_min", "total_min", "rank_to"]' in html
-    for h in ("Max capital", "Min profit", "Min total %", "Max rank"):
+    assert 'const VF = ["cap_max", "profit_min", "avg_min", "n_min", "rank_to"]' in html
+    for h in ("Max capital", "Min profit", "Min avg return/trade %", "Max rank"):
         assert h in html

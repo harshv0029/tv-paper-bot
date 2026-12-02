@@ -20847,7 +20847,22 @@ def _close_real_fo_option_leg(conn, row, reason: str):
     # (SL already hit) means NO order: clear the row. An unreadable Kotak never blocks a close.
     st = kotak_real_fo_orders.fetch_kotak_option_state(row["kotak_trading_symbol"])
     exit_qty = row["qty"]
+    if st.get("ok") and st["net_qty"] <= 0 and "book_net" in st and st["book_net"] <= 0:
+        # B-1817 (2026-12-02 11:38 and 12:28 IST): inside the 120 s fresh-entry window the positions read was not
+        # trusted, so a View 6 paper exit re-sold a leg its Kotak SL / first exit had already sold; Kotak RMS rejected
+        # both SELLs for margin, else each would have opened a naked short option. Positions AND today's order book
+        # (filled buys - filled sells - resting exit sells) both flat = nothing to sell, whatever the leg's age.
+        if st["live_sls"]:
+            _cancel_live_option_sls(row["kotak_trading_symbol"], st)
+        if st.get("book_buy", 0) > 0 or time.time() - float(row["opened_at"]) >= 120:
+            conn.execute("DELETE FROM real_fo_positions WHERE leg_key = ?", (leg_key,))
+        _log_real_fo_attempt(conn, leg_key, "S", "closed_per_kotak", kotak_trading_symbol=row["kotak_trading_symbol"],
+                             qty=row["qty"], detail=f"reason: {reason}; Kotak positions and order book show no open qty, "
+                                                    f"no exit order sent (B-1817)")
+        return True
     if st.get("ok"):
+        if "book_net" in st and st["net_qty"] <= 0 < st["book_net"]:
+            exit_qty = min(exit_qty, int(st["book_net"]))  # B-1817: positions lagging a fresh fill; the book caps the SELL
         if st["net_qty"] <= 0 and time.time() - float(row["opened_at"]) >= 120:
             if st["live_sls"]:
                 _cancel_live_option_sls(row["kotak_trading_symbol"], st)
@@ -20967,7 +20982,9 @@ def _sync_real_fo_option_sl(conn, leg_key: str, reason: str = "trailing sync") -
         return f"kotak_unreadable: {st['detail']}"
     # Kotak shows no open qty: stopped out / closed elsewhere -> close our row.
     if st["net_qty"] <= 0:
-        if time.time() - float(row["opened_at"]) < 120:
+        # B-1817: a fresh leg whose order book already shows the buy filled and sold (SL hit within 2 min) is closed now,
+        # so no later exit path re-sells it off a stale row
+        if time.time() - float(row["opened_at"]) < 120 and not (st.get("book_buy", 0) > 0 and st.get("book_net", 1) <= 0):
             return "fresh_entry_awaiting_position"
         if st["live_sls"]:
             _cancel_live_option_sls(sym, st)
@@ -25748,6 +25765,7 @@ _UPSTASH_PAUSE_EXEMPT_TABLES = frozenset({
     "real_trades", "real_trading_control", "trading_control", "real_fo_positions", "real_fo_trades",
     "real_positions_swing_short", "signal_state_swing_short", "swing_entry_stop", "swing_trail_peak",
     "signal_state", "signal_state_short"})
+_UPSTASH_EXEMPT_MONTH_FLOOR = 0.2  # B-1821: exempt real-money writes may use at least 20% of the month
 _UPSTASH_PAUSE: dict = {"day": "", "paused": False, "since": None, "skipped": {}}
 
 
@@ -25774,7 +25792,11 @@ def _upstash_month_headroom_ok(today_bytes: int, today_ops: int = 0, now=None) -
     15% of 10 GB). The hard stop exists to protect the MONTHLY free-tier limit, so exempt writes (a few KB each) go on
     while month-to-date usage is below both the pro-rata allowance to date and 90% of the monthly limit."""
     t = ist_now() if now is None else now
-    share = t.day / calendar.monthrange(t.year, t.month)[1]
+    # B-1821 (2026-12-02 IST: day 2 of the month, 0.84 GB used = 8% of 10 GB, but the pro-rata allowance to date was
+    # only 0.65 GB, so real_fo_trades / real_fo_positions / real_positions mirrors were refused from 11:35 IST on a
+    # real-money day). Early in a month the pro-rata share is a few hundred MB; floor it at 20% of the month so the
+    # small exempt real-money writes keep going, and keep the 90%-of-month ceiling that protects the free tier.
+    share = max(t.day / calendar.monthrange(t.year, t.month)[1], _UPSTASH_EXEMPT_MONTH_FLOOR)
     used_b = sum(int(v[0]) for v in _upstash_month_prior.values()) + int(today_bytes or 0)
     used_o = sum(int(v[1]) for v in _upstash_month_prior.values()) + int(today_ops or 0)
     return (used_b < min(_UPSTASH_MONTHLY_BYTES * share, 0.9 * _UPSTASH_MONTHLY_BYTES)
@@ -26106,6 +26128,7 @@ def hydrate_generic_tables_from_external(only=None) -> int:
             print(f"[table_mirror] git tier hydrate failed (non-fatal): {e}")
     if not (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN):
         return 0
+    _t_all = time.time()  # B-1810: whole pass incl. sub-1s tables ("hydrate_total")
     for table in _GENERIC_MIRROR_UPSTASH_TABLES:
         if table in _generic_mirror_hydrated or (only is not None and table not in only):
             continue
@@ -26130,6 +26153,7 @@ def hydrate_generic_tables_from_external(only=None) -> int:
         finally:
             if time.time() - _t_h >= 1.0:
                 _note_tick_phase(f"hydrate:{table}", time.time() - _t_h)
+    _note_tick_phase("hydrate_total", time.time() - _t_all)
     return len(_generic_mirror_hydrated)
 
 
@@ -26146,6 +26170,7 @@ def sync_generic_tables_external(only=None) -> int:
             _generic_hydrate_last_try[key] = time.time()
             hydrate_generic_tables_from_external(only=set(need))
     pushed = 0
+    _t_pall = time.time()  # B-1810: whole push pass incl. sub-1s tables ("push_total")
     for table in _GENERIC_MIRROR_UPSTASH_TABLES:
         if only is not None and table not in only:
             continue
@@ -26155,6 +26180,7 @@ def sync_generic_tables_external(only=None) -> int:
             ival = _upstash_noncritical_interval(_GENERIC_MIRROR_SLOW_SEC)  # B-1342: backs off near the daily cap
             if ival is None or time.time() - _generic_mirror_last_push_ts.get(table, 0.0) < ival:
                 continue
+        _t_p = time.time()  # B-1810: per-table push seconds ("push:<table>" in phase_max_today)
         try:
             with closing(get_db()) as conn:
                 rows = [dict(r) for r in conn.execute(f"SELECT * FROM {table} ORDER BY rowid").fetchall()]
@@ -26190,6 +26216,10 @@ def sync_generic_tables_external(only=None) -> int:
         except Exception as e:
             _generic_mirror_note_error(table, "push", e)
             print(f"[table_mirror] sync {table} failed (non-fatal): {e}")
+        finally:
+            if time.time() - _t_p >= 1.0:
+                _note_tick_phase(f"push:{table}", time.time() - _t_p)
+    _note_tick_phase("push_total", time.time() - _t_pall)
     return pushed
 
 
@@ -46490,6 +46520,7 @@ def fno_momo_paper(limit: int = 100, tag: str = ""):
             per_var[v["tag"]] = {"gate": v["gate"], "retired": bool(v.get("retired")),
                                  "trail_pct": round(_fno_momo_trail(v) * 100, 2), "target_pct": round((v.get("target") or 0) * 100, 2) or None, "n": len(nets), "wins": sum(1 for x in nets if x > 0),
                                  "net_pct_sum": round(sum(nets), 4),
+                                 "avg_pct_per_trade": round(sum(nets) / len(nets), 4) if nets else None,  # B-1815
                                  "pf_net": round(gw / gl, 3) if gl > 0 else None,  # B-1681: profit factor, net
                                  "stale_excluded": len(allr) - len(nets), "daily": daily, "first_day": first,
                                  "min_capital_inr": min(caps) if caps else None, "max_capital_inr": max(caps) if caps else None,
@@ -46840,16 +46871,21 @@ def india_vix_history(range: str = "1d"):
 #   1. Min capital: the variant's "Min capital required" >= cap_min
 #   2. Max capital: the variant's "Max capital required" <= cap_max   (1+2: its 1-lot outlay fits inside [cap_min, cap_max])
 #   3. Profit range: "Profit (INR)" within [profit_min, profit_max]
-#   4. Total % range: "Total %" within [total_min, total_max]
-#   5. Rank c..d: rank by Total % (1 = highest, among variants with closed trades) within [rank_from, rank_to]
+#   4. Total % range: "Total %" within [total_min, total_max]  (B-1815: View 6/7 now ask avg_min on Avg return/trade)
+#   5. Rank c..d: rank by Avg return/trade (B-1815; was Total %) (1 = highest, among variants with closed trades) within [rank_from, rank_to]
 # Derived live from the raw table every call (no stored viable flag). View 6 is PAPER ONLY today: this definition decides
 # no real order until single-leg options are wired to real money with the user's explicit yes.
 FNO_OPT_VIAB_SLOTS_MAX = 8
-_FNO_OPT_VIAB_FIELDS = ("cap_min", "cap_max", "profit_min", "profit_max", "total_min", "total_max", "rank_from", "rank_to")
+_FNO_OPT_VIAB_FIELDS = ("cap_min", "cap_max", "profit_min", "profit_max", "total_min", "total_max", "rank_from", "rank_to",
+                        "avg_min", "avg_max", "n_min")
 # B-1811 (user 2026-12-02 "Capital should ask Max capital, Profit should ask Min profit, Total % should ask Min total %,
 # Rank should ask Max rank"): View 6 asks one bound per KPI. The other four are ignored on read and dropped on save, so
 # the page shows exactly what the gate enforces (rank_to alone = ranks 1..d). View 7 asks the same four (B-1812).
-_FNO_OPT_VIAB_V6_FIELDS = ("cap_max", "profit_min", "total_min", "rank_to")
+# B-1815 (user 2026-12-02 "Total % should be replaced by Avg return/trade, means per entry-exit pair, in both view 6 and
+# 7"): the KPI is avg_pct_per_trade (closed, non-stale trades' net % / their count) bounded by avg_min; rank is by it too.
+# A saved total_min (a Total % floor, e.g. 90) is dropped, never reread as a per-trade floor: the box starts blank.
+# B-1816 (user 2026-12-02 "All yes" to a "Min trades" box): n_min = the variant's closed-trade count must be >= it.
+_FNO_OPT_VIAB_V6_FIELDS = ("cap_max", "profit_min", "avg_min", "n_min", "rank_to")
 
 
 def _fno_opt_viab_v6(s: dict | None) -> dict | None:
@@ -46870,10 +46906,10 @@ def _fno_opt_viab_slot(d: dict, idx: int) -> dict | None:
     except (TypeError, ValueError):
         return None
     for lo, hi in (("cap_min", "cap_max"), ("profit_min", "profit_max"), ("total_min", "total_max"),
-                   ("rank_from", "rank_to")):
+                   ("avg_min", "avg_max"), ("rank_from", "rank_to")):
         if out[lo] is not None and out[hi] is not None and out[lo] > out[hi]:
             return None
-    for k in ("rank_from", "rank_to"):
+    for k in ("rank_from", "rank_to", "n_min"):
         if out[k] is not None:
             if out[k] < 1 or out[k] != int(out[k]):
                 return None
@@ -47039,10 +47075,19 @@ def _fno_viab_restore_pending(table: str) -> bool:
     return bool(UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN) and table not in _generic_mirror_hydrated
 
 
+def _fno_avg_pct_per_trade(v: dict):
+    """B-1815: average net % per closed entry-exit pair (net of the 0.8% cost model); None without closed trades."""
+    n = v.get("n") or 0
+    if n <= 0:
+        return None
+    a = v.get("avg_pct_per_trade")
+    return a if a is not None else round((v.get("net_pct_sum") or 0.0) / n, 4)
+
+
 def _fno_opt_viab_ranks(variants: dict) -> dict:
-    """tag -> rank by Total % (1 = highest). Only variants with at least one closed trade are ranked; ties share order
-    of the tag name so the rank is stable."""
-    rows = [(t, v.get("net_pct_sum") or 0.0) for t, v in variants.items() if (v.get("n") or 0) > 0]
+    """tag -> rank by Avg return/trade (B-1815; was Total %) (1 = highest). Only variants with at least one closed trade
+    are ranked; ties share order of the tag name so the rank is stable."""
+    rows = [(t, _fno_avg_pct_per_trade(v) or 0.0) for t, v in variants.items() if (v.get("n") or 0) > 0]
     rows.sort(key=lambda x: (-x[1], x[0]))
     return {t: i for i, (t, _) in enumerate(rows, start=1)}
 
@@ -47062,7 +47107,10 @@ def _fno_opt_viab_fails(slot: dict, v: dict, rank) -> list:
     if g("cap_max") is not None:
         _chk("max_capital", v.get("max_capital_inr"), None, g("cap_max"))
     _chk("profit", v.get("net_pnl_inr") if (v.get("n") or 0) > 0 else None, g("profit_min"), g("profit_max"))
-    _chk("total_pct", v.get("net_pct_sum") if (v.get("n") or 0) > 0 else None, g("total_min"), g("total_max"))
+    if g("total_min") is not None or g("total_max") is not None:
+        _chk("total_pct", v.get("net_pct_sum") if (v.get("n") or 0) > 0 else None, g("total_min"), g("total_max"))
+    _chk("avg_per_trade", _fno_avg_pct_per_trade(v), g("avg_min"), g("avg_max"))  # B-1815
+    _chk("trades", v.get("n") or 0, g("n_min"), None)  # B-1816
     _chk("rank", rank, g("rank_from"), g("rank_to"))
     return out
 
@@ -47181,6 +47229,7 @@ def _fno_ml_variants(conn) -> dict:
         out[v["tag"]] = {"structure": v["structure"], "exit": v["exit"], "parent": v.get("parent"),
                          "name": _fno_ml_name(v["tag"]), "roll": FNO_V7_ROLLS.get(v["tag"]),
                          "n": len(nets), "wins": sum(1 for x in nets if x > 0), "net_pct_sum": round(sum(nets), 4),
+                         "avg_pct_per_trade": round(sum(nets) / len(nets), 4) if nets else None,  # B-1815
                          "pf_net": round(gw / gl, 3) if gl > 0 else None, "daily": daily,
                          "min_capital_inr": min(caps) if caps else None, "max_capital_inr": max(caps) if caps else None,
                          "net_pnl_inr": round(pnl, 2), "last_skip": _FNO_ML_STATE.get(v["tag"], {}).get("last_skip"),

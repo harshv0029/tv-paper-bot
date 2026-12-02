@@ -357,6 +357,20 @@ def fetch_kotak_option_state(kotak_trading_symbol: str) -> dict:
             net += _to_float(r.get("flBuyQty")) or 0.0
             net -= _to_float(r.get("flSellQty")) or 0.0
     live = []
+    # B-1817: today's order-book view of the same symbol - filled BUY qty minus filled SELL qty minus SELL qty still
+    # resting as a plain exit (not an SL). Positions can lag a fill by seconds; the order book does not.
+    b_buy = b_sell = b_pend = 0.0
+    for r in orows:
+        if r.get("trdSym") != kotak_trading_symbol:
+            continue
+        _f = _to_float(r.get("fldQty")) or 0.0
+        if r.get("trnsTp") == "B":
+            b_buy += _f
+        elif r.get("trnsTp") == "S":
+            b_sell += _f
+            if (str(r.get("prcTp", "")).upper() not in ("SL", "SL-M")
+                    and str(r.get("ordSt", "")).lower() not in _kro._TERMINAL_ORDER_STATUSES):
+                b_pend += max((_to_float(r.get("qty")) or 0.0) - _f, 0.0)
     for r in orows:
         if r.get("trdSym") != kotak_trading_symbol or r.get("trnsTp") != "S":
             continue
@@ -366,7 +380,8 @@ def fetch_kotak_option_state(kotak_trading_symbol: str) -> dict:
             continue
         live.append({"order_id": str(r["nOrdNo"]), "trigger": _to_float(r.get("trgPrc")) or 0.0,
                      "qty": int(_to_float(r.get("qty")) or 0)})
-    return {"ok": True, "net_qty": net, "live_sls": live}
+    return {"ok": True, "net_qty": net, "live_sls": live, "book_buy": b_buy,
+            "book_net": b_buy - b_sell - b_pend}
 
 
 def ensure_option_trailing_sl(kotak_trading_symbol: str, exchange_segment: str, qty: int,

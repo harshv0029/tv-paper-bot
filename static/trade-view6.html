@@ -62,10 +62,11 @@
   <div style="overflow-x:auto"><table><thead><tr><th>On</th><th>Slot name</th>
     <th class="num" title="Variant's Max capital required must be at most this (INR)">Max capital &le;</th>
     <th class="num" title="Profit (INR) must be at least this">Min profit &ge;</th>
-    <th class="num" title="Total % must be at least this">Min total % &ge;</th>
-    <th class="num" title="Rank by Total %, 1 = highest (variants with closed trades only); admits ranks 1 to this">Max rank &le;</th>
+    <th class="num" title="Avg return/trade (net % per entry-exit pair, after the 0.8% cost) must be at least this">Min avg return/trade % &ge;</th>
+    <th class="num" title="B-1816: the variant's closed trades (frozen-quote closes left out) must be at least this">Min trades &ge;</th>
+    <th class="num" title="Rank by Avg return/trade, 1 = highest (variants with closed trades only); admits ranks 1 to this">Max rank &le;</th>
     <th class="num">Pass (saved)</th><th class="num">Admitted first</th><th></th></tr></thead>
-    <tbody id="vb-slots"><tr><td colspan="9" class="empty">loading…</td></tr></tbody></table></div>
+    <tbody id="vb-slots"><tr><td colspan="10" class="empty">loading…</td></tr></tbody></table></div>
 </div>
 
 <h2>Daily net P&amp;L by variant <span class="dim mono">(B-1773: % net of cost, closed paper trades summed per IST day; newest day first, back to each variant's first trade day; click any column header to sort)</span></h2>
@@ -146,7 +147,7 @@
     const vs = Object.entries(j.variants || {});
     if (vs.length && sel.options.length !== vs.length) {  // B-1677: one option per paper variant, with its all-time net
       const cur = j.tag;
-      sel.innerHTML = vs.map(([tg, v]) => `<option value="${esc(tg)}"${tg === cur ? " selected" : ""}>${esc(vname(tg))}${v.retired ? " (retired)" : ""} · ${v.n} trades · ${(num(v.net_pct_sum) ?? 0).toFixed(2)}% net</option>`).join("");
+      sel.innerHTML = vs.map(([tg, v]) => `<option value="${esc(tg)}"${tg === cur ? " selected" : ""}>${esc(vname(tg))}${v.retired ? " (retired)" : ""} · ${v.n} trades · ${(num((v.avg_pct_per_trade ?? (v.n ? (num(v.net_pct_sum) ?? 0) / v.n : null))) ?? 0).toFixed(2)}% avg/trade</option>`).join("");
     }
     document.getElementById("ptag").textContent = (j.category_label ? j.category_label + " · " : "") + (j.name || j.tag || "");
     const o = j.open, t = j.today || {}, a = j.all || {}, s = j.last_scan;
@@ -180,7 +181,7 @@
   }
 
   // B-1794 (user 2026-12-01): option viability slots editor (client draft; the refresh never overwrites unsaved edits)
-  const VF = ["cap_max", "profit_min", "total_min", "rank_to"];  // B-1811: one bound per KPI
+  const VF = ["cap_max", "profit_min", "avg_min", "n_min", "rank_to"];  // B-1811: one bound per KPI; B-1815 avg_min replaces total_min
   let viab = null, vbDraft = [], vbDirty = false, lastJ = null;
   const vbMsg = t => { document.getElementById("vb-msg").textContent = t; };
   function vcell(tg) {
@@ -196,7 +197,7 @@
       VF.map(k => `<td><input type="number" data-i="${i}" data-k="${k}" value="${x[k] ?? ""}" step="any" style="width:80px"></td>`).join("") +
       `<td class="num mono">${x.count ?? "–"}</td><td class="num mono">${x.admits_first ?? "–"}</td>
       <td><button data-i="${i}" data-a="up">↑</button> <button data-i="${i}" data-a="del">Delete</button></td></tr>`).join("")
-      : '<tr><td colspan="9" class="empty">No slots saved: no variant is viable. Add one.</td></tr>';
+      : '<tr><td colspan="10" class="empty">No slots saved: no variant is viable. Add one.</td></tr>';
   }
   function loadViab() {
     fetch("/fno-option-viability").then(r => r.json()).then(d => {
@@ -247,8 +248,8 @@
                : `<td class="num dim" data-v="0" title="${d === today ? "no closed trade yet today" : "no trade that day"}">0</td>`;
     };
     const inr = c => c == null ? '<td class="num dim" data-v="">–</td>' : `<td class="num mono" data-v="${c}">₹${Math.round(c).toLocaleString("en-IN")}</td>`;  // B-1789
-    document.getElementById("dmatrix").innerHTML = vs.length ? `<table class="sortable" id="mtable"><thead><tr><th>Variant</th><th title="B-1794: first enabled option-viability slot that admits this variant">Viable</th><th class="num" title="Rank by Total % (1 = highest)">Rank</th><th class="num" title="Smallest 1-lot premium outlay (entry premium x lot size, before charges) across every trade this variant has taken">Min capital required</th><th class="num" title="Largest 1-lot premium outlay (entry premium x lot size, before charges) across every trade this variant has taken">Max capital required</th><th class="num" title="Net profit in INR over every closed trade this variant has taken: net % (after the 0.8% cost model) x 1-lot capital; frozen-quote closes left out, open trades not counted">Profit (INR)</th><th class="num">Total %</th>${days.map(d => `<th class="num mono">${esc(d.slice(5))}${d === today ? "<br>today" : ""}</th>`).join("")}</tr></thead><tbody>` +
-      vs.map(([tg, v]) => `<tr${v.retired ? ' class="dim"' : ""}><td class="mono" title="${esc(vfull(tg))}" style="white-space:nowrap">${esc(vname(tg))}${v.retired ? " (retired)" : ""}</td>${vcell(tg)}${inr(v.min_capital_inr)}${inr(v.max_capital_inr)}<td class="num mono" data-v="${num(v.net_pnl_inr) ?? ""}" style="color:${(num(v.net_pnl_inr) ?? 0) < 0 ? "var(--neg,#c0392b)" : "inherit"}">${v.net_pnl_inr == null ? "–" : (v.net_pnl_inr < 0 ? "-₹" : "₹") + Math.round(Math.abs(v.net_pnl_inr)).toLocaleString("en-IN")}</td><td class="num mono" data-v="${num(v.net_pct_sum) ?? ""}">${pct(v.net_pct_sum)}<br><span class="dim" style="font-size:10px">${v.n || 0}t ${v.wins || 0}w</span></td>${days.map(d => cell(v, d)).join("")}</tr>`).join("") +
+    document.getElementById("dmatrix").innerHTML = vs.length ? `<table class="sortable" id="mtable"><thead><tr><th>Variant</th><th title="B-1794: first enabled option-viability slot that admits this variant">Viable</th><th class="num" title="Rank by Avg return/trade (1 = highest)">Rank</th><th class="num" title="Smallest 1-lot premium outlay (entry premium x lot size, before charges) across every trade this variant has taken">Min capital required</th><th class="num" title="Largest 1-lot premium outlay (entry premium x lot size, before charges) across every trade this variant has taken">Max capital required</th><th class="num" title="Net profit in INR over every closed trade this variant has taken: net % (after the 0.8% cost model) x 1-lot capital; frozen-quote closes left out, open trades not counted">Profit (INR)</th><th class="num" title="B-1815: average net % per closed entry-exit pair (after the 0.8% cost model), frozen-quote closes left out">Avg return/trade</th>${days.map(d => `<th class="num mono">${esc(d.slice(5))}${d === today ? "<br>today" : ""}</th>`).join("")}</tr></thead><tbody>` +
+      vs.map(([tg, v]) => `<tr${v.retired ? ' class="dim"' : ""}><td class="mono" title="${esc(vfull(tg))}" style="white-space:nowrap">${esc(vname(tg))}${v.retired ? " (retired)" : ""}</td>${vcell(tg)}${inr(v.min_capital_inr)}${inr(v.max_capital_inr)}<td class="num mono" data-v="${num(v.net_pnl_inr) ?? ""}" style="color:${(num(v.net_pnl_inr) ?? 0) < 0 ? "var(--neg,#c0392b)" : "inherit"}">${v.net_pnl_inr == null ? "–" : (v.net_pnl_inr < 0 ? "-₹" : "₹") + Math.round(Math.abs(v.net_pnl_inr)).toLocaleString("en-IN")}</td><td class="num mono" data-v="${num((v.avg_pct_per_trade ?? (v.n ? (num(v.net_pct_sum) ?? 0) / v.n : null))) ?? ""}">${(v.avg_pct_per_trade ?? (v.n ? (num(v.net_pct_sum) ?? 0) / v.n : null)) == null ? "–" : pct((v.avg_pct_per_trade ?? (v.n ? (num(v.net_pct_sum) ?? 0) / v.n : null)))}<br><span class="dim" style="font-size:10px">${v.n || 0}t ${v.wins || 0}w</span></td>${days.map(d => cell(v, d)).join("")}</tr>`).join("") +
       "</tbody></table>" : '<div class="empty">No paper variants.</div>';
     sortTable("mtable");
   }

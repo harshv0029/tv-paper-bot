@@ -31,7 +31,7 @@ def test_min_max_capital_all_trades(db, monkeypatch):  # noqa: F811
 
 def test_matrix_columns_2_and_3():
     h = pathlib.Path("static/trade-view6.html").read_text()
-    head = h[h.index("<th>Variant</th>"):h.index("Total %</th>")]
+    head = h[h.index("<th>Variant</th>"):h.index("Avg return/trade</th>")]
     assert head.index("Min capital required") < head.index("Max capital required")
     assert "inr(v.min_capital_inr)}${inr(v.max_capital_inr)}" in h
     assert head.index("Max capital required") < head.index("Profit (INR)") and "v.net_pnl_inr" in h

@@ -34,7 +34,7 @@ def test_hidden_keys_removed_view6_and_view7(monkeypatch):
 
 def test_view7_page():
     html = open(os.path.join(os.path.dirname(main.__file__), "static", "trade-view7.html"), encoding="utf-8").read()
-    assert 'const VF = ["cap_max", "profit_min", "total_min", "rank_to"]' in html
+    assert 'const VF = ["cap_max", "profit_min", "avg_min", "n_min", "rank_to"]' in html
     assert '<select id="strat">' in html and "<th>Status</th>" in html
     assert "Open position" in html and "Closed position" in html
     assert "Rank from" not in html and "Min cap ₹</th><th>Max cap" not in html.split("Daily net")[0]

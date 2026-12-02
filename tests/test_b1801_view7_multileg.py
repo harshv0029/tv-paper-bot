@@ -182,7 +182,7 @@ def test_endpoints_and_viability_definition():
         row = main._fno_ml_open_row(c, STRAD["tag"])
         main._fno_ml_close(c, row, STRAD, legs, 230.0, "target", T0 + 60)
         c.execute("INSERT INTO fno_ml_viability (slots, saved_at, saved_by) VALUES (?, ?, 'view7')",
-                  (json.dumps([{"name": "A", "enabled": True, "total_min": 1}]), T0))
+                  (json.dumps([{"name": "A", "enabled": True, "avg_min": 1}]), T0))
         c.commit()
     p = main.fno_ml_paper()
     v = p["variants"][STRAD["tag"]]
