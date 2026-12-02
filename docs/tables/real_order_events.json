@@ -162455,7 +162455,19 @@
    "prev_state": "closed",
    "new_state": "open",
    "detail": "reason: MCX market opened (live ticks: 2 mcx symbols printed new trades today within 120s): protection pass, then queued-entry replay | {\"segment\": \"mcx\", \"calendar_open\": false, \"ticks\": {\"open\": true, \"reason\": \"2 mcx symbols printed new trades today within 120s\", \"symbols\": [\"CL=F\", \"GC=F\"], \"count\": 2, \"segment\": \"mcx\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 5.2}, \"replay\": {\"note\": \"no queued-entry engine for mcx\"}}"
+  },
+  {
+   "id": 13539,
+   "ts": 1796183146.3430283,
+   "symbol": "FEDERALBNK.NS",
+   "kotak_trading_symbol": "FEDERALBNK-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261202000015033",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs327.70",
+   "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs327.70 (target stop Rs310.60); strategy stop Rs310.60 is outside the day's price band, so the stop rests at the band floor Rs327.70"
   }
  ],
- "synced_at_utc": "2026-12-02T03:31:45Z"
+ "synced_at_utc": "2026-12-02T03:45:48Z"
 }
