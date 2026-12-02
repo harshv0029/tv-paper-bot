@@ -162911,7 +162911,19 @@
    "prev_state": null,
    "new_state": "complete",
    "detail": "reason: UNLOGGED - no app log row for this Kotak order (placed outside a logging path or manually); Kotak facts: 02-Dec-2026 09:40:21 S L qty 31 trg 0.00 status complete rejRsn --"
+  },
+  {
+   "id": 13577,
+   "ts": 1796186930.798454,
+   "symbol": "INDIANB.NS",
+   "kotak_trading_symbol": "INDIANB-EQ",
+   "leg": "sl",
+   "event": "filled",
+   "order_id": "261202000015993",
+   "prev_state": "resting",
+   "new_state": "filled @ Rs921.95",
+   "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=S qty=1"
   }
  ],
- "synced_at_utc": "2026-12-02T04:38:32Z"
+ "synced_at_utc": "2026-12-02T04:49:11Z"
 }
