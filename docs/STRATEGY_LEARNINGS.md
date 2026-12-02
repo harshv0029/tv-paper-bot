@@ -2857,3 +2857,12 @@ beats the capped upside.
 - Every deploy costs ~60-100 MB of boot restore reads; batch deploys.
 - Profit-booking / exit takeaway: none directly; keeping Upstash inside the free tier protects the real-money state
   mirrors that SL and exit healing depend on.
+
+## 2026-12-02 Daily review: View 6 real scope, avg % vs INR, deploy during an Upstash pause
+- View 6 real entries traded SENSEX only: the live slot (avg/trade >= 10%) admits 5 of 56 variants, all one family whose
+  ATM-chain best score picked SENSEX. Real P&L on 7 SENSEX PE round trips about -Rs280 gross.
+- Avg return/trade (equal weight per trade) and Profit INR (weighted by 1-lot cost) can disagree in sign: variant 36 had
+  +0.95% avg but about -Rs1.1-1.5k, gains on Rs6-7k SENSEX lots, losses on Rs27-37k MIDCPNIFTY lots.
+- A deploy while Upstash writes are paused loses non-exempt state changed since the pause (SAIL paper swing row, funnel event).
+- Profit-booking / exit takeaway: judge variants by INR (or capital-weighted %) before real money, not equal-weight %;
+  a real holding whose paper row is lost has only its SL as an exit - rebuild the paper row so the rule exit still fires.

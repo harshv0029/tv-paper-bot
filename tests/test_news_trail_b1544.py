@@ -10,6 +10,14 @@ from tests.test_swing_ltp_trail_and_nykaa import _db
 TAG = main.NEWS_TRADE_TAGS["long"]
 
 
+
+def _pre_flatten_ts():
+    """Now, capped at 14:00 IST today: B-1755 flattens intraday shorts from 14:50 IST off the passed timestamp,
+    so these short-trail tests failed whenever the suite ran after 14:50 IST (B-1822 suite, 2026-12-02)."""
+    now = time.time()
+    day0 = now - (now + 19800) % 86400
+    return min(now, day0 + 14 * 3600)
+
 def test_trail_level_is_pure_and_only_tightens():
     f = main._news_trail_stop
     assert f("long", 1000.0, 970.0, 1000.0) == 970.0      # not past entry yet: the 3% stop stands
@@ -34,7 +42,7 @@ def test_paper_long_ratchets_then_stops_out_on_the_trailed_level():
 
 
 def test_paper_short_mirror():
-    c, t = _conn(), time.time()
+    c, t = _conn(), _pre_flatten_ts()
     main._news_trades_step(c, "XYZ.NS", _agg(BAD2), t, 100.0)
     main._news_trades_step(c, "XYZ.NS", _agg(BAD2), t, 98.0)
     assert _open(c, "short")["stop_price"] == 98.5

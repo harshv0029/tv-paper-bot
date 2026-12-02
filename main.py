@@ -17400,10 +17400,12 @@ def _real_qty_skip_status(max_by_capital) -> str:
 # (2) money (what Kotak's free cash can buy), (3) other rule conditions (sector cap on invested + available, cutoffs,
 # ticks, tolerance, duplicates, ...).
 _REJECT_FLAG_VIABILITY = frozenset({"skipped_strategy_not_viable", "skipped_dp_charge_drag",
-                                    "skipped_dp_min_notional"})  # + B-1659, B-1662
+                                    "skipped_dp_min_notional",
+                                    "skipped_option_not_viable"})  # + B-1659, B-1662, B-1822 (View 6 rule)
 _REJECT_FLAG_MONEY = frozenset({REAL_LOW_BALANCE_STATUS, "skipped_insufficient_real_qty", "skipped_capital_unavailable",
                                 "skipped_over_daily_cap", "skipped_margin_unaffordable",
-                                "skipped_only_one_leg_affordable"})
+                                "skipped_only_one_leg_affordable",
+                                "skipped_money"})  # + B-1822 (View 6 50%-of-free-cash budget)
 
 
 def _entry_reject_flag(status) -> str:
@@ -47303,6 +47305,125 @@ def fno_ml_viability_get():
     return {"slots": [dict(s, count=counts.get(s["name"])) for s in slots], "saved_ist": _fno_ml_ist(saved),
             "variants": ev, "viable_n": sum(1 for e in ev.values() if e["admitted_by"]),
             "mode": "definition only (B-1801): View 7 is paper; no real order follows from this rule"}
+
+
+# ---- B-1822 (user 2026-12-02 "viability rejection reasons as made for view 4, in view 6 and view 7") ----
+# Per index (NIFTY, BANKNIFTY, SENSEX, ...): paper entries fired, real entries placed, and every non-entry flagged
+# viability / money / other (the B-1509 split), with the top skip reasons and, for viability rejects, which factor of
+# the view's own rule failed (fewest-fail slot, evaluated now). View 6 reads the real attempt log (leg_key V6:...);
+# View 7 is paper only, so its "viability" column counts paper entries of variants its own rule does not admit.
+# Read-only: nothing here places, changes or blocks an order.
+def _fno_rej_factors(ev: dict) -> list:
+    """The failing KPIs of the slot that comes closest to admitting (fewest fails); [] when admitted / no slots."""
+    if not ev or ev.get("admitted_by"):
+        return []
+    fs = [f for f in (ev.get("fails") or {}).values() if f]
+    return min(fs, key=len) if fs else ["no_definition"]
+
+
+def _fno_rej_window(mode: str) -> tuple:
+    now = time.time()
+    if mode == "today":
+        n = ist_now()
+        since = now - (n.hour * 3600 + n.minute * 60 + n.second)
+    else:
+        since = now - 86400
+    return since, _fno_ml_ist(since), _fno_ml_ist(now)
+
+
+def _fno_rej_row() -> dict:
+    return {"fired": 0, "placed": 0, "reject_flags": {"viability": 0, "money": 0, "other": 0},
+            "skip_reasons": {}, "viability_factors": {}, "strategies": {}}
+
+
+def _fno_rej_finish(rows: dict, paper_only: bool) -> dict:
+    for u, o in rows.items():
+        o["skip_reasons"] = dict(sorted(o["skip_reasons"].items(), key=lambda x: -x[1]))
+        o["viability_factors"] = dict(sorted(o["viability_factors"].items(), key=lambda x: -x[1]))
+        f = o["reject_flags"]
+        if not o["fired"]:
+            o["verdict"] = "no setup fired"
+        elif o["placed"]:
+            o["verdict"] = ("viable (paper only)" if paper_only else "entries placed") + \
+                (f"; {sum(f.values())} rejected" if sum(f.values()) else "")
+        else:
+            top = max(f, key=f.get)
+            o["verdict"] = f"all {o['fired']} blocked, mostly {top}" if f[top] else "fired, no real attempt logged"
+    return dict(sorted(rows.items()))
+
+
+@app.get("/fno-option-rejects")
+def fno_option_rejects(view: int = 6, mode: str = "rolling"):
+    """B-1822: entry rejects per index for View 6 (real single-leg) or View 7 (paper multi-leg). mode rolling|today."""
+    since, since_ist, until_ist = _fno_rej_window(mode)
+    rows = {}
+    if int(view) == 7:
+        with closing(get_db()) as c:
+            slots, _ = _fno_ml_viab_slots(c)
+            ev = _fno_opt_viab_eval(slots, _fno_ml_variants(c))
+            trades = c.execute("SELECT tag, underlying FROM fno_ml_paper_trades WHERE opened_ts >= ?",
+                               (since,)).fetchall()
+        for tag, u in trades:
+            o = rows.setdefault(str(u or "?"), _fno_rej_row())
+            o["fired"] += 1
+            facs = _fno_rej_factors(ev.get(tag))
+            s = o["strategies"].setdefault(_fno_ml_name(tag), {"fired": 0, "viable": not facs, "factors": facs})
+            s["fired"] += 1
+            if facs:
+                o["reject_flags"]["viability"] += 1
+                o["skip_reasons"]["not_viable"] = o["skip_reasons"].get("not_viable", 0) + 1
+                for k in facs:
+                    o["viability_factors"][k] = o["viability_factors"].get(k, 0) + 1
+            else:
+                o["placed"] += 1
+        return {"view": 7, "mode": mode, "since_ist": since_ist, "until_ist": until_ist, "paper_only": True,
+                "definition_slots": len([s for s in slots if s["enabled"]]),
+                "indices": _fno_rej_finish(rows, True),
+                "note": "View 7 is paper only: Placed = paper entries its viability rule admits now."}
+    with closing(get_db()) as c:
+        slots, _ = _fno_opt_viab_slots(c)
+        paper = c.execute("SELECT tag, contract, underlying FROM fno_momo_paper_trades WHERE opened_ts >= ?",
+                          (since,)).fetchall()
+        att = c.execute("SELECT leg_key, status, detail FROM real_fo_trades WHERE side = 'B' AND ts >= ? "
+                        "AND leg_key LIKE ?", (since, FNO_V6_REAL_LEG_PREFIX + "%")).fetchall()
+    ev = _fno_opt_viab_eval(slots, fno_momo_paper(limit=1)["variants"])
+    und = {str(k): str(u) for _, k, u in paper}
+    for tag, k, u in paper:
+        o = rows.setdefault(str(u or "?"), _fno_rej_row())
+        o["fired"] += 1
+        s = o["strategies"].setdefault(_fno_v6_name(tag), {"fired": 0, "placed": 0, "viable": None, "factors": []})
+        s["fired"] += 1
+        facs = _fno_rej_factors(ev.get(tag))
+        s["viable"], s["factors"] = not facs, facs
+    for leg_key, st, detail in att:
+        k = str(leg_key)[len(FNO_V6_REAL_LEG_PREFIX):]
+        u = und.get(k) or (k.split()[0] if k.split() else "?")
+        o = rows.setdefault(u, _fno_rej_row())
+        st = str(st or "")
+        m = re.search(r"tag=(\S+)", str(detail or ""))
+        tag = m.group(1).rstrip(";,") if m else None
+        if st == "confirmed":
+            o["placed"] += 1
+            if tag:
+                o["strategies"].setdefault(_fno_v6_name(tag), {"fired": 0, "placed": 0, "viable": True, "factors": []})
+            continue
+        if not (st.startswith("skipped") or st == "failed"):
+            continue
+        flag = _entry_reject_flag(st)
+        o["reject_flags"][flag] += 1
+        o["skip_reasons"][st.replace("skipped_", "")] = o["skip_reasons"].get(st.replace("skipped_", ""), 0) + 1
+        if flag == "viability" and tag:
+            for f in _fno_rej_factors(ev.get(tag)) or ["no_slot_admits"]:
+                o["viability_factors"][f] = o["viability_factors"].get(f, 0) + 1
+    for o in rows.values():  # placed count per strategy from the open/closed real legs is not needed; fired is paper
+        for s in o["strategies"].values():
+            s.setdefault("placed", 0)
+    return {"view": 6, "mode": mode, "since_ist": since_ist, "until_ist": until_ist, "paper_only": False,
+            "real_fo_on": bool(is_real_fo_trading_enabled()),
+            "definition_slots": len([s for s in slots if s["enabled"]]),
+            "indices": _fno_rej_finish(rows, False),
+            "note": "Fired = View 6 paper entries; Placed = real Kotak buys confirmed; a fired entry with no real "
+                    "attempt logged means the real F&O switch was off or the entry predates the window."}
 
 
 @app.post("/fno-ml-viability")
