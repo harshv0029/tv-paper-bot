@@ -34153,6 +34153,53 @@ def _ensure_order_block_state_for_held(conn) -> list:
 
 
 _orphan_1h_state_last_day = None
+# B-1824 (2026-12-02 IST, SAIL.NS): the orphan rebuilds below latched once per IST DAY, even when the pass found no
+# orphan. After the 14:46 deploy boot the first tick ran before SAIL's real swing row came back, latched the day, and
+# the row that reappeared minutes later never got its 1h exit state: 15:05 retry_refused_no_paper_exit, no strategy
+# exit. Now each SYMBOL is handled once per IST day, so a row that appears later in the day is still rebuilt.
+_orphan_swing_done: dict = {}  # (kind, symbol) -> IST day it was handled
+_SWING_ENTRY_STRATEGY_RE = re.compile(r"swing entry signal from strategy (\S+) passed")
+
+
+def _orphan_swing_pending(kind: str, symbol: str, today: str) -> bool:
+    return _orphan_swing_done.get((kind, symbol)) != today
+
+
+def _orphan_swing_mark(kind: str, symbol: str, today: str) -> None:
+    _orphan_swing_done[(kind, symbol)] = today
+
+
+def _recover_swing_row_strategy(conn, row):
+    """B-1824: a real_positions_swing row re-created by a heal/backfill carries a placeholder strategy (e.g.
+    'holding_atr_stop') and the backfill time as opened_at, so no orphan rebuild matched its real strategy. The
+    durable real-order log (git + Upstash journaled) holds the entry: 'swing entry signal from strategy <tag> passed
+    the PFnet gate'. When the latest confirmed entry for the symbol has no confirmed exit after it, restore that tag
+    and the entry time onto the row. Changes no stop and places no order. Returns the (possibly updated) row."""
+    try:
+        ev = conn.execute(
+            "SELECT ts, detail FROM real_order_events WHERE symbol = ? AND leg = 'entry' AND event = 'confirmed' "
+            "ORDER BY ts DESC LIMIT 1", (row["symbol"],)).fetchone()
+        if not ev:
+            return row
+        m = _SWING_ENTRY_STRATEGY_RE.search(str(ev["detail"] or ""))
+        if not m or m.group(1) == row["strategy"]:
+            return row
+        if conn.execute("SELECT 1 FROM real_order_events WHERE symbol = ? AND leg = 'exit' AND event = 'confirmed' "
+                        "AND ts > ?", (row["symbol"], float(ev["ts"]))).fetchone():
+            return row  # that entry was already closed: this holding is a later/other one
+        opened = min(float(row["opened_at"] or ev["ts"]), float(ev["ts"]))
+        conn.execute("UPDATE real_positions_swing SET strategy = ?, opened_at = ? WHERE symbol = ?",
+                     (m.group(1), opened, row["symbol"]))
+        conn.commit()
+        _log_real_order_event(
+            conn, row["symbol"], "reroute", "swing_strategy_recovered", kotak_trading_symbol=row["kotak_trading_symbol"],
+            prev_state=f"strategy {row['strategy']!r}", new_state=f"strategy {m.group(1)!r}",
+            reason="B-1824: real swing row had a placeholder strategy after a restart; restored the entry's own "
+                   "strategy from the logged entry so its exit rule is rebuilt (no order placed)")
+        return conn.execute("SELECT * FROM real_positions_swing WHERE symbol = ?", (row["symbol"],)).fetchone() or row
+    except Exception as e:  # noqa: BLE001
+        print(f"[SWING] B-1824 strategy recovery failed for {row['symbol']} (non-fatal): {e}")
+        return row
 
 
 def _swing_1h_entry_bar(df1h, opened_at: float):
@@ -34189,26 +34236,28 @@ def _ensure_1h_swing_state_for_orphans(conn, fetch=None) -> list:
     are read first; a symbol Kotak does not show as held is skipped. Once per IST day."""
     global _orphan_1h_state_last_day
     today = ist_now().strftime("%Y-%m-%d")
-    if _orphan_1h_state_last_day == today:
-        return []
     fetch = fetch or fetch_ohlc
     live_1h = set(MACDDIV_LONG_LIVE_CELLS) | set(ENVELOPE_LONG_LIVE_CELLS) | set(CUP_CHEAT_LONG_LIVE_CELLS) | set(CHAN_KALMAN_1H_CELLS) | set(BRK20_1H_LONG_CELLS) \
         | set(SWING_LONG_4H_TAGS) | set(ISLAND_TFS_LONG_1H_TAGS)  # B-1603/B-1605/B-1600e: 4h island + pl1d + 1h island ride the 1h pass (entry_day = the 4h signal bar)
     orphans = [r for r in conn.execute("SELECT * FROM real_positions_swing").fetchall()
-               if not conn.execute("SELECT 1 FROM signal_state_swing WHERE symbol = ?", (r["symbol"],)).fetchone()]
+               if _orphan_swing_pending("1h", r["symbol"], today)
+               and not conn.execute("SELECT 1 FROM signal_state_swing WHERE symbol = ?", (r["symbol"],)).fetchone()]
     if not orphans:
-        _orphan_1h_state_last_day = today
-        return []
+        return []  # B-1824: no day latch; a row that appears later today is still rebuilt
     held = _kotak_holdings_open_by_trdsym()
     if held is None:
         return []  # unknown is not "not held": retry next tick
     out = []
     for row in orphans:
+        if row["strategy"] not in live_1h:
+            row = _recover_swing_row_strategy(conn, row)  # B-1824
         sym, strat = row["symbol"], row["strategy"]
         if strat not in live_1h:
             if strat not in ("order_block_delta", "gap_and_go"):  # those have their own restore (B-1364 / NYKAA)
                 out.append({"symbol": sym, "derived": False, "why": f"no 1h state rebuild for strategy {strat!r}"})
+            _orphan_swing_mark("1h", sym, today)
             continue
+        _orphan_swing_mark("1h", sym, today)
         if row["kotak_trading_symbol"] not in held and _kotak_symbol_still_open(row["kotak_trading_symbol"]) is not True:
             out.append({"symbol": sym, "derived": False, "why": "not held at Kotak"})
             continue
@@ -34264,24 +34313,29 @@ def _ensure_daily_swing_state_for_orphans(conn, fetch=None) -> list:
     no order and never moves a resting stop. Once per IST day."""
     global _orphan_1d_state_last_day
     today = ist_now().strftime("%Y-%m-%d")
-    if _orphan_1d_state_last_day == today:
-        return []
     fetch = fetch or fetch_ohlc
     own_restore = {"order_block_delta", "gap_and_go"}
     hourly = set(MACDDIV_LONG_LIVE_CELLS) | set(ENVELOPE_LONG_LIVE_CELLS) | set(CUP_CHEAT_LONG_LIVE_CELLS) | set(CHAN_KALMAN_1H_CELLS) \
         | set(BRK20_1H_LONG_CELLS) | set(SWING_LONG_4H_TAGS) | set(ISLAND_TFS_LONG_1H_TAGS)
-    orphans = [r for r in conn.execute("SELECT * FROM real_positions_swing").fetchall()
-               if r["strategy"] and r["strategy"] not in own_restore and r["strategy"] not in hourly
-               and not conn.execute("SELECT 1 FROM signal_state_swing WHERE symbol = ?", (r["symbol"],)).fetchone()]
+    orphans = []
+    for r in conn.execute("SELECT * FROM real_positions_swing").fetchall():
+        if not _orphan_swing_pending("1d", r["symbol"], today) or conn.execute(
+                "SELECT 1 FROM signal_state_swing WHERE symbol = ?", (r["symbol"],)).fetchone():
+            continue
+        r = _recover_swing_row_strategy(conn, r)  # B-1824: a placeholder tag must not be rebuilt as a daily rule
+        if r["strategy"] and r["strategy"] not in own_restore and r["strategy"] not in hourly:
+            orphans.append(r)
+        else:
+            _orphan_swing_mark("1d", r["symbol"], today)  # another rebuild owns it
     if not orphans:
-        _orphan_1d_state_last_day = today
-        return []
+        return []  # B-1824: no day latch; a row that appears later today is still rebuilt
     held = _kotak_holdings_open_by_trdsym()
     if held is None:
         return []  # unknown is not "not held": retry next tick
     out = []
     for row in orphans:
         sym, strat = row["symbol"], row["strategy"]
+        _orphan_swing_mark("1d", sym, today)
         if row["kotak_trading_symbol"] not in held and _kotak_symbol_still_open(row["kotak_trading_symbol"]) is not True:
             out.append({"symbol": sym, "derived": False, "why": "not held at Kotak"})
             continue

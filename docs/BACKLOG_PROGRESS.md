@@ -12,11 +12,11 @@ Total rows: 1577 | closed: 1057 | not closed: 520
 | CLOSED | 186 |
 | CLOSED-AS-EXPLAINED | 169 |
 | PARTIAL | 104 |
-| OPEN | 93 |
+| OPEN | 92 |
 | BLOCKED | 58 |
 | P1 | 39 |
 | P2 | 38 |
-| BUILT | 33 |
+| BUILT | 34 |
 | USER | 23 |
 | DONE-MERGED | 22 |
 | SUPERSEDED | 19 |
@@ -343,7 +343,7 @@ Total rows: 1577 | closed: 1057 | not closed: 520
 | B-1820 | P1 | OPEN | B-1817 follow-up: audit every other real exit path (futures, commodity, currency, equity) for a SELL/BUY se... | follow-up |
 | B-1822 | P1 | USER | 7&mode=rolling\ |  |
 | B-1823 | P1 | OPEN | Daily review 2026-12-02: NMDC.NS 09:40:21 IST Kotak LIMIT SELL qty 31 complete with no app log row (kotak_o... |  |
-| B-1824 | P1 | OPEN | Daily review 2026-12-02: SAIL.NS paper swing row lost at the 14:46 deploy boot (Upstash writes paused since... |  |
+| B-1824 | P1 | BUILT | Daily review 2026-12-02: SAIL.NS paper swing row lost at the 14:46 deploy boot (Upstash writes paused since... |  |
 | B-311 | P2 | PARKED | User deferred 'later' | blocked, owner |
 | B-834 | P2 | PARKED | Sub-250-n O'Neil cells >=1.1 (flagprice 1d/1w n=28-226, hft 1d n=119-126 and 1w n=124-127; 20 cells) are an... |  |
 | B-842 | P2 | OPEN | Bidirectional follow-up from the trade-management run: the short brk20_min_rr mirror (atr3_rr4 2.468) beats... | needs, follow-up |
