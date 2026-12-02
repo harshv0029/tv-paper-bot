@@ -163115,7 +163115,31 @@
    "prev_state": null,
    "new_state": "sl_modified",
    "detail": "reason: trailing sync | trailing SL trigger 175.0 (peak 178.35, ltp 178.35)"
+  },
+  {
+   "id": 13594,
+   "ts": 1796194540.4772413,
+   "symbol": "V6:SENSEX 82800 PE 03-Dec-2026",
+   "kotak_trading_symbol": "SENSEX26D0382800PE",
+   "leg": "fo_exit",
+   "event": "closed_per_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "closed_per_kotak",
+   "detail": "reason: View 6 paper exit trailing_sl @ 177.429 | Kotak positions show no open qty, no exit order sent"
+  },
+  {
+   "id": 13595,
+   "ts": 1796194544.0992727,
+   "symbol": "V6:SENSEX 82800 PE 03-Dec-2026",
+   "kotak_trading_symbol": "SENSEX26D0382800PE",
+   "leg": "fo_exit",
+   "event": "closed_per_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "closed_per_kotak",
+   "detail": "reason: Kotak positions show no open qty (trailing SL hit or position closed at Kotak)"
   }
  ],
- "synced_at_utc": "2026-12-02T06:53:53Z"
+ "synced_at_utc": "2026-12-02T06:55:49Z"
 }
