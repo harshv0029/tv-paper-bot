@@ -163103,7 +163103,19 @@
    "prev_state": "166.9",
    "new_state": "167.25",
    "detail": "reason: Kotak fill price (avgPrc of the entry order) is ground truth; app entry price rewritten to match"
+  },
+  {
+   "id": 13593,
+   "ts": 1796194425.1286917,
+   "symbol": "V6:SENSEX 82800 PE 03-Dec-2026",
+   "kotak_trading_symbol": "SENSEX26D0382800PE",
+   "leg": "fo_sl",
+   "event": "sl_modified",
+   "order_id": "261202000352050",
+   "prev_state": null,
+   "new_state": "sl_modified",
+   "detail": "reason: trailing sync | trailing SL trigger 175.0 (peak 178.35, ltp 178.35)"
   }
  ],
- "synced_at_utc": "2026-12-02T06:53:23Z"
+ "synced_at_utc": "2026-12-02T06:53:53Z"
 }
