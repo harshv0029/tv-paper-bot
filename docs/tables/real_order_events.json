@@ -162815,7 +162815,55 @@
    "prev_state": "long 2 @ Rs246.12",
    "new_state": "market SELL about to be sent to Kotak",
    "detail": "reason: reversal__island_none_tfs__long__1d__atr4_within8__nonovl__v2 paper swing exit: island_rule_exit"
+  },
+  {
+   "id": 13569,
+   "ts": 1796183390.8894258,
+   "symbol": "VEDL.NS",
+   "kotak_trading_symbol": "VEDL-EQ",
+   "leg": "exit",
+   "event": "confirmed",
+   "order_id": "261202000035459",
+   "prev_state": "long 2 @ Rs246.12",
+   "new_state": "closed",
+   "detail": "reason: reversal__island_none_tfs__long__1d__atr4_within8__nonovl__v2 paper swing exit: island_rule_exit"
+  },
+  {
+   "id": 13570,
+   "ts": 1796183399.6122704,
+   "symbol": "WIPRO.NS",
+   "kotak_trading_symbol": "WIPRO-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261202000015581",
+   "prev_state": "resting @ Rs180.88",
+   "new_state": "cancelled (position exiting)",
+   "detail": "reason: gaps__common_fade__long__1d__atr3_nb5__v1 paper swing exit: gapfade_rule_exit"
+  },
+  {
+   "id": 13571,
+   "ts": 1796183399.6180096,
+   "symbol": "WIPRO.NS",
+   "kotak_trading_symbol": "WIPRO-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 2 @ Rs193.54",
+   "new_state": "market SELL about to be sent to Kotak",
+   "detail": "reason: gaps__common_fade__long__1d__atr3_nb5__v1 paper swing exit: gapfade_rule_exit"
+  },
+  {
+   "id": 13572,
+   "ts": 1796183407.5448403,
+   "symbol": "WIPRO.NS",
+   "kotak_trading_symbol": "WIPRO-EQ",
+   "leg": "exit",
+   "event": "confirmed",
+   "order_id": "261202000036429",
+   "prev_state": "long 2 @ Rs193.54",
+   "new_state": "closed",
+   "detail": "reason: gaps__common_fade__long__1d__atr3_nb5__v1 paper swing exit: gapfade_rule_exit"
   }
  ],
- "synced_at_utc": "2026-12-02T03:49:45Z"
+ "synced_at_utc": "2026-12-02T03:50:12Z"
 }
