@@ -46498,6 +46498,7 @@ def fno_momo_paper(limit: int = 100, tag: str = ""):
             per_var[v["tag"]] = {"gate": v["gate"], "retired": bool(v.get("retired")),
                                  "trail_pct": round(_fno_momo_trail(v) * 100, 2), "target_pct": round((v.get("target") or 0) * 100, 2) or None, "n": len(nets), "wins": sum(1 for x in nets if x > 0),
                                  "net_pct_sum": round(sum(nets), 4),
+                                 "avg_pct_per_trade": round(sum(nets) / len(nets), 4) if nets else None,  # B-1815
                                  "pf_net": round(gw / gl, 3) if gl > 0 else None,  # B-1681: profit factor, net
                                  "stale_excluded": len(allr) - len(nets), "daily": daily, "first_day": first,
                                  "min_capital_inr": min(caps) if caps else None, "max_capital_inr": max(caps) if caps else None,
@@ -46848,16 +46849,20 @@ def india_vix_history(range: str = "1d"):
 #   1. Min capital: the variant's "Min capital required" >= cap_min
 #   2. Max capital: the variant's "Max capital required" <= cap_max   (1+2: its 1-lot outlay fits inside [cap_min, cap_max])
 #   3. Profit range: "Profit (INR)" within [profit_min, profit_max]
-#   4. Total % range: "Total %" within [total_min, total_max]
-#   5. Rank c..d: rank by Total % (1 = highest, among variants with closed trades) within [rank_from, rank_to]
+#   4. Total % range: "Total %" within [total_min, total_max]  (B-1815: View 6/7 now ask avg_min on Avg return/trade)
+#   5. Rank c..d: rank by Avg return/trade (B-1815; was Total %) (1 = highest, among variants with closed trades) within [rank_from, rank_to]
 # Derived live from the raw table every call (no stored viable flag). View 6 is PAPER ONLY today: this definition decides
 # no real order until single-leg options are wired to real money with the user's explicit yes.
 FNO_OPT_VIAB_SLOTS_MAX = 8
-_FNO_OPT_VIAB_FIELDS = ("cap_min", "cap_max", "profit_min", "profit_max", "total_min", "total_max", "rank_from", "rank_to")
+_FNO_OPT_VIAB_FIELDS = ("cap_min", "cap_max", "profit_min", "profit_max", "total_min", "total_max", "rank_from", "rank_to",
+                        "avg_min", "avg_max")
 # B-1811 (user 2026-12-02 "Capital should ask Max capital, Profit should ask Min profit, Total % should ask Min total %,
 # Rank should ask Max rank"): View 6 asks one bound per KPI. The other four are ignored on read and dropped on save, so
 # the page shows exactly what the gate enforces (rank_to alone = ranks 1..d). View 7 asks the same four (B-1812).
-_FNO_OPT_VIAB_V6_FIELDS = ("cap_max", "profit_min", "total_min", "rank_to")
+# B-1815 (user 2026-12-02 "Total % should be replaced by Avg return/trade, means per entry-exit pair, in both view 6 and
+# 7"): the KPI is avg_pct_per_trade (closed, non-stale trades' net % / their count) bounded by avg_min; rank is by it too.
+# A saved total_min (a Total % floor, e.g. 90) is dropped, never reread as a per-trade floor: the box starts blank.
+_FNO_OPT_VIAB_V6_FIELDS = ("cap_max", "profit_min", "avg_min", "rank_to")
 
 
 def _fno_opt_viab_v6(s: dict | None) -> dict | None:
@@ -46878,7 +46883,7 @@ def _fno_opt_viab_slot(d: dict, idx: int) -> dict | None:
     except (TypeError, ValueError):
         return None
     for lo, hi in (("cap_min", "cap_max"), ("profit_min", "profit_max"), ("total_min", "total_max"),
-                   ("rank_from", "rank_to")):
+                   ("avg_min", "avg_max"), ("rank_from", "rank_to")):
         if out[lo] is not None and out[hi] is not None and out[lo] > out[hi]:
             return None
     for k in ("rank_from", "rank_to"):
@@ -47047,10 +47052,19 @@ def _fno_viab_restore_pending(table: str) -> bool:
     return bool(UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN) and table not in _generic_mirror_hydrated
 
 
+def _fno_avg_pct_per_trade(v: dict):
+    """B-1815: average net % per closed entry-exit pair (net of the 0.8% cost model); None without closed trades."""
+    n = v.get("n") or 0
+    if n <= 0:
+        return None
+    a = v.get("avg_pct_per_trade")
+    return a if a is not None else round((v.get("net_pct_sum") or 0.0) / n, 4)
+
+
 def _fno_opt_viab_ranks(variants: dict) -> dict:
-    """tag -> rank by Total % (1 = highest). Only variants with at least one closed trade are ranked; ties share order
-    of the tag name so the rank is stable."""
-    rows = [(t, v.get("net_pct_sum") or 0.0) for t, v in variants.items() if (v.get("n") or 0) > 0]
+    """tag -> rank by Avg return/trade (B-1815; was Total %) (1 = highest). Only variants with at least one closed trade
+    are ranked; ties share order of the tag name so the rank is stable."""
+    rows = [(t, _fno_avg_pct_per_trade(v) or 0.0) for t, v in variants.items() if (v.get("n") or 0) > 0]
     rows.sort(key=lambda x: (-x[1], x[0]))
     return {t: i for i, (t, _) in enumerate(rows, start=1)}
 
@@ -47070,7 +47084,9 @@ def _fno_opt_viab_fails(slot: dict, v: dict, rank) -> list:
     if g("cap_max") is not None:
         _chk("max_capital", v.get("max_capital_inr"), None, g("cap_max"))
     _chk("profit", v.get("net_pnl_inr") if (v.get("n") or 0) > 0 else None, g("profit_min"), g("profit_max"))
-    _chk("total_pct", v.get("net_pct_sum") if (v.get("n") or 0) > 0 else None, g("total_min"), g("total_max"))
+    if g("total_min") is not None or g("total_max") is not None:
+        _chk("total_pct", v.get("net_pct_sum") if (v.get("n") or 0) > 0 else None, g("total_min"), g("total_max"))
+    _chk("avg_per_trade", _fno_avg_pct_per_trade(v), g("avg_min"), g("avg_max"))  # B-1815
     _chk("rank", rank, g("rank_from"), g("rank_to"))
     return out
 
@@ -47189,6 +47205,7 @@ def _fno_ml_variants(conn) -> dict:
         out[v["tag"]] = {"structure": v["structure"], "exit": v["exit"], "parent": v.get("parent"),
                          "name": _fno_ml_name(v["tag"]), "roll": FNO_V7_ROLLS.get(v["tag"]),
                          "n": len(nets), "wins": sum(1 for x in nets if x > 0), "net_pct_sum": round(sum(nets), 4),
+                         "avg_pct_per_trade": round(sum(nets) / len(nets), 4) if nets else None,  # B-1815
                          "pf_net": round(gw / gl, 3) if gl > 0 else None, "daily": daily,
                          "min_capital_inr": min(caps) if caps else None, "max_capital_inr": max(caps) if caps else None,
                          "net_pnl_inr": round(pnl, 2), "last_skip": _FNO_ML_STATE.get(v["tag"], {}).get("last_skip"),

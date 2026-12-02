@@ -52,8 +52,8 @@ of the 0.8% cost on each leg. No real order is ever placed from this view. Desig
 
 <h2>View 7 viability rule <span class="dim">definition only: View 7 is paper, nothing real follows</span></h2>
 <div class="wrap"><table><thead><tr><th>Slot</th><th>On</th><th title="Variant's Max capital required at most this">Max capital ₹ &le;</th>
-<th title="Profit ₹ at least this">Min profit ₹ &ge;</th><th title="Total % at least this">Min total % &ge;</th>
-<th title="Rank by Total %, 1 = highest; admits ranks 1 to this">Max rank &le;</th><th class="num">Admits</th></tr></thead>
+<th title="Profit ₹ at least this">Min profit ₹ &ge;</th><th title="Avg return/trade (net % per entry-exit pair) at least this">Min avg return/trade % &ge;</th>
+<th title="Rank by Avg return/trade, 1 = highest; admits ranks 1 to this">Max rank &le;</th><th class="num">Admits</th></tr></thead>
 <tbody id="viab"></tbody></table></div>
 <div style="margin:6px 0"><button class="rb" id="addslot">+ slot</button> <button class="rb on" id="saveviab">Save rule</button>
 <span id="viabmsg" class="dim"></span></div>
@@ -62,7 +62,7 @@ of the 0.8% cost on each leg. No real order is ever placed from this view. Desig
 <div class="wrap"><table class="sortable" id="matrix"><thead></thead><tbody></tbody></table></div>
 
 <script>
-const VF = ["cap_max", "profit_min", "total_min", "rank_to"];  // B-1812: one bound per KPI
+const VF = ["cap_max", "profit_min", "avg_min", "rank_to"];  // B-1812: one bound per KPI; B-1815 avg_min replaces total_min
 let VIAB = {variants: {}}, SLOTS = [], SORT = {k: "total", d: -1}, LASTP = null, STRAT = "";
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const pc = x => x == null ? "–" : `<span class="${x > 0 ? "up" : x < 0 ? "down" : ""}">${(+x).toFixed(2)}</span>`;
@@ -109,16 +109,16 @@ document.getElementById("strat").onchange = e => { STRAT = e.target.value; if (L
 function matrix(vs) {
   const days = [...new Set(Object.values(vs).flatMap(v => Object.keys(v.daily || {})))].sort().reverse();
   const ev = VIAB.variants || {};
-  const rows = Object.entries(vs).map(([t, v]) => ({t, v, roll: v.roll || 0, total: v.net_pct_sum, rank: (ev[t] || {}).rank,
+  const rows = Object.entries(vs).map(([t, v]) => ({t, v, roll: v.roll || 0, total: (v.avg_pct_per_trade ?? (v.n ? (v.net_pct_sum || 0) / v.n : null)), rank: (ev[t] || {}).rank,
     viable: (ev[t] || {}).admitted_by || "", n: v.n}));
   rows.sort((a, b) => { const x = a[SORT.k], y = b[SORT.k]; return (x == null) - (y == null) || (x > y ? 1 : x < y ? -1 : 0) * SORT.d; });
   const th = (k, l) => `<th data-k="${k}" data-arrow="${SORT.k === k ? (SORT.d > 0 ? " ▲" : " ▼") : ""}">${l}</th>`;
   const tb = document.getElementById("matrix");
-  tb.tHead.innerHTML = `<tr>${th("roll", "Variant")}${th("viable", "Viable")}${th("rank", "Rank")}${th("n", "Trades")}${th("total", "Total %")}` +
+  tb.tHead.innerHTML = `<tr>${th("roll", "Variant")}${th("viable", "Viable")}${th("rank", "Rank")}${th("n", "Trades")}${th("total", "Avg return/trade")}` +
     `<th>Min cap ₹</th><th>Max cap ₹</th><th>Profit ₹</th><th>Last skip</th>${days.map(d => `<th class="num">${d}</th>`).join("")}</tr>`;
   tb.tBodies[0].innerHTML = rows.map(({t, v, rank, viable}) => `<tr><td class="mono" title="${esc(t)}">${esc(v.roll + "_MULTI_" + short(t))}</td>
     <td>${viable ? `<span class="up">${esc(viable)}</span>` : "–"}</td><td class="num mono">${rank || "–"}</td><td class="num mono">${v.n}</td>
-    <td class="num mono">${pc(v.net_pct_sum)}</td><td class="num mono">${v.min_capital_inr ?? "–"}</td><td class="num mono">${v.max_capital_inr ?? "–"}</td>
+    <td class="num mono">${pc((v.avg_pct_per_trade ?? (v.n ? (v.net_pct_sum || 0) / v.n : null)))}</td><td class="num mono">${v.min_capital_inr ?? "–"}</td><td class="num mono">${v.max_capital_inr ?? "–"}</td>
     <td class="num mono">${pc(v.net_pnl_inr)}</td><td class="dim">${esc(v.last_skip || "")}</td>
     ${days.map(d => `<td class="num mono">${v.daily && v.daily[d] ? pc(v.daily[d].net_pct) : ""}</td>`).join("")}</tr>`).join("");
   tb.tHead.querySelectorAll("th[data-k]").forEach(h => h.onclick = () => {
