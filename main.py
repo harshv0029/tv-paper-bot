@@ -26111,6 +26111,7 @@ def hydrate_generic_tables_from_external(only=None) -> int:
             continue
         if time.time() < _GENERIC_HYDRATE_FAIL.get(table, {}).get("next_try", 0.0):
             continue  # B-1698: backing off after a failed restore
+        _t_h = time.time()  # B-1810: per-table restore seconds in /scheduler-status phase_max_today ("hydrate:<table>")
         try:
             with closing(get_db()) as conn:
                 if _generic_hydrate_table(conn, table):
@@ -26126,6 +26127,9 @@ def hydrate_generic_tables_from_external(only=None) -> int:
         except Exception as e:
             _generic_hydrate_note_fail(table, f"{type(e).__name__}: {e}")
             print(f"[table_mirror] hydrate {table} failed (non-fatal, will retry): {e}")
+        finally:
+            if time.time() - _t_h >= 1.0:
+                _note_tick_phase(f"hydrate:{table}", time.time() - _t_h)
     return len(_generic_mirror_hydrated)
 
 
@@ -34829,6 +34833,35 @@ async def _bar_sweep_scan(syms, bar_close, deadline, stats, capital, risk_pct, r
         stats["scanned"] += 1
 
 
+FNO_MOMO_OWN_LOOP_S = 30  # B-1810 stage 2
+
+
+def _fno_momo_launch() -> bool:
+    """B-1810 stage 2: start one View 6 pass when none is running (shared by the tick and _fno_momo_loop, so the two
+    never overlap). Must run on the event loop. True when a pass was started."""
+    global _fno_momo_task
+    if _fno_momo_task is None or _fno_momo_task.done():
+        _fno_momo_task = asyncio.create_task(asyncio.to_thread(_fno_momo_tick_hook))
+        return True
+    return False
+
+
+async def _fno_momo_loop():
+    """B-1810 stage 2 (user 2026-12-02 "Go for stage 2"): View 6 (and the View 7 / index-option paper engines in the
+    same hook) were only launched from _scheduler_tick, so a slow tick (the first one after each boot restores every
+    mirrored table, 17-18 min on 2026-12-02) froze View 6 scanning. This loop launches the same hook every 30 s on its
+    own. The hook already gates itself (table restore, time window, one pass at a time, real-entry rules unchanged);
+    the send lease is honoured here like the scheduler loop. Never dies."""
+    await asyncio.sleep(FNO_MOMO_OWN_LOOP_S)
+    while True:
+        try:
+            if not await asyncio.to_thread(_lease_standby_now):
+                _fno_momo_launch()
+        except Exception as e:  # noqa: BLE001
+            print(f"[FNO_MOMO] own loop launch failed (non-fatal): {e}")
+        await asyncio.sleep(FNO_MOMO_OWN_LOOP_S)
+
+
 async def _bar_sweep_loop():
     """B-1419 option A: own task next to _scheduler_loop; never dies (same pattern as _scheduler_loop)."""
     while True:
@@ -34930,9 +34963,7 @@ async def _scheduler_tick():
         except Exception as e:
             print(f"[SWING] scan failed (non-fatal, intraday tick continues): {e}")
         try:  # B-1676: PAPER-only most-active option momentum (exits every tick, entry scan every 5 min), one pass at a time
-            global _fno_momo_task
-            if _fno_momo_task is None or _fno_momo_task.done():  # B-1684: the hook gates itself (EOD sweep off-window)
-                _fno_momo_task = asyncio.create_task(asyncio.to_thread(_fno_momo_tick_hook))
+            _fno_momo_launch()  # B-1684: the hook gates itself (EOD sweep off-window); B-1810: shared with _fno_momo_loop
         except Exception as e:
             print(f"[FNO_MOMO] paper pass launch failed (non-fatal): {e}")
         try:  # B-981: chan_gap short open-print scan, off the event loop, one pass at a time
@@ -35207,7 +35238,8 @@ async def _scheduler_tick():
     except Exception as e:
         print(f"[entry_funnel] tick flush failed (non-fatal): {e}")
     try:
-        await asyncio.to_thread(sync_generic_tables_external)
+        # B-1810: timed (was untimed: the first tick after each boot spent ~14 min here restoring every table)
+        await _timed_aw(asyncio.to_thread(sync_generic_tables_external), "sync_generic_tables_external")
     except Exception as e:
         print(f"[table_mirror] tick sync failed (non-fatal): {e}")
     try:
@@ -35522,6 +35554,7 @@ async def _start_scheduler():
         print(f"[lease] B-1648 startup claim failed (non-fatal, trading as before): {e}")
     asyncio.create_task(_scheduler_loop())
     asyncio.create_task(_bar_sweep_loop())  # B-1419 option A
+    asyncio.create_task(_fno_momo_loop())  # B-1810 stage 2: View 6 no longer waits on a slow tick
     asyncio.create_task(_tracked_union_memory_loop())
     asyncio.create_task(_loop_heartbeat())  # B-1356
     try:  # B-1359: 40 workers filled up on 23-Oct and every `def` endpoint hung; 80 buys headroom while the watchdog names the stuck code
@@ -46372,7 +46405,7 @@ def _fno_momo_health(now_ts=None) -> dict:
 _FNO_LOT_CACHE: dict = {}  # B-1752: underlying -> (lot_size or None, fetched_ts)
 
 
-def _fno_lot_size_cached(underlying: str, now_ts=None, resolver=None):
+def _fno_lot_size_cached(underlying: str, now_ts=None, resolver=None, chain=None):
     """B-1752: real exchange lot size for an index-option underlying, for display only (min capital per trade).
     Resolved via nse_fo_chain.select_nse_future (the same source the paper/real F&O paths trust); a hit is cached
     for 12 h and a miss for 10 min so a page load never hammers the broker search. Returns None when unknown."""
@@ -46384,6 +46417,7 @@ def _fno_lot_size_cached(underlying: str, now_ts=None, resolver=None):
     if hit and now_ts - hit[1] < (43200 if hit[0] else 600):
         return hit[0]
     lot = None
+    _injected = resolver is not None
     try:
         if resolver is None:
             import nse_fo_chain
@@ -46392,6 +46426,19 @@ def _fno_lot_size_cached(underlying: str, now_ts=None, resolver=None):
         lot = int(fut["lot_size"]) if fut and int(fut.get("lot_size") or 0) > 0 else None
     except Exception:
         lot = None
+    if lot is None and chain is None and not _injected:
+        chain = _fno_kotak_contracts
+    if lot is None and chain is not None:
+        # B-1814 (user 2026-12-02 "2_SINGLE ... Profit INR still -26 after 104%"): the future lookup returned nothing
+        # for SENSEX (bse_fo), so every SENSEX trade had no lot, no capital and no INR profit; only one BANKNIFTY
+        # trade (-26.40) counted. Fall back to the option chain's own Kotak lot (lLotSize), the same rows real
+        # entries take their lot from (most common value across the rows).
+        try:
+            rows, _e = chain(key)
+            lots = [int(r[4]) for r in rows or [] if len(r) > 4 and int(r[4] or 0) > 1]
+            lot = max(set(lots), key=lots.count) if lots else None
+        except Exception:  # noqa: BLE001
+            lot = None
     _FNO_LOT_CACHE[key] = (lot, now_ts)
     return lot
 
@@ -46428,11 +46475,12 @@ def fno_momo_paper(limit: int = 100, tag: str = ""):
                     d["wins"] += (r[0] or 0.0) > 0
             first = conn.execute("SELECT MIN(day) FROM fno_momo_paper_trades WHERE tag = ?", (v["tag"],)).fetchone()[0]
             # B-1789 (user 2026-12-01): min / max capital (1 lot x entry premium) over every trade this variant ever took
-            caps, pnl_inr = [], 0.0
+            caps, pnl_inr, no_lot = [], 0.0, 0
             for e, u, st, npct, why in conn.execute("SELECT entry_price, underlying, status, net_pct, close_reason FROM "
                                                     "fno_momo_paper_trades WHERE tag = ?", (v["tag"],)).fetchall():
                 c = _fno_min_capital_inr(e, _fno_lot_size_cached(u))
                 if c is None:
+                    no_lot += 1  # B-1814: visible instead of silently dropped from capital / INR profit
                     continue
                 caps.append(c)
                 # B-1789: INR profit = net % (after the 0.8% cost model) x 1-lot capital, closed trades, frozen quotes out
@@ -46445,6 +46493,7 @@ def fno_momo_paper(limit: int = 100, tag: str = ""):
                                  "pf_net": round(gw / gl, 3) if gl > 0 else None,  # B-1681: profit factor, net
                                  "stale_excluded": len(allr) - len(nets), "daily": daily, "first_day": first,
                                  "min_capital_inr": min(caps) if caps else None, "max_capital_inr": max(caps) if caps else None,
+                                 "trades_without_lot": no_lot,  # B-1814
                                  "net_pnl_inr": round(pnl_inr, 2)}
     for r in rows:
         r["opened_ist"], r["closed_ist"] = _ist(r.get("opened_ts")), _ist(r.get("close_ts"))
@@ -46799,14 +46848,15 @@ FNO_OPT_VIAB_SLOTS_MAX = 8
 _FNO_OPT_VIAB_FIELDS = ("cap_min", "cap_max", "profit_min", "profit_max", "total_min", "total_max", "rank_from", "rank_to")
 # B-1811 (user 2026-12-02 "Capital should ask Max capital, Profit should ask Min profit, Total % should ask Min total %,
 # Rank should ask Max rank"): View 6 asks one bound per KPI. The other four are ignored on read and dropped on save, so
-# the page shows exactly what the gate enforces (rank_to alone = ranks 1..d). View 7 keeps the full set.
+# the page shows exactly what the gate enforces (rank_to alone = ranks 1..d). View 7 asks the same four (B-1812).
 _FNO_OPT_VIAB_V6_FIELDS = ("cap_max", "profit_min", "total_min", "rank_to")
 
 
 def _fno_opt_viab_v6(s: dict | None) -> dict | None:
     if s is None:
         return None
-    return dict(s, **{k: None for k in _FNO_OPT_VIAB_FIELDS if k not in _FNO_OPT_VIAB_V6_FIELDS})
+    # B-1812 (user 2026-12-02 "Means remove the rest"): the other four keys are removed, not kept as null
+    return {k: v for k, v in s.items() if k not in _FNO_OPT_VIAB_FIELDS or k in _FNO_OPT_VIAB_V6_FIELDS}
 
 
 def _fno_opt_viab_slot(d: dict, idx: int) -> dict | None:
@@ -47006,13 +47056,14 @@ def _fno_opt_viab_fails(slot: dict, v: dict, rank) -> list:
             return
         if val is None or (lo is not None and val < lo) or (hi is not None and val > hi):
             out.append(name)
-    if slot["cap_min"] is not None:
-        _chk("min_capital", v.get("min_capital_inr"), slot["cap_min"], None)
-    if slot["cap_max"] is not None:
-        _chk("max_capital", v.get("max_capital_inr"), None, slot["cap_max"])
-    _chk("profit", v.get("net_pnl_inr") if (v.get("n") or 0) > 0 else None, slot["profit_min"], slot["profit_max"])
-    _chk("total_pct", v.get("net_pct_sum") if (v.get("n") or 0) > 0 else None, slot["total_min"], slot["total_max"])
-    _chk("rank", rank, slot["rank_from"], slot["rank_to"])
+    g = slot.get  # B-1812: View 6/7 slots carry only cap_max, profit_min, total_min, rank_to
+    if g("cap_min") is not None:
+        _chk("min_capital", v.get("min_capital_inr"), g("cap_min"), None)
+    if g("cap_max") is not None:
+        _chk("max_capital", v.get("max_capital_inr"), None, g("cap_max"))
+    _chk("profit", v.get("net_pnl_inr") if (v.get("n") or 0) > 0 else None, g("profit_min"), g("profit_max"))
+    _chk("total_pct", v.get("net_pct_sum") if (v.get("n") or 0) > 0 else None, g("total_min"), g("total_max"))
+    _chk("rank", rank, g("rank_from"), g("rank_to"))
     return out
 
 
@@ -47187,7 +47238,8 @@ def _fno_ml_viab_slots(conn) -> tuple:
         raw = json.loads(r[0])
     except (TypeError, ValueError):
         raw = []
-    slots = [s for s in (_fno_opt_viab_slot(d, i) for i, d in enumerate(raw if isinstance(raw, list) else [], 1)
+    slots = [s for s in (_fno_opt_viab_v6(_fno_opt_viab_slot(d, i))  # B-1812: View 7 asks the same 4 bounds
+                         for i, d in enumerate(raw if isinstance(raw, list) else [], 1)
                          if isinstance(d, dict)) if s is not None]
     return slots, r[1]
 
@@ -47213,7 +47265,7 @@ async def fno_ml_viability_set(request: Request):
         raise HTTPException(status_code=400, detail=f"slots must be a list of 1 to {FNO_OPT_VIAB_SLOTS_MAX}")
     slots = []
     for i, d in enumerate(raw, start=1):
-        s = _fno_opt_viab_slot(d, i) if isinstance(d, dict) else None
+        s = _fno_opt_viab_v6(_fno_opt_viab_slot(d, i)) if isinstance(d, dict) else None  # B-1812
         if s is None:
             raise HTTPException(status_code=400, detail=f"slot {i}: a bound is not a number, a range is inverted, "
                                                         "or the rank is not a whole number >= 1")
