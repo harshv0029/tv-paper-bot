@@ -46405,7 +46405,7 @@ def _fno_momo_health(now_ts=None) -> dict:
 _FNO_LOT_CACHE: dict = {}  # B-1752: underlying -> (lot_size or None, fetched_ts)
 
 
-def _fno_lot_size_cached(underlying: str, now_ts=None, resolver=None):
+def _fno_lot_size_cached(underlying: str, now_ts=None, resolver=None, chain=None):
     """B-1752: real exchange lot size for an index-option underlying, for display only (min capital per trade).
     Resolved via nse_fo_chain.select_nse_future (the same source the paper/real F&O paths trust); a hit is cached
     for 12 h and a miss for 10 min so a page load never hammers the broker search. Returns None when unknown."""
@@ -46417,6 +46417,7 @@ def _fno_lot_size_cached(underlying: str, now_ts=None, resolver=None):
     if hit and now_ts - hit[1] < (43200 if hit[0] else 600):
         return hit[0]
     lot = None
+    _injected = resolver is not None
     try:
         if resolver is None:
             import nse_fo_chain
@@ -46425,6 +46426,19 @@ def _fno_lot_size_cached(underlying: str, now_ts=None, resolver=None):
         lot = int(fut["lot_size"]) if fut and int(fut.get("lot_size") or 0) > 0 else None
     except Exception:
         lot = None
+    if lot is None and chain is None and not _injected:
+        chain = _fno_kotak_contracts
+    if lot is None and chain is not None:
+        # B-1814 (user 2026-12-02 "2_SINGLE ... Profit INR still -26 after 104%"): the future lookup returned nothing
+        # for SENSEX (bse_fo), so every SENSEX trade had no lot, no capital and no INR profit; only one BANKNIFTY
+        # trade (-26.40) counted. Fall back to the option chain's own Kotak lot (lLotSize), the same rows real
+        # entries take their lot from (most common value across the rows).
+        try:
+            rows, _e = chain(key)
+            lots = [int(r[4]) for r in rows or [] if len(r) > 4 and int(r[4] or 0) > 1]
+            lot = max(set(lots), key=lots.count) if lots else None
+        except Exception:  # noqa: BLE001
+            lot = None
     _FNO_LOT_CACHE[key] = (lot, now_ts)
     return lot
 
@@ -46461,11 +46475,12 @@ def fno_momo_paper(limit: int = 100, tag: str = ""):
                     d["wins"] += (r[0] or 0.0) > 0
             first = conn.execute("SELECT MIN(day) FROM fno_momo_paper_trades WHERE tag = ?", (v["tag"],)).fetchone()[0]
             # B-1789 (user 2026-12-01): min / max capital (1 lot x entry premium) over every trade this variant ever took
-            caps, pnl_inr = [], 0.0
+            caps, pnl_inr, no_lot = [], 0.0, 0
             for e, u, st, npct, why in conn.execute("SELECT entry_price, underlying, status, net_pct, close_reason FROM "
                                                     "fno_momo_paper_trades WHERE tag = ?", (v["tag"],)).fetchall():
                 c = _fno_min_capital_inr(e, _fno_lot_size_cached(u))
                 if c is None:
+                    no_lot += 1  # B-1814: visible instead of silently dropped from capital / INR profit
                     continue
                 caps.append(c)
                 # B-1789: INR profit = net % (after the 0.8% cost model) x 1-lot capital, closed trades, frozen quotes out
@@ -46478,6 +46493,7 @@ def fno_momo_paper(limit: int = 100, tag: str = ""):
                                  "pf_net": round(gw / gl, 3) if gl > 0 else None,  # B-1681: profit factor, net
                                  "stale_excluded": len(allr) - len(nets), "daily": daily, "first_day": first,
                                  "min_capital_inr": min(caps) if caps else None, "max_capital_inr": max(caps) if caps else None,
+                                 "trades_without_lot": no_lot,  # B-1814
                                  "net_pnl_inr": round(pnl_inr, 2)}
     for r in rows:
         r["opened_ist"], r["closed_ist"] = _ist(r.get("opened_ts")), _ist(r.get("close_ts"))
