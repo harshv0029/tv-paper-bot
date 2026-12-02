@@ -2866,3 +2866,17 @@ beats the capped upside.
 - A deploy while Upstash writes are paused loses non-exempt state changed since the pause (SAIL paper swing row, funnel event).
 - Profit-booking / exit takeaway: judge variants by INR (or capital-weighted %) before real money, not equal-weight %;
   a real holding whose paper row is lost has only its SL as an exit - rebuild the paper row so the rule exit still fires.
+
+## 2026-12-02 View 5/6/7 profitability research + 03-Dec plan (B-1828..B-1841)
+- Market 02-Dec: Nifty -0.86% trend-down day, 119/123 indices red, IT -2.24%, VIX 16.08. Two-day pullback in a +10.5% November uptrend.
+- View 5 (n=4 paper, net about -Rs431 incl. open): a ticker-word matcher opened the wrong company (INDIGO on Indigo Paints news, B-1828, fixed);
+  stock-news score <= -0.2 on holdings preceded -2.74% next day (n=8) - stronger signal than the entry 'allow' verdicts (n=104, -0.94% after cost).
+- View 6: equal-weight % viability can pass variants that lose INR; monthly-expiry indices (BANKNIFTY/FINNIFTY/MIDCPNIFTY) lost, weekly NIFTY/SENSEX won (roll 7, n=20);
+  a 2% premium stop on a monthly ATM leg is ~0.08% of index - noise; late-day entries lost. trendday_pullback family -Rs1.43 lakh paper.
+- View 7: a flat 0.8% per-leg cost eats 10-22% of a debit spread; restored-after-boot rows can carry wrong max_hold exits.
+- Web (snippet-level): SEBI FY25 91% of F&O traders lose, costs dominate; intraday option buying faces the overnight-earned variance premium;
+  India shows PEAD after earnings.
+- 03-Dec plan: SENSEX 0DTE (noisy premium trails, re-entry churn risk); NIFTY weekly 3DTE. Mild tilt to large-cap/bank longs, avoid fresh IT/FMCG longs;
+  View 6 direction from the first 30 min (CE above open, PE below 25537). No rule changed for real money without the user.
+- Profit-booking / exit takeaway: a stop must sit outside the instrument's noise (index-ATR, not a flat premium %) and any profit-lock must clear the 0.8% cost;
+  exit faster on negative stock news for holdings, and judge every exit change on INR, not equal-weight %.

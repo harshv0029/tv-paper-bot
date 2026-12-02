@@ -314,11 +314,36 @@ def stock_query(symbol: str, name: str = None) -> str:
     return f"{who} (share OR stock OR shares) when:2d"
 
 
+_other_names_cache: dict = {}
+
+
+def _other_names_with_word(symbol: str, word: str) -> list:
+    """B-1828: short names of OTHER listed companies that contain `word` as a whole word (INDIGO -> "indigo paints")."""
+    if (symbol, word) not in _other_names_cache:
+        company_name(symbol)  # loads _names_cache
+        rx = re.compile(_WORD.format(re.escape(word)))
+        out = []
+        for sym in (_names_cache or {}):
+            if sym == symbol:
+                continue
+            n = (company_name(sym) or "").lower()
+            if n and n != word and rx.search(n):
+                out.append(n)
+        _other_names_cache[(symbol, word)] = out
+    return _other_names_cache[(symbol, word)]
+
+
 def is_relevant(title: str, symbol: str, name: str = None) -> bool:
-    """A stock headline counts only if it names the stock: the ticker as a whole word, or the short company name."""
+    """A stock headline counts only if it names the stock: the ticker as a whole word, or the short company name.
+    B-1828 (2026-12-02, INDIGO.NS opened on "Indigo Paints" buyback news): a ticker-only match does not count when the
+    headline names another listed company whose name contains that ticker word."""
     t = " " + (title or "").lower() + " "
-    keys = [symbol.split(".")[0].lower()] + ([name.lower()] if name else [])
-    return any(re.search(_WORD.format(re.escape(k)), t) for k in keys if len(k) >= 3)
+    if name and len(name) >= 3 and re.search(_WORD.format(re.escape(name.lower())), t):
+        return True
+    tick = symbol.split(".")[0].lower()
+    if len(tick) < 3 or not re.search(_WORD.format(re.escape(tick)), t):
+        return False
+    return not any(re.search(_WORD.format(re.escape(o)), t) for o in _other_names_with_word(symbol, tick))
 
 
 def stock_items(symbol: str, name: str = None) -> list:
