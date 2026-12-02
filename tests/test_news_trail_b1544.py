@@ -21,10 +21,12 @@ def _pre_flatten_ts():
 def test_trail_level_is_pure_and_only_tightens():
     f = main._news_trail_stop
     assert f("long", 1000.0, 970.0, 1000.0) == 970.0      # not past entry yet: the 3% stop stands
-    assert f("long", 1000.0, 970.0, 1010.0) == 1005.0     # 0.5% of entry (Rs5) behind the peak
+    assert f("long", 1000.0, 970.0, 1010.0) == 1000.0     # B-1829: +0.5% lock is under the cost, sits at entry
+    assert f("long", 1000.0, 970.0, 1016.0) == 1011.0     # 0.5% of entry (Rs5) behind the peak
     assert f("long", 1000.0, 1005.0, 1003.0) == 1005.0    # never loosens
     assert f("short", 1000.0, 1030.0, 1000.0) == 1030.0
-    assert f("short", 1000.0, 1030.0, 990.0) == 995.0
+    assert f("short", 1000.0, 1030.0, 990.0) == 1000.0  # B-1829
+    assert f("short", 1000.0, 1030.0, 984.0) == 989.0
     assert f("short", 1000.0, 995.0, 998.0) == 995.0
 
 

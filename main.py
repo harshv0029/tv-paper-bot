@@ -23605,6 +23605,7 @@ def _news_note_actionable(symbol: str, stock: dict, now_ts: float) -> dict:
 
 NEWS_TRADE_TAGS = {"long": "news_event__confirmed__long__1d__v1", "short": "news_event__confirmed__short__1d__v1"}
 NEWS_TRADE_STOP_PCT = 3.0        # paper stop: 3% against the entry
+NEWS_LOCK_MIN_PROFIT_PCT = 1.0  # B-1829 (user 2026-12-02): a lock stop is at/below entry or >= entry +1.0% (clears the 0.8% cost)
 NEWS_TRADE_TRAIL_PCT = 0.5       # B-1544 (user 2026-11-10): once price is past entry, stop trails 0.5% of ENTRY behind the peak
 NEWS_TRADE_MAX_HOLD_DAYS = 7     # calendar days (about 5 sessions)
 NEWS_TRADE_WEAK_FRACTION = 0.5   # sentiment is "weak" once the score falls to half its peak ...
@@ -23742,9 +23743,22 @@ def _news_trail_stop(direction: str, entry_price: float, stop: float, peak: floa
     if not (ep > 0 and pk > 0):
         return st
     dist = ep * NEWS_TRADE_TRAIL_PCT / 100.0
+    # B-1829 (user 2026-12-02 "Yes"): a profit-lock stop between entry and entry +NEWS_LOCK_MIN_PROFIT_PCT locks a
+    # net loss after the 0.8% cost (ENRIN 02-Dec: stop at entry +0.75%, exit -0.10% net). Such a stop sits at entry.
+    gap = ep * NEWS_LOCK_MIN_PROFIT_PCT / 100.0
     if direction == "long":
-        return round(max(st, pk - dist), 2) if pk > ep else st
-    return round(min(st, pk + dist), 2) if pk < ep else st
+        if not pk > ep:
+            return st
+        cand = pk - dist
+        if ep < cand < ep + gap:
+            cand = ep
+        return round(max(st, cand), 2)
+    if not pk < ep:
+        return st
+    cand = pk + dist
+    if ep - gap < cand < ep:
+        cand = ep
+    return round(min(st, cand), 2)
 
 
 def _news_trades_step(conn, symbol: str, stock: dict, now_ts: float, ltp: float) -> list:
@@ -23956,6 +23970,14 @@ def _news_real_open(conn, symbol: str, direction: str, ltp: float, stop: float, 
     if direction != "long":
         return False
     tag = NEWS_TRADE_TAGS["long"]
+    _dpmin = _dp_min_notional_block(NEWS_REAL_QTY_CAP, ltp)
+    if _dpmin:  # B-1830 (user 2026-12-02 "Yes"): a news buy under the DP floor never fills; skip before any takeover
+        try:
+            _log_real_attempt(conn, symbol, "B", "skipped_dp_min_notional", strategy=tag, price_est=ltp,
+                              detail=f"news buy pre-filter (B-1830): {_dpmin}")
+        except Exception as e:
+            print(f"[NEWS REAL] {symbol}: DP-floor skip not logged: {e}")
+        return False
     _paper_owner = None
     try:
         _own, _paper_owner = _news_take_paper_owner(conn, symbol, "long")  # B-1553
