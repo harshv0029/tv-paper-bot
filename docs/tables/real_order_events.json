@@ -163331,7 +163331,19 @@
    "prev_state": null,
    "new_state": "sl_failed",
    "detail": "reason: initial protective SL right after entry | SL placement failed: order 261202000360962 rejected: EXCHANGE: STOP PRICE IS NOT REASONABLE"
+  },
+  {
+   "id": 13612,
+   "ts": 1796194997.045083,
+   "symbol": "V6:SENSEX 82800 PE 03-Dec-2026",
+   "kotak_trading_symbol": "SENSEX26D0382800PE",
+   "leg": "fo_exit",
+   "event": "confirmed",
+   "order_id": "261202000361553",
+   "prev_state": null,
+   "new_state": "confirmed",
+   "detail": "reason: B-1459 trail breached: premium 158.25 at/under the intended trailing SL 161.8 (peak 165.1, resting trigger none) | exit at market"
   }
  ],
- "synced_at_utc": "2026-12-02T07:03:11Z"
+ "synced_at_utc": "2026-12-02T07:03:43Z"
 }
