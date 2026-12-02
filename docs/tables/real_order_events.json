@@ -163463,7 +163463,19 @@
    "prev_state": "no position",
    "new_state": "long 61 @ Rs161.52",
    "detail": "reason: swing entry signal from strategy macddiv__line_any__long__1h__atr3_w5__nonovl__v2 passed the PFnet gate"
+  },
+  {
+   "id": 13623,
+   "ts": 1796201303.4148855,
+   "symbol": "SAIL.NS",
+   "kotak_trading_symbol": "SAIL-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261202000509396",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs157.95",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
   }
  ],
- "synced_at_utc": "2026-12-02T08:48:08Z"
+ "synced_at_utc": "2026-12-02T08:48:47Z"
 }
