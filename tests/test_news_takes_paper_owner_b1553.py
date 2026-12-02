@@ -9,6 +9,15 @@ from unittest.mock import patch
 import main
 from tests.test_swing_ltp_trail_and_nykaa import _db
 
+
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _no_dp_floor():  # B-1830: these tests exercise the owner handover at Rs718, under the DP floor
+    with patch.object(main, "DP_MIN_NOTIONAL_INR", 0.0):
+        yield
+
 LONG = main.NEWS_TRADE_TAGS["long"]
 SHORT = main.NEWS_TRADE_TAGS["short"]
 SYM = "LENSKART.NS"

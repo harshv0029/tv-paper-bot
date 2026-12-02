@@ -50,6 +50,7 @@ def test_all_trading_switch_off_still_stops_a_news_buy_and_leaves_no_pending_row
         with closing(main.get_db()) as conn:
             a, b, c, d, e = _env()
             with a, b, c, d, e, patch("main.is_trading_enabled", return_value=False), \
+                 patch.object(main, "DP_MIN_NOTIONAL_INR", 0.0), \
                  patch("kotak_real_orders.place_real_entry") as buy:
                 assert main._news_real_open(conn, "TESTSTOCK.NS", "long", 100.0, 97.0, 1.0) is False
             buy.assert_not_called()
