@@ -203,7 +203,7 @@
    "owner": "swing",
    "qty": 61,
    "sl_trigger_price": 157.95,
-   "source": "position+holding",
+   "source": "holding",
    "stop_loss": 157.951213241071,
    "strategy": "macddiv__line_any__long__1h__atr3_w5__nonovl__v2",
    "symbol": "SAIL.NS"
