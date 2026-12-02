@@ -47448,8 +47448,18 @@ def fno_option_rejects(view: int = 6, mode: str = "rolling"):
         slots, _ = _fno_opt_viab_slots(c)
         paper = c.execute("SELECT tag, contract, underlying FROM fno_momo_paper_trades WHERE opened_ts >= ?",
                           (since,)).fetchall()
-        att = c.execute("SELECT leg_key, status, detail FROM real_fo_trades WHERE side = 'B' AND ts >= ? "
-                        "AND leg_key LIKE ?", (since, FNO_V6_REAL_LEG_PREFIX + "%")).fetchall()
+        # B-1827 (2026-12-02 IST): real_fo_trades rows written while Upstash refused the mirror (11:35-14:42) were
+        # lost at the deploy boots, so the box showed SENSEX placed 0 against 8 Kotak-confirmed entries. Confirmed
+        # entries now come from the durable order log (real_order_events: git + Upstash journaled); real_fo_trades
+        # gives only the skipped/failed attempts (skips are not orders, so they are not in the order log).
+        att = [(lk, st, d) for lk, st, d in c.execute(
+            "SELECT leg_key, status, detail FROM real_fo_trades WHERE side = 'B' AND ts >= ? AND leg_key LIKE ? "
+            "AND status != 'confirmed'", (since, FNO_V6_REAL_LEG_PREFIX + "%")).fetchall()]
+        for sym, det in c.execute(
+                "SELECT symbol, detail FROM real_order_events WHERE leg = 'fo_entry' AND event = 'confirmed' "
+                "AND ts >= ? AND symbol LIKE ?", (since, FNO_V6_REAL_LEG_PREFIX + "%")).fetchall():
+            m = re.search(r"View 6 \d+_SINGLE_(\S+)", str(det or ""))
+            att.append((sym, "confirmed", f"tag={m.group(1)}" if m else ""))
     ev = _fno_opt_viab_eval(slots, fno_momo_paper(limit=1)["variants"])
     und = {str(k): str(u) for _, k, u in paper}
     for tag, k, u in paper:
@@ -47469,7 +47479,8 @@ def fno_option_rejects(view: int = 6, mode: str = "rolling"):
         if st == "confirmed":
             o["placed"] += 1
             if tag:
-                o["strategies"].setdefault(_fno_v6_name(tag), {"fired": 0, "placed": 0, "viable": True, "factors": []})
+                o["strategies"].setdefault(_fno_v6_name(tag), {"fired": 0, "placed": 0, "viable": True,
+                                                              "factors": []})["placed"] += 1
             continue
         if not (st.startswith("skipped") or st == "failed"):
             continue

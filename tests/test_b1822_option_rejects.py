@@ -76,3 +76,17 @@ def test_pages_have_rejects_box():
     for v in (6, 7):
         h = open(os.path.join(os.path.dirname(__file__), "..", "static", f"trade-view{v}.html")).read()
         assert f"/fno-option-rejects?view=${{VIEW}}" in h and f"const VIEW = {v};" in h
+
+
+def test_b1827_confirmed_entry_counted_from_order_log_when_fo_row_lost(monkeypatch):
+    """B-1827: the real_fo_trades row was lost at a deploy boot; the durable order log still has the entry."""
+    monkeypatch.setattr(main, "_fno_opt_viab_eval", lambda slots, variants: {})
+    monkeypatch.setattr(main, "fno_momo_paper", lambda limit=1, tag="": {"variants": {}})
+    with closing(main.get_db()) as c:
+        _paper6(c, TAG6, "SENSEX 04-Dec-2026 85000 PE", "SENSEX")
+        main._log_real_order_event(c, "V6:SENSEX 04-Dec-2026 85000 PE", "fo_entry", "confirmed",
+                                   new_state="confirmed", reason=f"View 6 1_SINGLE_{TAG6} paper entry mirrored")
+        c.commit()
+    s = main.fno_option_rejects(view=6, mode="rolling")["indices"]["SENSEX"]
+    assert s["fired"] == 1 and s["placed"] == 1
+    assert s["strategies"][main._fno_v6_name(TAG6)]["placed"] == 1
