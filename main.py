@@ -45595,6 +45595,7 @@ def _fno_momo_step(conn, now=None, snapshot=None, now_ts=None, variant=None, quo
         _wskip = _fno_variant_window_skip(variant, now)
         if v2 and _wskip:
             cand, v2m, checked = None, None, [{"contract": None, "skip": _wskip}]
+            scan = {"ts": now_ts, "candidate": None, "entered": False, "skip": None, "checked": checked}  # B-1808
         elif v2:  # B-1714 / B-1715 / B-1728 / B-1757
             if variant["gate"] == FNO_ATMC_GATE:
                 chains = _FNO_ATMC_CACHE.get("chains") or {}
