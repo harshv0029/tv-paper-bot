@@ -177,22 +177,6 @@
    "symbol": "NYKAA.NS"
   },
   {
-   "day": "2026-11-26",
-   "entry_order_id": "261126000375138",
-   "entry_price": 431.15,
-   "first_seen_day": "2026-11-26",
-   "is_short": 0,
-   "kotak_trading_symbol": "OIL-EQ",
-   "opened_at": 1795672135.4705193,
-   "owner": "swing",
-   "qty": 2,
-   "sl_trigger_price": 421.7,
-   "source": "holding",
-   "stop_loss": 421.6791073057634,
-   "strategy": "macddiv__hist_any__long__1h__atr3_w5__nonovl__v2",
-   "symbol": "OIL.NS"
-  },
-  {
    "day": "2026-11-09",
    "entry_order_id": "261109000822429",
    "entry_price": 131.87,
@@ -207,6 +191,22 @@
    "stop_loss": 95.71672519141161,
    "strategy": "primary_base",
    "symbol": "PNB.NS"
+  },
+  {
+   "day": "2026-12-02",
+   "entry_order_id": "261202000509057",
+   "entry_price": 161.52,
+   "first_seen_day": "2026-12-02",
+   "is_short": 0,
+   "kotak_trading_symbol": "SAIL-EQ",
+   "opened_at": 1796201285.1206174,
+   "owner": "swing",
+   "qty": 61,
+   "sl_trigger_price": 157.95,
+   "source": "position",
+   "stop_loss": 157.951213241071,
+   "strategy": "macddiv__line_any__long__1h__atr3_w5__nonovl__v2",
+   "symbol": "SAIL.NS"
   },
   {
    "day": "2026-11-27",
