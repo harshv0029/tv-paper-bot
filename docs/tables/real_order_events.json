@@ -163139,7 +163139,43 @@
    "prev_state": null,
    "new_state": "closed_per_kotak",
    "detail": "reason: Kotak positions show no open qty (trailing SL hit or position closed at Kotak)"
+  },
+  {
+   "id": 13596,
+   "ts": 1796194558.204864,
+   "symbol": "PAYTM.NS",
+   "kotak_trading_symbol": "PAYTM-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 1 @ Rs1750.80",
+   "new_state": "cancel resting SL/target, then market SELL to be sent to Kotak",
+   "detail": "reason: intraday paper exit: exited_state_exit"
+  },
+  {
+   "id": 13597,
+   "ts": 1796194563.1907032,
+   "symbol": "PAYTM.NS",
+   "kotak_trading_symbol": "PAYTM-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261202000082297",
+   "prev_state": "resting @ Rs1690.4",
+   "new_state": "cancelled (position exiting)",
+   "detail": "reason: intraday paper exit: exited_state_exit"
+  },
+  {
+   "id": 13598,
+   "ts": 1796194577.7200737,
+   "symbol": "PAYTM.NS",
+   "kotak_trading_symbol": "PAYTM-EQ",
+   "leg": "exit",
+   "event": "confirmed",
+   "order_id": "261202000354997",
+   "prev_state": "long 1 @ Rs1750.80",
+   "new_state": "closed, 1 @ Rs1736.70",
+   "detail": "reason: intraday paper exit: exited_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-02T06:55:49Z"
+ "synced_at_utc": "2026-12-02T06:56:24Z"
 }
