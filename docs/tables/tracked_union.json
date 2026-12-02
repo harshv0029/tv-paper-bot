@@ -321,22 +321,6 @@
    "symbol": "UNIONBANK.NS"
   },
   {
-   "day": "2026-11-27",
-   "entry_order_id": "261127000024027",
-   "entry_price": 193.54,
-   "first_seen_day": "2026-11-28",
-   "is_short": 0,
-   "kotak_trading_symbol": "WIPRO-EQ",
-   "opened_at": 1795751693.6058924,
-   "owner": "swing",
-   "qty": 2,
-   "sl_trigger_price": 180.88,
-   "source": "holding",
-   "stop_loss": 180.8786425213618,
-   "strategy": "gaps__common_fade__long__1d__atr3_nb4__v1",
-   "symbol": "WIPRO.NS"
-  },
-  {
    "day": "2026-11-09",
    "entry_order_id": "261109000519865",
    "entry_price": 1207.5,
