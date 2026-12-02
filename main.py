@@ -25765,6 +25765,7 @@ _UPSTASH_PAUSE_EXEMPT_TABLES = frozenset({
     "real_trades", "real_trading_control", "trading_control", "real_fo_positions", "real_fo_trades",
     "real_positions_swing_short", "signal_state_swing_short", "swing_entry_stop", "swing_trail_peak",
     "signal_state", "signal_state_short"})
+_UPSTASH_EXEMPT_MONTH_FLOOR = 0.2  # B-1821: exempt real-money writes may use at least 20% of the month
 _UPSTASH_PAUSE: dict = {"day": "", "paused": False, "since": None, "skipped": {}}
 
 
@@ -25791,7 +25792,11 @@ def _upstash_month_headroom_ok(today_bytes: int, today_ops: int = 0, now=None) -
     15% of 10 GB). The hard stop exists to protect the MONTHLY free-tier limit, so exempt writes (a few KB each) go on
     while month-to-date usage is below both the pro-rata allowance to date and 90% of the monthly limit."""
     t = ist_now() if now is None else now
-    share = t.day / calendar.monthrange(t.year, t.month)[1]
+    # B-1821 (2026-12-02 IST: day 2 of the month, 0.84 GB used = 8% of 10 GB, but the pro-rata allowance to date was
+    # only 0.65 GB, so real_fo_trades / real_fo_positions / real_positions mirrors were refused from 11:35 IST on a
+    # real-money day). Early in a month the pro-rata share is a few hundred MB; floor it at 20% of the month so the
+    # small exempt real-money writes keep going, and keep the 90%-of-month ceiling that protects the free tier.
+    share = max(t.day / calendar.monthrange(t.year, t.month)[1], _UPSTASH_EXEMPT_MONTH_FLOOR)
     used_b = sum(int(v[0]) for v in _upstash_month_prior.values()) + int(today_bytes or 0)
     used_o = sum(int(v[1]) for v in _upstash_month_prior.values()) + int(today_ops or 0)
     return (used_b < min(_UPSTASH_MONTHLY_BYTES * share, 0.9 * _UPSTASH_MONTHLY_BYTES)
