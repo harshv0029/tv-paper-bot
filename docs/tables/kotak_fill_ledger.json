@@ -1487,7 +1487,43 @@
    "sell_qty": 3.0,
    "sell_amt": 810.6,
    "updated_at": 1796149449.9256542
+  },
+  {
+   "day": "2026-12-02",
+   "trdsym": "HINDPETRO-EQ",
+   "prod": "CNC",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 1.0,
+   "sell_amt": 377.9,
+   "updated_at": 1796183426.0706675
+  },
+  {
+   "day": "2026-12-02",
+   "trdsym": "VEDL-EQ",
+   "prod": "CNC",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 2.0,
+   "sell_amt": 478.2,
+   "updated_at": 1796183426.0706675
+  },
+  {
+   "day": "2026-12-02",
+   "trdsym": "WIPRO-EQ",
+   "prod": "CNC",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 2.0,
+   "sell_amt": 387.0,
+   "updated_at": 1796183426.0706675
   }
  ],
- "synced_at_utc": "2026-12-01T18:38:04Z"
+ "synced_at_utc": "2026-12-02T03:50:31Z"
 }
