@@ -163259,7 +163259,43 @@
    "prev_state": null,
    "new_state": "confirmed",
    "detail": "reason: B-1459 trail breached: premium 163.1 at/under the intended trailing SL 165.05 (peak 168.4, resting trigger none) | exit at market"
+  },
+  {
+   "id": 13606,
+   "ts": 1796194711.469861,
+   "symbol": "V6:SENSEX 82800 PE 03-Dec-2026",
+   "kotak_trading_symbol": "SENSEX26D0382800PE",
+   "leg": "fo_entry",
+   "event": "confirmed",
+   "order_id": "261202000357049",
+   "prev_state": null,
+   "new_state": "confirmed",
+   "detail": "reason: View 6 2_SINGLE_fno_mostactive_momo__top3_max_gain_strictsenti__long_opt__5m__trail2__v1 paper entry mirrored (SENSEX ATM +-10 leg (best None% 5-min rise of the passing legs), 1197689 contracts, index -1.43% / NIFTY -1.29%, gate strict on atm10_top5 | OI short_covering, IV 19.72%, delta -0.2917, theta -134.6534); viability slot Slot 1; trail 2%; spread 0.3% (bid 167.3 ask 167.85); trailing SL follows"
+  },
+  {
+   "id": 13607,
+   "ts": 1796194711.717174,
+   "symbol": "V6:SENSEX 82800 PE 03-Dec-2026",
+   "kotak_trading_symbol": "SENSEX26D0382800PE",
+   "leg": "fo_exit",
+   "event": "confirmed",
+   "order_id": "261202000356914",
+   "prev_state": null,
+   "new_state": "confirmed",
+   "detail": "reason: B-1459 trail breached: premium 163.05 at/under the intended trailing SL 165.05 (peak 168.4, resting trigger none) | exit at market"
+  },
+  {
+   "id": 13608,
+   "ts": 1796194740.058277,
+   "symbol": "V6:SENSEX 82800 PE 03-Dec-2026",
+   "kotak_trading_symbol": "SENSEX26D0382800PE",
+   "leg": "fo_sl",
+   "event": "sl_placed",
+   "order_id": "261202000357341",
+   "prev_state": null,
+   "new_state": "sl_placed",
+   "detail": "reason: initial protective SL right after entry | trailing SL trigger 163.95 (peak 167.3, ltp 167.2)"
   }
  ],
- "synced_at_utc": "2026-12-02T06:58:29Z"
+ "synced_at_utc": "2026-12-02T06:59:24Z"
 }
