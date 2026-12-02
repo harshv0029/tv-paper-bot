@@ -163187,7 +163187,79 @@
    "prev_state": null,
    "new_state": "confirmed",
    "detail": "reason: View 6 1_SINGLE_fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1 paper entry mirrored (SENSEX ATM +-10 leg (best None% 5-min rise of the passing legs), 1197689 contracts, index -1.43% / NIFTY -1.29%, gate basic on atm10_top5 | OI short_covering, IV 19.71%, delta -0.2917, theta -134.5919/); viability slot Slot 1; trail 2%; spread 0.2% (bid 167.85 ask 168.15); trailing SL follows"
+  },
+  {
+   "id": 13600,
+   "ts": 1796194684.9509795,
+   "symbol": "PIIND.NS",
+   "kotak_trading_symbol": "PIIND-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261202000015140",
+   "prev_state": "resting @ Rs1535.3",
+   "new_state": "cancelled (position exiting)",
+   "detail": "reason: macddiv__line_any__long__1h__atr3_w5__nonovl__v2 paper swing exit: macddiv_max_hold_timeout"
+  },
+  {
+   "id": 13601,
+   "ts": 1796194685.7197359,
+   "symbol": "PIIND.NS",
+   "kotak_trading_symbol": "PIIND-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 1 @ Rs1574.20",
+   "new_state": "market SELL about to be sent to Kotak",
+   "detail": "reason: macddiv__line_any__long__1h__atr3_w5__nonovl__v2 paper swing exit: macddiv_max_hold_timeout"
+  },
+  {
+   "id": 13602,
+   "ts": 1796194689.5920014,
+   "symbol": "V6:SENSEX 82800 PE 03-Dec-2026",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "entry_price_aligned_to_kotak",
+   "order_id": null,
+   "prev_state": "168.4",
+   "new_state": "164.25",
+   "detail": "reason: Kotak fill price (avgPrc of the entry order) is ground truth; app entry price rewritten to match"
+  },
+  {
+   "id": 13603,
+   "ts": 1796194689.6891973,
+   "symbol": "PIIND.NS",
+   "kotak_trading_symbol": null,
+   "leg": "sl",
+   "event": "cleared_no_live_sl_at_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "none",
+   "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
+  },
+  {
+   "id": 13604,
+   "ts": 1796194695.139421,
+   "symbol": "PIIND.NS",
+   "kotak_trading_symbol": "PIIND-EQ",
+   "leg": "exit",
+   "event": "confirmed",
+   "order_id": "261202000356751",
+   "prev_state": "long 1 @ Rs1574.20",
+   "new_state": "closed",
+   "detail": "reason: macddiv__line_any__long__1h__atr3_w5__nonovl__v2 paper swing exit: macddiv_max_hold_timeout"
+  },
+  {
+   "id": 13605,
+   "ts": 1796194696.0416183,
+   "symbol": "V6:SENSEX 82800 PE 03-Dec-2026",
+   "kotak_trading_symbol": "SENSEX26D0382800PE",
+   "leg": "fo_exit",
+   "event": "confirmed",
+   "order_id": "261202000356851",
+   "prev_state": null,
+   "new_state": "confirmed",
+   "detail": "reason: B-1459 trail breached: premium 163.1 at/under the intended trailing SL 165.05 (peak 168.4, resting trigger none) | exit at market"
   }
  ],
- "synced_at_utc": "2026-12-02T06:57:57Z"
+ "synced_at_utc": "2026-12-02T06:58:29Z"
 }
