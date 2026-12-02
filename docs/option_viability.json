@@ -6,6 +6,24 @@
           "name": "Slot 1",
           "enabled": true,
           "cap_min": null,
+          "cap_max": 15001.0,
+          "profit_min": 500.0,
+          "profit_max": null,
+          "total_min": 50.0,
+          "total_max": null,
+          "rank_from": null,
+          "rank_to": 20
+        }
+      ],
+      "saved_at": 1796189335.0785224,
+      "saved_by": "view6"
+    },
+    {
+      "slots": [
+        {
+          "name": "Slot 1",
+          "enabled": true,
+          "cap_min": null,
           "cap_max": 15000.0,
           "profit_min": 500.0,
           "profit_max": null,
