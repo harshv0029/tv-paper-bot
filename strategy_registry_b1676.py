@@ -216,6 +216,7 @@ def build():
     out = _atm10_move(out)  # B-1777
     out += _u5_grid()  # B-1780
     out += _b1798_grid()  # B-1798
+    out += _b1835_b1836()  # B-1835 / B-1836
     out = [dataclasses.replace(d, notes=REACTIVATED_X + d.notes) if "RETIRED" in (d.notes or "") else d
            for d in out]  # B-1778
     for knob, desc in ATMCL_GRID:  # B-1772 exit grid on the lev40 twin
@@ -318,4 +319,34 @@ def _b1798_grid():
                           "intraday premium history)."),
                 notes=("ACTIVE paper plan. Base " + sig + " (B-1780 grid) plus: " + kdesc + ". Exit: " + edesc +
                        ", sentiment flip, stale quote, 15:15 forced. Net of 0.8% cost. PAPER ONLY.")))
+    return out
+
+
+V3B = "fno_mostactive_momo__fast5m_idxconfirm_delta_ivrel_alldte__long_opt__5m__{ex}__v1"
+
+
+def _b1835_b1836():
+    """B-1835 weekly-only twins and B-1836 ATR initial-stop twins of View 6 roll 7 (fast_v3, PAPER)."""
+    out = []
+    for ex, edesc in (("trail2_hold15", "2% trail"), ("trail5_hold15", "5% trail")):
+        out.append(sr.StrategyDef(
+            name=V3B.format(ex=ex).replace("_alldte__long_opt__", "_alldte_weeklyonly__long_opt__"),
+            asset_class=sr.AssetClass.OPTIONS, categories=(sr.TradeCategory.OPTIONS,), timeframe="5m",
+            status=sr.StrategyStatus.RESEARCH, entry_fn=None, metrics=None,
+            source="main.py FNO_MOMO_B1835_WEEKLY (underlyings NIFTY, SENSEX) (B-1835)",
+            evidence=("View 6 roll 7 paper (n=20, to 02-Dec): monthly BANKNIFTY/FINNIFTY/MIDCPNIFTY (DTE 8+) n=14 "
+                      "-Rs4,575 PF(INR) 0.47; weekly NIFTY/SENSEX n=6 +Rs4,144. Only NIFTY/SENSEX have weeklies "
+                      "since Nov 2024. Hypothesis: paper twin."),
+            notes=("ACTIVE paper plan. Same entry and exits as " + V3B.format(ex=ex) + " (" + edesc + ", 15-min "
+                   "hold), legs of NIFTY and SENSEX only (skipped_variant_index). Net of 0.8% cost. PAPER ONLY.")))
+    for k, s in ((1.0, "1p0"), (1.5, "1p5")):
+        out.append(sr.StrategyDef(
+            name=V3B.format(ex=f"trail2_hold15_atrstop{s}"), asset_class=sr.AssetClass.OPTIONS,
+            categories=(sr.TradeCategory.OPTIONS,), timeframe="5m", status=sr.StrategyStatus.RESEARCH,
+            entry_fn=None, metrics=None, source="main.py FNO_MOMO_B1836_ATRSTOP / _fno_atr_stop_price (B-1836)",
+            evidence=("View 6 roll 7 paper: 11/20 trades never reached +0.5% and stopped at the -2% premium stop "
+                      "(-Rs8,344); on monthlies 2% of premium is ~0.08% of the index, inside 5-min noise."),
+            notes=(f"ACTIVE paper plan. Same entry as roll 7; initial stop = entry - {k} x index 5-min ATR x |delta| "
+                   "(skipped_atr_stop_unavailable without index ATR or delta), then the 2% trail once it locks "
+                   "break-even; 15-min hold. Net of 0.8% cost. PAPER ONLY.")))
     return out
