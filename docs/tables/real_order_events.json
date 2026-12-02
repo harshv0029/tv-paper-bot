@@ -163067,7 +163067,19 @@
    "prev_state": null,
    "new_state": "confirmed",
    "detail": "reason: View 6 paper exit trailing_sl @ 152.635"
+  },
+  {
+   "id": 13590,
+   "ts": 1796194356.7185245,
+   "symbol": "V6:SENSEX 82800 PE 03-Dec-2026",
+   "kotak_trading_symbol": "SENSEX26D0382800PE",
+   "leg": "fo_entry",
+   "event": "confirmed",
+   "order_id": "261202000351888",
+   "prev_state": null,
+   "new_state": "confirmed",
+   "detail": "reason: View 6 1_SINGLE_fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1 paper entry mirrored (SENSEX ATM +-10 leg (best None% 5-min rise of the passing legs), 1176386 contracts, index -1.39% / NIFTY -1.28%, gate basic on atm10_top5 | OI short_covering, IV 20.35%, delta -0.2868, theta -137.8265/); viability slot Slot 1; trail 2%; spread 0.3% (bid 166.85 ask 167.35); trailing SL follows"
   }
  ],
- "synced_at_utc": "2026-12-02T06:08:21Z"
+ "synced_at_utc": "2026-12-02T06:52:42Z"
 }
