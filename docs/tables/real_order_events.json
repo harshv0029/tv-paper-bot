@@ -163547,7 +163547,19 @@
    "prev_state": null,
    "new_state": "no real short row in this app; no order sent",
    "detail": "reason: short paper exit: exited_short_flatten_1515"
+  },
+  {
+   "id": 13630,
+   "ts": 1796204109.478393,
+   "symbol": "V6:SENSEX 82400 PE 03-Dec-2026",
+   "kotak_trading_symbol": "SENSEX26D0382400PE",
+   "leg": "fo_exit",
+   "event": "closed_per_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "closed_per_kotak",
+   "detail": "reason: Kotak positions show no open qty (trailing SL hit or position closed at Kotak)"
   }
  ],
- "synced_at_utc": "2026-12-02T09:23:00Z"
+ "synced_at_utc": "2026-12-02T09:35:12Z"
 }
