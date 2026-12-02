@@ -163511,7 +163511,31 @@
    "prev_state": null,
    "new_state": "confirmed",
    "detail": "reason: View 6 paper exit trailing_sl @ 119.756"
+  },
+  {
+   "id": 13627,
+   "ts": 1796203037.0543003,
+   "symbol": "V6:SENSEX 82400 PE 03-Dec-2026",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "entry_price_aligned_to_kotak",
+   "order_id": null,
+   "prev_state": "72.05",
+   "new_state": "76.25",
+   "detail": "reason: Kotak fill price (avgPrc of the entry order) is ground truth; app entry price rewritten to match"
+  },
+  {
+   "id": 13628,
+   "ts": 1796203039.6229742,
+   "symbol": "SAIL.NS",
+   "kotak_trading_symbol": null,
+   "leg": "sl",
+   "event": "aligned_to_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "157.95",
+   "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
   }
  ],
- "synced_at_utc": "2026-12-02T08:55:47Z"
+ "synced_at_utc": "2026-12-02T09:18:25Z"
 }
