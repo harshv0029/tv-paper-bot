@@ -46797,6 +46797,16 @@ def india_vix_history(range: str = "1d"):
 # no real order until single-leg options are wired to real money with the user's explicit yes.
 FNO_OPT_VIAB_SLOTS_MAX = 8
 _FNO_OPT_VIAB_FIELDS = ("cap_min", "cap_max", "profit_min", "profit_max", "total_min", "total_max", "rank_from", "rank_to")
+# B-1811 (user 2026-12-02 "Capital should ask Max capital, Profit should ask Min profit, Total % should ask Min total %,
+# Rank should ask Max rank"): View 6 asks one bound per KPI. The other four are ignored on read and dropped on save, so
+# the page shows exactly what the gate enforces (rank_to alone = ranks 1..d). View 7 keeps the full set.
+_FNO_OPT_VIAB_V6_FIELDS = ("cap_max", "profit_min", "total_min", "rank_to")
+
+
+def _fno_opt_viab_v6(s: dict | None) -> dict | None:
+    if s is None:
+        return None
+    return dict(s, **{k: None for k in _FNO_OPT_VIAB_FIELDS if k not in _FNO_OPT_VIAB_V6_FIELDS})
 
 
 def _fno_opt_viab_slot(d: dict, idx: int) -> dict | None:
@@ -46953,7 +46963,8 @@ def _fno_opt_viab_slots(conn) -> tuple:
         raw = json.loads(r[0])
     except (TypeError, ValueError):
         raw = []
-    slots = [s for s in (_fno_opt_viab_slot(d, i) for i, d in enumerate(raw if isinstance(raw, list) else [], 1)
+    slots = [s for s in (_fno_opt_viab_v6(_fno_opt_viab_slot(d, i))  # B-1811
+                         for i, d in enumerate(raw if isinstance(raw, list) else [], 1)
                          if isinstance(d, dict)) if s is not None]
     return slots, r[1]
 
@@ -47063,7 +47074,7 @@ async def fno_option_viability_set(request: Request):
         raise HTTPException(status_code=400, detail=f"at most {FNO_OPT_VIAB_SLOTS_MAX} slots")
     slots = []
     for i, d in enumerate(raw, start=1):
-        s = _fno_opt_viab_slot(d, i) if isinstance(d, dict) else None
+        s = _fno_opt_viab_v6(_fno_opt_viab_slot(d, i)) if isinstance(d, dict) else None  # B-1811
         if s is None:
             raise HTTPException(status_code=400, detail=f"slot {i}: a bound is not a number, a range is inverted, "
                                                         "or the rank is not a whole number >= 1")
