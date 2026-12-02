@@ -8963,7 +8963,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 23580.0, \"oi_change\": -2573.0, \"oi_build\": \"short_covering\", \"oi_change_basis\": \"since 10:08 IST\", \"iv_pct\": 22.24, \"delta\": -0.1748, \"gamma\": 0.000243, \"theta_per_day\": -112.0196, \"vega_per_vol_pt\": 12.2551, \"theta_frac\": 1.1185, \"days_to_expiry\": 1.19}, \"index_pct\": -1.33, \"nifty_pct\": -1.21, \"rank\": 2, \"gate\": \"strict\"}",
    "trough_price": 100.15,
    "price_path": "[[1796189274.0, 100.15]]"
+  },
+  {
+   "tag": "fno_mostactive_momo__trendday_pullback5m_delta_ivrel_noexp__long_opt__5m__trail12_tgt12_hold15__v1",
+   "day": "2026-12-02",
+   "status": "open",
+   "contract": "NIFTY 25750 PE 08-Dec-2026",
+   "underlying": "NIFTY",
+   "option_type": "PE",
+   "opened_ts": 1796189559.3103375,
+   "entry_price": 293.0,
+   "peak_price": 293.0,
+   "stop_price": 257.84,
+   "last_price": 293.0,
+   "last_ts": 1796189559.3103375,
+   "entry_pchange": 176.28,
+   "open_reason": "NIFTY ATM +-10 leg (best -1.35% 5-min rise of the passing legs), 264758 contracts, index -1.16% / NIFTY -1.16%, gate pullback_v4 on atm10_top5; OI short_covering, IV 16.68%, delta -0.5876, theta -14.7598/day (5.0% of premium); 5m -1.35% / 15m -2.92% / 1h None%, IV vs index median 16.44%, 6.19 days to expiry, OI change -4622.0 (since 10:08 IST)",
+   "close_ts": null,
+   "close_price": null,
+   "close_reason": null,
+   "gross_pct": null,
+   "net_pct": null,
+   "stop_at_exit": null,
+   "observed_exit_price": null,
+   "observed_net_pct": null,
+   "entry_meta": "{\"metrics\": {\"oi\": 15683.0, \"oi_change\": -4622.0, \"oi_build\": \"short_covering\", \"oi_change_basis\": \"since 10:08 IST\", \"iv_pct\": 16.68, \"delta\": -0.5876, \"gamma\": 0.0007, \"theta_per_day\": -14.7598, \"vega_per_vol_pt\": 12.9693, \"theta_frac\": 0.0504, \"days_to_expiry\": 6.19, \"chg15_pct\": -2.92, \"chg5_pct\": -1.35, \"chg60_pct\": null}, \"index_pct\": -1.16, \"nifty_pct\": -1.16, \"rank\": 28, \"gate\": \"pullback_v4\"}",
+   "trough_price": 293.0,
+   "price_path": "[[1796189559.3, 293.0]]"
   }
  ],
- "synced_at_utc": "2026-12-02T05:29:08Z"
+ "synced_at_utc": "2026-12-02T05:33:22Z"
 }
