@@ -321,22 +321,6 @@
    "symbol": "UNIONBANK.NS"
   },
   {
-   "day": "2026-11-30",
-   "entry_order_id": "261130000395448",
-   "entry_price": 246.12,
-   "first_seen_day": "2026-11-30",
-   "is_short": 0,
-   "kotak_trading_symbol": "VEDL-EQ",
-   "opened_at": 1796024149.2502112,
-   "owner": "swing",
-   "qty": 2,
-   "sl_trigger_price": 221.44,
-   "source": "holding",
-   "stop_loss": 215.61126906652208,
-   "strategy": "reversal__island_none_tfs__long__1d__atr4_within8__nonovl__v2",
-   "symbol": "VEDL.NS"
-  },
-  {
    "day": "2026-11-27",
    "entry_order_id": "261127000024027",
    "entry_price": 193.54,
