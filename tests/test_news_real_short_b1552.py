@@ -12,6 +12,14 @@ TAG = main.NEWS_TRADE_TAGS["short"]
 SYM = main.WATCHLIST[0]["symbol"]
 
 
+
+def _pre_flatten_ts():
+    """Now, capped at 14:00 IST today: B-1755 flattens intraday shorts from 14:50 IST off the passed timestamp,
+    so these short-trail tests failed whenever the suite ran after 14:50 IST (B-1822 suite, 2026-12-02)."""
+    now = time.time()
+    day0 = now - (now + 19800) % 86400
+    return min(now, day0 + 14 * 3600)
+
 def _at(h, m):
     return patch.object(main, "ist_now", return_value=dt.datetime(2026, 11, 11, h, m))
 
@@ -84,6 +92,6 @@ def test_short_trail_is_pushed_to_the_short_engine_stop():
         c.execute("INSERT INTO signal_state_short (symbol, day, status, stop_loss, strategy) VALUES (?, '2026-11-11', 'short', 103.0, ?)", (SYM, TAG))
         c.commit()
         with patch.object(main, "_news_late_entry_ok", return_value=True):
-            main._news_trades_step(c, SYM, _agg(BAD2), time.time(), 98.0)
+            main._news_trades_step(c, SYM, _agg(BAD2), _pre_flatten_ts(), 98.0)
         assert c.execute("SELECT stop_price FROM news_trades").fetchone()[0] == 98.5
         assert c.execute("SELECT stop_loss FROM signal_state_short").fetchone()[0] == 98.5
