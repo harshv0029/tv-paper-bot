@@ -163741,7 +163741,7 @@
    "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
   },
   {
-   "id": 13649,
+   "id": 13646,
    "ts": 1796205028.1461248,
    "symbol": "FEDERALBNK.NS",
    "kotak_trading_symbol": "FEDERALBNK-EQ",
@@ -163753,7 +163753,7 @@
    "detail": "reason: delivery holding found with no live SL; previous day's stop carried over | no SL placement after 15:15 IST"
   },
   {
-   "id": 13650,
+   "id": 13647,
    "ts": 1796205029.2501857,
    "symbol": "MAHABANK.NS",
    "kotak_trading_symbol": "MAHABANK-EQ",
@@ -163765,7 +163765,7 @@
    "detail": "reason: delivery holding found with no live SL; previous day's stop carried over | no SL placement after 15:15 IST"
   },
   {
-   "id": 13652,
+   "id": 13648,
    "ts": 1796205030.4193265,
    "symbol": "UNIONBANK.NS",
    "kotak_trading_symbol": "UNIONBANK-EQ",
@@ -163777,7 +163777,7 @@
    "detail": "reason: delivery holding found with no live SL; previous day's stop carried over | no SL placement after 15:15 IST"
   },
   {
-   "id": 13647,
+   "id": 13649,
    "ts": 1796205031.7383902,
    "symbol": "PNB.NS",
    "kotak_trading_symbol": "PNB-EQ",
@@ -163789,7 +163789,7 @@
    "detail": "reason: delivery holding found with no live SL; previous day's stop carried over | no SL placement after 15:15 IST"
   },
   {
-   "id": 13646,
+   "id": 13650,
    "ts": 1796205032.441988,
    "symbol": "ABCAPITAL.NS",
    "kotak_trading_symbol": "ABCAPITAL-EQ",
@@ -163801,7 +163801,7 @@
    "detail": "reason: delivery holding found with no live SL; previous day's stop carried over | no SL placement after 15:15 IST"
   },
   {
-   "id": 13648,
+   "id": 13651,
    "ts": 1796205032.6070237,
    "symbol": "IDFCFIRSTB.NS",
    "kotak_trading_symbol": "IDFCFIRSTB-EQ",
@@ -163813,7 +163813,7 @@
    "detail": "reason: delivery holding found with no live SL; previous day's stop carried over | no SL placement after 15:15 IST"
   },
   {
-   "id": 13651,
+   "id": 13652,
    "ts": 1796205032.6999586,
    "symbol": "BIOCON.NS",
    "kotak_trading_symbol": "BIOCON-EQ",
@@ -163837,5 +163837,5 @@
    "detail": "reason: delivery holding found with no live SL; previous day's stop carried over | no SL placement after 15:15 IST"
   }
  ],
- "synced_at_utc": "2026-12-02T09:51:43Z"
+ "synced_at_utc": "2026-12-02T10:19:51Z"
 }
