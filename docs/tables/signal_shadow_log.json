@@ -306063,7 +306063,40 @@
       "taken": 1,
       "reason": "real swing entry placed",
       "hard_gate": 0
+    },
+    {
+      "id": 27825,
+      "ts": 1796190512.231925,
+      "day": "2026-12-02",
+      "strategy_tag": "order_block_delta__exitinval__long__1d__atr6d0_hold30_sigema13w__v1",
+      "symbol": "WIPRO.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option leg: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 27826,
+      "ts": 1796190512.2445877,
+      "day": "2026-12-02",
+      "strategy_tag": "order_block_delta__exitinval__long__1d__atr6d0_hold30_sigema13w__v1",
+      "symbol": "WIPRO.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 27827,
+      "ts": 1796201285.3355718,
+      "day": "2026-12-02",
+      "strategy_tag": "macddiv__line_any__long__1h__atr3_w5__nonovl__v2",
+      "symbol": "SAIL.NS",
+      "direction": "long",
+      "taken": 1,
+      "reason": "real swing entry placed",
+      "hard_gate": 0
     }
   ],
-  "synced_at_utc": "2026-11-30T12:34:18Z"
+  "synced_at_utc": "2026-12-02T08:59:58Z"
 }
