@@ -162995,7 +162995,19 @@
    "prev_state": null,
    "new_state": "sl_placed",
    "detail": "reason: initial protective SL right after entry | trailing SL trigger 72.7 (peak 74.15, ltp 74.15)"
+  },
+  {
+   "id": 13584,
+   "ts": 1796191449.8658981,
+   "symbol": "V6:SENSEX 82400 PE 03-Dec-2026",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "entry_price_aligned_to_kotak",
+   "order_id": null,
+   "prev_state": "72.05",
+   "new_state": "76.25",
+   "detail": "reason: Kotak fill price (avgPrc of the entry order) is ground truth; app entry price rewritten to match"
   }
  ],
- "synced_at_utc": "2026-12-02T06:02:43Z"
+ "synced_at_utc": "2026-12-02T06:04:30Z"
 }
