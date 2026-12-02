@@ -26106,6 +26106,7 @@ def hydrate_generic_tables_from_external(only=None) -> int:
             print(f"[table_mirror] git tier hydrate failed (non-fatal): {e}")
     if not (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN):
         return 0
+    _t_all = time.time()  # B-1810: whole pass incl. sub-1s tables ("hydrate_total")
     for table in _GENERIC_MIRROR_UPSTASH_TABLES:
         if table in _generic_mirror_hydrated or (only is not None and table not in only):
             continue
@@ -26130,6 +26131,7 @@ def hydrate_generic_tables_from_external(only=None) -> int:
         finally:
             if time.time() - _t_h >= 1.0:
                 _note_tick_phase(f"hydrate:{table}", time.time() - _t_h)
+    _note_tick_phase("hydrate_total", time.time() - _t_all)
     return len(_generic_mirror_hydrated)
 
 
@@ -26146,6 +26148,7 @@ def sync_generic_tables_external(only=None) -> int:
             _generic_hydrate_last_try[key] = time.time()
             hydrate_generic_tables_from_external(only=set(need))
     pushed = 0
+    _t_pall = time.time()  # B-1810: whole push pass incl. sub-1s tables ("push_total")
     for table in _GENERIC_MIRROR_UPSTASH_TABLES:
         if only is not None and table not in only:
             continue
@@ -26155,6 +26158,7 @@ def sync_generic_tables_external(only=None) -> int:
             ival = _upstash_noncritical_interval(_GENERIC_MIRROR_SLOW_SEC)  # B-1342: backs off near the daily cap
             if ival is None or time.time() - _generic_mirror_last_push_ts.get(table, 0.0) < ival:
                 continue
+        _t_p = time.time()  # B-1810: per-table push seconds ("push:<table>" in phase_max_today)
         try:
             with closing(get_db()) as conn:
                 rows = [dict(r) for r in conn.execute(f"SELECT * FROM {table} ORDER BY rowid").fetchall()]
@@ -26190,6 +26194,10 @@ def sync_generic_tables_external(only=None) -> int:
         except Exception as e:
             _generic_mirror_note_error(table, "push", e)
             print(f"[table_mirror] sync {table} failed (non-fatal): {e}")
+        finally:
+            if time.time() - _t_p >= 1.0:
+                _note_tick_phase(f"push:{table}", time.time() - _t_p)
+    _note_tick_phase("push_total", time.time() - _t_pall)
     return pushed
 
 
