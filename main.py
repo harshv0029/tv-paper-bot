@@ -45486,6 +45486,13 @@ FNO_V6_REAL_TAG_PREFIX = "single_leg_v6:"
 FNO_V6_REAL_CASH_FRAC = 0.5
 FNO_V6_REAL_LAST_ENTRY_MIN = 14 * 60 + 45  # longest View 6 hold is 30 min: out before 15:15
 FNO_V6_REAL_FORCE_EXIT_MIN = 15 * 60 + 10
+# B-1838 (user 2026-12-02 'Ok'): SENSEX26D0382800PE was bought 3x in ~5 min by two top3_max_gain variants, each
+# sold on a 2% trail breach within seconds. A real View 6 entry now waits FNO_V6_REAL_REENTRY_COOLDOWN_S after the
+# last real entry or exit of the SAME contract (leg_key, or the same Kotak trading symbol), across ALL View 6
+# variants. Derived from the durable tables (real_fo_trades + real_order_events, Upstash/git journaled), so it
+# survives a Render restart. Paper entries are not blocked; a blocked mirror is logged skipped_reentry_cooldown.
+FNO_V6_REENTRY_COOLDOWN_S = 900
+_FNO_V6_REAL_ACTIVITY_STATUSES = ("confirmed", "closed_per_kotak")
 
 
 def _fno_v6_real_contract(underlying: str, option_type: str, expiry_label, strike):
@@ -45546,7 +45553,45 @@ def _fno_v6_real_reserved_inr(conn) -> float:
     return round(tot, 2)
 
 
-def _fno_v6_real_entry(conn, tag: str, variant: dict, cand: dict, why: str = "", now=None):
+def _fno_v6_last_real_activity_ts(conn, leg_key: str, kotak_trading_symbol=None, since_ts: float = 0.0):
+    """B-1838 (user 2026-12-02 'Ok'): latest ts of a real entry/exit (confirmed buy/sell, closed per Kotak) of this
+    contract from the durable tables, or None. Matches the View 6 leg_key, and the Kotak trading symbol when known."""
+    keys, kts = [str(leg_key)], (str(kotak_trading_symbol) if kotak_trading_symbol else None)
+    st = ",".join("?" * len(_FNO_V6_REAL_ACTIVITY_STATUSES))
+    best = None
+    q = [(f"SELECT MAX(ts) FROM real_fo_trades WHERE ts >= ? AND status IN ({st}) AND (leg_key = ?"
+          + (" OR kotak_trading_symbol = ?)" if kts else ")"),
+          [since_ts, *_FNO_V6_REAL_ACTIVITY_STATUSES, *keys] + ([kts] if kts else [])),
+         (f"SELECT MAX(ts) FROM real_order_events WHERE ts >= ? AND leg IN ('fo_entry', 'fo_exit') "
+          f"AND event IN ({st}) AND (symbol = ?" + (" OR kotak_trading_symbol = ?)" if kts else ")"),
+          [since_ts, *_FNO_V6_REAL_ACTIVITY_STATUSES, *keys] + ([kts] if kts else [])),
+         ("SELECT MAX(opened_at) FROM real_fo_positions WHERE opened_at >= ? AND (leg_key = ?"
+          + (" OR kotak_trading_symbol = ?)" if kts else ")"), [since_ts, *keys] + ([kts] if kts else []))]
+    for sql, args in q:
+        try:
+            r = conn.execute(sql, args).fetchone()
+        except Exception as e:  # noqa: BLE001 - a missing table never opens the gate silently: log and go on
+            print(f"[FNO_MOMO] B-1838 activity lookup failed: {str(e)[:160]}")
+            continue
+        if r and r[0] is not None:
+            best = float(r[0]) if best is None else max(best, float(r[0]))
+    return best
+
+
+def _fno_v6_reentry_cooldown_skip(conn, leg_key: str, tag: str, now_ts: float, kotak_trading_symbol=None):
+    """B-1838: logs skipped_reentry_cooldown and returns True when the contract traded for real within the cooldown."""
+    last = _fno_v6_last_real_activity_ts(conn, leg_key, kotak_trading_symbol, now_ts - FNO_V6_REENTRY_COOLDOWN_S)
+    if last is None or now_ts - last >= FNO_V6_REENTRY_COOLDOWN_S:
+        return False
+    ago = max(0.0, now_ts - last)
+    _log_real_fo_attempt(conn, leg_key, "B", "skipped_reentry_cooldown", kotak_trading_symbol=kotak_trading_symbol,
+                         detail=f"reason: B-1838 same contract traded for real {ago:.0f}s ago (< "
+                                f"{FNO_V6_REENTRY_COOLDOWN_S // 60} min re-entry cooldown, all View 6 variants); "
+                                f"tag={tag}")
+    return True
+
+
+def _fno_v6_real_entry(conn, tag: str, variant: dict, cand: dict, why: str = "", now=None, now_ts=None):
     """Real mirror of one View 6 paper entry (see the block comment). Never raises; returns a status string."""
     try:
         if not is_real_fo_trading_enabled():
@@ -45565,12 +45610,18 @@ def _fno_v6_real_entry(conn, tag: str, variant: dict, cand: dict, why: str = "",
         if conn.execute("SELECT 1 FROM real_fo_positions WHERE leg_key = ?", (leg_key,)).fetchone():
             _log_real_fo_attempt(conn, leg_key, "B", "skipped_already_open", detail=f"tag={tag}")
             return "skipped_already_open"
+        now_ts = float(now_ts) if now_ts is not None else time.time()  # epoch, as the DB rows (ist_now is naive)
+        if _fno_v6_reentry_cooldown_skip(conn, leg_key, tag, now_ts):  # B-1838 (user 2026-12-02 'Ok')
+            return "skipped_reentry_cooldown"
         leg = cand.get("row") or cand
         contract, err = _fno_v6_real_contract(cand.get("underlying"), cand.get("option_type") or leg.get("optionType"),
                                               leg.get("expiryDate"), leg.get("strikePrice"))
         if contract is None:
             _log_real_fo_attempt(conn, leg_key, "B", "skipped_no_contract", detail=f"{err}; tag={tag}")
             return "skipped_no_contract"
+        if _fno_v6_reentry_cooldown_skip(conn, leg_key, tag, now_ts,  # B-1838: same Kotak symbol, other leg_key
+                                         kotak_trading_symbol=contract["kotak_trading_symbol"]):
+            return "skipped_reentry_cooldown"
         free = _real_capital_cache.get("value")
         lot_cost = contract["lot_size"] * contract["premium"]
         if free is None:
@@ -46559,6 +46610,30 @@ def _fno_min_capital_inr(entry_price, lot_size):
         return None
 
 
+def _fno_v6_entry_key(contract, opened_ts) -> tuple:
+    """B-1834: one entry = (contract, entry ts rounded to the minute)."""
+    try:
+        m = int(round(float(opened_ts or 0) / 60.0))
+    except (TypeError, ValueError):
+        m = 0
+    return (str(contract or ""), m)
+
+
+def _fno_v6_n_distinct(entry_keys: dict, rolls: dict) -> dict:
+    """B-1834 (user 2026-12-02 'Add both'): twin variants share entries (same contract, same entry minute, different
+    exit or gate), so a raw closed-trade count double-counts one market event for the Min trades KPI. tag -> the
+    closed, non-stale trades whose entry (contract, entry ts rounded to the minute) was NOT already counted for an
+    OLDER variant (lower roll in docs/view6_rolls.json, no roll = newest; tie by tag). The oldest variant keeps every
+    entry; a twin counts only the entries it alone took. Derived on every read, never stored."""
+    order = sorted(entry_keys, key=lambda t: (rolls.get(t) if rolls.get(t) is not None else float("inf"), str(t)))
+    seen, out = set(), {}
+    for t in order:
+        keys = entry_keys.get(t) or []
+        out[t] = sum(1 for k in keys if k not in seen)
+        seen.update(keys)
+    return out
+
+
 @app.get("/fno-momo-paper")
 def fno_momo_paper(limit: int = 100, tag: str = ""):
     """B-1676 PAPER strategy state: open position, recent trades (IST times), totals net of the 0.8% cost model."""
@@ -46569,11 +46644,13 @@ def fno_momo_paper(limit: int = 100, tag: str = ""):
     with closing(get_db()) as conn:
         rows = [dict(r) for r in conn.execute("SELECT * FROM fno_momo_paper_trades WHERE tag = ? ORDER BY id DESC LIMIT ?",
                                               (tag, max(1, min(int(limit), 500)))).fetchall()]
-        per_var = {}
+        per_var, entry_keys = {}, {}
         for v in FNO_MOMO_ALL_VARIANTS:  # B-1677: totals per tag; B-1686: retired tags flagged
-            allr = conn.execute("SELECT net_pct, close_reason, day FROM fno_momo_paper_trades WHERE tag = ? AND "
-                                "status = 'closed'", (v["tag"],)).fetchall()
+            allr = conn.execute("SELECT net_pct, close_reason, day, contract, opened_ts FROM fno_momo_paper_trades "
+                                "WHERE tag = ? AND status = 'closed'", (v["tag"],)).fetchall()
             nets = [r[0] or 0.0 for r in allr if not _fno_momo_is_stale_close(r[1])]  # B-1750: frozen quotes excluded
+            entry_keys[v["tag"]] = [_fno_v6_entry_key(r[3], r[4]) for r in allr
+                                    if not _fno_momo_is_stale_close(r[1])]  # B-1834
             daily = {}  # B-1773: per IST day net % (summed, closed trades, frozen quotes excluded) for View 6's matrix
             for r in allr:
                 if not _fno_momo_is_stale_close(r[1]):
@@ -46606,6 +46683,9 @@ def fno_momo_paper(limit: int = 100, tag: str = ""):
                                  "trades_without_lot": no_lot,  # B-1814
                                  "net_pnl_inr": round(pnl_inr, 2),
                                  "cap_weighted_pct": _fno_cap_weighted_pct(pnl_inr, cap_used)}  # B-1826
+    for _t, _nd in _fno_v6_n_distinct(entry_keys, FNO_V6_ROLLS).items():  # B-1834: Min trades counts distinct entries
+        if _t in per_var:
+            per_var[_t]["n_distinct"] = _nd
     for r in rows:
         r["opened_ist"], r["closed_ist"] = _ist(r.get("opened_ts")), _ist(r.get("close_ts"))
         # user 2026-11-23: running P&L on the open row (last seen premium vs entry, net of the 0.8% cost model)
@@ -46957,7 +47037,7 @@ def india_vix_history(range: str = "1d"):
 # no real order until single-leg options are wired to real money with the user's explicit yes.
 FNO_OPT_VIAB_SLOTS_MAX = 8
 _FNO_OPT_VIAB_FIELDS = ("cap_min", "cap_max", "profit_min", "profit_max", "total_min", "total_max", "rank_from", "rank_to",
-                        "avg_min", "avg_max", "n_min")
+                        "avg_min", "avg_max", "n_min", "cw_avg_min")
 # B-1811 (user 2026-12-02 "Capital should ask Max capital, Profit should ask Min profit, Total % should ask Min total %,
 # Rank should ask Max rank"): View 6 asks one bound per KPI. The other four are ignored on read and dropped on save, so
 # the page shows exactly what the gate enforces (rank_to alone = ranks 1..d). View 7 asks the same four (B-1812).
@@ -46965,7 +47045,11 @@ _FNO_OPT_VIAB_FIELDS = ("cap_min", "cap_max", "profit_min", "profit_max", "total
 # 7"): the KPI is avg_pct_per_trade (closed, non-stale trades' net % / their count) bounded by avg_min; rank is by it too.
 # A saved total_min (a Total % floor, e.g. 90) is dropped, never reread as a per-trade floor: the box starts blank.
 # B-1816 (user 2026-12-02 "All yes" to a "Min trades" box): n_min = the variant's closed-trade count must be >= it.
-_FNO_OPT_VIAB_V6_FIELDS = ("cap_max", "profit_min", "avg_min", "n_min", "rank_to")
+# B-1834 (user 2026-12-02 "Add both"): (1) cw_avg_min = floor on the capital-weighted avg % per trade (cap_weighted_pct:
+# net INR of closed non-stale trades / their 1-lot entry capital x 100); (2) Min trades (n_min) checks n_distinct, the
+# closed trades whose entry (contract, entry minute) no older twin variant already counted (_fno_v6_n_distinct); a row
+# without n_distinct (View 7) falls back to n. A slot saved before B-1834 has no cw_avg_min: None = unused.
+_FNO_OPT_VIAB_V6_FIELDS = ("cap_max", "profit_min", "avg_min", "cw_avg_min", "n_min", "rank_to")
 
 
 def _fno_opt_viab_v6(s: dict | None) -> dict | None:
@@ -47157,7 +47241,7 @@ def _fno_viab_restore_pending(table: str) -> bool:
 
 def _fno_cap_weighted_pct(pnl_inr: float, cap_used_inr: float):
     """B-1826 (user 2026-12-02 "Yes"): Profit INR / total 1-lot capital of the same closed trades x 100. Same sign as
-    Profit INR, unlike the equal-weight Avg return/trade. None without capital. Display only (not in the rule)."""
+    Profit INR, unlike the equal-weight Avg return/trade. None without capital. B-1834: bounded by a slot's cw_avg_min."""
     return round(pnl_inr / cap_used_inr * 100.0, 4) if cap_used_inr and cap_used_inr > 0 else None
 
 
@@ -47196,7 +47280,10 @@ def _fno_opt_viab_fails(slot: dict, v: dict, rank) -> list:
     if g("total_min") is not None or g("total_max") is not None:
         _chk("total_pct", v.get("net_pct_sum") if (v.get("n") or 0) > 0 else None, g("total_min"), g("total_max"))
     _chk("avg_per_trade", _fno_avg_pct_per_trade(v), g("avg_min"), g("avg_max"))  # B-1815
-    _chk("trades", v.get("n") or 0, g("n_min"), None)  # B-1816
+    _chk("cw_avg_per_trade", v.get("cap_weighted_pct") if (v.get("n") or 0) > 0 else None,
+         g("cw_avg_min"), None)  # B-1834
+    _chk("trades", v.get("n_distinct") if v.get("n_distinct") is not None else (v.get("n") or 0),
+         g("n_min"), None)  # B-1816; B-1834: distinct entries across twin variants
     _chk("rank", rank, g("rank_from"), g("rank_to"))
     return out
 
