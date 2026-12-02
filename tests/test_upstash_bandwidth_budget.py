@@ -57,6 +57,8 @@ def test_check_counts_sync_is_throttled_and_skips_unchanged(monkeypatch):
     monkeypatch.setattr(main, "_scheduler_check_counts", {"TCS.NS": 1})
     monkeypatch.setattr(main, "_check_counts_last_sync", 0.0)
     monkeypatch.setattr(main, "_check_counts_last_digest", None)
+    # B-1844: pin the interval; after MCX 23:30 IST all markets are closed and B-1806 returns None (test failed at night)
+    monkeypatch.setattr(main, "_upstash_noncritical_interval", lambda base: base)
     main._maybe_sync_check_counts_external()
     main._scheduler_check_counts["TCS.NS"] = 2
     main._maybe_sync_check_counts_external()  # inside the 300 s window

@@ -25789,7 +25789,7 @@ _UPSTASH_PAUSE_EXEMPT_TABLES = frozenset({
     "real_trades", "real_trading_control", "trading_control", "real_fo_positions", "real_fo_trades",
     "real_positions_swing_short", "signal_state_swing_short", "swing_entry_stop", "swing_trail_peak",
     "signal_state", "signal_state_short"})
-_UPSTASH_EXEMPT_MONTH_FLOOR = 0.2  # B-1821: exempt real-money writes may use at least 20% of the month
+_UPSTASH_EXEMPT_MONTH_FLOOR = 0.9  # B-1844 (was 0.2, B-1821): exempt real-money writes run until 90% of the month
 _UPSTASH_PAUSE: dict = {"day": "", "paused": False, "since": None, "skipped": {}}
 
 
@@ -25820,6 +25820,9 @@ def _upstash_month_headroom_ok(today_bytes: int, today_ops: int = 0, now=None) -
     # only 0.65 GB, so real_fo_trades / real_fo_positions / real_positions mirrors were refused from 11:35 IST on a
     # real-money day). Early in a month the pro-rata share is a few hundred MB; floor it at 20% of the month so the
     # small exempt real-money writes keep going, and keep the 90%-of-month ceiling that protects the free tier.
+    # B-1844 (2026-12-03 00:16 IST: 9 deploy boots on 02-Dec took the month to 2.56 GB = 25.6%, past the 20% floor, so
+    # from 00:06 IST every exempt real-money mirror would be refused until ~08-Dec). The real-money writes are a few KB;
+    # the 90%-of-month ceiling alone protects the free tier, so the floor is now that ceiling.
     share = max(t.day / calendar.monthrange(t.year, t.month)[1], _UPSTASH_EXEMPT_MONTH_FLOOR)
     used_b = sum(int(v[0]) for v in _upstash_month_prior.values()) + int(today_bytes or 0)
     used_o = sum(int(v[1]) for v in _upstash_month_prior.values()) + int(today_ops or 0)
