@@ -163307,7 +163307,31 @@
    "prev_state": null,
    "new_state": "confirmed",
    "detail": "reason: View 6 1_SINGLE_fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1 paper entry mirrored (SENSEX ATM +-10 leg (best None% 5-min rise of the passing legs), 1213854 contracts, index -1.43% / NIFTY -1.28%, gate basic on atm10_top5 | OI short_covering, IV 19.61%, delta -0.2905, theta -133.8502/); viability slot Slot 1; trail 2%; spread 0.3% (bid 163.8 ask 164.25); trailing SL follows"
+  },
+  {
+   "id": 13610,
+   "ts": 1796194977.2644255,
+   "symbol": "SENSEX26D0382800PE",
+   "kotak_trading_symbol": "SENSEX26D0382800PE",
+   "leg": "fo_sl",
+   "event": "kotak_rejected",
+   "order_id": "261202000360962",
+   "prev_state": "sent to Kotak",
+   "new_state": "rejected",
+   "detail": "reason: resting SELL trailing stop-loss on an open option position; Kotak rejected it | Kotak rejRsn: EXCHANGE: STOP PRICE IS NOT REASONABLE"
+  },
+  {
+   "id": 13611,
+   "ts": 1796194977.2851021,
+   "symbol": "V6:SENSEX 82800 PE 03-Dec-2026",
+   "kotak_trading_symbol": "SENSEX26D0382800PE",
+   "leg": "fo_sl",
+   "event": "sl_failed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "sl_failed",
+   "detail": "reason: initial protective SL right after entry | SL placement failed: order 261202000360962 rejected: EXCHANGE: STOP PRICE IS NOT REASONABLE"
   }
  ],
- "synced_at_utc": "2026-12-02T07:02:47Z"
+ "synced_at_utc": "2026-12-02T07:03:11Z"
 }
