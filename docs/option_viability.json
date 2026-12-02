@@ -12,6 +12,24 @@
           "total_min": 50.0,
           "total_max": 1000000.0,
           "rank_from": 1,
+          "rank_to": 10
+        }
+      ],
+      "saved_at": 1796185379.8353407,
+      "saved_by": "view6"
+    },
+    {
+      "slots": [
+        {
+          "name": "Slot 1",
+          "enabled": true,
+          "cap_min": 1000.0,
+          "cap_max": 10000.0,
+          "profit_min": 1000.0,
+          "profit_max": 100000.0,
+          "total_min": 50.0,
+          "total_max": 1000000.0,
+          "rank_from": 1,
           "rank_to": 5
         }
       ],
