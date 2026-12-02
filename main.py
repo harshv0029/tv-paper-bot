@@ -20847,7 +20847,22 @@ def _close_real_fo_option_leg(conn, row, reason: str):
     # (SL already hit) means NO order: clear the row. An unreadable Kotak never blocks a close.
     st = kotak_real_fo_orders.fetch_kotak_option_state(row["kotak_trading_symbol"])
     exit_qty = row["qty"]
+    if st.get("ok") and st["net_qty"] <= 0 and "book_net" in st and st["book_net"] <= 0:
+        # B-1817 (2026-12-02 11:38 and 12:28 IST): inside the 120 s fresh-entry window the positions read was not
+        # trusted, so a View 6 paper exit re-sold a leg its Kotak SL / first exit had already sold; Kotak RMS rejected
+        # both SELLs for margin, else each would have opened a naked short option. Positions AND today's order book
+        # (filled buys - filled sells - resting exit sells) both flat = nothing to sell, whatever the leg's age.
+        if st["live_sls"]:
+            _cancel_live_option_sls(row["kotak_trading_symbol"], st)
+        if st.get("book_buy", 0) > 0 or time.time() - float(row["opened_at"]) >= 120:
+            conn.execute("DELETE FROM real_fo_positions WHERE leg_key = ?", (leg_key,))
+        _log_real_fo_attempt(conn, leg_key, "S", "closed_per_kotak", kotak_trading_symbol=row["kotak_trading_symbol"],
+                             qty=row["qty"], detail=f"reason: {reason}; Kotak positions and order book show no open qty, "
+                                                    f"no exit order sent (B-1817)")
+        return True
     if st.get("ok"):
+        if "book_net" in st and st["net_qty"] <= 0 < st["book_net"]:
+            exit_qty = min(exit_qty, int(st["book_net"]))  # B-1817: positions lagging a fresh fill; the book caps the SELL
         if st["net_qty"] <= 0 and time.time() - float(row["opened_at"]) >= 120:
             if st["live_sls"]:
                 _cancel_live_option_sls(row["kotak_trading_symbol"], st)
@@ -20967,7 +20982,9 @@ def _sync_real_fo_option_sl(conn, leg_key: str, reason: str = "trailing sync") -
         return f"kotak_unreadable: {st['detail']}"
     # Kotak shows no open qty: stopped out / closed elsewhere -> close our row.
     if st["net_qty"] <= 0:
-        if time.time() - float(row["opened_at"]) < 120:
+        # B-1817: a fresh leg whose order book already shows the buy filled and sold (SL hit within 2 min) is closed now,
+        # so no later exit path re-sells it off a stale row
+        if time.time() - float(row["opened_at"]) < 120 and not (st.get("book_buy", 0) > 0 and st.get("book_net", 1) <= 0):
             return "fresh_entry_awaiting_position"
         if st["live_sls"]:
             _cancel_live_option_sls(sym, st)
