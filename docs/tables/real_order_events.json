@@ -163535,7 +163535,19 @@
    "prev_state": null,
    "new_state": "157.95",
    "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
+  },
+  {
+   "id": 13629,
+   "ts": 1796203377.4096968,
+   "symbol": "APLAPOLLO.NS",
+   "kotak_trading_symbol": null,
+   "leg": "short_cover",
+   "event": "skipped_no_real_row",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "no real short row in this app; no order sent",
+   "detail": "reason: short paper exit: exited_short_flatten_1515"
   }
  ],
- "synced_at_utc": "2026-12-02T09:18:25Z"
+ "synced_at_utc": "2026-12-02T09:23:00Z"
 }
