@@ -6,6 +6,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
+| B-1833 B-1835 B-1836 B-1840 | c67b102e7 | 2026-12-02 20:56 ("deploy") | Yes: B-1833 blocks real entry for trendday tags (shown to user); rest paper only |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
