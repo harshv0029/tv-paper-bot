@@ -164111,7 +164111,19 @@
    "prev_state": null,
    "new_state": "confirmed",
    "detail": "reason: View 6 29_SINGLE_fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm__long_opt__5m__trail2_hold15__v1 paper entry mirrored (ATM-2 SENSEX (ATM 83500.0) best score 20.1033 of all ATM +-10 legs, 3502847 contracts, index -0.19% / NIFTY -0.37%, gate atmchain_v1 | OI short_buildup, IV 34.52%, delta -0.3946, theta -646.761/day (34); viability slot Slot 1; trail 2%; spread 0.2% (bid 187.9 ask 188.2); trailing SL follows"
+  },
+  {
+   "id": 13677,
+   "ts": 1796274930.0959234,
+   "symbol": "V6:SENSEX 83300 PE 03-Dec-2026",
+   "kotak_trading_symbol": "SENSEX26D0383300PE",
+   "leg": "fo_sl",
+   "event": "sl_placed",
+   "order_id": "261203000288699",
+   "prev_state": null,
+   "new_state": "sl_placed",
+   "detail": "reason: initial protective SL right after entry | trailing SL trigger 190.7 (peak 194.45, ltp 194.45)"
   }
  ],
- "synced_at_utc": "2026-12-03T05:15:19Z"
+ "synced_at_utc": "2026-12-03T05:15:36Z"
 }
