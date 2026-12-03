@@ -164171,7 +164171,43 @@
    "prev_state": null,
    "new_state": "closed_per_kotak",
    "detail": "reason: Kotak positions show no open qty (trailing SL hit or position closed at Kotak)"
+  },
+  {
+   "id": 13682,
+   "ts": 1796281427.1323707,
+   "symbol": "V6:SENSEX 83100 PE 03-Dec-2026",
+   "kotak_trading_symbol": "SENSEX26D0383100PE",
+   "leg": "fo_entry",
+   "event": "confirmed",
+   "order_id": "261203000504595",
+   "prev_state": null,
+   "new_state": "confirmed",
+   "detail": "reason: View 6 30_SINGLE_fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm__long_opt__5m__trail5_hold30__v1 paper entry mirrored (ATM+0 SENSEX (ATM 83100.0) best score 28.3233 of all ATM +-10 legs, 6971700 contracts, index -0.6% / NIFTY -0.57%, gate atmchain_v1 | OI short_buildup, IV 28.11%, delta -0.4666, theta -687.7453/day (44); viability slot Slot 1; trail 5%; spread 0.3% (bid 153.6 ask 154.0); trailing SL follows"
+  },
+  {
+   "id": 13683,
+   "ts": 1796281446.8527431,
+   "symbol": "V6:SENSEX 83100 PE 03-Dec-2026",
+   "kotak_trading_symbol": "SENSEX26D0383100PE",
+   "leg": "fo_sl",
+   "event": "sl_placed",
+   "order_id": "261203000505326",
+   "prev_state": null,
+   "new_state": "sl_placed",
+   "detail": "reason: initial protective SL right after entry | trailing SL trigger 152.4 (peak 160.15, ltp 160.15)"
+  },
+  {
+   "id": 13684,
+   "ts": 1796281449.0889964,
+   "symbol": "V6:SENSEX 83100 PE 03-Dec-2026",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "entry_price_aligned_to_kotak",
+   "order_id": null,
+   "prev_state": "154.55",
+   "new_state": "155.15",
+   "detail": "reason: Kotak fill price (avgPrc of the entry order) is ground truth; app entry price rewritten to match"
   }
  ],
- "synced_at_utc": "2026-12-03T06:45:21Z"
+ "synced_at_utc": "2026-12-03T07:04:26Z"
 }
