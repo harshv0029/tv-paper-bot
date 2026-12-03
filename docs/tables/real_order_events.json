@@ -164099,7 +164099,19 @@
    "prev_state": null,
    "new_state": "macddiv__line_any__long__1h__atr3_w5__nonovl__v2: entry bar 2026-12-02 13:15 @ Rs161.52, stop Rs157.95",
    "detail": "reason: B-1381: paper swing exit state was lost; rebuilt from the real row and hourly bars so the 1h engine evaluates this cell's own exit rule again (no order placed by the rebuild)"
+  },
+  {
+   "id": 13676,
+   "ts": 1796274917.0204823,
+   "symbol": "V6:SENSEX 83300 PE 03-Dec-2026",
+   "kotak_trading_symbol": "SENSEX26D0383300PE",
+   "leg": "fo_entry",
+   "event": "confirmed",
+   "order_id": "261203000288411",
+   "prev_state": null,
+   "new_state": "confirmed",
+   "detail": "reason: View 6 29_SINGLE_fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm__long_opt__5m__trail2_hold15__v1 paper entry mirrored (ATM-2 SENSEX (ATM 83500.0) best score 20.1033 of all ATM +-10 legs, 3502847 contracts, index -0.19% / NIFTY -0.37%, gate atmchain_v1 | OI short_buildup, IV 34.52%, delta -0.3946, theta -646.761/day (34); viability slot Slot 1; trail 2%; spread 0.2% (bid 187.9 ask 188.2); trailing SL follows"
   }
  ],
- "synced_at_utc": "2026-12-03T03:58:26Z"
+ "synced_at_utc": "2026-12-03T05:15:19Z"
 }
