@@ -7,6 +7,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
 | B-1859 B-1860 | 54b03fe38 47a33805f | 2026-12-03 17:14 (user "deploy B-1859 B-1860", after hours -> 08:30 IST) | No (logging + audit only) |
+| B-1862 B-1864 | 742a9200d 9115e0833 (+63869786b 7dc47a3c3 docs) | 2026-12-03 20:37 (user "deploy B-1862 B-1864", after hours -> 08:30 IST) | B-1862: SL purge/gate + swing breach window move 15:15->15:30 from 07-Dec (no entry/exit cutoff change). B-1864: no (news display only) |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
