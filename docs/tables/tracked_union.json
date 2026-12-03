@@ -193,22 +193,6 @@
    "symbol": "PNB.NS"
   },
   {
-   "day": "2026-12-02",
-   "entry_order_id": "261202000509057",
-   "entry_price": 161.52,
-   "first_seen_day": "2026-12-02",
-   "is_short": 0,
-   "kotak_trading_symbol": "SAIL-EQ",
-   "opened_at": 1796201285.1206174,
-   "owner": "swing",
-   "qty": 61,
-   "sl_trigger_price": 157.95,
-   "source": "holding",
-   "stop_loss": 157.951213241071,
-   "strategy": "macddiv__line_any__long__1h__atr3_w5__nonovl__v2",
-   "symbol": "SAIL.NS"
-  },
-  {
    "day": "2026-11-27",
    "entry_order_id": "261127000051405",
    "entry_price": 923.8,
