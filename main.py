@@ -26508,7 +26508,7 @@ def _effective_real_daily_cap_inr(conn) -> float:
 # real entry path (equity, F&O single-leg, F&O straddle) and both status
 # endpoints now call, so the number a human sees is exactly the number
 # gating trades.
-_day_open_capital_cache: dict = {"day": None, "value": None}
+_day_open_capital_cache: dict = {"day": None, "value": None, "upstash_miss_day": None}
 _DAY_OPEN_CAPITAL_REDIS_KEY = "tv_paper_bot:day_open_capital:v1"
 
 
@@ -26536,7 +26536,12 @@ def _day_open_capital_inr(conn) -> float:
             _persist_day_open_capital(today, live)
         return _day_open_capital_cache["value"]
 
-    if UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN:
+    # B-1845 (2026-12-03): one Upstash read per IST day when it holds no value
+    # for today. Before, every call at night (Kotak capital 0, so nothing got
+    # cached) re-read Upstash, unmetered: ~8.7 MB/h idle. This process is the
+    # only writer of the key, so a miss stays a miss until we capture and write.
+    if (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN
+            and _day_open_capital_cache.get("upstash_miss_day") != today):
         try:
             resp = requests.get(
                 f"{UPSTASH_REDIS_REST_URL}/get/{_DAY_OPEN_CAPITAL_REDIS_KEY}",
@@ -26544,6 +26549,7 @@ def _day_open_capital_inr(conn) -> float:
                 timeout=10,
             )
             resp.raise_for_status()
+            _upstash_meter(_DAY_OPEN_CAPITAL_REDIS_KEY, len(getattr(resp, "content", b"") or b""), "get")
             raw = _upstash_unmask(_DAY_OPEN_CAPITAL_REDIS_KEY, resp.json().get("result"))
             if raw:
                 saved = json.loads(raw)
@@ -26551,6 +26557,7 @@ def _day_open_capital_inr(conn) -> float:
                     _day_open_capital_cache["day"] = today
                     _day_open_capital_cache["value"] = float(saved["value"])
                     return _day_open_capital_cache["value"]  # ratchets up on the next call
+            _day_open_capital_cache["upstash_miss_day"] = today
         except Exception as e:
             print(f"[day_open_capital] hydrate failed (non-fatal): {e}")
 
@@ -26569,12 +26576,14 @@ def _day_open_capital_inr(conn) -> float:
 def _persist_day_open_capital(today: str, value: float) -> None:
     if UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN:
         try:
+            body = json.dumps({"day": today, "value": value}).encode("utf-8")
             requests.post(
                 _upstash_set_url(_DAY_OPEN_CAPITAL_REDIS_KEY),
                 headers={"Authorization": f"Bearer {UPSTASH_REDIS_REST_TOKEN}"},
-                data=json.dumps({"day": today, "value": value}).encode("utf-8"),
+                data=body,
                 timeout=5,
             )
+            _upstash_meter(_DAY_OPEN_CAPITAL_REDIS_KEY, len(body), "set")  # B-1845
         except Exception as e:
             print(f"[day_open_capital] sync failed (non-fatal): {e}")
 

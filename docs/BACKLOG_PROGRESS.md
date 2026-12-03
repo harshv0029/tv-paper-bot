@@ -12,7 +12,7 @@ Total rows: 1596 | closed: 1069 | not closed: 527
 | CLOSED | 198 |
 | CLOSED-AS-EXPLAINED | 169 |
 | PARTIAL | 104 |
-| OPEN | 98 |
+| OPEN | 97 |
 | BLOCKED | 58 |
 | P1 | 39 |
 | P2 | 38 |
@@ -67,6 +67,7 @@ Total rows: 1596 | closed: 1069 | not closed: 527
 | NSE | 1 |
 | FIRST | 1 |
 | SCHEDULED | 1 |
+| B-1807 | 1 |
 
 ## Counts by priority (all rows / not closed)
 
@@ -433,7 +434,7 @@ Total rows: 1596 | closed: 1069 | not closed: 527
 | B-1812 | P2 | BUILT | User 2026-12-02 "Means remove the rest": View 6 AND View 7 viability keep only Max capital, Min profit, Min... |  |
 | B-1825 | P2 | OPEN | Daily review 2026-12-02: 12:32:57 IST View 6 leg SENSEX 82800 PE initial resting SL rejected by the exchang... |  |
 | B-1826 | P2 | BUILT | User 2026-12-02 16:00 IST 'Yes' to a capital-weighted return column (after variants 22/23/36 showed +avg % ... | owed |
-| B-1845 | P2 | OPEN | B-1807 idle-rate check 2026-12-03 (all markets closed, no deploy): /upstash-usage 00:16:21 IST -> 00:36:13 ... |  |
+| B-1845 | P2 | B-1807 | FIXED (branch) | verify, needs |
 | B-1456 | P3 | PARKED | 2026-11-03 00:35 IST |  |
 | B-1457 | P3 | FROM | 2026-11-03 00:35 IST | owed, needs |
 | B-1503 | P3 | OPEN | 2026-11-06 | owed, follow-up |
