@@ -16,11 +16,11 @@ Total rows: 1609 | closed: 1069 | not closed: 540
 | BLOCKED | 59 |
 | P1 | 39 |
 | P2 | 38 |
-| BUILT | 35 |
+| BUILT | 34 |
 | USER | 23 |
 | DONE-MERGED | 22 |
 | SUPERSEDED | 19 |
-| UNKNOWN | 17 |
+| UNKNOWN | 19 |
 | DONE-PENDING-VERIFY | 16 |
 | P3 | 9 |
 | PARKED | 7 |
@@ -41,7 +41,6 @@ Total rows: 1609 | closed: 1069 | not closed: 540
 | DISPATCH-READY | 2 |
 | BUILT-ON-BRANCH | 2 |
 | F | 2 |
-| NEEDS | 2 |
 | WEEKLY | 2 |
 | UPSTASH | 2 |
 | BLOCKED-ON-RUN | 1 |
@@ -58,6 +57,7 @@ Total rows: 1609 | closed: 1069 | not closed: 540
 | B-1388 | 1 |
 | WATCHDOG | 1 |
 | O | 1 |
+| NEEDS | 1 |
 | KOTAK | 1 |
 | OPEN-RECURRING | 1 |
 | BUG | 1 |
@@ -356,8 +356,8 @@ Total rows: 1609 | closed: 1069 | not closed: 540
 | B-1851 | P1 | UNKNOWN | FIXED (rule) |  |
 | B-1854 | P1 | OPEN | 2026-12-03 11:39 IST real View 6 SENSEX 83400 PE (3-Dec expiry, 32_SINGLE trail2_hold15): entry note shows ... |  |
 | B-1856 | P1 | UNKNOWN | DEPLOYED 2026-12-03 boot 12:12:43 IST (run 47051713279, main cdefc2332); live check: protection 0 unprotect... |  |
-| B-1857 | P1 | BUILT | 2026-12-03 13:0x IST user: "add a table on view 6 which contains real positions of today, live and closed, ... | awaiting, waiting |
-| B-1858 | P1 | NEEDS | 2026-12-03 user "Investigate 83100 put entry exit using Kotak and Render". Evidence (order log + Kotak trad... | needs |
+| B-1857 | P1 | UNKNOWN | DEPLOYED 2026-12-03 13:05 IST (run 47059020820, 4282ab46e+31c66248f; carried again in 47060266565, /health ... |  |
+| B-1858 | P1 | UNKNOWN | DEPLOYED 2026-12-03 13:16 IST (run 47060266565, 405555483 ancestor of main 1fa065e2f, /health boot 13:16:14... | needs |
 | B-311 | P2 | PARKED | User deferred 'later' | blocked, owner |
 | B-834 | P2 | PARKED | Sub-250-n O'Neil cells >=1.1 (flagprice 1d/1w n=28-226, hft 1d n=119-126 and 1w n=124-127; 20 cells) are an... |  |
 | B-842 | P2 | OPEN | Bidirectional follow-up from the trade-management run: the short brk20_min_rr mirror (atr3_rr4 2.468) beats... | needs, follow-up |
