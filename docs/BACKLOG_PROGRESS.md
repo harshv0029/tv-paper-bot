@@ -359,7 +359,7 @@ Total rows: 1615 | closed: 1069 | not closed: 546
 | B-1857 | P1 | UNKNOWN | DEPLOYED 2026-12-03 13:05 IST (run 47059020820, 4282ab46e+31c66248f; carried again in 47060266565, /health ... |  |
 | B-1858 | P1 | UNKNOWN | DEPLOYED 2026-12-03 13:16 IST (run 47060266565, 405555483 ancestor of main 1fa065e2f, /health boot 13:16:14... | needs |
 | B-1859 | P1 | DAILY | QUEUED for 08:30 IST 04-Dec deploy (user 17:14 IST "deploy B-1859 B-1860") |  |
-| B-1864 | P1 | OPEN | User 2026-12-03: "This news [NSE revised CAS from 07-Dec] should come to you from view 5. Why has it not re... | pending |
+| B-1864 | P1 | OPEN | User 2026-12-03: "This news [NSE revised CAS from 07-Dec] should come to you from view 5. Why has it not re... | awaiting, waiting |
 | B-311 | P2 | PARKED | User deferred 'later' | blocked, owner |
 | B-834 | P2 | PARKED | Sub-250-n O'Neil cells >=1.1 (flagprice 1d/1w n=28-226, hft 1d n=119-126 and 1w n=124-127; 20 cells) are an... |  |
 | B-842 | P2 | OPEN | Bidirectional follow-up from the trade-management run: the short brk20_min_rr mirror (atr3_rr4 2.468) beats... | needs, follow-up |
@@ -522,7 +522,7 @@ Total rows: 1615 | closed: 1069 | not closed: 546
 | ID | Pri | Status | Title | Owed keywords |
 |---|---|---|---|---|
 | B-361 | P0 | PARTIAL | User 2026-10-11 IST ("without ATR stop is risky; no trade without SL"): re-run the MCX sweep (scripts/mcx_s... | owed, remaining, needs |
-| B-1862 | P0 | OPEN | NSE revised Closing Auction Session from Mon 07-Dec-2026 (user 2026-12-03 "CAS system is changing from 7th ... | owed, pending |
+| B-1862 | P0 | OPEN | NSE revised Closing Auction Session from Mon 07-Dec-2026 (user 2026-12-03 "CAS system is changing from 7th ... | owed, awaiting, waiting |
 | B-395 | P1 | PARTIAL | User 2026-10-11 "Live constraints" panel review | owed, remaining, blocked, needs |
 | B-397 | P1 | PARTIAL | User 2026-10-11: analyse every column of the trades table (#, Status, Asset, Type, Strategy, Entry, Exit/No... | owed, remaining, open:, blocked, needs |
 | B-418 | P1 | PARTIAL | User 2026-10-11 IST asked whether stock futures/options (TCS, TATA..., every NSE F&O stock) are included | owed, open:, blocked, needs, unverified |
