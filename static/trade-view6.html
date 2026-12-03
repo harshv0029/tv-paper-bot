@@ -46,6 +46,12 @@
   <tbody id="ptrades"><tr><td colspan="12" class="empty">loading…</td></tr></tbody>
 </table></div>
 
+<h2>Real-money trades today <span class="dim mono">(B-1857: only entries actually bought on Kotak; live and closed; closed rows use Kotak's own trade book; IST)</span> <span class="dim mono" id="rnote"></span></h2>
+<div class="wrap" style="overflow-x:auto"><table class="sortable" id="rtable">
+  <thead><tr><th>Opened (IST)</th><th>Strategy name</th><th>Contract</th><th class="num">Qty</th><th>Status</th><th class="num">Entry (Kotak)</th><th class="num">Peak</th><th class="num">SL trigger</th><th class="num">Last / Exit</th><th>Closed (IST)</th><th>Close reason</th><th class="num">P&amp;L (INR, before charges)</th><th class="num" title="Gross % on the Kotak fill, minus the 0.8% cost model">Net %</th></tr></thead>
+  <tbody id="rtrades"><tr><td colspan="13" class="empty">loading…</td></tr></tbody>
+</table></div>
+
 <div class="grid" id="indices"></div>
 
 <h2>India VIX <span class="dim mono" id="vixhead"></span>
@@ -348,11 +354,21 @@
   vixButtons();
 
   let busy = false;
+  async function loadReal() {
+    const r = await fetch("/fno-v6-real-today", {cache: "no-store"});
+    if (!r.ok) return "real trades: HTTP " + r.status;
+    const d = await r.json(), rows = d.rows || [];
+    const n = v => v == null ? "–" : Number(v).toFixed(2);
+    const sp = v => v == null ? "–" : `<span class="${v >= 0 ? "up" : "down"}">${v >= 0 ? "+" : ""}${Number(v).toFixed(2)}</span>`;
+    document.getElementById("rnote").textContent = d.kotak_trades_known ? "" : "Kotak trade book not fetched yet";
+    document.getElementById("rtrades").innerHTML = rows.length ? rows.map(x => `<tr><td class="mono">${esc(x.opened_ist)}</td><td class="mono">${esc(x.strategy_name || "–")}</td><td>${esc(x.contract)}</td><td class="num">${esc(x.qty)}</td><td>${esc(x.status)}</td><td class="num">${n(x.entry)}</td><td class="num">${n(x.peak)}</td><td class="num">${n(x.sl)}</td><td class="num">${n(x.status === "open" ? x.last : x.exit)}</td><td class="mono">${esc(x.closed_ist || "–")}</td><td>${esc(x.close_reason || "–")}</td><td class="num">${sp(x.pnl_inr)}</td><td class="num">${sp(x.net_pct)}</td></tr>`).join("")
+      : `<tr><td colspan="13" class="empty">no real-money View 6 trade today</td></tr>`;
+  }
   async function refresh() {
     if (busy) return;
     busy = true;
     const msgs = [];
-    for (const fn of [loadIndices, loadPaper, loadVix]) {
+    for (const fn of [loadIndices, loadPaper, loadReal, loadVix]) {
       try { const m = await fn(); if (m) msgs.push(m); } catch (e) { msgs.push(e.message); }
     }
     document.getElementById("err").textContent = msgs.join(" · ");
