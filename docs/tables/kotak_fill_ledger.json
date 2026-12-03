@@ -1646,6 +1646,18 @@
   },
   {
    "day": "2026-12-03",
+   "trdsym": "ATGL-EQ",
+   "prod": "CNC",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 1.0,
+   "sell_amt": 548.05,
+   "updated_at": 1796291700.128375
+  },
+  {
+   "day": "2026-12-03",
    "trdsym": "SAIL-EQ",
    "prod": "CNC",
    "source": "kotak_positions",
@@ -1654,7 +1666,7 @@
    "buy_amt": 0.0,
    "sell_qty": 61.0,
    "sell_amt": 9634.95,
-   "updated_at": 1796291399.0134816
+   "updated_at": 1796291700.128375
   },
   {
    "day": "2026-12-03",
@@ -1666,7 +1678,7 @@
    "buy_amt": 3103.0,
    "sell_qty": 20.0,
    "sell_amt": 3044.0,
-   "updated_at": 1796291399.0134816
+   "updated_at": 1796291700.128375
   },
   {
    "day": "2026-12-03",
@@ -1678,7 +1690,7 @@
    "buy_amt": 1359.0,
    "sell_qty": 20.0,
    "sell_amt": 1256.0,
-   "updated_at": 1796291399.0134816
+   "updated_at": 1796291700.128375
   },
   {
    "day": "2026-12-03",
@@ -1690,7 +1702,7 @@
    "buy_amt": 3793.0,
    "sell_qty": 20.0,
    "sell_amt": 3808.0,
-   "updated_at": 1796291399.0134816
+   "updated_at": 1796291700.128375
   },
   {
    "day": "2026-12-03",
@@ -1702,8 +1714,8 @@
    "buy_amt": 4064.0,
    "sell_qty": 20.0,
    "sell_amt": 4008.0,
-   "updated_at": 1796291399.0134816
+   "updated_at": 1796291700.128375
   }
  ],
- "synced_at_utc": "2026-12-03T09:50:43Z"
+ "synced_at_utc": "2026-12-03T09:55:03Z"
 }
