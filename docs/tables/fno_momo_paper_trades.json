@@ -23759,7 +23759,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 64.0, \"oi_change\": 0.0, \"oi_build\": \"flat\", \"oi_change_basis\": \"since 13:17 IST\", \"iv_pct\": 18.52, \"delta\": -0.4155, \"gamma\": 0.000276, \"theta_per_day\": -8.3694, \"vega_per_vol_pt\": 29.7455, \"theta_frac\": 0.0191, \"days_to_expiry\": 26.08, \"chg15_pct\": null, \"chg5_pct\": 4.11, \"chg60_pct\": null}, \"index_pct\": -0.33, \"nifty_pct\": -0.34, \"rank\": 6, \"gate\": \"pullback_v4\"}",
    "trough_price": 438.2,
    "price_path": "[[1796284750.0,438.2],[1796284820.1,438.2],[1796284870.5,438.2],[1796284892.0,438.2],[1796284942.8,438.2],[1796284993.2,438.2],[1796285014.1,438.2],[1796285064.7,438.2]]"
+  },
+  {
+   "tag": "fno_mostactive_momo__fast5m_idxconfirm_delta_ivrel_alldte__long_opt__5m__trail2_hold15__v1",
+   "day": "2026-12-03",
+   "status": "open",
+   "contract": "BANKNIFTY 63100 PE 29-Dec-2026",
+   "underlying": "BANKNIFTY",
+   "option_type": "PE",
+   "opened_ts": 1796285579.8059218,
+   "entry_price": 899.05,
+   "peak_price": 899.05,
+   "stop_price": 881.069,
+   "last_price": 899.05,
+   "last_ts": 1796285579.8059218,
+   "entry_pchange": 11.08,
+   "open_reason": "BANKNIFTY ATM +-10 leg (best 4.93% 5-min rise of the passing legs), 13686 contracts, index -0.85% / NIFTY -0.25%, gate fast_v3 on atm10_top5; OI short_covering, IV 16.64%, delta -0.4246, theta -16.2036/day (1.8% of premium); 5m 4.93% / 15m -4.69% / 1h None%, IV vs index median 16.8%, 26.07 days to expiry, OI change -90.0 (since 13:17 IST)",
+   "close_ts": null,
+   "close_price": null,
+   "close_reason": null,
+   "gross_pct": null,
+   "net_pct": null,
+   "stop_at_exit": null,
+   "observed_exit_price": null,
+   "observed_net_pct": null,
+   "entry_meta": "{\"metrics\": {\"oi\": 1919.0, \"oi_change\": -90.0, \"oi_build\": \"short_covering\", \"oi_change_basis\": \"since 13:17 IST\", \"iv_pct\": 16.64, \"delta\": -0.4246, \"gamma\": 0.000139, \"theta_per_day\": -16.2036, \"vega_per_vol_pt\": 66.264, \"theta_frac\": 0.018, \"days_to_expiry\": 26.07, \"chg15_pct\": -4.69, \"chg5_pct\": 4.93, \"chg60_pct\": null}, \"index_pct\": -0.85, \"nifty_pct\": -0.25, \"rank\": 18, \"gate\": \"fast_v3\"}",
+   "trough_price": 899.05,
+   "price_path": "[[1796285579.8, 899.05]]"
   }
  ],
- "synced_at_utc": "2026-12-03T08:04:56Z"
+ "synced_at_utc": "2026-12-03T08:14:27Z"
 }
