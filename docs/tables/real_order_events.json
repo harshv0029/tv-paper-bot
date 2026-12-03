@@ -164207,7 +164207,19 @@
    "prev_state": "154.55",
    "new_state": "155.15",
    "detail": "reason: Kotak fill price (avgPrc of the entry order) is ground truth; app entry price rewritten to match"
+  },
+  {
+   "id": 13685,
+   "ts": 1796281509.1916056,
+   "symbol": "V6:SENSEX 83100 PE 03-Dec-2026",
+   "kotak_trading_symbol": "SENSEX26D0383100PE",
+   "leg": "fo_exit",
+   "event": "closed_per_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "closed_per_kotak",
+   "detail": "reason: Kotak positions show no open qty (trailing SL hit or position closed at Kotak)"
   }
  ],
- "synced_at_utc": "2026-12-03T07:04:26Z"
+ "synced_at_utc": "2026-12-03T07:05:29Z"
 }
