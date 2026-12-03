@@ -164903,7 +164903,19 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: no real entry confirmed today in any category | buy: setups fired but every real entry was blocked - see reasons (viability 2, money 1, other 1); short_sell: no setup fired today (viability 0, money 0, other 0); swing: setups fired but every real entry was blocked - see reasons (viability 70, money 2, other 10); bidirectional: no viable strategy in this category (nothing may open a real entry) (viability 0, money 0, other 0); futures: no viable strategy in this category (nothing may open a real entry) (viability 0, money 0, other 0); options: no viable strategy in this category (nothing may open a real entry) (viability 0, money 0, other 0); options_multi: no viable strategy in this category (nothing may open a real entry) (viability 0, money 0, other 0); commodity: no setup fired today (viability 0, money 0, other 0); currency: no viable strategy in this category (nothing may open a real entry) (viability 0, money 0, other 0)"
+  },
+  {
+   "id": 13743,
+   "ts": 1796295706.0913725,
+   "symbol": "MEESHO.NS",
+   "kotak_trading_symbol": null,
+   "leg": "sl",
+   "event": "cleared_no_live_sl_at_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "none",
+   "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
   }
  ],
- "synced_at_utc": "2026-12-03T10:08:43Z"
+ "synced_at_utc": "2026-12-03T11:01:48Z"
 }
