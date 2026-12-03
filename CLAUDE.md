@@ -66,6 +66,7 @@ full file wins.
   engine.
 - Every real order or cancel is logged with `reason=`, mirrored to Upstash, and journaled
   in git.
+- Upstash sleeps outside market hours (09:00-15:45 IST trading days), every month (user 2026-12-03, B-1865); ask before any off-hours use.
 - No state lives only on Render's disk. A new table or state needs an Upstash mirror plus
   a restore-on-wipe test. A new real-position table also needs the 5-min governance backfill.
 - Ask before adding any new kill switch. There are three: equity, F&O and swing. Share one
