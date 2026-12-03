@@ -23643,22 +23643,32 @@ def _real_open_positions_build():
     return {"open_real_positions": result, "count": len(result)}, complete
 
 
+def _nse_cas_start_time(n=None) -> dt.time:
+    """B-1862: start of the cash Closing Auction Session on `n`'s date (15:15 IST until 06-Dec-2026, 15:30 from 07-Dec).
+    Continuous trading (market orders, SL/SL-M) ends here."""
+    import kotak_real_orders
+    m = kotak_real_orders.nse_cas_start_min(n.date() if n is not None else None)
+    return dt.time(m // 60, m % 60)
+
+
 def _exchange_purge_window(now_ist=None) -> bool:
     """True when resting orders are expected to be absent by exchange design:
     the exchange cancels ALL standing orders at 15:15 IST daily (B-309), so
     from 15:15 until the 09:15 IST open (and all weekend) a missing SL is the
     expected state, not an app failure. Also gates swing SL (re)placement retries
     (B-1444: Kotak rejects SL/SL-M in the CAS session, 15:15+ IST); never gates an exit."""
+    import kotak_real_orders
     n = now_ist or dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30)))
     mins = n.hour * 60 + n.minute
-    if mins < 15 * 60 + 15 and _tick_open_override(n, "nse"):
-        return False  # B-1512: live ticks prove an (unlisted) session is trading; the 15:15+ CAS rule still holds
+    cas = kotak_real_orders.nse_cas_start_min(n.date())  # B-1862: 15:15 until 06-Dec-2026, 15:30 from 07-Dec
+    if mins < cas and _tick_open_override(n, "nse"):
+        return False  # B-1512: live ticks prove an (unlisted) session is trading; the CAS rule still holds
     sp = nse_special_session(n)  # B-1511: a special session's own open replaces 09:15
     if sp:
-        return mins >= 15 * 60 + 15 or mins < sp[0]
+        return mins >= cas or mins < sp[0]
     if n.weekday() >= 5:
         return True
-    return mins >= 15 * 60 + 15 or mins < 9 * 60 + 15
+    return mins >= cas or mins < 9 * 60 + 15
 
 
 NEWS_MONITOR_EVERY_N_TICKS = 10      # ~5 min
@@ -39601,7 +39611,7 @@ def _swing_stop_breached_exit(conn, symbol: str, stop: float, ltp: float, label:
     if _ca_hold_suspected_gap(conn, symbol, ltp, stop, f"{label} breach"):
         return True  # B-1765: looks like an un-applied bonus/split, not a real breach - no sell, no stale SL
     _n = ist_now()
-    if _nse_closed_day(_n) or not (dt.time(9, 15) <= _n.time() < dt.time(15, 15)):
+    if _nse_closed_day(_n) or not (dt.time(9, 15) <= _n.time() < _nse_cas_start_time(_n)):  # B-1862
         return False  # outside the session a market sell is rejected; the 09:15 pass handles it
     row = conn.execute("SELECT * FROM real_positions_swing WHERE symbol = ?", (symbol,)).fetchone()
     if not row:
@@ -39661,7 +39671,7 @@ def _swing_market_exit_now(conn, symbol: str, why: str) -> dict:
     Kotak's held qty through the swing engine's own exit (_maybe_place_real_swing_exit, reason logged). Never sells
     more than Kotak holds; a failed cancel sends no sell (no double sell)."""
     _n = ist_now()
-    if _nse_closed_day(_n) or not (dt.time(9, 15) <= _n.time() < dt.time(15, 15)):
+    if _nse_closed_day(_n) or not (dt.time(9, 15) <= _n.time() < _nse_cas_start_time(_n)):  # B-1862
         return {"symbol": symbol, "status": "deferred_outside_session"}
     row = conn.execute("SELECT * FROM real_positions_swing WHERE symbol = ?", (symbol,)).fetchone()
     if not row:
