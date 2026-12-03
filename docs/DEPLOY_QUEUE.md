@@ -6,6 +6,8 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
+| B-1845 (day-open capital: Upstash read once per day on a miss, metered) | d7bd8e144 | 2026-12-03 user "Deploy both" | No (read cache only; loss-cap basis unchanged) |
+| B-1846 (View 6 pages fast: cached per-variant totals; SQLite WAL) | c26c48f37 | 2026-12-03 user "Deploy both" | No (same viability numbers; WAL changes no rule) |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
