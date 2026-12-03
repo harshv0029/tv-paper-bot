@@ -35125,8 +35125,8 @@ def _no_entry_day_check(conn, now=None) -> dict | None:
         if done:
             return None
         n_entries = conn.execute(
-            "SELECT COUNT(*) FROM real_order_events WHERE ts >= ? AND leg IN ('entry', 'short_entry') "
-            "AND event IN ('confirmed', 'filled', 'placed')", (start,)).fetchone()[0]
+            "SELECT COUNT(*) FROM real_order_events WHERE ts >= ? AND leg IN ('entry', 'short_entry', 'fo_entry') "
+            "AND event IN ('confirmed', 'filled', 'placed')", (start,)).fetchone()[0]  # B-1860: F&O entries log fo_entry
         if n_entries:
             return None
         cats = entry_funnel().get("categories", {})
