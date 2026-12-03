@@ -150,8 +150,8 @@ def test_trailing_sl_2pct_from_peak(db):
     acts = main._fno_momo_step(db, now=MON, snapshot=_snap(_with_price(rows, 117.5), {"NIFTY": 0.3}), now_ts=T0 + 90)
     assert acts[0]["reason"] == "trailing_sl" and _open(db) is None
     t = db.execute("SELECT * FROM fno_momo_paper_trades").fetchone()
-    # B-1679 (a): fill at the resting stop (117.6), the observed 117.5 recorded beside it
-    assert t["close_price"] == pytest.approx(117.6) and t["net_pct"] == pytest.approx(17.6 - main.ROUND_TRIP_COST_PCT)
+    # B-1847 (user 2026-12-03 "Fix paper fills"): a stop fills at the quote seen (117.5) when below the stop 117.6
+    assert t["close_price"] == pytest.approx(117.5) and t["net_pct"] == pytest.approx(17.5 - main.ROUND_TRIP_COST_PCT)
     assert t["observed_exit_price"] == 117.5 and t["stop_at_exit"] == pytest.approx(117.6)
     assert t["observed_net_pct"] == pytest.approx(17.5 - main.ROUND_TRIP_COST_PCT)
 
@@ -204,8 +204,8 @@ def test_route_reports_open_trades_and_totals(db, monkeypatch):
     j = TestClient(main.app).get("/fno-momo-paper").json()
     assert j["mode"] == "paper" and j["open"] is None and j["trail_pct"] == 2.0
     assert j["category"] == "options" and j["category_label"] == "Single leg option"
-    # B-1679: the stop sits 2% under the entry from the start, so a jump to 90 fills at 98 (-2.8% net); seen -10.8%
-    assert j["today"]["n"] == 1 and j["today"]["net_pct_sum"] == pytest.approx(-2.8)
+    # B-1847: a gap through the 98 stop to 90 fills at the 90 seen (-10.8% net), not the stop
+    assert j["today"]["n"] == 1 and j["today"]["net_pct_sum"] == pytest.approx(-10.8)
     assert j["trades"][0]["observed_net_pct"] == pytest.approx(-10.8)
     assert j["trades"][0]["opened_ist"].endswith("IST") and j["trades"][0]["close_reason"] == "trailing_sl"
 
@@ -328,7 +328,7 @@ def test_held_contract_uses_its_own_fresh_quote(db):
     acts = main._fno_momo_step(db, now=MON, snapshot=_snap(rows_top, {"NIFTY": 0.3}), now_ts=T0 + 30, quote=q)
     assert seen == [(CE_NAME, "NIFTY")] and acts[0]["reason"] == "trailing_sl"
     t = db.execute("SELECT * FROM fno_momo_paper_trades").fetchone()
-    assert t["close_price"] == pytest.approx(98.0) and t["observed_exit_price"] == 97.0
+    assert t["close_price"] == pytest.approx(97.0) and t["observed_exit_price"] == 97.0  # B-1847: fills at the seen
 
 
 def test_quote_failure_falls_back_to_the_snapshot(db):

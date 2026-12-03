@@ -53,9 +53,10 @@ def test_n_distinct_twin_pair():
     assert nd == {"A": 2, "B": 1, "C": 0}
     # roll order, not dict order, decides who keeps the entry
     assert main._fno_v6_n_distinct(entries, {"A": 2, "B": 1})["A"] == 0
-    # n_min checks n_distinct; a row without it (View 7) uses n
+    # B-1848 (user 2026-12-03 "Strategy's own trades"): n_min checks the variant's own n, not n_distinct
     slot = main._fno_opt_viab_slot({"name": "S", "n_min": 2}, 1)
-    assert main._fno_opt_viab_fails(slot, {"n": 3, "n_distinct": 1}, 1) == ["trades"]
+    assert main._fno_opt_viab_fails(slot, {"n": 3, "n_distinct": 1}, 1) == []
+    assert main._fno_opt_viab_fails(slot, {"n": 1, "n_distinct": 1}, 1) == ["trades"]
     assert main._fno_opt_viab_fails(slot, {"n": 3}, 1) == []
 
 

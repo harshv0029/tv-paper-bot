@@ -45791,6 +45791,8 @@ def _fno_momo_close(conn, row, price: float, reason: str, now_ts: float, observe
     A trailing_sl exit fills at the resting stop level, as an SL-M sitting at the exchange from entry would; the
     observed price shows how far a 30-60 s delayed snapshot had moved past it."""
     observed = price if observed is None else observed
+    if reason == "trailing_sl" and observed and 0 < observed < price:
+        price = observed  # B-1847 (user 2026-12-03 "Fix paper fills"): a stop fills at the quote seen, never above it
     gross = round((price / row["entry_price"] - 1.0) * 100.0, 4) if row["entry_price"] else 0.0
     net = _fno_momo_net_pct(row["entry_price"], price)
     obs_net = _fno_momo_net_pct(row["entry_price"], observed)
@@ -46775,6 +46777,14 @@ def _fno_v6_n_distinct(entry_keys: dict, rolls: dict) -> dict:
     return out
 
 
+def _fno_eff_net(net, reason, observed_net):
+    """B-1847: the net % a closed View 6 paper trade counts at. A trailing_sl row closed before the fix booked the stop
+    price even when the quote seen was lower; it now counts at the lower of the two (derived, rows unchanged)."""
+    if reason == "trailing_sl" and observed_net is not None and net is not None:
+        return min(float(net), float(observed_net))
+    return net
+
+
 _FNO_PER_VAR_CACHE: dict = {"key": None, "ts": 0.0, "per_var": None}
 _FNO_PER_VAR_TTL_S = 60.0
 
@@ -46793,8 +46803,9 @@ def _fno_momo_per_var(conn) -> dict:
         return copy.deepcopy(pvc["per_var"])
     by_tag: dict = {}
     for r in conn.execute("SELECT tag, net_pct, close_reason, day, contract, opened_ts, entry_price, underlying, "
-                          "status FROM fno_momo_paper_trades ORDER BY id").fetchall():
-        by_tag.setdefault(r[0], []).append(tuple(r))
+                          "status, observed_net_pct FROM fno_momo_paper_trades ORDER BY id").fetchall():
+        r = tuple(r)
+        by_tag.setdefault(r[0], []).append((r[0], _fno_eff_net(r[1], r[2], r[9])) + r[2:9])
     per_var, entry_keys = {}, {}
     for v in FNO_MOMO_ALL_VARIANTS:  # B-1677: totals per tag; B-1686: retired tags flagged
         mine = by_tag.get(v["tag"], [])
@@ -46869,7 +46880,7 @@ def fno_momo_paper(limit: int = 100, tag: str = ""):
     def _tot(lst):
         n_all = len(lst)
         lst = [r for r in lst if not _fno_momo_is_stale_close(r.get("close_reason"))]  # B-1750
-        nets = [r["net_pct"] or 0.0 for r in lst]
+        nets = [_fno_eff_net(r["net_pct"], r.get("close_reason"), r.get("observed_net_pct")) or 0.0 for r in lst]
         return {"n": len(lst), "stale_excluded": n_all - len(lst), "wins": sum(1 for x in nets if x > 0), "net_pct_sum": round(sum(nets), 4),
                 "avg_net_pct": round(sum(nets) / len(nets), 4) if nets else None}
     last = _FNO_MOMO_STATES[tag].get("last_scan")
@@ -47211,7 +47222,7 @@ _FNO_OPT_VIAB_FIELDS = ("cap_min", "cap_max", "profit_min", "profit_max", "total
 # A saved total_min (a Total % floor, e.g. 90) is dropped, never reread as a per-trade floor: the box starts blank.
 # B-1816 (user 2026-12-02 "All yes" to a "Min trades" box): n_min = the variant's closed-trade count must be >= it.
 # B-1834 (user 2026-12-02 "Add both"): (1) cw_avg_min = floor on the capital-weighted avg % per trade (cap_weighted_pct:
-# net INR of closed non-stale trades / their 1-lot entry capital x 100); (2) Min trades (n_min) checks n_distinct, the
+# net INR of closed non-stale trades / their 1-lot entry capital x 100); (2) Min trades (n_min) checked n_distinct (B-1848: now each variant's own n), the
 # closed trades whose entry (contract, entry minute) no older twin variant already counted (_fno_v6_n_distinct); a row
 # without n_distinct (View 7) falls back to n. A slot saved before B-1834 has no cw_avg_min: None = unused.
 _FNO_OPT_VIAB_V6_FIELDS = ("cap_max", "profit_min", "avg_min", "cw_avg_min", "n_min", "rank_to")
@@ -47447,8 +47458,8 @@ def _fno_opt_viab_fails(slot: dict, v: dict, rank) -> list:
     _chk("avg_per_trade", _fno_avg_pct_per_trade(v), g("avg_min"), g("avg_max"))  # B-1815
     _chk("cw_avg_per_trade", v.get("cap_weighted_pct") if (v.get("n") or 0) > 0 else None,
          g("cw_avg_min"), None)  # B-1834
-    _chk("trades", v.get("n_distinct") if v.get("n_distinct") is not None else (v.get("n") or 0),
-         g("n_min"), None)  # B-1816; B-1834: distinct entries across twin variants
+    _chk("trades", v.get("n") or 0, g("n_min"), None)  # B-1816; B-1848 (user 2026-12-03 "Strategy's own trades"):
+    # each variant's own closed trades; n_distinct (B-1834 twin dedupe) is still reported but no longer gates
     _chk("rank", rank, g("rank_from"), g("rank_to"))
     return out
 

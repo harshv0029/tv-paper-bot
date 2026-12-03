@@ -67,3 +67,38 @@ def test_cache_skips_the_full_scan(db, monkeypatch):
     monkeypatch.setattr(main, "_fno_v6_n_distinct", lambda *a: calls.append(1) or real(*a))
     main.fno_momo_paper(limit=1)
     assert calls == [], "unchanged table: cached totals reused"
+
+
+def test_b1847_trailing_stop_fills_at_seen_quote_when_lower(db):
+    t1 = main.FNO_MOMO_ALL_VARIANTS[0]["tag"]
+    with closing(main.get_db()) as c:
+        _ins(c, t1, "2026-12-03", 1_000_000.0, None, status="open")
+        row = c.execute("SELECT * FROM fno_momo_paper_trades").fetchone()
+        c.execute("UPDATE fno_momo_paper_trades SET entry_price=188.35, stop_price=201.78 WHERE id=?", (row["id"],))
+        row = c.execute("SELECT * FROM fno_momo_paper_trades").fetchone()
+        import unittest.mock as um
+        with um.patch.object(main, "_fno_v6_real_exit", lambda *a, **k: None):
+            out = main._fno_momo_close(c, row, 201.78, "trailing_sl", 1_000_300.0, observed=193.0)
+        assert out["price"] == 193.0, "SENSEX 83300 PE: booked at the seen 193, not the stop 201.78"
+        assert out["net_pct"] == main._fno_momo_net_pct(188.35, 193.0)
+        # a target / time exit keeps its own fill; a stop seen ABOVE the stop level keeps the stop
+        row2 = dict(row, id=row["id"])
+        with um.patch.object(main, "_fno_v6_real_exit", lambda *a, **k: None):
+            assert main._fno_momo_close(c, row2, 201.78, "trailing_sl", 1_000_400.0, observed=203.0)["price"] == 201.78
+
+
+def test_b1847_history_counts_at_the_lower_seen_net(db):
+    t1 = main.FNO_MOMO_ALL_VARIANTS[0]["tag"]
+    with closing(main.get_db()) as c:
+        _ins(c, t1, "2026-12-03", 1_000_000.0, 6.33)
+        c.execute("UPDATE fno_momo_paper_trades SET observed_net_pct = 1.67")
+        c.commit()
+    v = main.fno_momo_paper(limit=5)
+    assert v["variants"][t1]["net_pct_sum"] == 1.67
+    assert main._fno_eff_net(6.33, "time_exit_15min", 1.0) == 6.33
+    assert main._fno_eff_net(-2.8, "trailing_sl", -1.0) == -2.8
+
+
+def test_b1848_min_trades_is_own_count():
+    slot = main._fno_opt_viab_slot({"name": "S", "n_min": 3}, 1)
+    assert main._fno_opt_viab_fails(slot, {"n": 3, "n_distinct": 2}, 1) == []
