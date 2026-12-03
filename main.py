@@ -991,6 +991,12 @@ def hydrate_check_counts_from_external() -> tuple[str, dict] | None:
 
 def init_db():
     with closing(get_db()) as conn:
+        # B-1846 (2026-12-03): WAL so page reads never wait behind a writer (rollback journal blocked readers during
+        # every commit: View 6 pages >30 s, "database is locked" in the tick, B-1716). Persistent per DB file.
+        try:
+            conn.execute("PRAGMA journal_mode=WAL")
+        except Exception:  # noqa: BLE001
+            pass
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS trades (
@@ -26508,7 +26514,7 @@ def _effective_real_daily_cap_inr(conn) -> float:
 # real entry path (equity, F&O single-leg, F&O straddle) and both status
 # endpoints now call, so the number a human sees is exactly the number
 # gating trades.
-_day_open_capital_cache: dict = {"day": None, "value": None}
+_day_open_capital_cache: dict = {"day": None, "value": None, "upstash_miss_day": None}
 _DAY_OPEN_CAPITAL_REDIS_KEY = "tv_paper_bot:day_open_capital:v1"
 
 
@@ -26536,7 +26542,12 @@ def _day_open_capital_inr(conn) -> float:
             _persist_day_open_capital(today, live)
         return _day_open_capital_cache["value"]
 
-    if UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN:
+    # B-1845 (2026-12-03): one Upstash read per IST day when it holds no value
+    # for today. Before, every call at night (Kotak capital 0, so nothing got
+    # cached) re-read Upstash, unmetered: ~8.7 MB/h idle. This process is the
+    # only writer of the key, so a miss stays a miss until we capture and write.
+    if (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN
+            and _day_open_capital_cache.get("upstash_miss_day") != today):
         try:
             resp = requests.get(
                 f"{UPSTASH_REDIS_REST_URL}/get/{_DAY_OPEN_CAPITAL_REDIS_KEY}",
@@ -26544,6 +26555,7 @@ def _day_open_capital_inr(conn) -> float:
                 timeout=10,
             )
             resp.raise_for_status()
+            _upstash_meter(_DAY_OPEN_CAPITAL_REDIS_KEY, len(getattr(resp, "content", b"") or b""), "get")
             raw = _upstash_unmask(_DAY_OPEN_CAPITAL_REDIS_KEY, resp.json().get("result"))
             if raw:
                 saved = json.loads(raw)
@@ -26551,6 +26563,7 @@ def _day_open_capital_inr(conn) -> float:
                     _day_open_capital_cache["day"] = today
                     _day_open_capital_cache["value"] = float(saved["value"])
                     return _day_open_capital_cache["value"]  # ratchets up on the next call
+            _day_open_capital_cache["upstash_miss_day"] = today
         except Exception as e:
             print(f"[day_open_capital] hydrate failed (non-fatal): {e}")
 
@@ -26569,12 +26582,14 @@ def _day_open_capital_inr(conn) -> float:
 def _persist_day_open_capital(today: str, value: float) -> None:
     if UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN:
         try:
+            body = json.dumps({"day": today, "value": value}).encode("utf-8")
             requests.post(
                 _upstash_set_url(_DAY_OPEN_CAPITAL_REDIS_KEY),
                 headers={"Authorization": f"Bearer {UPSTASH_REDIS_REST_TOKEN}"},
-                data=json.dumps({"day": today, "value": value}).encode("utf-8"),
+                data=body,
                 timeout=5,
             )
+            _upstash_meter(_DAY_OPEN_CAPITAL_REDIS_KEY, len(body), "set")  # B-1845
         except Exception as e:
             print(f"[day_open_capital] sync failed (non-fatal): {e}")
 
@@ -45776,6 +45791,8 @@ def _fno_momo_close(conn, row, price: float, reason: str, now_ts: float, observe
     A trailing_sl exit fills at the resting stop level, as an SL-M sitting at the exchange from entry would; the
     observed price shows how far a 30-60 s delayed snapshot had moved past it."""
     observed = price if observed is None else observed
+    if reason == "trailing_sl" and observed and 0 < observed < price:
+        price = observed  # B-1847 (user 2026-12-03 "Fix paper fills"): a stop fills at the quote seen, never above it
     gross = round((price / row["entry_price"] - 1.0) * 100.0, 4) if row["entry_price"] else 0.0
     net = _fno_momo_net_pct(row["entry_price"], price)
     obs_net = _fno_momo_net_pct(row["entry_price"], observed)
@@ -46760,6 +46777,80 @@ def _fno_v6_n_distinct(entry_keys: dict, rolls: dict) -> dict:
     return out
 
 
+def _fno_eff_net(net, reason, observed_net):
+    """B-1847: the net % a closed View 6 paper trade counts at. A trailing_sl row closed before the fix booked the stop
+    price even when the quote seen was lower; it now counts at the lower of the two (derived, rows unchanged)."""
+    if reason == "trailing_sl" and observed_net is not None and net is not None:
+        return min(float(net), float(observed_net))
+    return net
+
+
+_FNO_PER_VAR_CACHE: dict = {"key": None, "ts": 0.0, "per_var": None}
+_FNO_PER_VAR_TTL_S = 60.0
+
+
+def _fno_momo_per_var(conn) -> dict:
+    """B-1846 (user 2026-12-03 "Fix the View 6 page slowness"): per-variant totals for View 6, its viability rule and
+    the real mirror. Was 3 full scans of fno_momo_paper_trades (wide rows: price_path JSON) per variant, x60 variants,
+    on every page load AND every real-entry viability check (>30 s live under write contention). Now one narrow
+    query, and the result is reused while the table is unchanged (fingerprint: row count, max id, closed count,
+    latest close) for at most _FNO_PER_VAR_TTL_S, so a closed trade is seen at once. Callers get a deep copy."""
+    import copy
+    fp = (DB_PATH,) + tuple(conn.execute("SELECT COUNT(*), MAX(id), SUM(status = 'closed'), MAX(close_ts), "
+                                         "SUM(net_pct) FROM fno_momo_paper_trades").fetchone())
+    pvc = _FNO_PER_VAR_CACHE
+    if pvc["per_var"] is not None and pvc["key"] == fp and time.time() - pvc["ts"] < _FNO_PER_VAR_TTL_S:
+        return copy.deepcopy(pvc["per_var"])
+    by_tag: dict = {}
+    for r in conn.execute("SELECT tag, net_pct, close_reason, day, contract, opened_ts, entry_price, underlying, "
+                          "status, observed_net_pct FROM fno_momo_paper_trades ORDER BY id").fetchall():
+        r = tuple(r)
+        by_tag.setdefault(r[0], []).append((r[0], _fno_eff_net(r[1], r[2], r[9])) + r[2:9])
+    per_var, entry_keys = {}, {}
+    for v in FNO_MOMO_ALL_VARIANTS:  # B-1677: totals per tag; B-1686: retired tags flagged
+        mine = by_tag.get(v["tag"], [])
+        allr = [(r[1], r[2], r[3], r[4], r[5]) for r in mine if r[8] == "closed"]
+        nets = [r[0] or 0.0 for r in allr if not _fno_momo_is_stale_close(r[1])]  # B-1750: frozen quotes excluded
+        entry_keys[v["tag"]] = [_fno_v6_entry_key(r[3], r[4]) for r in allr
+                                if not _fno_momo_is_stale_close(r[1])]  # B-1834
+        daily = {}  # B-1773: per IST day net % (summed, closed trades, frozen quotes excluded) for View 6's matrix
+        for r in allr:
+            if not _fno_momo_is_stale_close(r[1]):
+                d = daily.setdefault(r[2], {"net_pct": 0.0, "n": 0, "wins": 0})
+                d["net_pct"] = round(d["net_pct"] + (r[0] or 0.0), 4)
+                d["n"] += 1
+                d["wins"] += (r[0] or 0.0) > 0
+        first = min((r[3] for r in mine), default=None)
+        # B-1789 (user 2026-12-01): min / max capital (1 lot x entry premium) over every trade this variant ever took
+        caps, pnl_inr, no_lot, cap_used = [], 0.0, 0, 0.0
+        for e, u, st, npct, why in ((r[6], r[7], r[8], r[1], r[2]) for r in mine):
+            c = _fno_min_capital_inr(e, _fno_lot_size_cached(u))
+            if c is None:
+                no_lot += 1  # B-1814: visible instead of silently dropped from capital / INR profit
+                continue
+            caps.append(c)
+            # B-1789: INR profit = net % (after the 0.8% cost model) x 1-lot capital, closed trades, frozen quotes out
+            if st == "closed" and not _fno_momo_is_stale_close(why):
+                pnl_inr += c * (npct or 0.0) / 100.0
+                cap_used += c  # B-1826: capital behind the INR profit (closed, non-stale trades)
+        gw, gl = sum(x for x in nets if x > 0), -sum(x for x in nets if x < 0)
+        per_var[v["tag"]] = {"gate": v["gate"], "retired": bool(v.get("retired")),
+                             "trail_pct": round(_fno_momo_trail(v) * 100, 2), "target_pct": round((v.get("target") or 0) * 100, 2) or None, "n": len(nets), "wins": sum(1 for x in nets if x > 0),
+                             "net_pct_sum": round(sum(nets), 4),
+                             "avg_pct_per_trade": round(sum(nets) / len(nets), 4) if nets else None,  # B-1815
+                             "pf_net": round(gw / gl, 3) if gl > 0 else None,  # B-1681: profit factor, net
+                             "stale_excluded": len(allr) - len(nets), "daily": daily, "first_day": first,
+                             "min_capital_inr": min(caps) if caps else None, "max_capital_inr": max(caps) if caps else None,
+                             "trades_without_lot": no_lot,  # B-1814
+                             "net_pnl_inr": round(pnl_inr, 2),
+                             "cap_weighted_pct": _fno_cap_weighted_pct(pnl_inr, cap_used)}  # B-1826
+    for _t, _nd in _fno_v6_n_distinct(entry_keys, FNO_V6_ROLLS).items():  # B-1834: Min trades counts distinct entries
+        if _t in per_var:
+            per_var[_t]["n_distinct"] = _nd
+    pvc.update(key=fp, ts=time.time(), per_var=copy.deepcopy(per_var))
+    return per_var
+
+
 @app.get("/fno-momo-paper")
 def fno_momo_paper(limit: int = 100, tag: str = ""):
     """B-1676 PAPER strategy state: open position, recent trades (IST times), totals net of the 0.8% cost model."""
@@ -46770,48 +46861,7 @@ def fno_momo_paper(limit: int = 100, tag: str = ""):
     with closing(get_db()) as conn:
         rows = [dict(r) for r in conn.execute("SELECT * FROM fno_momo_paper_trades WHERE tag = ? ORDER BY id DESC LIMIT ?",
                                               (tag, max(1, min(int(limit), 500)))).fetchall()]
-        per_var, entry_keys = {}, {}
-        for v in FNO_MOMO_ALL_VARIANTS:  # B-1677: totals per tag; B-1686: retired tags flagged
-            allr = conn.execute("SELECT net_pct, close_reason, day, contract, opened_ts FROM fno_momo_paper_trades "
-                                "WHERE tag = ? AND status = 'closed'", (v["tag"],)).fetchall()
-            nets = [r[0] or 0.0 for r in allr if not _fno_momo_is_stale_close(r[1])]  # B-1750: frozen quotes excluded
-            entry_keys[v["tag"]] = [_fno_v6_entry_key(r[3], r[4]) for r in allr
-                                    if not _fno_momo_is_stale_close(r[1])]  # B-1834
-            daily = {}  # B-1773: per IST day net % (summed, closed trades, frozen quotes excluded) for View 6's matrix
-            for r in allr:
-                if not _fno_momo_is_stale_close(r[1]):
-                    d = daily.setdefault(r[2], {"net_pct": 0.0, "n": 0, "wins": 0})
-                    d["net_pct"] = round(d["net_pct"] + (r[0] or 0.0), 4)
-                    d["n"] += 1
-                    d["wins"] += (r[0] or 0.0) > 0
-            first = conn.execute("SELECT MIN(day) FROM fno_momo_paper_trades WHERE tag = ?", (v["tag"],)).fetchone()[0]
-            # B-1789 (user 2026-12-01): min / max capital (1 lot x entry premium) over every trade this variant ever took
-            caps, pnl_inr, no_lot, cap_used = [], 0.0, 0, 0.0
-            for e, u, st, npct, why in conn.execute("SELECT entry_price, underlying, status, net_pct, close_reason FROM "
-                                                    "fno_momo_paper_trades WHERE tag = ?", (v["tag"],)).fetchall():
-                c = _fno_min_capital_inr(e, _fno_lot_size_cached(u))
-                if c is None:
-                    no_lot += 1  # B-1814: visible instead of silently dropped from capital / INR profit
-                    continue
-                caps.append(c)
-                # B-1789: INR profit = net % (after the 0.8% cost model) x 1-lot capital, closed trades, frozen quotes out
-                if st == "closed" and not _fno_momo_is_stale_close(why):
-                    pnl_inr += c * (npct or 0.0) / 100.0
-                    cap_used += c  # B-1826: capital behind the INR profit (closed, non-stale trades)
-            gw, gl = sum(x for x in nets if x > 0), -sum(x for x in nets if x < 0)
-            per_var[v["tag"]] = {"gate": v["gate"], "retired": bool(v.get("retired")),
-                                 "trail_pct": round(_fno_momo_trail(v) * 100, 2), "target_pct": round((v.get("target") or 0) * 100, 2) or None, "n": len(nets), "wins": sum(1 for x in nets if x > 0),
-                                 "net_pct_sum": round(sum(nets), 4),
-                                 "avg_pct_per_trade": round(sum(nets) / len(nets), 4) if nets else None,  # B-1815
-                                 "pf_net": round(gw / gl, 3) if gl > 0 else None,  # B-1681: profit factor, net
-                                 "stale_excluded": len(allr) - len(nets), "daily": daily, "first_day": first,
-                                 "min_capital_inr": min(caps) if caps else None, "max_capital_inr": max(caps) if caps else None,
-                                 "trades_without_lot": no_lot,  # B-1814
-                                 "net_pnl_inr": round(pnl_inr, 2),
-                                 "cap_weighted_pct": _fno_cap_weighted_pct(pnl_inr, cap_used)}  # B-1826
-    for _t, _nd in _fno_v6_n_distinct(entry_keys, FNO_V6_ROLLS).items():  # B-1834: Min trades counts distinct entries
-        if _t in per_var:
-            per_var[_t]["n_distinct"] = _nd
+        per_var = _fno_momo_per_var(conn)
     for r in rows:
         r["opened_ist"], r["closed_ist"] = _ist(r.get("opened_ts")), _ist(r.get("close_ts"))
         # user 2026-11-23: running P&L on the open row (last seen premium vs entry, net of the 0.8% cost model)
@@ -46830,7 +46880,7 @@ def fno_momo_paper(limit: int = 100, tag: str = ""):
     def _tot(lst):
         n_all = len(lst)
         lst = [r for r in lst if not _fno_momo_is_stale_close(r.get("close_reason"))]  # B-1750
-        nets = [r["net_pct"] or 0.0 for r in lst]
+        nets = [_fno_eff_net(r["net_pct"], r.get("close_reason"), r.get("observed_net_pct")) or 0.0 for r in lst]
         return {"n": len(lst), "stale_excluded": n_all - len(lst), "wins": sum(1 for x in nets if x > 0), "net_pct_sum": round(sum(nets), 4),
                 "avg_net_pct": round(sum(nets) / len(nets), 4) if nets else None}
     last = _FNO_MOMO_STATES[tag].get("last_scan")
@@ -47172,7 +47222,7 @@ _FNO_OPT_VIAB_FIELDS = ("cap_min", "cap_max", "profit_min", "profit_max", "total
 # A saved total_min (a Total % floor, e.g. 90) is dropped, never reread as a per-trade floor: the box starts blank.
 # B-1816 (user 2026-12-02 "All yes" to a "Min trades" box): n_min = the variant's closed-trade count must be >= it.
 # B-1834 (user 2026-12-02 "Add both"): (1) cw_avg_min = floor on the capital-weighted avg % per trade (cap_weighted_pct:
-# net INR of closed non-stale trades / their 1-lot entry capital x 100); (2) Min trades (n_min) checks n_distinct, the
+# net INR of closed non-stale trades / their 1-lot entry capital x 100); (2) Min trades (n_min) checked n_distinct (B-1848: now each variant's own n), the
 # closed trades whose entry (contract, entry minute) no older twin variant already counted (_fno_v6_n_distinct); a row
 # without n_distinct (View 7) falls back to n. A slot saved before B-1834 has no cw_avg_min: None = unused.
 _FNO_OPT_VIAB_V6_FIELDS = ("cap_max", "profit_min", "avg_min", "cw_avg_min", "n_min", "rank_to")
@@ -47408,8 +47458,8 @@ def _fno_opt_viab_fails(slot: dict, v: dict, rank) -> list:
     _chk("avg_per_trade", _fno_avg_pct_per_trade(v), g("avg_min"), g("avg_max"))  # B-1815
     _chk("cw_avg_per_trade", v.get("cap_weighted_pct") if (v.get("n") or 0) > 0 else None,
          g("cw_avg_min"), None)  # B-1834
-    _chk("trades", v.get("n_distinct") if v.get("n_distinct") is not None else (v.get("n") or 0),
-         g("n_min"), None)  # B-1816; B-1834: distinct entries across twin variants
+    _chk("trades", v.get("n") or 0, g("n_min"), None)  # B-1816; B-1848 (user 2026-12-03 "Strategy's own trades"):
+    # each variant's own closed trades; n_distinct (B-1834 twin dedupe) is still reported but no longer gates
     _chk("rank", rank, g("rank_from"), g("rank_to"))
     return out
 

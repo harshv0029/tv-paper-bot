@@ -124,7 +124,7 @@ def test_novol_orb_enters_atm_call_with_stop_then_trails_and_stops_out(db):
     assert _open(db, ORB_NV)["stop_price"] == round(106.0 * 0.95, 4)
     _step(db, _at(13, 40), quote=lambda c, u: 100.0)
     row = _open(db, ORB_NV)
-    assert row["status"] == "closed" and row["close_reason"] == "trailing_sl" and row["close_price"] == 100.7
+    assert row["status"] == "closed" and row["close_reason"] == "trailing_sl" and row["close_price"] == 100.0  # B-1847: the seen 100, not the 100.7 stop
     _step(db, _at(13, 45))  # the same 13:15 signal bar is never re-entered
     assert db.execute("SELECT COUNT(*) FROM fno_momo_paper_trades WHERE tag = ?", (ORB_NV,)).fetchone()[0] == 1
 

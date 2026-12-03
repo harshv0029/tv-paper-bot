@@ -23,6 +23,7 @@ def _fresh_db():
 def _reset_day_open_cache():
     main._day_open_capital_cache["day"] = None
     main._day_open_capital_cache["value"] = None
+    main._day_open_capital_cache["upstash_miss_day"] = None
 
 
 def test_day_open_capital_captures_once_and_caches_in_memory():
@@ -159,3 +160,50 @@ def test_real_loss_budget_uses_fixed_day_open_capital_not_live_capital():
             second = main._real_loss_budget(conn)
             assert second["cap_inr"] == 2000.0, "cap must stay fixed at the day-open value, not track live capital"
             assert second["day_open_capital_inr"] == 100000.0
+
+
+def test_b1845_upstash_miss_is_read_once_per_day_not_every_call():
+    """B-1845: at night Kotak capital is 0, so nothing is cached; the Upstash
+    GET (holding yesterday's value) must run once per IST day, not per call."""
+    _fresh_db()
+    _reset_day_open_cache()
+    main.UPSTASH_REDIS_REST_URL = "https://fake-upstash.example.com"
+    main.UPSTASH_REDIS_REST_TOKEN = "fake-token"
+    try:
+        from unittest.mock import MagicMock
+        import json as json_mod
+        mock_resp = MagicMock()
+        mock_resp.content = b"x" * 60
+        mock_resp.json.return_value = {"result": json_mod.dumps({"day": "2020-01-01", "value": 55000.0})}
+        mock_resp.raise_for_status.return_value = None
+        with closing(main.get_db()) as conn:
+            with patch("main.requests.get", return_value=mock_resp) as mock_get, \
+                 patch("main.requests.post"), \
+                 patch("main.get_scheduler_capital_inr", side_effect=[0.0, 0.0, 0.0, 90000.0]):
+                for _ in range(3):
+                    assert main._day_open_capital_inr(conn) == 0.0
+                assert mock_get.call_count == 1, "a known miss must not re-read Upstash"
+                assert main._day_open_capital_inr(conn) == 90000.0, "capital still captured once Kotak is up"
+                assert mock_get.call_count == 1
+    finally:
+        main.UPSTASH_REDIS_REST_URL = None
+        main.UPSTASH_REDIS_REST_TOKEN = None
+        _reset_day_open_cache()
+
+
+def test_b1845_upstash_error_is_retried_not_cached_as_miss():
+    _fresh_db()
+    _reset_day_open_cache()
+    main.UPSTASH_REDIS_REST_URL = "https://fake-upstash.example.com"
+    main.UPSTASH_REDIS_REST_TOKEN = "fake-token"
+    try:
+        with closing(main.get_db()) as conn:
+            with patch("main.requests.get", side_effect=RuntimeError("boom")) as mock_get, \
+                 patch("main.get_scheduler_capital_inr", return_value=0.0):
+                main._day_open_capital_inr(conn)
+                main._day_open_capital_inr(conn)
+                assert mock_get.call_count == 2, "a failed read must be retried (restart-safety)"
+    finally:
+        main.UPSTASH_REDIS_REST_URL = None
+        main.UPSTASH_REDIS_REST_TOKEN = None
+        _reset_day_open_cache()
