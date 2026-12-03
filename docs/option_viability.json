@@ -8,6 +8,22 @@
           "cap_max": 100000.0,
           "profit_min": 200.0,
           "rank_to": 100,
+          "avg_min": 2.0,
+          "n_min": 3,
+          "cw_avg_min": 1.0
+        }
+      ],
+      "saved_at": 1796277600.5787902,
+      "saved_by": "view6"
+    },
+    {
+      "slots": [
+        {
+          "name": "Slot 1",
+          "enabled": true,
+          "cap_max": 100000.0,
+          "profit_min": 200.0,
+          "rank_to": 100,
           "avg_min": 5.0,
           "n_min": 3,
           "cw_avg_min": 1.0
@@ -295,24 +311,6 @@
         }
       ],
       "saved_at": 1796188493.1248205,
-      "saved_by": "view6"
-    },
-    {
-      "slots": [
-        {
-          "name": "Slot 1",
-          "enabled": true,
-          "cap_min": null,
-          "cap_max": 15000.0,
-          "profit_min": 1000.0,
-          "profit_max": null,
-          "total_min": 50.0,
-          "total_max": null,
-          "rank_from": null,
-          "rank_to": 20
-        }
-      ],
-      "saved_at": 1796188465.9830718,
       "saved_by": "view6"
     }
   ]
