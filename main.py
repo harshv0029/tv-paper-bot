@@ -20959,6 +20959,7 @@ def _option_feed_high_since(conn, row) -> float | None:
 
 
 FO_OPTION_FAST_TRAIL_SECONDS = 5  # B-1856 (user 2026-12-03 "make it 5 second"): fast trail cadence, was the ~30s tick only
+FO_OPTION_TICK_TRAIL_MIN_GAP_SECONDS = 1.0  # B-1856 (user "Use live ticker"): a new-high tick wakes the loop, at most 1 pass/s
 _fo_option_sl_lock = threading.RLock()  # B-1856: one SL pass at a time (30s tick vs the 5s loop must never both modify)
 
 
@@ -21791,7 +21792,13 @@ def _fo_option_fast_trail_pass(conn) -> list:
     if not is_real_fo_trading_enabled() or kotak_real_orders_closing_session():
         return []
     done = []
-    for r in conn.execute("SELECT * FROM real_fo_positions WHERE strategy_tag LIKE 'single_leg_%' OR strategy_tag LIKE 'strike_setup_%'").fetchall():
+    rows = conn.execute("SELECT * FROM real_fo_positions WHERE strategy_tag LIKE 'single_leg_%' OR strategy_tag LIKE 'strike_setup_%'").fetchall()
+    try:
+        import kotak_fo_candle_feed as _kfc
+        _kfc.watch_tokens = {str(r["instrument_token"]) for r in rows if r["instrument_token"]}
+    except Exception:  # noqa: BLE001
+        pass
+    for r in rows:
         try:
             prev = float(r["sl_trigger_price"] or 0)
             if prev <= 0:
@@ -21807,10 +21814,19 @@ def _fo_option_fast_trail_pass(conn) -> list:
     return done
 
 
-def _fo_option_fast_trail_loop(sleep=time.sleep, rounds=None):
-    """B-1856: daemon thread running _fo_option_fast_trail_pass every FO_OPTION_FAST_TRAIL_SECONDS in NSE hours. Never raises."""
+def _fo_option_fast_trail_loop(sleep=time.sleep, rounds=None, wait=None):
+    """B-1856: daemon thread running _fo_option_fast_trail_pass in NSE hours, on every live tick that makes a new high on
+    an open leg (kotak_fo_candle_feed.high_event), at most once per FO_OPTION_TICK_TRAIL_MIN_GAP_SECONDS, and at least
+    every FO_OPTION_FAST_TRAIL_SECONDS. Never raises."""
+    if wait is None:
+        import kotak_fo_candle_feed as _kfc
+
+        def wait(timeout):
+            _kfc.high_event.wait(timeout)
+            _kfc.high_event.clear()
     n = 0
     while rounds is None or n < rounds:
+        t0 = time.time()
         try:
             t = ist_now()
             m = t.hour * 60 + t.minute
@@ -21820,7 +21836,10 @@ def _fo_option_fast_trail_loop(sleep=time.sleep, rounds=None):
         except Exception as e:  # noqa: BLE001
             print(f"[REAL F&O] fast trail loop failed (non-fatal; the 30s tick still trails): {e}")
         n += 1
-        sleep(FO_OPTION_FAST_TRAIL_SECONDS)
+        gap = FO_OPTION_TICK_TRAIL_MIN_GAP_SECONDS - (time.time() - t0)
+        if gap > 0:
+            sleep(gap)  # rate limit: Kotak sees at most one trail pass per second
+        wait(max(FO_OPTION_FAST_TRAIL_SECONDS - FO_OPTION_TICK_TRAIL_MIN_GAP_SECONDS, 0.0))
 
 
 def _maybe_sync_real_fo_option_stop_losses(conn):

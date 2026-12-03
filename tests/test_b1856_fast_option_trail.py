@@ -79,6 +79,35 @@ def test_lock_and_cadence():
     assert main.FO_OPTION_FAST_TRAIL_SECONDS == 5
     assert main._fo_option_sl_lock.acquire(blocking=False)
     main._fo_option_sl_lock.release()
-    sleeps = []
-    main._fo_option_fast_trail_loop(sleep=sleeps.append, rounds=2)
-    assert sleeps == [5, 5]
+    sleeps, waits = [], []
+    main._fo_option_fast_trail_loop(sleep=sleeps.append, rounds=2, wait=waits.append)
+    assert len(sleeps) == 2 and all(0 < x <= 1.0 for x in sleeps) and waits == [4.0, 4.0]
+
+
+def test_new_high_tick_on_watched_token_wakes_loop():
+    import kotak_fo_candle_feed as f
+    f._in_progress_candles.pop("TW", None)
+    f.watch_tokens = {"TW"}
+    f.high_event.clear()
+    f.apply_tick("TW", 100.0, 1000.0, {})
+    assert f.high_event.is_set()
+    f.high_event.clear()
+    f.apply_tick("TW", 99.0, 1001.0, {})  # not a new high
+    assert not f.high_event.is_set()
+    f.apply_tick("TW", 101.0, 1002.0, {})
+    assert f.high_event.is_set()
+    f.high_event.clear()
+    f.apply_tick("OTHER", 500.0, 1000.0, {})  # not an open leg
+    assert not f.high_event.is_set()
+    f.watch_tokens = set()
+    f._in_progress_candles.pop("TW", None)
+    f._in_progress_candles.pop("OTHER", None)
+
+
+def test_pass_publishes_watch_tokens(db, monkeypatch):
+    import kotak_fo_candle_feed as f
+    _feed(monkeypatch, None)
+    with closing(main.get_db()) as c:
+        main._fo_option_fast_trail_pass(c)
+    assert f.watch_tokens == {"T1"}
+    f.watch_tokens = set()
