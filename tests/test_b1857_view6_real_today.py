@@ -59,3 +59,17 @@ def test_endpoint_and_page(conn, monkeypatch):
     assert r.status_code == 200 and r.json()["rows"] == [] and r.json()["kotak_trades_known"] is False
     h = open(os.path.join(os.path.dirname(main.__file__), "static", "trade-view6.html"), encoding="utf-8").read()
     assert 'id="rtrades"' in h and "Strategy name" in h and "/fno-v6-real-today" in h and "loadReal" in h
+
+
+def test_view7_table_and_scope(conn, monkeypatch):
+    # user 2026-12-03 "Also on view 7": same table on View 7, scoped to V7: legs (View 7 is paper only -> empty)
+    _buy(conn, time.time(), "V6:SENSEX 83100 PE 03-Dec-2026", "SENSEX26D0383100PE", "30_SINGLE_tagA")
+    conn.commit()
+    monkeypatch.setattr(main, "get_real_trades_today_list", lambda: [])
+    from fastapi.testclient import TestClient
+    c = TestClient(main.app)
+    assert len(c.get("/fno-v6-real-today").json()["rows"]) == 1
+    j = c.get("/fno-v6-real-today?view=7").json()
+    assert j["rows"] == [] and j["paper_only"] is True and j["view"] == 7
+    h = open(os.path.join(os.path.dirname(main.__file__), "static", "trade-view7.html"), encoding="utf-8").read()
+    assert 'id="rtrades"' in h and "Strategy name" in h and "/fno-v6-real-today?view=7" in h

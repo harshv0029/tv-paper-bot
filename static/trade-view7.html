@@ -50,6 +50,10 @@ of the 0.8% cost on each leg. No real order is ever placed from this view. Desig
 <th class="num">Entry net</th><th class="num">Last / exit net</th><th class="num">Stop</th><th class="num">Net %</th><th>Why / exit reason</th>
 </tr></thead><tbody id="pos"></tbody></table></div>
 
+<h2>Real-money trades today <span class="dim">(B-1857: only entries actually bought on Kotak; live and closed; IST; View 7 is paper only, so this stays empty until it is wired to real money)</span> <span class="dim mono" id="rnote"></span></h2>
+<div class="wrap" style="overflow-x:auto"><table class="sortable" id="rtable"><thead><tr><th>Opened (IST)</th><th>Strategy name</th><th>Contract</th><th class="num">Qty</th><th>Status</th><th class="num">Entry (Kotak)</th><th class="num">Peak</th><th class="num">SL trigger</th><th class="num">Last / Exit</th><th>Closed (IST)</th><th>Close reason</th><th class="num">P&amp;L (INR, before charges)</th><th class="num" title="Gross % on the Kotak fill, minus the 0.8% cost model">Net %</th></tr></thead>
+<tbody id="rtrades"><tr><td colspan="13" class="dim">loading…</td></tr></tbody></table></div>
+
 <h2>View 7 viability rule <span class="dim">definition only: View 7 is paper, nothing real follows</span></h2>
 <div class="wrap"><table><thead><tr><th>Slot</th><th>On</th><th title="Variant's Max capital required at most this">Max capital ₹ &le;</th>
 <th title="Profit ₹ at least this">Min profit ₹ &ge;</th><th title="Avg return/trade (net % per entry-exit pair) at least this">Min avg return/trade % &ge;</th><th title="B-1834: Capital-weighted return (Profit ₹ / 1-lot capital of the same closed trades x 100) at least this; blank = unused">Min cap-weighted avg % &ge;</th><th title="Closed trades at least this">Min trades &ge;</th>
@@ -198,7 +202,19 @@ document.getElementById("saveviab").onclick = () => {
       document.getElementById("viabmsg").textContent = ok ? `Saved ${j.saved_ist} · ${j.viable_n} variant(s) admitted` : (j.detail || "save failed");
       if (ok) { VIAB = j; SLOTS = j.slots; load(); } });
 };
+async function loadReal() {
+  try {
+    const r = await fetch("/fno-v6-real-today?view=7", {cache: "no-store"});
+    const d = await r.json(), rows = d.rows || [];
+    const n = v => v == null ? "–" : Number(v).toFixed(2);
+    const sp = v => v == null ? "–" : `<span class="${v >= 0 ? "up" : "down"}">${v >= 0 ? "+" : ""}${Number(v).toFixed(2)}</span>`;
+    document.getElementById("rnote").textContent = d.kotak_trades_known ? "" : "Kotak trade book not fetched yet";
+    document.getElementById("rtrades").innerHTML = rows.length ? rows.map(x => `<tr><td class="mono">${esc(x.opened_ist)}</td><td class="mono">${esc(x.strategy_name || "–")}</td><td>${esc(x.contract)}</td><td class="num">${esc(x.qty)}</td><td>${esc(x.status)}</td><td class="num">${n(x.entry)}</td><td class="num">${n(x.peak)}</td><td class="num">${n(x.sl)}</td><td class="num">${n(x.status === "open" ? x.last : x.exit)}</td><td class="mono">${esc(x.closed_ist || "–")}</td><td>${esc(x.close_reason || "–")}</td><td class="num">${sp(x.pnl_inr)}</td><td class="num">${sp(x.net_pct)}</td></tr>`).join("")
+      : `<tr><td colspan="13" class="dim">no real-money View 7 trade today${d.paper_only ? " (View 7 is paper only)" : ""}</td></tr>`;
+  } catch (e) { document.getElementById("rnote").textContent = "real trades: " + e.message; }
+}
 load(); setInterval(load, 30000);
+loadReal(); setInterval(loadReal, 60000);
 </script>
 </body>
 </html>
