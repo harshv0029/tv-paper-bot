@@ -17,22 +17,6 @@
    "symbol": "ABCAPITAL.NS"
   },
   {
-   "day": "2026-11-27",
-   "entry_order_id": "261127000359476",
-   "entry_price": 547.7,
-   "first_seen_day": "2026-11-28",
-   "is_short": 0,
-   "kotak_trading_symbol": "ATGL-EQ",
-   "opened_at": 1795762317.2044663,
-   "owner": "swing",
-   "qty": 1,
-   "sl_trigger_price": 535.65,
-   "source": "holding",
-   "stop_loss": 535.6217000688629,
-   "strategy": "macddiv__line_any__long__1h__atr3_w5__nonovl__v2",
-   "symbol": "ATGL.NS"
-  },
-  {
    "day": "2026-11-09",
    "entry_order_id": "261109000191497",
    "entry_price": 373.3,
