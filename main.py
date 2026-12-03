@@ -20958,6 +20958,29 @@ def _option_feed_high_since(conn, row) -> float | None:
         return None
 
 
+FO_OPTION_FAST_TRAIL_SECONDS = 5  # B-1856 (user 2026-12-03 "make it 5 second"): fast trail cadence, was the ~30s tick only
+_fo_option_sl_lock = threading.RLock()  # B-1856: one SL pass at a time (30s tick vs the 5s loop must never both modify)
+
+
+def _fo_option_desired_trigger(row, peak: float, prev_trigger: float) -> float:
+    """The trailing-SL trigger rule for one real option leg (shared by the governance pass and the B-1856 5s loop)."""
+    entry = float(row["entry_price"])
+    if str(row["strategy_tag"]).startswith(FNO_V6_REAL_TAG_PREFIX) and row["trail_dist"]:
+        return max(prev_trigger, peak - float(row["trail_dist"]))  # B-1799: the View 6 variant's own trail
+    if peak >= entry * (1 + FO_OPTION_TRAIL_ARM_PCT / 100.0):
+        return max(prev_trigger, peak * (1 - FO_OPTION_TRAIL_PCT / 100.0))
+    return max(prev_trigger, entry * (1 - FO_OPTION_INITIAL_STOP_PCT / 100.0))
+
+
+def _with_fo_option_sl_lock(fn):
+    @functools.wraps(fn)
+    def _locked(*a, **k):
+        with _fo_option_sl_lock:
+            return fn(*a, **k)
+    return _locked
+
+
+@_with_fo_option_sl_lock
 def _sync_real_fo_option_sl(conn, leg_key: str, reason: str = "trailing sync") -> str:
     """One governance pass for ONE real single-strike option leg, in the
     mandatory order: (1) Kotak positions, (2) Kotak order book, (3) compare
@@ -21025,13 +21048,7 @@ def _sync_real_fo_option_sl(conn, leg_key: str, reason: str = "trailing sync") -
         return "gap_through_exit"
     # user 2026-10-08: 3% initial stop below entry; once the premium is 1% above entry,
     # trail 1% below the highest LTP since entry; the trigger never lowers.
-    entry = float(row["entry_price"])
-    if str(row["strategy_tag"]).startswith(FNO_V6_REAL_TAG_PREFIX) and row["trail_dist"]:
-        desired = max(prev_trigger, peak - float(row["trail_dist"]))  # B-1799: the View 6 variant's own trail
-    elif peak >= entry * (1 + FO_OPTION_TRAIL_ARM_PCT / 100.0):
-        desired = max(prev_trigger, peak * (1 - FO_OPTION_TRAIL_PCT / 100.0))
-    else:
-        desired = max(prev_trigger, entry * (1 - FO_OPTION_INITIAL_STOP_PCT / 100.0))
+    desired = _fo_option_desired_trigger(row, peak, prev_trigger)
     if row["exchange_segment"] == "nse_fo" and kotak_real_orders_closing_session():
         return "skipped_closing_session"
     # B-1322: pre-check the SELL SL before any cancel/send. A trigger at/above the LTP (premium already at/under
@@ -21763,6 +21780,47 @@ def signal_funds():
         fo = {"error": str(e)}
     return {"as_of_ist": ist_now().strftime("%Y-%m-%d %H:%M:%S"), "available_inr": available,
             "equity": equity, "fo": fo}
+
+
+def _fo_option_fast_trail_pass(conn) -> list:
+    """B-1856 (user 2026-12-03 "make it 5 second"): every 5 s, raise the resting Kotak SL of a real single-strike option
+    leg as soon as the tick-built premium high moves its trail by at least the B-1737 minimum step. The check itself uses
+    only the DB and the in-process option feed (no Kotak call); a leg that needs a raise goes through the full governance
+    pass (_sync_real_fo_option_sl: Kotak positions, order book, compare, act), so the order and the rules are unchanged."""
+    import kotak_real_orders as _kro
+    if not is_real_fo_trading_enabled() or kotak_real_orders_closing_session():
+        return []
+    done = []
+    for r in conn.execute("SELECT * FROM real_fo_positions WHERE strategy_tag LIKE 'single_leg_%' OR strategy_tag LIKE 'strike_setup_%'").fetchall():
+        try:
+            prev = float(r["sl_trigger_price"] or 0)
+            if prev <= 0:
+                continue  # no SL on record: the 30s pass owns placement and healing
+            feed_high = _option_feed_high_since(conn, r)
+            peak = max(float(r["peak_price"] or r["entry_price"]), feed_high or 0.0)
+            desired = _fo_option_desired_trigger(r, peak, prev)
+            if desired <= prev or _kro.trail_step_too_small(prev, desired):
+                continue
+            done.append((r["leg_key"], _sync_real_fo_option_sl(conn, r["leg_key"], reason="fast trail (5s, B-1856)")))
+        except Exception as e:  # noqa: BLE001
+            print(f"[REAL F&O] fast trail error {r['leg_key']}: {e}")
+    return done
+
+
+def _fo_option_fast_trail_loop(sleep=time.sleep, rounds=None):
+    """B-1856: daemon thread running _fo_option_fast_trail_pass every FO_OPTION_FAST_TRAIL_SECONDS in NSE hours. Never raises."""
+    n = 0
+    while rounds is None or n < rounds:
+        try:
+            t = ist_now()
+            m = t.hour * 60 + t.minute
+            if is_nse_trading_day() and 9 * 60 + 15 <= m < 15 * 60 + 30:
+                with closing(get_db()) as c:
+                    _fo_option_fast_trail_pass(c)
+        except Exception as e:  # noqa: BLE001
+            print(f"[REAL F&O] fast trail loop failed (non-fatal; the 30s tick still trails): {e}")
+        n += 1
+        sleep(FO_OPTION_FAST_TRAIL_SECONDS)
 
 
 def _maybe_sync_real_fo_option_stop_losses(conn):
@@ -35693,6 +35751,8 @@ async def _start_scheduler():
         _BACKGROUND_THREADS_STARTED = True
         threading.Thread(target=_git_tier_push_loop, name="git-tier-push", daemon=True).start()  # B-1349
         threading.Thread(target=_unprotected_backcheck_loop, name="unprotected-backcheck", daemon=True).start()  # B-1354
+        if not os.environ.get("PYTEST_CURRENT_TEST"):
+            threading.Thread(target=_fo_option_fast_trail_loop, name="fo-fast-trail", daemon=True).start()  # B-1856
         if not os.environ.get("PYTEST_CURRENT_TEST"):
             threading.Thread(target=_open_protect_loop, name="open-protect", daemon=True).start()  # B-1363
         if not os.environ.get("PYTEST_CURRENT_TEST"):  # the heartbeat stops with each test app, so it would alarm

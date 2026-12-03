@@ -131,7 +131,8 @@ def test_hooks_are_wired_in_the_paper_engine():
     assert "_fno_v6_real_exit(conn, row" in inspect.getsource(main._fno_momo_close)
     assert "_fno_v6_real_sweep(conn)" in inspect.getsource(main._fno_momo_tick_hook)
     src = inspect.getsource(main._sync_real_fo_option_sl)
-    assert 'startswith(FNO_V6_REAL_TAG_PREFIX) and row["trail_dist"]' in src
+    assert "_fo_option_desired_trigger(row, peak, prev_trigger)" in src  # B-1856: rule shared with the 5s trail loop
+    assert 'startswith(FNO_V6_REAL_TAG_PREFIX) and row["trail_dist"]' in inspect.getsource(main._fo_option_desired_trigger)
 
 
 def test_kotak_sl_trails_at_the_variant_distance(monkeypatch):
