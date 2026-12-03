@@ -16,12 +16,12 @@ Total rows: 1607 | closed: 1069 | not closed: 538
 | BLOCKED | 59 |
 | P1 | 39 |
 | P2 | 38 |
-| BUILT | 35 |
+| BUILT | 34 |
 | USER | 23 |
 | DONE-MERGED | 22 |
 | SUPERSEDED | 19 |
+| UNKNOWN | 17 |
 | DONE-PENDING-VERIFY | 16 |
-| UNKNOWN | 16 |
 | P3 | 9 |
 | PARKED | 7 |
 | HARNESS-BUILT-RUN-PENDING | 7 |
@@ -355,7 +355,7 @@ Total rows: 1607 | closed: 1069 | not closed: 538
 | B-1848 | P1 | UNKNOWN | FIXED (branch), awaits deploy |  |
 | B-1851 | P1 | UNKNOWN | FIXED (rule) |  |
 | B-1854 | P1 | OPEN | 2026-12-03 11:39 IST real View 6 SENSEX 83400 PE (3-Dec expiry, 32_SINGLE trail2_hold15): entry note shows ... |  |
-| B-1856 | P1 | BUILT | 2026-12-03 user: "today our Kotak SL is moved up about every 30 seconds | awaiting, waiting |
+| B-1856 | P1 | UNKNOWN | DEPLOYED 2026-12-03 boot 12:12:43 IST (run 47051713279, main cdefc2332); live check: protection 0 unprotect... |  |
 | B-311 | P2 | PARKED | User deferred 'later' | blocked, owner |
 | B-834 | P2 | PARKED | Sub-250-n O'Neil cells >=1.1 (flagprice 1d/1w n=28-226, hft 1d n=119-126 and 1w n=124-127; 20 cells) are an... |  |
 | B-842 | P2 | OPEN | Bidirectional follow-up from the trade-management run: the short brk20_min_rr mirror (atr3_rr4 2.468) beats... | needs, follow-up |
@@ -443,7 +443,7 @@ Total rows: 1607 | closed: 1069 | not closed: 538
 | B-1826 | P2 | BUILT | User 2026-12-02 16:00 IST 'Yes' to a capital-weighted return column (after variants 22/23/36 showed +avg % ... | owed |
 | B-1845 | P2 | B-1807 | FIXED (branch) | verify, needs |
 | B-1850 | P2 | UNKNOWN | FIXED (branch) | owed |
-| B-1852 | P2 | UNKNOWN | FIXED (branch) |  |
+| B-1852 | P2 | UNKNOWN | DEPLOYED 2026-12-03 boot 12:12:43 IST (run 47051713279, main cdefc2332) |  |
 | B-1853 | P2 | OPEN | 2026-12-03 11:45 IST render-watch after the 11:21 IST boot: peak RSS 1637 MB (79.9% of 2048) from tick_pref... |  |
 | B-1456 | P3 | PARKED | 2026-11-03 00:35 IST |  |
 | B-1457 | P3 | FROM | 2026-11-03 00:35 IST | owed, needs |
