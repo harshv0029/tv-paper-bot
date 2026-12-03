@@ -45,6 +45,7 @@ for Render's own free-tier "suspends on inactivity" reality - adding
 partial-candle persistence would cost real complexity for a candle
 interval (5 min) that's a small fraction of a trading day.
 """
+import threading
 import asyncio
 import concurrent.futures
 import logging
@@ -481,6 +482,12 @@ def _persist_candle(conn, instrument_token: str, descriptor: dict, bar: dict):
     conn.commit()
 
 
+# B-1856 (user 2026-12-03 "Use live ticker"): tokens of open real option legs; a tick making a new high on one of them
+# sets high_event, which wakes main's trailing-SL loop at once (that loop rate-limits itself). No Kotak call here.
+watch_tokens: set = set()
+high_event = threading.Event()
+
+
 def apply_tick(instrument_token: str, price: float, ts: float, descriptor: dict, conn=None) -> dict | None:
     """Pure-ish candle-aggregation step, factored out of the websocket
     loop so it's unit-testable without a live connection. Updates
@@ -503,7 +510,11 @@ def apply_tick(instrument_token: str, price: float, ts: float, descriptor: dict,
             "bucket_start_ts": bucket, "open": price, "high": price, "low": price,
             "close": price, "tick_count": 1,
         }
+        if instrument_token in watch_tokens:
+            high_event.set()
     else:
+        if price > existing["high"] and instrument_token in watch_tokens:
+            high_event.set()
         existing["high"] = max(existing["high"], price)
         existing["low"] = min(existing["low"], price)
         existing["close"] = price
