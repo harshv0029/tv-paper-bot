@@ -33605,6 +33605,14 @@ def _log_unlogged_kotak_orders(conn, order_rows) -> int:
     from Kotak's own fields, so the log can never silently miss an order. Runs every
     5-min reconcile; idempotent (the new row carries the order id)."""
     n = 0
+    # B-1859 (daily review 2026-12-03): the 13:08 IST sweep, one minute after the 13:07 deploy boot, ran before the
+    # order log's git restore landed and tagged 22 of the bot's own orders UNLOGGED (every one had its app row once
+    # restored). While real_order_events is not restored yet, skip the sweep; the next 5-min pass decides. If the
+    # restore stays unreachable past _GIT_TIER_UNHYDRATED_PUSH_AFTER_S the sweep runs anyway (never hides an order).
+    if "real_order_events" not in _git_tier_hydrated:
+        since = _git_tier_unhydrated_since.setdefault("real_order_events", time.time())
+        if time.time() - since < _GIT_TIER_UNHYDRATED_PUSH_AFTER_S:
+            return 0
     try:  # B-1448: write any queued send outcome first, so an order this app sent is logged as sent, not UNLOGGED
         _flush_pending_kotak_sends(conn, min_age=10.0)
     except Exception as e:  # noqa: BLE001

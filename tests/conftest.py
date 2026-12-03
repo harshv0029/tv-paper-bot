@@ -420,3 +420,13 @@ def _reset_viable_stack_raw_cache():
     except Exception:
         pass
     yield
+
+
+@pytest.fixture(autouse=True)
+def _order_log_restored_by_default(request, monkeypatch):
+    # B-1859: the UNLOGGED sweep waits for the order log's git restore. A test DB has no restore, so treat the order
+    # log as restored unless the test is B-1859's own (it sets the state itself).
+    if "b1859" in request.node.nodeid:
+        return
+    import main
+    monkeypatch.setattr(main, "_git_tier_hydrated", set(main._git_tier_hydrated) | {"real_order_events"})
