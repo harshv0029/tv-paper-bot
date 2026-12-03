@@ -164855,7 +164855,43 @@
    "prev_state": null,
    "new_state": "macddiv__line_any__long__1h__atr3_w5__nonovl__v2: entry bar 2026-11-27 11:15 @ Rs547.70, stop Rs535.62",
    "detail": "reason: B-1381: paper swing exit state was lost; rebuilt from the real row and hourly bars so the 1h engine evaluates this cell's own exit rule again (no order placed by the rebuild)"
+  },
+  {
+   "id": 13739,
+   "ts": 1796291595.7847495,
+   "symbol": "ATGL.NS",
+   "kotak_trading_symbol": "ATGL-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261203000013648",
+   "prev_state": "resting @ Rs535.65",
+   "new_state": "cancelled (position exiting)",
+   "detail": "reason: macddiv__line_any__long__1h__atr3_w5__nonovl__v2 paper swing exit: macddiv_max_hold_timeout"
+  },
+  {
+   "id": 13740,
+   "ts": 1796291595.7906947,
+   "symbol": "ATGL.NS",
+   "kotak_trading_symbol": "ATGL-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 1 @ Rs547.70",
+   "new_state": "market SELL about to be sent to Kotak",
+   "detail": "reason: macddiv__line_any__long__1h__atr3_w5__nonovl__v2 paper swing exit: macddiv_max_hold_timeout"
+  },
+  {
+   "id": 13741,
+   "ts": 1796291603.50003,
+   "symbol": "ATGL.NS",
+   "kotak_trading_symbol": "ATGL-EQ",
+   "leg": "exit",
+   "event": "confirmed",
+   "order_id": "261203000880236",
+   "prev_state": "long 1 @ Rs547.70",
+   "new_state": "closed",
+   "detail": "reason: macddiv__line_any__long__1h__atr3_w5__nonovl__v2 paper swing exit: macddiv_max_hold_timeout"
   }
  ],
- "synced_at_utc": "2026-12-03T09:53:18Z"
+ "synced_at_utc": "2026-12-03T09:53:36Z"
 }
