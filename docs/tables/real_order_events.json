@@ -164063,7 +164063,31 @@
    "prev_state": "none",
    "new_state": "resting SELL trigger Rs157.95",
    "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs157.95 (target stop Rs157.95)"
+  },
+  {
+   "id": 13673,
+   "ts": 1796269529.1730762,
+   "symbol": "GMRAIRPORT.NS",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "queued_trigger_dropped",
+   "order_id": null,
+   "prev_state": "queued at open",
+   "new_state": "dropped",
+   "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_dp_min_notional | swing macddiv__line_any__long__1h__atr3_w5__nonovl__v2: skipped_dp_min_notional: position Rs1395.80 < Rs4,720 minimum: DP charge Rs23.60 would be 1.69% (max 0.5%)"
+  },
+  {
+   "id": 13674,
+   "ts": 1796269529.2124746,
+   "symbol": "MARKET:NSE",
+   "kotak_trading_symbol": null,
+   "leg": "market",
+   "event": "market_open_event",
+   "order_id": null,
+   "prev_state": "closed",
+   "new_state": "open",
+   "detail": "reason: NSE market opened (calendar session window): protection pass, then queued-entry replay | {\"segment\": \"nse\", \"calendar_open\": true, \"ticks\": {\"open\": true, \"reason\": \"114 nse symbols printed new trades today within 120s\", \"symbols\": [\"ADANIPORTS.NS\", \"ADANIPOWER.NS\", \"APLAPOLLO.NS\", \"ASHOKLEY.NS\", \"BAJAJ-AUTO.NS\", \"BANKBARODA.NS\", \"BANKINDIA.NS\", \"BEL.NS\", \"BHARTIARTL.NS\", \"BHEL.NS\"], \"count\": 114, \"segment\": \"nse\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 25.4}, \"replay\": {\"placed\": 0, \"dropped\": 1, \"requeued\": 0, \"considered\": 1}}"
   }
  ],
- "synced_at_utc": "2026-12-03T03:45:23Z"
+ "synced_at_utc": "2026-12-03T03:45:38Z"
 }
