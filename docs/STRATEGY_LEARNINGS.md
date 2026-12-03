@@ -2896,3 +2896,12 @@ beats the capped upside.
   before any rule change (B-1861).
 - Profit-booking / exit takeaway: on expiry-day options, the trail must clear the premium's own noise and an SL must
   rest at Kotak before the first trail check, or the exit fills far below the intended stop.
+
+## 2026-12-03: NSE Closing Auction Session moves to 15:30 from 07-Dec-2026 (B-1862, B-1863)
+- From Mon 07-Dec-2026 continuous cash trading runs to 15:30 IST; the CAS is 15:30-15:40 (was 15:15-15:35); F&O trades to
+  15:45. SL/SL-M are still not allowed in the CAS, so resting stops are cancelled at 15:30, not 15:15.
+- Every "15:15 purge" check now asks one date-aware function (kotak_real_orders.nse_cas_start_min). Exit and entry
+  cutoffs (15:10/15:14) were left as they are: they are real-money rules and stay early (safe) until replayed (B-1863).
+- Watch on 07-Dec: confirm in the Kotak order book that resting SLs survive 15:15-15:30 and are cancelled at 15:30.
+- Profit-booking / exit takeaway: stops now protect positions until 15:30; an extra 15 minutes of exit room exists,
+  but use it only after a replay shows it adds net profit.

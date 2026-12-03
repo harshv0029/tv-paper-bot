@@ -53,7 +53,7 @@ full file wins.
 ## Real-money safety (never relax without an explicit user ask)
 - No trade without an SL or SL-M, in any category.
 - The 09:15 IST open: protect every open holding first. The exchange cancels all resting
-  orders at 15:15 IST. That is not a bug, and you never re-place an SL after 15:15.
+  orders at 15:15 IST (15:30 from 07-Dec-2026, revised CAS, B-1862). That is not a bug, and you never re-place an SL after it.
 - Every open position, tracked or not, long or short, every category, is checked against
   Kotak every 5 min. Run this in-process (`_scheduler_tick`). The Actions cron is only a
   secondary check. An unprotected position is auto-healed, and the alarm stays loud when
