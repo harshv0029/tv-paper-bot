@@ -145,7 +145,7 @@
     <div class="box" id="nTag"><h2>2 · Strategies running <span class="n mono" id="tagN"></span></h2><div class="dim mono" id="tagSym" style="font-size:11px;margin-bottom:6px"></div><div id="tagList"></div><div class="dim mono" id="tagCov" style="font-size:10.5px;margin-top:6px"></div><details id="covBox" style="margin-top:6px;font-size:10.5px"><summary class="mono">per-symbol checks today (IST) <span id="covN"></span></summary><div id="covList" class="mono" style="max-height:220px;overflow:auto"></div></details></div>
     <div class="box" id="nDec"><h2>3 · Decision <span class="n mono" id="dN"></span></h2><div id="dList"></div></div>
     <div class="box" id="nOrd"><h2>4 · Order placement today <span class="n mono" id="oN"></span></h2><div id="oList"></div></div>
-    <div class="box" id="nPos"><h2>5 · Open positions + SL <span class="n mono" id="pN"></span></h2><div id="pList"></div></div>
+    <div class="box" id="nPos"><h2>5 · Open positions + SL <span class="n mono" id="pN"></span> <span class="down" id="pFail" style="font-size:11px;font-weight:normal"></span></h2><div id="pList"></div></div>
   </div>
 </div>
 
@@ -180,7 +180,7 @@
     <table class="mono" style="width:100%;border-collapse:collapse;font-size:11.5px;margin-top:4px"><thead><tr style="text-align:left;border-bottom:1px solid #8884">
       <th>Symbol</th><th>Side</th><th>Qty</th><th>Entry day</th><th>Exit day</th><th>Buy value</th><th>Sell value</th><th>Net P&amp;L</th><th>Holding days</th><th title="(sell value - buy value) / buy value; a short divides by its sell value">Return %</th><th title="Return % / holding days (a same-day trade counts as 1 day)">Return/day</th></tr></thead>
       <tbody id="rocRows"><tr><td colspan="11" class="dim">loading…</td></tr></tbody></table></details></div>
-<div class="box" id="slBox" style="margin:12px 0;overflow-x:auto"><h2>Active positions · SL check today (IST) <span class="n mono" id="slN"></span></h2>
+<div class="box" id="slBox" style="margin:12px 0;overflow-x:auto"><h2>Active positions · SL check today (IST) <span class="n mono" id="slN"></span> <span class="down" id="slFail" style="font-size:11px;font-weight:normal"></span></h2>
   <table class="mono" style="width:100%;border-collapse:collapse;font-size:11.5px"><thead><tr style="text-align:left;border-bottom:1px solid #8884">
     <th>Sr no.</th><th>Active position</th><th>Entry price</th><th>LTP</th><th>Qty</th><th>Category</th><th>Target price</th><th>Entry day SL</th><th>Profit amt</th><th>Profit %</th><th title="If the live Kotak SL fills: (Kotak SL trigger - entry) x qty (shorts: entry - SL). Gross; net deducts ~0.8% round-trip cost on entry value.">Close at SL</th><th title="Calendar days since entry, non-trading days included (same day = 1)">Days held</th><th title="Profit / calendar days held: INR per day (% per day)">Return/day</th><th>Type of SL</th><th>SL updated today as per strategy?</th><th>Expected exit (as per strategy)</th></tr></thead>
     <tbody id="slRows"><tr><td colspan="16" class="dim">loading…</td></tr></tbody></table>
@@ -227,6 +227,17 @@
       .then(j => { net[k] = {ok: Date.now(), failSince: null, err: null}; return j; },
             e => { const n = net[k] || (net[k] = {ok: null}); n.failSince = n.failSince || Date.now(); n.err = e.name === "AbortError" ? "timed out after 20s" : (e.message || "unreachable"); throw e; })
       .finally(() => { clearTimeout(t); delete inflight[k]; });
+  };
+  // B-1852 (user 2026-12-03 "Yes"): a failed refresh says so (IST time + reason) instead of silently keeping the box
+  // blank or stale; the last good rows stay on screen, labelled with their time.
+  const lastOk = {};
+  const failMark = (id, k, e) => {
+    const el = $(id); if (!el) return;
+    if (e === null) { lastOk[k] = Date.now(); el.textContent = ""; return; }
+    if (String(e && e.message).startsWith("previous request still running") && !(net[k] && net[k].failSince)) return;
+    const hm = ms => new Date(ms).toLocaleTimeString("en-IN", {timeZone: "Asia/Kolkata", hour12: false, hour: "2-digit", minute: "2-digit"});
+    el.textContent = `last update failed at ${hm(Date.now())} IST (${(net[k] && net[k].err) || (e && e.message) || "error"}), retrying` +
+      (lastOk[k] ? ` · showing data from ${hm(lastOk[k])} IST` : "");
   };
   let health = null, healthAt = 0, restarts = null, upstash = null;
   // B-1609 (user 2026-11-15: "view 4 to show the usage out of 10 gb upstash usage monthly limit"): bytes used this
@@ -488,6 +499,7 @@
   async function pollPositions() {
     try {
       const d = await getJSON("/real-open-positions");
+      failMark("pFail", "/real-open-positions", null);
       const ps = d.open_real_positions || [];
       openPos = ps;
       $("pN").textContent = ps.length ? String(ps.length) : "";
@@ -497,7 +509,7 @@
         const bad = unprot.has(p.kotak_trading_symbol), pnl = p.unrealized_pnl_inr;
         return `<div class="row"><span class="s"><i class="led ${bad ? "bad" : "ok"}"></i>${esc(p.symbol)} <span class="dim">${esc(p.side || "")} ${esc(p.qty)} · ${esc(p.strategy || "untagged")}</span></span><span class="${pnl > 0 ? "up" : pnl < 0 ? "down" : "dim"}">${pnl != null ? "₹" + Number(pnl).toFixed(0) : "-"}</span></div>`;
       }).join("") || '<div class="dim" style="font-size:11px">no open real positions</div>');
-    } catch (e) {}
+    } catch (e) { failMark("pFail", "/real-open-positions", e); }
   }
 
 
@@ -555,6 +567,7 @@
   async function pollSlTable() {
     try {
       const d = await getJSON("/real-positions-sl-today");
+      failMark("slFail", "/real-positions-sl-today", null);
       const ps = d.positions || [], rs = v => v == null ? "-" : "₹" + Number(v).toFixed(2);
       $("slN").textContent = ps.length ? String(ps.length) : "";
       $("slRows").innerHTML = ps.map((p, i) => {
@@ -597,7 +610,7 @@
             ` · <b style="color:${cp.gain_vs_deposits_inr < 0 ? "#d33" : "#2a2"}">${cp.gain_vs_deposits_inr < 0 ? "Loss" : "Gain"} ${inr(Math.abs(cp.gain_vs_deposits_inr))} (${Number(cp.gain_vs_deposits_pct).toFixed(2)}%)</b>` +
             (cp.gain_unverified ? ` <b style="color:#d80" title="Gain above 10% of net deposits: check for a deposit missing from docs/real_fund_flows.json">⚠ check deposits</b>` : "") : "") +
           (cp.unpriced_positions ? ` <span class="dim">(${cp.unpriced_positions} position(s) at entry price: no live price)</span>` : "") : "");
-    } catch (e) {}
+    } catch (e) { failMark("slFail", "/real-positions-sl-today", e); }
   }
 
   // B-1707: reconcile the account's gain/loss vs net deposits with the fill-ledger P&L (both at market, Kotak MTM)

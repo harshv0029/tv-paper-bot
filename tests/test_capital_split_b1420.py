@@ -9,7 +9,11 @@ import main
 
 
 @pytest.fixture(autouse=True)
-def _no_network_prices(monkeypatch):
+def _no_network_prices(monkeypatch, tmp_path):
+    # B-1850: own fresh DB, so a DB_PATH or open transaction left by an earlier test on the same xdist worker cannot
+    # make the positions query (which swallows errors) return no rows.
+    monkeypatch.setattr(main, "DB_PATH", str(tmp_path / "b1420.db"))
+    monkeypatch.setattr(main, "UPSTASH_REDIS_REST_URL", "")
     monkeypatch.setattr(main, "_open_positions_prices", lambda syms, wl, budget_s=None: {})
     monkeypatch.setitem(main._real_capital_cache, "value", 9644.78)
 
@@ -57,3 +61,10 @@ def test_view4_has_capital_card():
     h = (Path(main.__file__).parent / "static" / "trade-view4.html").read_text()
     assert 'id="capBox"' in h and 'id="capLine"' in h
     assert "d.capital" in h and "tied_pct" in h and "free_cash_inr" in h
+
+
+def test_view4_positions_show_failed_refresh():
+    # B-1852 (user 2026-12-03 "Yes"): a failed refresh of either positions box says so, with IST time, instead of silence
+    h = (Path(main.__file__).parent / "static" / "trade-view4.html").read_text()
+    assert 'id="slFail"' in h and 'id="pFail"' in h and "last update failed at" in h
+    assert 'failMark("slFail", "/real-positions-sl-today", e)' in h and 'failMark("pFail", "/real-open-positions", e)' in h

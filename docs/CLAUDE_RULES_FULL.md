@@ -691,6 +691,12 @@ User: "Only one movement to production during outside market hours per day / At 
   Paper-only or docs-only unapproved commits may ride along and are listed in the report.
 - Weekends/NSE holidays: the task still runs at 08:30 IST if the queue has items (market closed all day).
 - Outage auto-deploy (below) is the only other deploy; it counts as that day's deploy (open question to the user).
+- AMENDED (user 2026-12-03 11:18 IST, B-1851): "8:30 was for outside market open hours / During market hours / Take as
+  much movement to production as much I say deploy". During market hours (09:15-15:30 IST, NSE trading day) a user
+  "deploy X" is deployed RIGHT AWAY, as many times a day as the user says it (deploy-gate merges the whole branch: list
+  every unqueued commit that rides along). Never inside 09:05-09:35 IST (open protection): a "deploy" said then runs at
+  09:35. A "deploy X" said outside market hours still queues X for the 08:30 IST task. Anything Pending in the queue
+  ships with an intraday deploy and moves to Deployed.
 
 ## Outage auto-deploy exception (user 2026-11-18 13:15 IST, B-1627)
 User asked for "an auto check and mitigation agent ... protects n correct the issues raised on render" and chose
