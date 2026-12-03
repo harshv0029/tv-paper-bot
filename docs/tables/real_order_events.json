@@ -164123,7 +164123,19 @@
    "prev_state": null,
    "new_state": "sl_placed",
    "detail": "reason: initial protective SL right after entry | trailing SL trigger 190.7 (peak 194.45, ltp 194.45)"
+  },
+  {
+   "id": 13678,
+   "ts": 1796274950.4722354,
+   "symbol": "V6:SENSEX 83300 PE 03-Dec-2026",
+   "kotak_trading_symbol": "SENSEX26D0383300PE",
+   "leg": "fo_exit",
+   "event": "closed_per_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "closed_per_kotak",
+   "detail": "reason: Kotak positions show no open qty (trailing SL hit or position closed at Kotak)"
   }
  ],
- "synced_at_utc": "2026-12-03T05:15:36Z"
+ "synced_at_utc": "2026-12-03T05:16:00Z"
 }
