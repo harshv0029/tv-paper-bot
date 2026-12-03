@@ -434,3 +434,88 @@ if __name__ == "__main__":  # live probe: python3 news_signals.py RELIANCE.NS TC
     print(json.dumps({"market": ms_["market"], "sectors": {k: (v["score"], v["n"]) for k, v in ms_["sectors"].items()}}, indent=1))
     for sym in sys.argv[1:]:
         print(sym, json.dumps(entry_verdict(sym, "long", ms=ms_), indent=1)[:1500])
+
+
+# B-1864 (user 2026-12-03: NSE's revised closing auction from 07-Dec-2026 "should come to you from view 5. Why has it
+# not reached you?"). View 5 scored only the newest market headlines (48 h) for sentiment; an exchange or regulator
+# RULE change (session timings, closing auction, expiry, lot size, margin, charges, holidays) announced weeks ahead
+# was never looked for, kept, or handed on. These feeds look for it directly, keep 45 days, and /market-rule-news
+# flags each headline not yet reviewed (docs/market_rule_news_seen.json) so the daily review must act on it.
+RULE_FEEDS = tuple(("google", _gn(q)) for q in (
+    '(NSE OR BSE OR SEBI) (circular OR "new rules" OR "rule change" OR revises OR "with effect from") '
+    '(trading OR timings OR "closing auction" OR "F&O" OR derivatives OR expiry OR margin OR settlement) when:30d',
+    '("closing auction" OR "pre-open session" OR "market timings" OR "trading hours" OR "trading session") '
+    '(NSE OR BSE OR SEBI) when:30d',
+    '(SEBI OR NSE OR BSE) ("lot size" OR "weekly expiry" OR "expiry day" OR "position limit" OR "peak margin" OR '
+    '"price band" OR "circuit filter" OR "intraday leverage") when:30d',
+    '(STT OR "securities transaction tax" OR "transaction charges" OR "stamp duty" OR "exchange charges") '
+    '(F&O OR equity OR delivery OR intraday) (hike OR change OR revised) when:30d',
+    'MCX ("trading hours" OR timings OR circular OR "new rules" OR "lot size" OR expiry) when:30d',
+    '("market holiday" OR "trading holiday" OR "special trading session" OR "mock trading" OR "muhurat trading") '
+    '(NSE OR BSE OR MCX) when:30d',
+))
+_RULE_BODY_RE = re.compile(r"(?<![a-z])(nse|bse|sebi|mcx|exchange|exchanges|regulator|kotak|f&o|derivatives|stt|securities transaction tax)(?![a-z])")
+RULE_TOPICS = {
+    "session_timings": ("closing auction", "pre-open", "pre open", "market timings", "trading hours", "trading timings",
+                        "trading session", "session timings", "extends trading", "trading time", "post-close",
+                        "close at", "3:30", "3:45", "3:15", "9:15"),
+    "expiry_settlement": ("expiry", "settlement", "vwap", "t+0", "t+1"),
+    "contract_specs": ("lot size", "position limit", "contract size", "strike interval", "weekly options",
+                       "weekly expiry", "derivatives framework", "f&o rules", "f&o framework", "new f&o"),
+    "margin_leverage": ("margin", "leverage", "mtf", "pledge", "upfront"),
+    "orders_bands": ("price band", "circuit", "stop loss order", "stop-loss order", "sl order", "order types",
+                     "algo", "api trading", "order-to-trade"),
+    "charges": ("stt", "securities transaction tax", "transaction charge", "stamp duty", "brokerage", "gst on"),
+    "holidays": ("holiday", "special trading session", "special session", "mock trading", "muhurat"),
+}
+_RULE_TOPIC_RE = {k: re.compile("|".join(_WORD.format(re.escape(w)) for w in sorted(ws, key=len, reverse=True)))
+                  for k, ws in RULE_TOPICS.items()}
+_RULE_CHANGE_RE = re.compile(r"(?<![a-z])(circular|new rules?|rule changes?|revis\w*|changes?|changing|extends?|extended|"
+                             r"effective|from (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d)|w\.?e\.?f|"
+                             r"introduc\w*|launch\w*|implement\w*|scrap\w*|hike[sd]?|cut|raises?|reduc\w*|"
+                             r"proposes?|approves?|mandat\w*|announc\w*|conduct\w*|schedul\w*|framework|to start|to begin|will)(?![a-z])")
+RULE_MAX_AGE_DAYS = 45
+
+
+def rule_topics(title: str) -> list:
+    """Rule-change topics a headline is about; [] when it is not about an exchange/regulator rule change."""
+    t = " " + (title or "").lower() + " "
+    if not _RULE_BODY_RE.search(t) or not _RULE_CHANGE_RE.search(t):
+        return []
+    return [k for k, rx in _RULE_TOPIC_RE.items() if rx.search(t)]
+
+
+def rule_key(title: str) -> str:
+    """Stable dedupe key for a rule headline (publisher suffix and punctuation dropped)."""
+    t = re.sub(r"\s+-\s+[^-]{2,40}$", "", (title or "").strip().lower())
+    return re.sub(r"[^a-z0-9&+:]+", " ", t).strip()[:140]
+
+
+def rule_items(now: float = None) -> list:
+    """Exchange/regulator rule-change headlines from RULE_FEEDS plus the market feeds, newest first, at most
+    RULE_MAX_AGE_DAYS old: [{"title", "key", "ts", "age_d", "source", "link", "topics"}]. Read-only, cached."""
+    now = time.time() if now is None else now
+
+    def load():
+        seen, out = set(), []
+        for src, url in RULE_FEEDS:
+            for it in parse_rss(_fetch(url), src):
+                k = rule_key(it["title"])
+                if k and k not in seen:
+                    seen.add(k)
+                    out.append(it)
+        return out
+    raw = list(_cached("rules", load))
+    have = {rule_key(i["title"]) for i in raw}
+    raw += [i for i in market_items() if rule_key(i["title"]) not in have]
+    out, keys = [], set()
+    for it in raw:
+        topics = rule_topics(it["title"])
+        k = rule_key(it["title"])
+        if not topics or k in keys or it.get("ts") is None or now - it["ts"] > RULE_MAX_AGE_DAYS * 86400:
+            continue
+        keys.add(k)
+        out.append({"title": it["title"], "key": k, "ts": it["ts"], "age_d": round((now - it["ts"]) / 86400, 1),
+                    "source": (it.get("source") or "")[:40], "link": (it.get("link") or "")[:300], "topics": topics})
+    out.sort(key=lambda x: -x["ts"])
+    return out

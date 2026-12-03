@@ -24564,6 +24564,37 @@ def trade_view5():
     return FileResponse("static/trade-view5.html", headers={"Cache-Control": "no-store, max-age=0"})
 
 
+MARKET_RULE_SEEN_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "market_rule_news_seen.json")
+
+
+def _market_rule_seen_keys() -> set:
+    """B-1864: rule-change headline keys the daily review already acted on (git file, written by the review only)."""
+    try:
+        with open(MARKET_RULE_SEEN_FILE) as f:
+            return {str(r.get("key") or "") for r in (json.load(f).get("seen") or [])}
+    except Exception:
+        return set()
+
+
+@app.get("/market-rule-news")
+def market_rule_news_view(limit: int = 60):
+    """B-1864 (View 5): exchange / regulator rule-change headlines (session timings, closing auction, expiry, lot size,
+    margin, charges, holidays), last 45 days, newest first. `new` = not yet in docs/market_rule_news_seen.json, so the
+    daily review reads it, checks the bot against the change, and records it. No token, read-only, no Kotak call."""
+    import news_signals
+    try:
+        items = news_signals.rule_items()[:max(1, min(int(limit or 60), 200))]
+    except Exception as e:
+        return {"error": str(e), "items": [], "new_count": 0}
+    seen = _market_rule_seen_keys()
+    for it in items:
+        it["ts_ist"] = (dt.datetime.utcfromtimestamp(float(it["ts"])) + dt.timedelta(hours=5, minutes=30)).strftime("%d-%b-%Y %H:%M")
+        it["new"] = it["key"] not in seen
+    return {"items": items, "new_count": sum(1 for i in items if i["new"]), "seen_file": "docs/market_rule_news_seen.json",
+            "note": "B-1864: every new item is reviewed in the daily review (impact on session times, SL/order types, "
+                    "expiry, lot size, margin, charges, holidays), then recorded in the seen file."}
+
+
 @app.get("/news-signals")
 def news_signals_view(symbol: str = "", direction: str = "long"):
     """B-1537 news add-on, SHADOW view (no token, read-only, no Kotak call, places nothing): market and sector
