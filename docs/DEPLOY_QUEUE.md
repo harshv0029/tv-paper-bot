@@ -15,3 +15,4 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 | B-1839 | 1c4d065de | 46881087221 | 2026-12-02 17:59:24 |
 | B-1833 B-1835 B-1836 B-1840 (+B-1844 22d1e1db4, docs) | c67b102e7 22d1e1db4 | 47028897030 | 2026-12-03 09:09:24 (user "Deploy now" 08:56, 08:30 task lacked GitHub access) |
 | B-1845 B-1846 B-1847 B-1848 (+B-1849/B-1850 docs) | d7bd8e144 c26c48f37 fdf241ab7 fe2314d76 | 47045253879 | 2026-12-03 11:21:32 (user 11:18 "deploy it now", B-1851 intraday rule) |
+| B-1856 B-1852 (+B-1853..B-1855 docs) | 1d33f1602 f3718aaeb ed6fd4245 | 47051713279 | 2026-12-03 12:12:43 (user 12:09 "Deploy", B-1851 intraday rule) |

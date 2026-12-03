@@ -46930,6 +46930,85 @@ def _fno_momo_per_var(conn) -> dict:
     return per_var
 
 
+def _v6_hms(ts: float) -> str:
+    return (dt.datetime.utcfromtimestamp(ts) + dt.timedelta(minutes=IST_OFFSET_MIN)).strftime("%H:%M:%S")
+
+
+FNO_V7_REAL_LEG_PREFIX = "V7:"  # B-1857: reserved for View 7 real legs; View 7 is paper only (B-1801)
+
+
+def _fno_v6_real_today_rows(conn, kotak_trades, ltp_of=None, prefix: str = FNO_V6_REAL_LEG_PREFIX) -> list:
+    """B-1857 (user 2026-12-03): View 6's REAL-money single-leg trades of today (IST), live and closed, newest first.
+    Only entries that were actually bought on Kotak (confirmed 'B' rows of real_fo_trades, V6 legs); Kotak's own trade
+    book (kotak_trades = get_real_trades_today_list()) is ground truth for closed entry/exit/P&L."""
+    today = ist_now().strftime("%Y-%m-%d")
+    buys = conn.execute("SELECT ts, leg_key, kotak_trading_symbol, qty, price_est, notional_inr, detail FROM real_fo_trades "
+                        "WHERE day = ? AND side = 'B' AND status = 'confirmed' AND leg_key LIKE ? ORDER BY ts",
+                        (today, prefix + "%")).fetchall()
+    opens = {r["leg_key"]: r for r in conn.execute("SELECT * FROM real_fo_positions WHERE leg_key LIKE ?",
+                                                   (prefix + "%",)).fetchall()}
+    kt = sorted([t for t in (kotak_trades or []) if t.get("symbol")], key=lambda t: float(t.get("exit_time_utc") or 0))
+    used, out = set(), []
+    for i, b in enumerate(buys):
+        nxt = buys[i + 1]["ts"] if i + 1 < len(buys) and buys[i + 1]["leg_key"] == b["leg_key"] else None
+        m = re.search(r"View \d (\S+) paper entry mirrored", str(b["detail"] or ""))
+        o = opens.get(b["leg_key"])
+        is_open = o is not None and nxt is None and float(o["opened_at"] or 0) <= float(b["ts"]) + 120
+        row = {"opened_ist": _v6_hms(float(b["ts"])),
+               "contract": b["leg_key"][len(prefix):], "kotak_symbol": b["kotak_trading_symbol"],
+               "strategy_name": m.group(1) if m else None, "qty": b["qty"], "status": "open" if is_open else "closed",
+               "entry": None, "peak": None, "sl": None, "last": None, "exit": None, "closed_ist": None,
+               "close_reason": None, "pnl_inr": None, "gross_pct": None, "net_pct": None}
+        if is_open:
+            e = float(o["entry_price"])
+            last = ltp_of(o["instrument_token"]) if ltp_of else None
+            row.update(entry=e, peak=o["peak_price"], sl=o["sl_trigger_price"], last=last)
+            if last and e > 0:
+                row["gross_pct"] = round((float(last) - e) / e * 100, 2)
+                row["pnl_inr"] = round((float(last) - e) * int(o["qty"]), 2)
+        else:
+            for j, t in enumerate(kt):
+                xt = float(t.get("exit_time_utc") or 0)
+                if j in used or t["symbol"] != b["kotak_trading_symbol"] or xt < float(b["ts"]) - 60 or (nxt and xt > nxt):
+                    continue
+                used.add(j)
+                e, x = float(t.get("entry_price_native") or 0), float(t.get("exit_price_native") or 0)
+                row.update(entry=e or None, exit=x or None, pnl_inr=t.get("pnl_inr"),
+                           closed_ist=_v6_hms(xt),
+                           gross_pct=round((x - e) / e * 100, 2) if e > 0 else None)
+                break
+            s = conn.execute("SELECT status, detail FROM real_fo_trades WHERE leg_key = ? AND side = 'S' AND ts > ? "
+                             "AND status IN ('confirmed', 'closed_per_kotak') ORDER BY ts LIMIT 1",
+                             (b["leg_key"], b["ts"])).fetchone()
+            if s:
+                row["close_reason"] = "SL hit / closed at Kotak" if s["status"] == "closed_per_kotak" else (str(s["detail"] or "sold")[:120])
+        if row["gross_pct"] is not None:
+            row["net_pct"] = round(row["gross_pct"] - ROUND_TRIP_COST_PCT, 2)
+        out.append(row)
+    return out[::-1]
+
+
+@app.get("/fno-v6-real-today")
+def fno_v6_real_today(view: int = 6):
+    """B-1857: today's real-money View 6 single-leg trades (live + closed) with the strategy that entered each.
+    view=7 (user 2026-12-03 "Also on view 7"): View 7 multi-leg legs (prefix V7:); View 7 is paper only (B-1801), so
+    this stays empty until View 7 is wired to real money."""
+    prefix = FNO_V7_REAL_LEG_PREFIX if view == 7 else FNO_V6_REAL_LEG_PREFIX
+    import kotak_fo_candle_feed as _f
+    def _ltp(tok):
+        c = _f._in_progress_candles.get(str(tok))
+        return c.get("close") if c else None
+    try:
+        kt = get_real_trades_today_list()
+    except Exception:
+        kt = None
+    with closing(get_db()) as conn:
+        rows = _fno_v6_real_today_rows(conn, kt, _ltp, prefix)
+    return {"day_ist": ist_now().strftime("%Y-%m-%d"), "view": 7 if view == 7 else 6, "paper_only": view == 7,
+            "kotak_trades_known": kt is not None, "rows": rows}
+
+
+
 @app.get("/fno-momo-paper")
 def fno_momo_paper(limit: int = 100, tag: str = ""):
     """B-1676 PAPER strategy state: open position, recent trades (IST times), totals net of the 0.8% cost model."""

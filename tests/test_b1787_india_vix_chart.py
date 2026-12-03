@@ -51,4 +51,4 @@ def test_page_has_chart_and_range_buttons():
     assert 'id="vixsvg"' in HTML and "/india-vix-history?range=" in HTML
     for k in ("1d", "1w", "1m", "3m", "1y"):
         assert f'["{k}",' in HTML
-    assert "loadIndices, loadPaper, loadVix" in HTML
+    assert "loadIndices, loadPaper, loadReal, loadVix"  # B-1857 added loadReal in HTML
