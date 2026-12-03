@@ -20772,23 +20772,23 @@
    "option_type": "PE",
    "opened_ts": 1796278165.4169676,
    "entry_price": 278.85,
-   "peak_price": 297.35,
-   "stop_price": 291.403,
-   "last_price": 290.2,
-   "last_ts": 1796279030.9734454,
+   "peak_price": 278.85,
+   "stop_price": 273.273,
+   "last_price": 289.0,
+   "last_ts": 1796280339.669762,
    "entry_pchange": 5.77,
    "open_reason": "MIDCPNIFTY ATM +-10 leg (best 9.05% 5-min rise of the passing legs), 2923 contracts, index -0.46% / NIFTY -0.31%, gate fast_v3 on atm10_top5; OI long_buildup, IV 19.2%, delta -0.4729, theta -4.3565/day (1.6% of premium); 5m 9.05% / 15m 13.98% / 1h None%, IV vs index median 18.65%, 26.16 days to expiry, OI change 107.0 (since 11:22 IST)",
-   "close_ts": 1796279030.9734454,
-   "close_price": 290.2,
-   "close_reason": "trailing_sl",
-   "gross_pct": 4.0703,
-   "net_pct": 3.2703,
-   "stop_at_exit": 291.403,
-   "observed_exit_price": 290.2,
-   "observed_net_pct": 3.2703,
+   "close_ts": 1796280339.669762,
+   "close_price": 289.0,
+   "close_reason": "time_exit_15min",
+   "gross_pct": 3.6399,
+   "net_pct": 2.8399,
+   "stop_at_exit": 273.273,
+   "observed_exit_price": 289.0,
+   "observed_net_pct": 2.8399,
    "entry_meta": "{\"metrics\": {\"oi\": 2924.0, \"oi_change\": 107.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 11:22 IST\", \"iv_pct\": 19.2, \"delta\": -0.4729, \"gamma\": 0.000539, \"theta_per_day\": -4.3565, \"vega_per_vol_pt\": 15.3061, \"theta_frac\": 0.0156, \"days_to_expiry\": 26.16, \"chg15_pct\": 13.98, \"chg5_pct\": 9.05, \"chg60_pct\": null}, \"index_pct\": -0.46, \"nifty_pct\": -0.31, \"rank\": 23, \"gate\": \"fast_v3\"}",
-   "trough_price": 275.0,
-   "price_path": "[[1796278165.4,278.85],[1796278273.6,277.15],[1796278286.9,277.15],[1796278340.6,275.0],[1796278415.3,279.15],[1796278467.9,279.15],[1796278493.6,286.0],[1796278535.3,286.0],[1796278616.1,289.0],[1796278638.7,289.0],[1796278674.8,289.0],[1796278713.8,285.8],[1796278774.6,291.2],[1796278824.5,291.2],[1796278867.9,297.35],[1796278903.9,297.35],[1796278965.0,297.0],[1796279031.0,290.2]]"
+   "trough_price": 278.85,
+   "price_path": "[[1796278165.4,278.85],[1796280339.7,289.0]]"
   },
   {
    "tag": "fno_mostactive_momo__fast5m_idxconfirm_delta_ivrel_alldte__long_opt__5m__trail5_hold15__v1",
@@ -21952,5 +21952,5 @@
    "price_path": "[[1796279953.4,969.3],[1796280053.8,975.0]]"
   }
  ],
- "synced_at_utc": "2026-12-03T06:44:13Z"
+ "synced_at_utc": "2026-12-03T06:45:43Z"
 }
