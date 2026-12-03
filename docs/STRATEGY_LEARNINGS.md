@@ -2887,3 +2887,12 @@ beats the capped upside.
 - trendday_pullback family (-Rs1.43 lakh paper, never viable) parked: paper only, skipped_parked on real entry.
 - View 7: 0.8% per-leg cost was ~22% of a k=2 debit; structures now open only when cost <= 5% of capital.
 - Profit-booking / exit takeaway: on option premiums, a fixed % stop must be sized to the underlying's noise (ATR x delta), and costs must be a small share of the capital at risk, or the exit rule cannot be profitable.
+
+## 2026-12-03 daily review: real View 6 on SENSEX expiry day (B-1861)
+- 4 real legs (SENSEX 83300/83400/83100/83200 PE, weekly expiry), all stopped in 20-50 s, 1 win, net -Rs203.
+- The 13:50 leg's breach was seen before any SL rested (20 s after entry), so B-1459 sold at market: 62.80 vs trail
+  level 67.65 (-7.2%). On a thin expiry-day premium, a market exit costs more than the trail itself.
+- Same lesson as the roll 57-60 note: a 2-5% premium trail is inside expiry-day noise. Replay expiry vs non-expiry
+  before any rule change (B-1861).
+- Profit-booking / exit takeaway: on expiry-day options, the trail must clear the premium's own noise and an SL must
+  rest at Kotak before the first trail check, or the exit fills far below the intended stop.
