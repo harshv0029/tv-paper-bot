@@ -338,7 +338,7 @@ Total rows: 1596 | closed: 1069 | not closed: 527
 | B-1799 | P1 | USER | 2026-12-01 IST |  |
 | B-1806 | P1 | UPSTASH | DEPLOYED; 08:40 IST 2 Dec check: no restart, focandles SETs 0 overnight, official +198 MB mostly the 23:52 ... | follow-up |
 | B-1809 | P1 | VIEW | DEPLOYED 2026-12-02 10:07:43 IST boot (deploy-gate run 46810893165 success; live aacfb1733 contains e6b42d451) | owed, pending |
-| B-1810 | P1 | FIRST | Reproduced after the 10:07:43 IST boot (View 6 pass 10:08:28, none by 10:21) | pending, needs |
+| B-1810 | P1 | FIRST | Reproduced after the 10:07:43 IST boot (View 6 pass 10:08:28, none by 10:21) | open:, pending, needs |
 | B-1814 | P1 | BUILT | View 6 Profit (INR) / capital wrong for SENSEX variants (user 2026-12-02: "2_SINGLE ... still -26 after 104... |  |
 | B-1815 | P1 | BUILT | User 2026-12-02 12:40 IST: "Total % should be replaced by Avg return/trade |  |
 | B-1816 | P1 | BUILT | User 2026-12-02 13:30 IST "All yes": (1) Min avg return/trade % = 3 on the View 6 rule, (2) add a "Min trad... |  |
