@@ -6,6 +6,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
+| B-1859 B-1860 | 54b03fe38 47a33805f | 2026-12-03 17:14 (user "deploy B-1859 B-1860", after hours -> 08:30 IST) | No (logging + audit only) |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
