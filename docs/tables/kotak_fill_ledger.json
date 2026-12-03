@@ -1646,6 +1646,18 @@
   },
   {
    "day": "2026-12-03",
+   "trdsym": "SENSEX26D0383100PE",
+   "prod": "NRML",
+   "source": "kotak_positions",
+   "seg": "bse_fo",
+   "buy_qty": 20.0,
+   "buy_amt": 3103.0,
+   "sell_qty": 20.0,
+   "sell_amt": 3044.0,
+   "updated_at": 1796281585.6559918
+  },
+  {
+   "day": "2026-12-03",
    "trdsym": "SENSEX26D0383300PE",
    "prod": "NRML",
    "source": "kotak_positions",
@@ -1654,7 +1666,7 @@
    "buy_amt": 3793.0,
    "sell_qty": 20.0,
    "sell_amt": 3808.0,
-   "updated_at": 1796281220.064131
+   "updated_at": 1796281585.6559918
   },
   {
    "day": "2026-12-03",
@@ -1666,8 +1678,8 @@
    "buy_amt": 4064.0,
    "sell_qty": 20.0,
    "sell_amt": 4008.0,
-   "updated_at": 1796281220.064131
+   "updated_at": 1796281585.6559918
   }
  ],
- "synced_at_utc": "2026-12-03T07:01:04Z"
+ "synced_at_utc": "2026-12-03T07:08:38Z"
 }
