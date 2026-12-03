@@ -2905,3 +2905,11 @@ beats the capped upside.
 - Watch on 07-Dec: confirm in the Kotak order book that resting SLs survive 15:15-15:30 and are cancelled at 15:30.
 - Profit-booking / exit takeaway: stops now protect positions until 15:30; an extra 15 minutes of exit room exists,
   but use it only after a replay shows it adds net profit.
+
+## 2026-12-03: a market-structure change reached Claude from the user, not from View 5 (B-1864)
+- NSE announced on ~07-Nov the revised closing auction from 07-Dec (stops purged at 15:30, not 15:15). View 5 never
+  showed it: it scored only 48 h of market headlines for trade sentiment, and nobody read those headlines for rules.
+- Fix: View 5 now searches exchange/SEBI/MCX rule changes, keeps 45 days, and /market-rule-news marks unreviewed ones;
+  the daily review must act on each before its effective date and record it in docs/market_rule_news_seen.json.
+- Profit-booking / exit takeaway: session and order-type rules decide when a stop can rest and when an exit can fill;
+  a missed rule change silently breaks exits, so rule news is checked daily, not only sentiment.
