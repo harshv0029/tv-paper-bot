@@ -679,6 +679,19 @@ User, verbatim intent: "Add one weekly activity, Tuesday 5am, that you will chec
   report of 15 lines or less. Subagents never push, dispatch, deploy, call Kotak or Render, or post to GitHub; the coordinator
   merges by patch, runs the full suite, and pushes once. Watch the 5-hour usage limit: 3 agents re-reading the repo burn it faster.
 
+## One deploy a day at 08:30 IST (user 2026-12-02 18:25 IST, B-1842)
+User: "Only one movement to production during outside market hours per day / At 8:30 am / Make it a discipline".
+- Production (deploy-gate.yml -> main -> Render restart) moves at most once per calendar day, at 08:30 IST, before the
+  09:05 open-protection window. Never during market hours, never in the evening, even right after a "deploy X".
+- "deploy X" from the user = approval. Record X (B-ids, commits, IST time of approval) in docs/DEPLOY_QUEUE.md under
+  Pending. The 08:30 IST scheduled task deploys everything Pending in ONE deploy-gate run, verifies /health shows the
+  new commit, then moves the rows to Deployed with the run id and boot time.
+- Deploy-gate merges the whole branch. If origin/main..branch holds a commit that is not approved in the queue and
+  changes real entry/sizing/exit/SL/order/kill-switch code, the 08:30 task does not deploy; it reports to the user.
+  Paper-only or docs-only unapproved commits may ride along and are listed in the report.
+- Weekends/NSE holidays: the task still runs at 08:30 IST if the queue has items (market closed all day).
+- Outage auto-deploy (below) is the only other deploy; it counts as that day's deploy (open question to the user).
+
 ## Outage auto-deploy exception (user 2026-11-18 13:15 IST, B-1627)
 User asked for "an auto check and mitigation agent ... protects n correct the issues raised on render" and chose
 "Outage fixes only" for self-deploy. The intraday render-watch watchdog (.claude/skills/render-watch/SKILL.md) may run

@@ -45,6 +45,7 @@ def db(monkeypatch):
     monkeypatch.setattr(main, "sync_generic_tables_external", lambda **k: None)
     monkeypatch.setattr(main, "_fno_lot_size_cached", lambda u, *a, **k: 75)
     main._FNO_ML_PREM_HIST.clear()
+    monkeypatch.setattr(fml, "MAX_COST_SHARE", 1.0)   # B-1840 cost gate off: these fixtures test structure/exits
     yield
 
 

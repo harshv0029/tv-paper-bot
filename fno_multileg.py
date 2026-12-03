@@ -12,6 +12,11 @@ from __future__ import annotations
 import datetime as dt
 
 ROUND_TRIP_COST_PCT = 0.8          # same 0.8% cost model as View 6, charged on every leg's own entry premium
+# B-1840 cost gate (2026-12-02): the 0.8% is charged on every leg's premium, so a narrow debit spread paid ~22% of its
+# debit (dspread2) or ~9.6% (dspread4) in cost before it could earn. A structure may open only when its round-trip
+# cost is at most this share of its capital (net debit; iron fly: wing - credit). An entry filter on every View 7
+# variant, tags unchanged; a gated entry is logged as skipped_cost_share via _fno_ml_skip (never silent).
+MAX_COST_SHARE = 0.05
 LAST_ENTRY_MIN = 14 * 60 + 45      # same last entry as View 6's real legs (B-1799)
 FORCE_EXIT_MIN = 15 * 60 + 10      # out before the exchange's 15:15 cancel, as View 6's real sweep
 STRADDLE_FIRST_MIN = 9 * 60 + 45   # brk15 needs a 15-min premium history first
@@ -127,6 +132,8 @@ def build(var: dict, rows, atm, cand_row=None):
     m0 = mark(legs, "entry")
     if (st == "ifly" and m0 >= 0) or (st != "ifly" and m0 <= 0):
         return None, "no_net_debit" if st != "ifly" else "no_net_credit"
+    if cost_share(var, legs) > MAX_COST_SHARE:  # B-1840: build() is the one open path for both entry hooks
+        return None, "skipped_cost_share"
     return legs, None
 
 
@@ -146,6 +153,12 @@ def capital_pts(var: dict, legs) -> float:
 
 def cost_pts(legs) -> float:
     return round(sum(_num(lg["entry"]) for lg in legs) * ROUND_TRIP_COST_PCT / 100.0, 4)
+
+
+def cost_share(var: dict, legs) -> float:
+    """B-1840: round-trip cost as a share of capital (1.0 when capital is not positive, so it never opens)."""
+    cap = capital_pts(var, legs)
+    return round(cost_pts(legs) / cap, 6) if cap > 0 else 1.0
 
 
 def net(var: dict, legs, m_now: float) -> tuple:

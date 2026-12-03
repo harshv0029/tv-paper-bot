@@ -2880,3 +2880,10 @@ beats the capped upside.
   View 6 direction from the first 30 min (CE above open, PE below 25537). No rule changed for real money without the user.
 - Profit-booking / exit takeaway: a stop must sit outside the instrument's noise (index-ATR, not a flat premium %) and any profit-lock must clear the 0.8% cost;
   exit faster on negative stock news for holdings, and judge every exit change on INR, not equal-weight %.
+
+## 2026-12-02 B-1833/1835/1836/1840: View 6 weekly-only + ATR-stop twins, trendday parked, View 7 cost gate
+- Built from the 02-Dec View 5/6/7 research: roll 7 lost on monthly contracts (n=14, -Rs4,575, PF 0.47) and won on weekly NIFTY/SENSEX (n=6, +Rs4,144); 11/20 roll-7 trades were stopped at -2% premium (~0.08% of index on monthlies = 5m noise).
+- New paper twins: rolls 57/58 weekly-only (trail2/trail5), rolls 59/60 ATR stop (k=1.0/1.5 x index 5m ATR x |delta|). Judge after 2+ weeks of paper vs roll 7, pooled PFnet > 1.00; no tuning off one day.
+- trendday_pullback family (-Rs1.43 lakh paper, never viable) parked: paper only, skipped_parked on real entry.
+- View 7: 0.8% per-leg cost was ~22% of a k=2 debit; structures now open only when cost <= 5% of capital.
+- Profit-booking / exit takeaway: on option premiums, a fixed % stop must be sized to the underlying's noise (ATR x delta), and costs must be a small share of the capital at risk, or the exit rule cannot be profitable.

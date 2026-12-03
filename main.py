@@ -25789,7 +25789,7 @@ _UPSTASH_PAUSE_EXEMPT_TABLES = frozenset({
     "real_trades", "real_trading_control", "trading_control", "real_fo_positions", "real_fo_trades",
     "real_positions_swing_short", "signal_state_swing_short", "swing_entry_stop", "swing_trail_peak",
     "signal_state", "signal_state_short"})
-_UPSTASH_EXEMPT_MONTH_FLOOR = 0.2  # B-1821: exempt real-money writes may use at least 20% of the month
+_UPSTASH_EXEMPT_MONTH_FLOOR = 0.9  # B-1844 (was 0.2, B-1821): exempt real-money writes run until 90% of the month
 _UPSTASH_PAUSE: dict = {"day": "", "paused": False, "since": None, "skipped": {}}
 
 
@@ -25820,6 +25820,9 @@ def _upstash_month_headroom_ok(today_bytes: int, today_ops: int = 0, now=None) -
     # only 0.65 GB, so real_fo_trades / real_fo_positions / real_positions mirrors were refused from 11:35 IST on a
     # real-money day). Early in a month the pro-rata share is a few hundred MB; floor it at 20% of the month so the
     # small exempt real-money writes keep going, and keep the 90%-of-month ceiling that protects the free tier.
+    # B-1844 (2026-12-03 00:16 IST: 9 deploy boots on 02-Dec took the month to 2.56 GB = 25.6%, past the 20% floor, so
+    # from 00:06 IST every exempt real-money mirror would be refused until ~08-Dec). The real-money writes are a few KB;
+    # the 90%-of-month ceiling alone protects the free tier, so the floor is now that ceiling.
     share = max(t.day / calendar.monthrange(t.year, t.month)[1], _UPSTASH_EXEMPT_MONTH_FLOOR)
     used_b = sum(int(v[0]) for v in _upstash_month_prior.values()) + int(today_bytes or 0)
     used_o = sum(int(v[1]) for v in _upstash_month_prior.values()) + int(today_ops or 0)
@@ -44896,6 +44899,39 @@ FNO_MOMO_B1798_GRID = tuple(_b1798_variant(_B1798_BASE_A, k, kw) for k, kw in FN
     _b1798_variant(_B1798_BASE_B, k, kw) for k, kw in FNO_B1798_KNOBS if k in ("brk15", "1000to1300"))
 FNO_MOMO_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_B1798_GRID
 FNO_MOMO_ALL_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_RETIRED_VARIANTS
+# B-1835 (2026-12-02 View 6 roll 7 review, n=20): monthly contracts (DTE 8+, BANKNIFTY/FINNIFTY/MIDCPNIFTY) n=14
+#   -Rs4,575 PF(INR) 0.47; weekly NIFTY/SENSEX n=6 +Rs4,144 (only NIFTY and SENSEX have weekly expiries since Nov 2024).
+#   PAPER twins of roll 7 (fast_v3 trail2) and its trail5 twin restricted to the weekly-expiry indices via the B-1798
+#   "underlyings" leg filter (skip reason skipped_variant_index). Same entry checks and exits otherwise.
+# B-1836 (same review): 11/20 roll-7 trades never reached +0.5% and stopped at the -2% premium stop; on monthlies 2% of
+#   premium is ~0.08% of the index, inside 5-min noise. PAPER twins of roll 7 whose INITIAL stop is the index's 5-min
+#   ATR mapped to premium by the leg's delta: stop = entry - k x ATR5m x |delta|, k in {1.0, 1.5}. The 2% trail takes
+#   over once it locks at least break-even (peak x 0.98 >= entry); the stop never moves down. No index ATR or delta at
+#   entry -> no entry, logged skipped_atr_stop_unavailable (never silent).
+FNO_V6_WEEKLY_INDICES = ("NIFTY", "SENSEX")
+_FNO_V3B_BASE = next(v for v in FNO_MOMO_VARIANTS if v["tag"] == FNO_MOMO_V3B_TAG)
+_FNO_V3B_T5_BASE = next(v for v in FNO_MOMO_VARIANTS if v["tag"] == FNO_MOMO_V3B_T5_TAG)
+FNO_MOMO_B1835_WEEKLY = tuple(
+    dict(b, tag=b["tag"].replace("_alldte__long_opt__", "_alldte_weeklyonly__long_opt__"),
+         underlyings=FNO_V6_WEEKLY_INDICES) for b in (_FNO_V3B_BASE, _FNO_V3B_T5_BASE))
+FNO_ATR_STOP_KS = ((1.0, "1p0"), (1.5, "1p5"))
+FNO_MOMO_B1836_ATRSTOP = tuple(
+    dict(_FNO_V3B_BASE, tag=FNO_MOMO_V3B_TAG.replace("__trail2_hold15__", f"__trail2_hold15_atrstop{s}__"),
+         atr_stop_k=k) for k, s in FNO_ATR_STOP_KS)
+FNO_MOMO_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_B1835_WEEKLY + FNO_MOMO_B1836_ATRSTOP
+FNO_MOMO_ALL_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_RETIRED_VARIANTS
+# B-1833 (2026-12-02 View 6 review): the trendday_pullback family (every tag with "trendday": 20 variants, 210 paper
+#   trades, -Rs1,43,513 paper, never viable) is PARKED: paper keeps running and the View 6 record keeps filling, but
+#   _fno_v6_real_entry never mirrors a parked tag to Kotak (logged skipped_parked), whatever the viability rule says.
+FNO_V6_PARKED_MARKERS = ("trendday",)
+
+
+def _fno_v6_parked(tag) -> bool:
+    """B-1833: True for a View 6 tag that is parked to paper only (never a real entry)."""
+    return any(m in str(tag or "") for m in FNO_V6_PARKED_MARKERS)
+
+
+FNO_V6_PARKED_TAGS = frozenset(v["tag"] for v in FNO_MOMO_ALL_VARIANTS if _fno_v6_parked(v["tag"]))
 FNO_MOMO_UNION_UNIVERSE = "atm10_top5"
 FNO_MOMO_UNION_SINCE = "2026-12-01"
 for _v in FNO_MOMO_ALL_VARIANTS:
@@ -44963,6 +44999,59 @@ _FNO_MOMO_STATES = {v["tag"]: (_FNO_MOMO_STATE if v["tag"] == FNO_MOMO_TAG else 
 def _fno_momo_trail(variant) -> float:
     """B-1718: the variant's trailing-SL fraction (default the 2% FNO_MOMO_TRAIL_PCT)."""
     return float((variant or {}).get("trail") or FNO_MOMO_TRAIL_PCT)
+
+
+FNO_ATR5M_MIN_BARS = 3  # B-1836: completed 5-min bars needed from the 20-min index sample window
+
+
+def _fno_idx_atr5m(underlying: str, now_ts: float):
+    """B-1836: the index's 5-min ATR from _FNO_IDX_HIST (30-s samples, 20-min memory window): the window is cut into
+    5-min bars ending at now_ts, each bar's true range = max(high, prev close) - min(low, prev close), ATR = their mean.
+    None until FNO_ATR5M_MIN_BARS bars each hold >= 2 samples (a restart re-warms it in ~15 min)."""
+    pts = sorted(_FNO_IDX_HIST.get(underlying) or [])
+    bars, prev_close = [], None
+    for i in range(int(FNO_HIST_KEEP_S // 300), 0, -1):
+        lo_t, hi_t = now_ts - i * 300, now_ts - (i - 1) * 300
+        px = [p for t, p in pts if lo_t < t <= hi_t and p > 0]
+        if len(px) < 2:  # a gap breaks the run: only consecutive bars count
+            bars, prev_close = [], (px[-1] if px else None)
+            continue
+        h, l = max(px), min(px)
+        if prev_close is not None:
+            h, l = max(h, prev_close), min(l, prev_close)
+        bars.append(h - l)
+        prev_close = px[-1]
+    if len(bars) < FNO_ATR5M_MIN_BARS:
+        return None
+    return sum(bars) / len(bars)
+
+
+def _fno_atr_stop_price(variant, underlying: str, px: float, delta, now_ts: float):
+    """B-1836: (stop, detail) for an "atr_stop_k" variant: stop = px - k x ATR5m(index) x |delta|. (None, skip reason)
+    when the index ATR or the leg delta is missing, or the stop would not sit inside (0, px)."""
+    k = float((variant or {}).get("atr_stop_k") or 0.0)
+    atr = _fno_idx_atr5m(underlying, now_ts)
+    try:
+        d = abs(float(delta)) if delta is not None else None
+    except (TypeError, ValueError):
+        d = None
+    if k <= 0 or atr is None or not d:
+        return None, "skipped_atr_stop_unavailable"
+    stop = round(px - k * atr * d, 4)
+    if not 0 < stop < px:
+        return None, "skipped_atr_stop_out_of_range"
+    return stop, {"k": k, "atr5m": round(atr, 4), "delta": round(d, 4), "stop": stop}
+
+
+def _fno_momo_trail_stop(variant, row, peak: float) -> float:
+    """The held row's stop for this tick. Default: trail below the peak (unchanged). B-1836 "atr_stop_k" variants: the
+    ATR initial stop until the trail locks at least break-even (peak x (1 - trail) >= entry), then the trail; never lower
+    than the stop already resting."""
+    trail_lvl = round(peak * (1.0 - _fno_momo_trail(variant)), 4)
+    if not (variant or {}).get("atr_stop_k"):
+        return trail_lvl
+    cur = float(row["stop_price"] or 0.0)
+    return max(cur, trail_lvl) if trail_lvl >= float(row["entry_price"] or 0.0) else cur
 
 
 def _fno_momo_sentiment_strict(opt_type: str, underlying: str, pct: dict, detail: dict, breadth: bool = True):
@@ -45598,6 +45687,9 @@ def _fno_v6_real_entry(conn, tag: str, variant: dict, cand: dict, why: str = "",
             return "real_fo_off"
         leg_key = FNO_V6_REAL_LEG_PREFIX + str(cand.get("contract"))
         now = now or ist_now()
+        if _fno_v6_parked(tag):  # B-1833: parked family stays paper only, whatever the viability rule says
+            _log_real_fo_attempt(conn, leg_key, "B", "skipped_parked", detail=f"B-1833 parked to paper; tag={tag}")
+            return "skipped_parked"
         ok, vwhy = _fno_option_viable(tag)
         if not ok:
             _log_real_fo_attempt(conn, leg_key, "B", "skipped_option_not_viable", detail=f"B-1794 {vwhy}; tag={tag}")
@@ -45743,7 +45835,7 @@ def _fno_momo_step(conn, now=None, snapshot=None, now_ts=None, variant=None, quo
             price = _fno_num(cur.get("lastPrice")) if cur else 0.0
         price = price if price > 0 else (row["last_price"] or row["entry_price"])
         peak = max(row["peak_price"], price)
-        stop = round(peak * (1.0 - _fno_momo_trail(variant)), 4)
+        stop = _fno_momo_trail_stop(variant, row, peak)  # B-1836: ATR initial stop for "atr_stop_k" variants
         top_n = FNO_V2_TOP_N if variant["gate"] in ("mtf_v2", "fast_v3", "pullback_v4") else FNO_MOMO_TOP_N  # B-1714
         try:  # B-1750: the observed premium path (one point per tick) decides a frozen quote
             held_path = json.loads(row["price_path"]) if "price_path" in row.keys() and row["price_path"] else []
@@ -45848,11 +45940,18 @@ def _fno_momo_step(conn, now=None, snapshot=None, now_ts=None, variant=None, quo
             if senti is True and variant["gate"] in ("oigreeks", "strict_oigreeks"):  # B-1686: OI + Greeks decide the buy
                 ok, oig_skip = _fno_momo_oi_greeks_gate(om)
                 senti = True if ok else None if ok is None else False
+            atr_d = None
+            if senti is True and variant.get("atr_stop_k"):  # B-1836: initial stop from the index 5-min ATR x |delta|
+                atr_stop, atr_d = _fno_atr_stop_price(variant, cand["underlying"], cand["lastPrice"],
+                                                      (om or {}).get("delta"), now_ts)
+                if atr_stop is None:
+                    senti, oig_skip = False, atr_d
+                    print(f"[FNO_MOMO] {tag} {atr_d} {cand.get('contract')} (no entry)")
             if senti is not True:
                 scan["skip"] = oig_skip or ("skipped_sentiment_unknown" if senti is None else "skipped_sentiment_disagrees")
             else:
                 px = cand["lastPrice"]
-                stop = round(px * (1.0 - _fno_momo_trail(variant)), 4)
+                stop = atr_d["stop"] if atr_d else round(px * (1.0 - _fno_momo_trail(variant)), 4)
                 why = (f"top{cand['rank']} {cand['underlying']} by contracts traded, +{cand['pChange']}% (largest), "
                        f"index {pct.get(cand['underlying'])}% / NIFTY {pct.get('NIFTY')}%, gate {variant['gate']}")
                 if _fno_momo_is_atm10(variant):  # B-1777: the plan's own ranking over the ATM +-10 legs
@@ -45876,6 +45975,9 @@ def _fno_momo_step(conn, now=None, snapshot=None, now_ts=None, variant=None, quo
                             f"OI change {om.get('oi_change')} ({om.get('oi_change_basis')})")
                 meta = {"metrics": om, "index_pct": pct.get(cand["underlying"]), "nifty_pct": pct.get("NIFTY"),
                         "rank": cand["rank"], "gate": variant["gate"]}
+                if atr_d:
+                    meta["atr_stop"] = atr_d  # B-1836
+                    why += f"; ATR stop {stop} (k {atr_d['k']} x 5m ATR {atr_d['atr5m']} x |delta| {atr_d['delta']})"
                 conn.execute("INSERT INTO fno_momo_paper_trades (tag, day, status, contract, underlying, option_type, "
                              "opened_ts, entry_price, peak_price, stop_price, last_price, last_ts, entry_pchange, "
                              "open_reason, entry_meta, trough_price, price_path) "
@@ -47354,6 +47456,7 @@ def fno_option_viability_get():
     return {"slots": [dict(s, count=counts.get(s["name"]),
                            admits_first=sum(1 for e in ev.values() if e["admitted_by"] == s["name"])) for s in slots],
             "saved_ist": saved_ist, "variants": ev, "viable_n": sum(1 for e in ev.values() if e["admitted_by"]),
+            "parked": sorted(FNO_V6_PARKED_TAGS),  # B-1833: never a real entry
             "restore_pending": _fno_viab_restore_pending("fno_option_viability"),  # B-1809
             "mode": "live (B-1799): a viable variant's paper entry is also bought for real when the F&O real switch is on"}
 
