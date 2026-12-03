@@ -20967,7 +20967,19 @@ def _fo_option_desired_trigger(row, peak: float, prev_trigger: float) -> float:
     """The trailing-SL trigger rule for one real option leg (shared by the governance pass and the B-1856 5s loop)."""
     entry = float(row["entry_price"])
     if str(row["strategy_tag"]).startswith(FNO_V6_REAL_TAG_PREFIX) and row["trail_dist"]:
-        return max(prev_trigger, peak - float(row["trail_dist"]))  # B-1799: the View 6 variant's own trail
+        # B-1858 (user 2026-12-03 "It should follow real money ticker"): the variant's trail % below the REAL contract's
+        # own peak (Kotak fill, Kotak LTP and the Kotak tick feed), not a fixed rupee distance set off the pre-trade
+        # estimate. The callers already build `peak` from the real contract only; the Kotak fill floors it.
+        tag = str(row["strategy_tag"])[len(FNO_V6_REAL_TAG_PREFIX):]
+        variant = next((v for v in FNO_MOMO_VARIANTS if v.get("tag") == tag), None)
+        fixed = max(prev_trigger, peak - float(row["trail_dist"]))  # B-1799 rule, fallback only
+        if variant is None:
+            return fixed
+        real_peak = max(float(peak), entry)
+        trail_lvl = round(real_peak * (1.0 - _fno_momo_trail(variant)), 4)
+        if variant.get("atr_stop_k") and trail_lvl < entry:
+            return fixed  # B-1836 ATR-stop variants: initial stop until the trail locks break-even, as paper
+        return max(prev_trigger, trail_lvl)
     if peak >= entry * (1 + FO_OPTION_TRAIL_ARM_PCT / 100.0):
         return max(prev_trigger, peak * (1 - FO_OPTION_TRAIL_PCT / 100.0))
     return max(prev_trigger, entry * (1 - FO_OPTION_INITIAL_STOP_PCT / 100.0))
