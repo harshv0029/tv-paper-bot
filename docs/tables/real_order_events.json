@@ -164519,7 +164519,19 @@
    "prev_state": null,
    "new_state": "confirmed",
    "detail": "reason: B-1459 trail breached: premium 66.95 at/under the intended trailing SL 67.65 (peak 71.2, resting trigger none) | exit at market"
+  },
+  {
+   "id": 13711,
+   "ts": 1796289059.6500883,
+   "symbol": "SAIL.NS",
+   "kotak_trading_symbol": "SAIL-EQ",
+   "leg": "sl",
+   "event": "filled",
+   "order_id": "261203000014281",
+   "prev_state": "resting",
+   "new_state": "filled @ Rs157.95",
+   "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=S qty=61"
   }
  ],
- "synced_at_utc": "2026-12-03T08:22:34Z"
+ "synced_at_utc": "2026-12-03T09:14:09Z"
 }
