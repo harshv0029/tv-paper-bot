@@ -166,7 +166,16 @@ function positions(p) {  // B-1813: one table, Status column, filtered by the st
 document.getElementById("strat").onchange = e => { STRAT = e.target.value; if (LASTP) positions(LASTP); };
 
 function matrix(vs) {
-  const days = [...new Set(Object.values(vs).flatMap(v => Object.keys(v.daily || {})))].sort().reverse();
+  // B-1868 (user 2026-12-04): same day cells as View 6 - net %, trades and wins per IST day, today column, 0 on a no-trade day
+  const today = ((LASTP && LASTP.now_ist) || "").slice(0, 10);
+  const days = [...new Set([today, ...Object.values(vs).flatMap(v => Object.keys(v.daily || {}))])].filter(Boolean).sort().reverse();
+  const first = v => Object.keys(v.daily || {}).sort()[0] || today;
+  const cell = (v, d) => {
+    if (d < first(v)) return '<td class="num dim">·</td>';
+    const x = (v.daily || {})[d];
+    return x ? `<td class="num mono" title="${x.n} trades, ${x.wins} wins">${pc(x.net_pct)}<br><span class="dim" style="font-size:10px">${x.n}t ${x.wins}w</span></td>`
+             : `<td class="num dim" title="${d === today ? "no closed trade yet today" : "no trade that day"}">0</td>`;
+  };
   const ev = VIAB.variants || {};
   const rows = Object.entries(vs).map(([t, v]) => ({t, v, roll: v.roll || 0, total: (v.avg_pct_per_trade ?? (v.n ? (v.net_pct_sum || 0) / v.n : null)), rank: (ev[t] || {}).rank, cw: v.cap_weighted_pct,
     viable: (ev[t] || {}).admitted_by || "", n: v.n}));
@@ -174,12 +183,12 @@ function matrix(vs) {
   const th = (k, l) => `<th data-k="${k}" data-arrow="${SORT.k === k ? (SORT.d > 0 ? " ▲" : " ▼") : ""}">${l}</th>`;
   const tb = document.getElementById("matrix");
   tb.tHead.innerHTML = `<tr>${th("roll", "Variant")}${th("viable", "Viable")}${th("rank", "Rank")}${th("n", "Trades")}${th("total", "Avg return/trade")}${th("cw", "Capital-weighted return")}` +
-    `<th>Min cap ₹</th><th>Max cap ₹</th><th>Profit ₹</th><th>Last skip</th>${days.map(d => `<th class="num">${d}</th>`).join("")}</tr>`;
+    `<th>Min cap ₹</th><th>Max cap ₹</th><th>Profit ₹</th><th>Last skip</th>${days.map(d => `<th class="num">${d}${d === today ? "<br>today" : ""}</th>`).join("")}</tr>`;
   tb.tBodies[0].innerHTML = rows.map(({t, v, rank, viable}) => `<tr><td class="mono" title="${esc(t)}">${esc(v.roll + "_MULTI_" + short(t))}</td>
     <td>${viable ? `<span class="up">${esc(viable)}</span>` : "–"}</td><td class="num mono">${rank || "–"}</td><td class="num mono">${v.n}</td>
     <td class="num mono">${pc((v.avg_pct_per_trade ?? (v.n ? (v.net_pct_sum || 0) / v.n : null)))}</td><td class="num mono" title="B-1826: Profit ₹ / total 1-lot capital x 100 (same sign as Profit ₹)">${pc(v.cap_weighted_pct)}</td><td class="num mono">${v.min_capital_inr ?? "–"}</td><td class="num mono">${v.max_capital_inr ?? "–"}</td>
     <td class="num mono">${pc(v.net_pnl_inr)}</td><td class="dim">${esc(v.last_skip || "")}</td>
-    ${days.map(d => `<td class="num mono">${v.daily && v.daily[d] ? pc(v.daily[d].net_pct) : ""}</td>`).join("")}</tr>`).join("");
+    ${days.map(d => cell(v, d)).join("")}</tr>`).join("");
   tb.tHead.querySelectorAll("th[data-k]").forEach(h => h.onclick = () => {
     SORT = {k: h.dataset.k, d: SORT.k === h.dataset.k ? -SORT.d : -1}; matrix(vs); });
 }
