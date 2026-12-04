@@ -22,6 +22,12 @@ one running + one queued.
 - Protection: `/real-protection-status` (any unprotected position = top priority, fix first).
 - Entries: `/entry-funnel` (reject_flags per category), `no_entry_day` rows in the order log.
 - News: `/news-monitor?days=N` (pass_state errors/stuck, open news trades).
+- Market rules (B-1864, user 2026-12-03: the 07-Dec CAS change was missed): `/market-rule-news` (no token). For EVERY
+  item with `new: true`: read it, check the bot against the change (session/CAS times, SL/order types, expiry and
+  settlement, lot size, margin, charges/cost model, holidays/special sessions, MCX), open a backlog row, build the fix
+  inside the rules (or list it under Input required) BEFORE its effective date, then add `{key, title, item, seen_ist}`
+  to `docs/market_rule_news_seen.json` in the review commit. Irrelevant items are recorded too, with item "n/a" and a
+  reason. Report the count under a "Market rule changes" heading even when it is 0.
 - Market-hour changes (user 2026-11-30, B-1781, every run, on your own): search the news (WebSearch, NSE/MCX
   circulars, `/news-monitor`) for any change to NSE/BSE/MCX trading hours or days in the coming 30 days: new or
   shifted holidays, special/Muhurat/mock sessions, a Saturday or Sunday session, extended or shortened hours,

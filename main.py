@@ -23643,22 +23643,32 @@ def _real_open_positions_build():
     return {"open_real_positions": result, "count": len(result)}, complete
 
 
+def _nse_cas_start_time(n=None) -> dt.time:
+    """B-1862: start of the cash Closing Auction Session on `n`'s date (15:15 IST until 06-Dec-2026, 15:30 from 07-Dec).
+    Continuous trading (market orders, SL/SL-M) ends here."""
+    import kotak_real_orders
+    m = kotak_real_orders.nse_cas_start_min(n.date() if n is not None else None)
+    return dt.time(m // 60, m % 60)
+
+
 def _exchange_purge_window(now_ist=None) -> bool:
     """True when resting orders are expected to be absent by exchange design:
     the exchange cancels ALL standing orders at 15:15 IST daily (B-309), so
     from 15:15 until the 09:15 IST open (and all weekend) a missing SL is the
     expected state, not an app failure. Also gates swing SL (re)placement retries
     (B-1444: Kotak rejects SL/SL-M in the CAS session, 15:15+ IST); never gates an exit."""
+    import kotak_real_orders
     n = now_ist or dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30)))
     mins = n.hour * 60 + n.minute
-    if mins < 15 * 60 + 15 and _tick_open_override(n, "nse"):
-        return False  # B-1512: live ticks prove an (unlisted) session is trading; the 15:15+ CAS rule still holds
+    cas = kotak_real_orders.nse_cas_start_min(n.date())  # B-1862: 15:15 until 06-Dec-2026, 15:30 from 07-Dec
+    if mins < cas and _tick_open_override(n, "nse"):
+        return False  # B-1512: live ticks prove an (unlisted) session is trading; the CAS rule still holds
     sp = nse_special_session(n)  # B-1511: a special session's own open replaces 09:15
     if sp:
-        return mins >= 15 * 60 + 15 or mins < sp[0]
+        return mins >= cas or mins < sp[0]
     if n.weekday() >= 5:
         return True
-    return mins >= 15 * 60 + 15 or mins < 9 * 60 + 15
+    return mins >= cas or mins < 9 * 60 + 15
 
 
 NEWS_MONITOR_EVERY_N_TICKS = 10      # ~5 min
@@ -24552,6 +24562,37 @@ def news_monitor_view(days: int = 30):
 def trade_view5():
     """View 5 (user 2026-11-10): news monitor - which entries/exits the news module touched, its accuracy and value."""
     return FileResponse("static/trade-view5.html", headers={"Cache-Control": "no-store, max-age=0"})
+
+
+MARKET_RULE_SEEN_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "market_rule_news_seen.json")
+
+
+def _market_rule_seen_keys() -> set:
+    """B-1864: rule-change headline keys the daily review already acted on (git file, written by the review only)."""
+    try:
+        with open(MARKET_RULE_SEEN_FILE) as f:
+            return {str(r.get("key") or "") for r in (json.load(f).get("seen") or [])}
+    except Exception:
+        return set()
+
+
+@app.get("/market-rule-news")
+def market_rule_news_view(limit: int = 60):
+    """B-1864 (View 5): exchange / regulator rule-change headlines (session timings, closing auction, expiry, lot size,
+    margin, charges, holidays), last 45 days, newest first. `new` = not yet in docs/market_rule_news_seen.json, so the
+    daily review reads it, checks the bot against the change, and records it. No token, read-only, no Kotak call."""
+    import news_signals
+    try:
+        items = news_signals.rule_items()[:max(1, min(int(limit or 60), 200))]
+    except Exception as e:
+        return {"error": str(e), "items": [], "new_count": 0}
+    seen = _market_rule_seen_keys()
+    for it in items:
+        it["ts_ist"] = (dt.datetime.utcfromtimestamp(float(it["ts"])) + dt.timedelta(hours=5, minutes=30)).strftime("%d-%b-%Y %H:%M")
+        it["new"] = it["key"] not in seen
+    return {"items": items, "new_count": sum(1 for i in items if i["new"]), "seen_file": "docs/market_rule_news_seen.json",
+            "note": "B-1864: every new item is reviewed in the daily review (impact on session times, SL/order types, "
+                    "expiry, lot size, margin, charges, holidays), then recorded in the seen file."}
 
 
 @app.get("/news-signals")
@@ -33605,6 +33646,14 @@ def _log_unlogged_kotak_orders(conn, order_rows) -> int:
     from Kotak's own fields, so the log can never silently miss an order. Runs every
     5-min reconcile; idempotent (the new row carries the order id)."""
     n = 0
+    # B-1859 (daily review 2026-12-03): the 13:08 IST sweep, one minute after the 13:07 deploy boot, ran before the
+    # order log's git restore landed and tagged 22 of the bot's own orders UNLOGGED (every one had its app row once
+    # restored). While real_order_events is not restored yet, skip the sweep; the next 5-min pass decides. If the
+    # restore stays unreachable past _GIT_TIER_UNHYDRATED_PUSH_AFTER_S the sweep runs anyway (never hides an order).
+    if "real_order_events" not in _git_tier_hydrated:
+        since = _git_tier_unhydrated_since.setdefault("real_order_events", time.time())
+        if time.time() - since < _GIT_TIER_UNHYDRATED_PUSH_AFTER_S:
+            return 0
     try:  # B-1448: write any queued send outcome first, so an order this app sent is logged as sent, not UNLOGGED
         _flush_pending_kotak_sends(conn, min_age=10.0)
     except Exception as e:  # noqa: BLE001
@@ -35117,8 +35166,8 @@ def _no_entry_day_check(conn, now=None) -> dict | None:
         if done:
             return None
         n_entries = conn.execute(
-            "SELECT COUNT(*) FROM real_order_events WHERE ts >= ? AND leg IN ('entry', 'short_entry') "
-            "AND event IN ('confirmed', 'filled', 'placed')", (start,)).fetchone()[0]
+            "SELECT COUNT(*) FROM real_order_events WHERE ts >= ? AND leg IN ('entry', 'short_entry', 'fo_entry') "
+            "AND event IN ('confirmed', 'filled', 'placed')", (start,)).fetchone()[0]  # B-1860: F&O entries log fo_entry
         if n_entries:
             return None
         cats = entry_funnel().get("categories", {})
@@ -39593,7 +39642,7 @@ def _swing_stop_breached_exit(conn, symbol: str, stop: float, ltp: float, label:
     if _ca_hold_suspected_gap(conn, symbol, ltp, stop, f"{label} breach"):
         return True  # B-1765: looks like an un-applied bonus/split, not a real breach - no sell, no stale SL
     _n = ist_now()
-    if _nse_closed_day(_n) or not (dt.time(9, 15) <= _n.time() < dt.time(15, 15)):
+    if _nse_closed_day(_n) or not (dt.time(9, 15) <= _n.time() < _nse_cas_start_time(_n)):  # B-1862
         return False  # outside the session a market sell is rejected; the 09:15 pass handles it
     row = conn.execute("SELECT * FROM real_positions_swing WHERE symbol = ?", (symbol,)).fetchone()
     if not row:
@@ -39653,7 +39702,7 @@ def _swing_market_exit_now(conn, symbol: str, why: str) -> dict:
     Kotak's held qty through the swing engine's own exit (_maybe_place_real_swing_exit, reason logged). Never sells
     more than Kotak holds; a failed cancel sends no sell (no double sell)."""
     _n = ist_now()
-    if _nse_closed_day(_n) or not (dt.time(9, 15) <= _n.time() < dt.time(15, 15)):
+    if _nse_closed_day(_n) or not (dt.time(9, 15) <= _n.time() < _nse_cas_start_time(_n)):  # B-1862
         return {"symbol": symbol, "status": "deferred_outside_session"}
     row = conn.execute("SELECT * FROM real_positions_swing WHERE symbol = ?", (symbol,)).fetchone()
     if not row:

@@ -91,3 +91,12 @@ def test_b1510_view4_shows_reject_flags():
     assert 'id="rejBox"' in html and 'getJSON("/entry-funnel")' in html
     for k in ("reject_flags", "viability", "money", "other"):
         assert k in html
+
+
+def test_b1860_fo_entry_counts_as_a_real_entry(db, monkeypatch):
+    # 03-Dec-2026: 4 real View 6 option legs entered, yet the audit wrote no_entry_day (only entry/short_entry counted).
+    monkeypatch.setattr(main, "_no_entry_day_checked", "")
+    monkeypatch.setattr(main, "is_nse_trading_day", lambda d=None: True)
+    with closing(main.get_db()) as c:
+        main._log_real_order_event(c, "V6:SENSEX 83300 PE", "fo_entry", "confirmed", reason="test")
+        assert main._no_entry_day_check(c, now=dt.datetime(2026, 11, 6, 15, 40)) is None

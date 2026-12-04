@@ -63,6 +63,10 @@
 </div>
 <div class="wrap"><table><thead><tr><th>Time (IST)</th><th>Symbol</th><th>Side</th><th>On</th><th>Strategy / engine</th><th>News verdict</th><th>Bot entered?</th><th>Changed an order?</th><th>Confirmed + confident?</th><th>Live tick?</th><th class="num">Stock score</th><th class="num">Price then</th><th class="num">Move after</th><th>Verdict right?</th><th>Why</th></tr></thead><tbody id="log"></tbody></table></div>
 
+<h2>0 · Market rule changes (exchange / SEBI / MCX, last 45 days)</h2>
+<div class="sub">B-1864: session timings, closing auction, expiry, lot size, margin, charges and holidays. NEW = not yet reviewed and recorded in docs/market_rule_news_seen.json; the daily review checks the bot against every NEW item before its effective date.</div>
+<div class="wrap"><table><thead><tr><th>Time (IST)</th><th>Headline</th><th>Publisher</th><th>Topics</th><th>Reviewed?</th></tr></thead><tbody id="rules"></tbody></table></div>
+
 <h2>6 · News items read (the source of every decision)</h2>
 <div class="sub">The latest market and sector headlines the module read, newest first. "Counted towards" shows which score each one fed. Stock-specific items appear under "news items read" inside each decision row above.</div>
 <div class="wrap"><table><thead><tr><th>Time (IST)</th><th>Headline</th><th>Publisher</th><th class="num">Score</th><th>Hard event</th><th>Counted towards</th></tr></thead><tbody id="feed"></tbody></table></div>
@@ -145,7 +149,13 @@ async function load() {
   } catch (e) { $("err").textContent = "Could not load /news-monitor: " + e.message; }
 }
 ["fkind", "fact"].forEach(id => $(id).onchange = paint); $("fsym").oninput = paint;
-load(); setInterval(load, 30000);
+async function loadRules() {
+  try {
+    const d = await (await fetch("/market-rule-news", {cache: "no-store"})).json();
+    $("rules").innerHTML = (d.items || []).map(r => `<tr><td class="mono">${esc(r.ts_ist)}</td><td>${link(r.title, r.link)}</td><td class="why">${esc(r.source)}</td><td class="why">${esc((r.topics || []).join(", "))}</td><td>${r.new ? '<span class="pill r">NEW</span>' : "reviewed"}</td></tr>`).join("") || '<tr><td colspan="5" class="empty">' + esc(d.error || "No rule-change headlines in the last 45 days.") + '</td></tr>';
+  } catch (e) { $("rules").innerHTML = '<tr><td colspan="5" class="empty">Rule feed unavailable.</td></tr>'; }
+}
+load(); setInterval(load, 30000); loadRules(); setInterval(loadRules, 600000);
 </script>
 </body>
 </html>

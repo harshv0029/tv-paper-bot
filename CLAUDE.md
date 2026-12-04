@@ -53,7 +53,7 @@ full file wins.
 ## Real-money safety (never relax without an explicit user ask)
 - No trade without an SL or SL-M, in any category.
 - The 09:15 IST open: protect every open holding first. The exchange cancels all resting
-  orders at 15:15 IST. That is not a bug, and you never re-place an SL after 15:15.
+  orders at 15:15 IST (15:30 from 07-Dec-2026, revised CAS, B-1862). That is not a bug, and you never re-place an SL after it.
 - Every open position, tracked or not, long or short, every category, is checked against
   Kotak every 5 min. Run this in-process (`_scheduler_tick`). The Actions cron is only a
   secondary check. An unprotected position is auto-healed, and the alarm stays loud when
@@ -66,6 +66,7 @@ full file wins.
   engine.
 - Every real order or cancel is logged with `reason=`, mirrored to Upstash, and journaled
   in git.
+- Upstash sleeps outside market hours (09:00-15:45 IST trading days), every month (user 2026-12-03, B-1865); ask before any off-hours use.
 - No state lives only on Render's disk. A new table or state needs an Upstash mirror plus
   a restore-on-wipe test. A new real-position table also needs the 5-min governance backfill.
 - Ask before adding any new kill switch. There are three: equity, F&O and swing. Share one
@@ -98,6 +99,7 @@ full file wins.
 - Methodology is in `docs/INDICATOR_COMBINATORICS_METHODOLOGY.md`. When the user shares a
   book or resource, try every strategy in it.
 - Re-test every registry tag every 6 months (`scripts/retest_due.py`).
+- Market rule news (B-1864, user 2026-12-03): the daily review reads `/market-rule-news`; every `new` item is checked against the bot, fixed before its effective date, and recorded in `docs/market_rule_news_seen.json`.
 - NSE official MCP (`mcp__NSE_Bhavcopy__*`, `mcp__NSE_LIVE__*`, B-1669): user 2026-11-22 "use them whenever you think useful". Research, reviews and data checks only; never a real entry/SL source (1-3 min delayed, informational terms).
 - Single-leg options (user 2026-11-27, B-1757): candidates come from each index's ATM +-10 strike legs (CE+PE), chosen by
   our own logic, plus (user 2026-12-01, B-1786) each index's top-5 most-traded contracts, for every View 6

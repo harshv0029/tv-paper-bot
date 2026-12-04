@@ -2887,3 +2887,29 @@ beats the capped upside.
 - trendday_pullback family (-Rs1.43 lakh paper, never viable) parked: paper only, skipped_parked on real entry.
 - View 7: 0.8% per-leg cost was ~22% of a k=2 debit; structures now open only when cost <= 5% of capital.
 - Profit-booking / exit takeaway: on option premiums, a fixed % stop must be sized to the underlying's noise (ATR x delta), and costs must be a small share of the capital at risk, or the exit rule cannot be profitable.
+
+## 2026-12-03 daily review: real View 6 on SENSEX expiry day (B-1861)
+- 4 real legs (SENSEX 83300/83400/83100/83200 PE, weekly expiry), all stopped in 20-50 s, 1 win, net -Rs203.
+- The 13:50 leg's breach was seen before any SL rested (20 s after entry), so B-1459 sold at market: 62.80 vs trail
+  level 67.65 (-7.2%). On a thin expiry-day premium, a market exit costs more than the trail itself.
+- Same lesson as the roll 57-60 note: a 2-5% premium trail is inside expiry-day noise. Replay expiry vs non-expiry
+  before any rule change (B-1861).
+- Profit-booking / exit takeaway: on expiry-day options, the trail must clear the premium's own noise and an SL must
+  rest at Kotak before the first trail check, or the exit fills far below the intended stop.
+
+## 2026-12-03: NSE Closing Auction Session moves to 15:30 from 07-Dec-2026 (B-1862, B-1863)
+- From Mon 07-Dec-2026 continuous cash trading runs to 15:30 IST; the CAS is 15:30-15:40 (was 15:15-15:35); F&O trades to
+  15:45. SL/SL-M are still not allowed in the CAS, so resting stops are cancelled at 15:30, not 15:15.
+- Every "15:15 purge" check now asks one date-aware function (kotak_real_orders.nse_cas_start_min). Exit and entry
+  cutoffs (15:10/15:14) were left as they are: they are real-money rules and stay early (safe) until replayed (B-1863).
+- Watch on 07-Dec: confirm in the Kotak order book that resting SLs survive 15:15-15:30 and are cancelled at 15:30.
+- Profit-booking / exit takeaway: stops now protect positions until 15:30; an extra 15 minutes of exit room exists,
+  but use it only after a replay shows it adds net profit.
+
+## 2026-12-03: a market-structure change reached Claude from the user, not from View 5 (B-1864)
+- NSE announced on ~07-Nov the revised closing auction from 07-Dec (stops purged at 15:30, not 15:15). View 5 never
+  showed it: it scored only 48 h of market headlines for trade sentiment, and nobody read those headlines for rules.
+- Fix: View 5 now searches exchange/SEBI/MCX rule changes, keeps 45 days, and /market-rule-news marks unreviewed ones;
+  the daily review must act on each before its effective date and record it in docs/market_rule_news_seen.json.
+- Profit-booking / exit takeaway: session and order-type rules decide when a stop can rest and when an exit can fill;
+  a missed rule change silently breaks exits, so rule news is checked daily, not only sentiment.

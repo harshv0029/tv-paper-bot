@@ -1723,10 +1723,29 @@ def _place_real_stop_loss_unlocked(kotak_trading_symbol: str, qty: int, trigger_
     return res
 
 
-def _in_closing_session() -> bool:
+# B-1862 (user 2026-12-03 "CAS system is changing from 7th Dec 2026"): NSE's revised Closing Auction Session.
+# Until 06-Dec-2026 continuous cash trading ends 15:15 IST and CAS runs 15:15-15:35 (the exchange cancels resting
+# SL/SL-M at 15:15 and rejects new ones). From 07-Dec-2026 continuous trading runs to 15:30, CAS 15:30-15:40
+# (15:30-15:31 transition, 15:31-15:36 market+limit, 15:36-15:40 limit only, random close in the last 2 min),
+# post-close 15:50-16:00; SL/SL-M still not allowed in CAS, so the purge moves to 15:30. F&O trades to 15:45.
+NSE_CAS_V2_FROM = (2026, 12, 7)
+
+
+def nse_cas_start_min(d=None) -> int:
+    """Minute of day (IST) at which the cash Closing Auction Session starts on date `d` (default today IST):
+    15:15 before 07-Dec-2026, 15:30 from then (B-1862). Resting SL/SL-M are cancelled and new ones rejected from it."""
     import datetime as _dt
-    n = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=5, minutes=30)))
-    return n.hour * 60 + n.minute >= 15 * 60 + 15
+    if d is None:
+        d = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=5, minutes=30))).date()
+    elif isinstance(d, _dt.datetime):
+        d = d.date()
+    return 15 * 60 + 30 if (d.year, d.month, d.day) >= NSE_CAS_V2_FROM else 15 * 60 + 15
+
+
+def _in_closing_session(now_ist=None) -> bool:
+    import datetime as _dt
+    n = now_ist or _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=5, minutes=30)))
+    return n.hour * 60 + n.minute >= nse_cas_start_min(n.date())  # B-1862: 15:15 until 06-Dec-2026, 15:30 from 07-Dec
 
 
 def cancel_converted_stop_orders(kotak_trading_symbol: str, stale_trigger: float) -> list:
