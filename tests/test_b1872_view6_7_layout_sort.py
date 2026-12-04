@@ -20,3 +20,8 @@ def test_view6_rejects_after_daily_matrix_and_vix_chart_kept():
     assert V6.index("B-1822: entry rejects per index") > V6.rindex("refresh();")
     assert 'id="vixsvg"' in V6 and "loadVix" in V6
     assert not re.search(r'getElementById\("indices"\)\.innerHTML = `<div[^`]*India VIX', V6)
+
+
+def test_b1873_daily_matrix_first_column_sticky():
+    for page, sel in ((V6, "#mtable"), (V7, "#matrix")):
+        assert f"{sel} th:first-child,{sel} td:first-child{{position:sticky;left:0;" in page
