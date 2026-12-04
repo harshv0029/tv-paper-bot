@@ -391,7 +391,6 @@ def _b1709_upstash_offhours_clock_independent(monkeypatch):
     """B-1709: the off-hours Upstash block follows the wall clock; tests run with it off unless they set the months."""
     import main as _m
     monkeypatch.setattr(_m, "_UPSTASH_OFFHOURS_ZERO_MONTHS", frozenset())
-    monkeypatch.setattr(_m, "_UPSTASH_OFFHOURS_ZERO_ALWAYS", False)  # B-1865: tests opt in
     monkeypatch.setitem(_m._UPSTASH_OFFHOURS, "catchup_pending", False)
     monkeypatch.setitem(_m._UPSTASH_OFFHOURS, "slot_select_deferred", False)
 
