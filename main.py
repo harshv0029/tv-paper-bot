@@ -25312,6 +25312,7 @@ SCAN_SLA_BUDGETS = {
     "equity_5m_bar_sweep": 300,   # every NSE equity x its strategies, once per closed 5m bar, before the next bar
     "view6_view7_fno_pass": 60,   # View 6 variants x indices + View 7 legs; 30 s loop on 1-min-fresh quotes
     "scheduler_tick": 300,        # open-position checks: every open position every 5 min (governance rule)
+    "upstash_mirror_push": 300,   # B-1878: restart-safety push of every changed table, own thread
 }
 _SCAN_SLA: dict = {"day": None, "engines": {}}
 
@@ -35713,11 +35714,12 @@ async def _scheduler_tick():
         await _timed_aw(asyncio.to_thread(_flush_funnel_pending), "_flush_funnel_pending")  # B-1514: before the mirror push so it rides this pass
     except Exception as e:
         print(f"[entry_funnel] tick flush failed (non-fatal): {e}")
-    try:
-        # B-1810: timed (was untimed: the first tick after each boot spent ~14 min here restoring every table)
-        await _timed_aw(asyncio.to_thread(sync_generic_tables_external), "sync_generic_tables_external")
-    except Exception as e:
-        print(f"[table_mirror] tick sync failed (non-fatal): {e}")
+    if not _GENERIC_PUSH_THREAD_STARTED:  # B-1878: the push has its own thread; this path is only its fallback
+        try:
+            # B-1810: timed (was untimed: the first tick after each boot spent ~14 min here restoring every table)
+            await _timed_aw(asyncio.to_thread(sync_generic_tables_external), "sync_generic_tables_external")
+        except Exception as e:
+            print(f"[table_mirror] tick sync failed (non-fatal): {e}")
     try:
         await _timed_aw(asyncio.to_thread(_maybe_sync_fo_option_candles_external), "_maybe_sync_fo_option_candles_external")
     except Exception as e:
@@ -36039,11 +36041,14 @@ async def _start_scheduler():
         anyio.to_thread.current_default_thread_limiter().total_tokens = 80
     except Exception as e:  # noqa: BLE001
         print(f"[threadpool] could not raise worker limit (non-fatal): {e}")
-    global _BACKGROUND_THREADS_STARTED
+    global _BACKGROUND_THREADS_STARTED, _GENERIC_PUSH_THREAD_STARTED
     if not _BACKGROUND_THREADS_STARTED:  # once per process: a test's repeated startups must not stack copies
         _BACKGROUND_THREADS_STARTED = True
         threading.Thread(target=_git_tier_push_loop, name="git-tier-push", daemon=True).start()  # B-1349
         threading.Thread(target=_unprotected_backcheck_loop, name="unprotected-backcheck", daemon=True).start()  # B-1354
+        if not os.environ.get("PYTEST_CURRENT_TEST"):
+            threading.Thread(target=_generic_mirror_push_loop, name="upstash-push", daemon=True).start()  # B-1878
+            _GENERIC_PUSH_THREAD_STARTED = True
         if not os.environ.get("PYTEST_CURRENT_TEST"):
             threading.Thread(target=_fo_option_fast_trail_loop, name="fo-fast-trail", daemon=True).start()  # B-1856
         if not os.environ.get("PYTEST_CURRENT_TEST"):
@@ -42247,6 +42252,34 @@ def _git_tier_push_wait(seconds):
     _git_tier_push_wake.clear()
 
 
+# B-1878 (render-watch 2026-12-04 11:31 IST): the Upstash table push rode the scheduler tick and took 216-526 s a pass
+# (push:real_fo_trades 187 s, push:fno_momo_paper_trades 309 s, restore 830-923 s after a boot), so ticks ran
+# 479-664 s against a 30 s interval and every equity scan / exit check waited on it. Same fix as B-1349 / B-1354:
+# its own daemon thread on a wall clock. The tick keeps the call only while this thread is not running.
+_GENERIC_PUSH_THREAD_STARTED = False
+GENERIC_PUSH_EVERY_SECONDS = 30
+_GENERIC_PUSH_LOOP = {"runs": 0, "last_s": None, "last_end_ts": None, "last_error": None}
+
+
+def _generic_mirror_push_loop(sleep=time.sleep, rounds=None, sync=None):
+    """B-1878: restore (when needed) and push every changed Upstash-tier table, off the scheduler tick. Never raises."""
+    sync = sync or sync_generic_tables_external
+    n = 0
+    while rounds is None or n < rounds:
+        t0 = time.time()
+        try:
+            sync()
+            _GENERIC_PUSH_LOOP["last_error"] = None
+        except Exception as e:  # noqa: BLE001
+            _GENERIC_PUSH_LOOP["last_error"] = str(e)[:200]
+            print(f"[table_mirror] push loop failed (non-fatal): {e}")
+        secs = round(time.time() - t0, 2)
+        _GENERIC_PUSH_LOOP.update(runs=_GENERIC_PUSH_LOOP["runs"] + 1, last_s=secs, last_end_ts=time.time())
+        _scan_sla_record("upstash_mirror_push", secs)
+        n += 1
+        sleep(max(1.0, GENERIC_PUSH_EVERY_SECONDS - secs))
+
+
 def _git_tier_push_loop(sleep=_git_tier_push_wait, rounds=None):
     """B-1349 (2026-10-23): the order-log push used to ride the scheduler tick, after an awaited Kotak reconcile with no
     timeout, so a slow tick or a hung reconcile stopped it (last push 09:27 IST while orders kept coming). It now has
@@ -42276,7 +42309,12 @@ def _git_tier_push_status() -> dict:
     """B-1349: /health shows how old the last successful order-log push is, so a stall is visible, not silent."""
     ts = _git_tier_push_last_ok.get("real_order_events")
     return {"order_log_git_push_age_s": round(time.time() - ts) if ts else None,
-            "order_log_git_restored": "real_order_events" in _git_tier_hydrated}  # B-1516: False = pushes held back
+            "order_log_git_restored": "real_order_events" in _git_tier_hydrated,  # B-1516: False = pushes held back
+            "upstash_push_thread": _GENERIC_PUSH_THREAD_STARTED,  # B-1878
+            "upstash_push_last_s": _GENERIC_PUSH_LOOP["last_s"],
+            "upstash_push_age_s": (round(time.time() - _GENERIC_PUSH_LOOP["last_end_ts"])
+                                   if _GENERIC_PUSH_LOOP["last_end_ts"] else None),
+            "upstash_push_last_error": _GENERIC_PUSH_LOOP["last_error"]}
 
 
 async def _tracked_union_memory_loop():
