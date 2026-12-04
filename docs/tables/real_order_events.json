@@ -165109,5 +165109,5 @@
    "detail": "reason: NSE market opened (calendar session window): protection pass, then queued-entry replay | {\"segment\": \"nse\", \"calendar_open\": true, \"ticks\": {\"open\": true, \"reason\": \"15 nse symbols printed new trades today within 120s\", \"symbols\": [\"DIVISLAB.NS\", \"DLF.NS\", \"FORTIS.NS\", \"GROWW.NS\", \"HDFCBANK.NS\", \"HEROMOTOCO.NS\", \"HINDZINC.NS\", \"HYUNDAI.NS\", \"IDEA.NS\", \"IDFCFIRSTB.NS\"], \"count\": 15, \"segment\": \"nse\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 17.7}, \"replay\": {\"placed\": 0, \"dropped\": 0, \"requeued\": 0, \"considered\": 0}}"
   }
  ],
- "synced_at_utc": "2026-12-04T03:45:26Z"
+ "synced_at_utc": "2026-12-04T04:11:56Z"
 }
