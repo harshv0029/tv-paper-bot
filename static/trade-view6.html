@@ -76,61 +76,6 @@
     <tbody id="vb-slots"><tr><td colspan="11" class="empty">loading…</td></tr></tbody></table></div>
 </div>
 
-<!-- B-1822: entry rejects per index, as View 4's box (viability / money / other), from /fno-option-rejects every 30 s. Read-only. -->
-<h2><span id="orejTitle">Entry rejects · rolling 24 h (IST)</span> · viability / money / other <span class="dim mono" id="orejN"></span>
-  <span style="float:right;font-weight:normal"><button id="orejM24" class="mono" style="font-size:11px">Rolling 24 h</button> <button id="orejMToday" class="mono" style="font-size:11px">Today (IST)</button></span></h2>
-<div class="dim mono" id="orejWin" style="font-size:10.5px;margin:-4px 0 4px"></div>
-<div class="wrap" style="overflow-x:auto"><table class="mono" style="width:100%;font-size:11.5px"><thead><tr>
-  <th>Index</th><th title="Paper entries fired by any variant">Fired</th><th id="orejPlacedH">Placed</th>
-  <th id="orejViabH" title="Rejected by this view's own option viability rule">Viability</th>
-  <th title="Rejected because free Kotak cash / budget / margin could not buy 1 lot">Money</th>
-  <th title="Rejected by another rule: entry cutoff, already open, no contract, spread, stop not placeable, daily loss cap...">Other</th>
-  <th>Top skip reasons</th><th title="Which KPI of the closest viability slot failed (evaluated now)">Viability factors failed</th>
-  <th title="Variants that fired on this index: name ×fired (✓ viable now, ✗ not viable: factors)">Strategies</th><th>Verdict</th></tr></thead>
-  <tbody id="orejRows"><tr><td colspan="10" class="dim">loading…</td></tr></tbody></table></div>
-<script>
-(function () {
-  const VIEW = 6;
-  const X = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
-  const G = id => document.getElementById(id);
-  let mode = "rolling", last = null;
-  try { mode = localStorage.getItem("v" + VIEW + "rejMode") || "rolling"; } catch (e) {}
-  function setMode(m) {
-    mode = m;
-    try { localStorage.setItem("v" + VIEW + "rejMode", m); } catch (e) {}
-    G("orejM24").style.fontWeight = m === "rolling" ? "700" : "400";
-    G("orejMToday").style.fontWeight = m === "today" ? "700" : "400";
-    poll();
-  }
-  const kv = o => Object.entries(o || {}).slice(0, 4).map(([k, n]) => `${X(k)} ${n}`).join(", ") || "-";
-  function draw(d) {
-    G("orejTitle").textContent = d.mode === "today" ? "Entry rejects today (IST)" : "Entry rejects · rolling 24 h (IST)";
-    G("orejWin").textContent = `window ${d.since_ist || "-"} → ${d.until_ist || "-"} · ${d.definition_slots || 0} enabled viability slot(s)` +
-      (d.paper_only ? " · paper only: Placed = paper entries the View 7 rule admits now" : ` · real F&O switch ${d.real_fo_on ? "ON" : "OFF"}`) + " · " + (d.note || "");
-    if (d.paper_only) G("orejPlacedH").textContent = "Viable (paper)";
-    const t = {f: 0, p: 0, v: 0, m: 0, o: 0};
-    G("orejRows").innerHTML = Object.entries(d.indices || {}).map(([u, o]) => {
-      const f = o.reject_flags || {};
-      t.f += o.fired || 0; t.p += o.placed || 0; t.v += f.viability || 0; t.m += f.money || 0; t.o += f.other || 0;
-      const strat = Object.entries(o.strategies || {}).map(([n, s]) =>
-        `${X(n)} ×${s.fired || 0}${s.viable === false ? ` ✗ <span class="dim">${X((s.factors || []).join("/"))}</span>` : s.viable ? " ✓" : ""}`).join("<br>") || "-";
-      const red = o.fired > 0 && !(o.placed > 0);
-      return `<tr><td>${X(u)}</td><td>${o.fired || 0}</td><td>${o.placed || 0}</td><td>${f.viability || 0}</td><td>${f.money || 0}</td>` +
-        `<td>${f.other || 0}</td><td class="dim">${kv(o.skip_reasons)}</td><td class="dim">${kv(o.viability_factors)}</td>` +
-        `<td style="font-size:10.5px">${strat}</td><td style="color:${red ? "#e5484d" : "inherit"}">${X(o.verdict)}</td></tr>`;
-    }).join("") || '<tr><td colspan="10" class="dim">nothing fired in this window</td></tr>';
-    G("orejN").textContent = `fired ${t.f} · ${d.paper_only ? "viable" : "placed"} ${t.p} · viability ${t.v} · money ${t.m} · other ${t.o}`;
-  }
-  function poll() {
-    fetch(`/fno-option-rejects?view=${VIEW}&mode=${mode}`, {cache: "no-store"}).then(r => r.json()).then(d => { last = d; draw(d); })
-      .catch(e => { G("orejN").textContent = "unavailable: " + (e.message || e); });
-  }
-  G("orejM24").onclick = () => setMode("rolling");
-  G("orejMToday").onclick = () => setMode("today");
-  setMode(mode);
-  setInterval(poll, 30000);
-})();
-</script>
 <h2>Daily net P&amp;L by variant <span class="dim mono">(B-1773: % net of cost, closed paper trades summed per IST day; newest day first, back to each variant's first trade day; click any column header to sort)</span></h2>
 <div class="wrap" id="dmatrix"><div class="empty">loading…</div></div>
 
@@ -193,8 +138,7 @@
     const r = await fetch("/fno-most-active-by-index?per_index=5", {cache: "no-store"});
     if (!r.ok) throw new Error("index lists HTTP " + r.status);
     const j = await r.json();
-    const vx = j.india_vix || {};
-    document.getElementById("indices").innerHTML = `<div class="dim mono" style="margin:4px 0 8px">India VIX ${vx.last == null ? "–" : f2(vx.last)} (${pct(vx.pct)} on the day)${num(vx.pct) >= 5 ? ' <span class="down">· CE buys blocked (VIX up 5%+)</span>' : ""}</div>` + IDX.map(u => table(u, (j.indices || {})[u])).join("");
+    document.getElementById("indices").innerHTML = IDX.map(u => table(u, (j.indices || {})[u])).join("");
     document.getElementById("when").textContent = "Fetched " + (j.fetched_ist || "–") + (j.cached ? " (cached)" : "");
     const errs = Object.entries(j.errors || {});
     return j.ok ? "" : "NSE lists unavailable" + (errs.length ? ": " + errs.map(e => e.join(" ")).join("; ") : "");
@@ -377,6 +321,61 @@
   document.getElementById("pvar").addEventListener("change", () => { busy = false; refresh(); });
   refresh();
   setInterval(refresh, 60000);
+</script>
+<!-- B-1822: entry rejects per index, as View 4's box (viability / money / other), from /fno-option-rejects every 30 s. Read-only. -->
+<h2><span id="orejTitle">Entry rejects · rolling 24 h (IST)</span> · viability / money / other <span class="dim mono" id="orejN"></span>
+  <span style="float:right;font-weight:normal"><button id="orejM24" class="mono" style="font-size:11px">Rolling 24 h</button> <button id="orejMToday" class="mono" style="font-size:11px">Today (IST)</button></span></h2>
+<div class="dim mono" id="orejWin" style="font-size:10.5px;margin:-4px 0 4px"></div>
+<div class="wrap" style="overflow-x:auto"><table class="mono" style="width:100%;font-size:11.5px"><thead><tr>
+  <th>Index</th><th title="Paper entries fired by any variant">Fired</th><th id="orejPlacedH">Placed</th>
+  <th id="orejViabH" title="Rejected by this view's own option viability rule">Viability</th>
+  <th title="Rejected because free Kotak cash / budget / margin could not buy 1 lot">Money</th>
+  <th title="Rejected by another rule: entry cutoff, already open, no contract, spread, stop not placeable, daily loss cap...">Other</th>
+  <th>Top skip reasons</th><th title="Which KPI of the closest viability slot failed (evaluated now)">Viability factors failed</th>
+  <th title="Variants that fired on this index: name ×fired (✓ viable now, ✗ not viable: factors)">Strategies</th><th>Verdict</th></tr></thead>
+  <tbody id="orejRows"><tr><td colspan="10" class="dim">loading…</td></tr></tbody></table></div>
+<script>
+(function () {
+  const VIEW = 6;
+  const X = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+  const G = id => document.getElementById(id);
+  let mode = "rolling", last = null;
+  try { mode = localStorage.getItem("v" + VIEW + "rejMode") || "rolling"; } catch (e) {}
+  function setMode(m) {
+    mode = m;
+    try { localStorage.setItem("v" + VIEW + "rejMode", m); } catch (e) {}
+    G("orejM24").style.fontWeight = m === "rolling" ? "700" : "400";
+    G("orejMToday").style.fontWeight = m === "today" ? "700" : "400";
+    poll();
+  }
+  const kv = o => Object.entries(o || {}).slice(0, 4).map(([k, n]) => `${X(k)} ${n}`).join(", ") || "-";
+  function draw(d) {
+    G("orejTitle").textContent = d.mode === "today" ? "Entry rejects today (IST)" : "Entry rejects · rolling 24 h (IST)";
+    G("orejWin").textContent = `window ${d.since_ist || "-"} → ${d.until_ist || "-"} · ${d.definition_slots || 0} enabled viability slot(s)` +
+      (d.paper_only ? " · paper only: Placed = paper entries the View 7 rule admits now" : ` · real F&O switch ${d.real_fo_on ? "ON" : "OFF"}`) + " · " + (d.note || "");
+    if (d.paper_only) G("orejPlacedH").textContent = "Viable (paper)";
+    const t = {f: 0, p: 0, v: 0, m: 0, o: 0};
+    G("orejRows").innerHTML = Object.entries(d.indices || {}).map(([u, o]) => {
+      const f = o.reject_flags || {};
+      t.f += o.fired || 0; t.p += o.placed || 0; t.v += f.viability || 0; t.m += f.money || 0; t.o += f.other || 0;
+      const strat = Object.entries(o.strategies || {}).map(([n, s]) =>
+        `${X(n)} ×${s.fired || 0}${s.viable === false ? ` ✗ <span class="dim">${X((s.factors || []).join("/"))}</span>` : s.viable ? " ✓" : ""}`).join("<br>") || "-";
+      const red = o.fired > 0 && !(o.placed > 0);
+      return `<tr><td>${X(u)}</td><td>${o.fired || 0}</td><td>${o.placed || 0}</td><td>${f.viability || 0}</td><td>${f.money || 0}</td>` +
+        `<td>${f.other || 0}</td><td class="dim">${kv(o.skip_reasons)}</td><td class="dim">${kv(o.viability_factors)}</td>` +
+        `<td style="font-size:10.5px">${strat}</td><td style="color:${red ? "#e5484d" : "inherit"}">${X(o.verdict)}</td></tr>`;
+    }).join("") || '<tr><td colspan="10" class="dim">nothing fired in this window</td></tr>';
+    G("orejN").textContent = `fired ${t.f} · ${d.paper_only ? "viable" : "placed"} ${t.p} · viability ${t.v} · money ${t.m} · other ${t.o}`;
+  }
+  function poll() {
+    fetch(`/fno-option-rejects?view=${VIEW}&mode=${mode}`, {cache: "no-store"}).then(r => r.json()).then(d => { last = d; draw(d); })
+      .catch(e => { G("orejN").textContent = "unavailable: " + (e.message || e); });
+  }
+  G("orejM24").onclick = () => setMode("rolling");
+  G("orejMToday").onclick = () => setMode("today");
+  setMode(mode);
+  setInterval(poll, 30000);
+})();
 </script>
 </body>
 </html>
