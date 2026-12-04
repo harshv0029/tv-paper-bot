@@ -24542,7 +24542,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 2065.0, \"oi_change\": -63.0, \"oi_build\": \"short_covering\", \"oi_change_basis\": \"since 10:43 IST\", \"iv_pct\": 16.2, \"delta\": 0.469, \"gamma\": 0.000145, \"theta_per_day\": -26.8339, \"vega_per_vol_pt\": 67.1876, \"theta_frac\": 0.0278, \"days_to_expiry\": 25.16, \"chg15_pct\": 2.18, \"chg5_pct\": 0.02, \"score\": 0.7467, \"leverage\": 31.31}, \"index_pct\": 1.68, \"nifty_pct\": 0.52, \"rank\": 6, \"gate\": \"atmchain_v1\"}",
    "trough_price": 913.55,
    "price_path": "[[1796364427.9,963.65],[1796364643.9,913.55]]"
+  },
+  {
+   "tag": "fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1",
+   "day": "2026-12-04",
+   "status": "closed",
+   "contract": "BANKNIFTY 65200 CE 29-Dec-2026",
+   "underlying": "BANKNIFTY",
+   "option_type": "CE",
+   "opened_ts": 1796364824.2741036,
+   "entry_price": 786.2,
+   "peak_price": 786.2,
+   "stop_price": 770.476,
+   "last_price": 762.4,
+   "last_ts": 1796364849.3755796,
+   "entry_pchange": 61.87,
+   "open_reason": "BANKNIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 6604 contracts, index 1.45% / NIFTY 0.38%, gate basic on atm10_top5; OI short_covering, IV 16.31%, delta 0.4077, theta -25.7364/day (3.3% of premium)",
+   "close_ts": 1796364849.3755796,
+   "close_price": 762.4,
+   "close_reason": "trailing_sl",
+   "gross_pct": -3.0272,
+   "net_pct": -3.8272,
+   "stop_at_exit": 770.476,
+   "observed_exit_price": 762.4,
+   "observed_net_pct": -3.8272,
+   "entry_meta": "{\"metrics\": {\"oi\": 1586.0, \"oi_change\": -52.0, \"oi_build\": \"short_covering\", \"oi_change_basis\": \"since 10:46 IST\", \"iv_pct\": 16.31, \"delta\": 0.4077, \"gamma\": 0.000141, \"theta_per_day\": -25.7364, \"vega_per_vol_pt\": 65.4378, \"theta_frac\": 0.0327, \"days_to_expiry\": 25.16}, \"index_pct\": 1.45, \"nifty_pct\": 0.38, \"rank\": 41, \"gate\": \"basic\"}",
+   "trough_price": 762.4,
+   "price_path": "[[1796364824.3,786.2],[1796364849.4,762.4]]"
   }
  ],
- "synced_at_utc": "2026-12-04T06:12:55Z"
+ "synced_at_utc": "2026-12-04T06:14:46Z"
 }
