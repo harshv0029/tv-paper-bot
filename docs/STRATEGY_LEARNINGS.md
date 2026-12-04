@@ -2919,3 +2919,16 @@ beats the capped upside.
 - NIFTY weekly legs earn most (+12%/trade), BANKNIFTY monthly legs lose (-2.5%): leverage and DTE matter more than the signal.
 - Built 32 paper-only View 6 tags (roomier exits x index filters x ATR initial stop) and 6 View 7 tags; judge each against its base on the same scans after 5 sessions.
 - Profit-booking / exit takeaway: for option buys on this signal, do not cap winners with a fixed target; give a 5-8% trail and a 30-60 min hold, and cut losing indices rather than tightening stops.
+
+## 2026-12-04 IST - B-1867 View 5 news-trade paper variants
+- View 5 had one news strategy per side (3% stop, 0.5%-of-entry trail, 7-day hold). Its 0.5% trail is tighter than
+  normal daily noise on a news mover, so most closes are trail exits; the open question is whether a roomier stop and
+  trail with a shorter hold (news drift is front-loaded in the first 1-3 sessions) keeps more of the move.
+- Grid (paper only, 52 tags): stop 2%/5% x trail 1.0%/1.5% x hold 2/3 days, plus the base exit, crossed with entry
+  filters all / pub3 (3+ publishers) / react (B-1551 market-reacting test). One unit, no adds, so exits compare cleanly.
+- Separate table news_paper_variants: every real-money news query keys on symbol + direction in news_trades, so twin
+  rows there could have been read as the real position. Isolation by table is cheaper than auditing ~10 queries.
+- Promotion rule: a variant is brought to the user for real use only when it beats the base on the same news events
+  over enough closed trades (net of 0.8%), never off one day.
+- Profit-booking / exit takeaway: test roomier trails with shorter holds on news drift; a trail tighter than the
+  stock's normal noise books the cost, not the move.

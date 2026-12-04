@@ -42141,6 +42141,58 @@ AUTO-GENERATED from `strategy_registry.REGISTRY` by `scripts/gen_strategy_result
 | morning_star_bos__retest_full__long__1d__bf0d0_rr2d0__v1 | morning_star_bos | retest_full | long | 1d | bf0d0_rr2d0 | swing | 1.060 | 26.5 | 0.044 | 49 | 49.5 |  | yes | full_nse | pattern-lab (scripts/pattern_lab.py via sector-rotation-backtest.yml), 2026-10-10 IST, cost 0.8% |
 | morning_star_bos__retest_full__long__1d__bf0d5_rr1d5__v1 | morning_star_bos | retest_full | long | 1d | bf0d5_rr1d5 | swing | 1.034 | 32.6 | 0.023 | 46 | 70.375 |  | yes | full_nse | pattern-lab (scripts/pattern_lab.py via sector-rotation-backtest.yml), 2026-10-10 IST, cost 0.8% |
 | morning_star_bos__retest_full__long__1d__bf0d5_rr2d0__v1 | morning_star_bos | retest_full | long | 1d | bf0d5_rr2d0 | swing | 0.796 | 27.5 | -0.148 | 40 | 71.25 |  | no | full_nse | pattern-lab (scripts/pattern_lab.py via sector-rotation-backtest.yml), 2026-10-10 IST, cost 0.8% |
+| news_event__confirmed_all__long__1d__s2_t1p0_h2d__v1 | news_event | confirmed_all | long | 1d | s2_t1p0_h2d | swing |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_all__long__1d__s2_t1p0_h3d__v1 | news_event | confirmed_all | long | 1d | s2_t1p0_h3d | swing |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_all__long__1d__s2_t1p5_h2d__v1 | news_event | confirmed_all | long | 1d | s2_t1p5_h2d | swing |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_all__long__1d__s2_t1p5_h3d__v1 | news_event | confirmed_all | long | 1d | s2_t1p5_h3d | swing |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_all__long__1d__s5_t1p0_h2d__v1 | news_event | confirmed_all | long | 1d | s5_t1p0_h2d | swing |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_all__long__1d__s5_t1p0_h3d__v1 | news_event | confirmed_all | long | 1d | s5_t1p0_h3d | swing |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_all__long__1d__s5_t1p5_h2d__v1 | news_event | confirmed_all | long | 1d | s5_t1p5_h2d | swing |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_all__long__1d__s5_t1p5_h3d__v1 | news_event | confirmed_all | long | 1d | s5_t1p5_h3d | swing |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_all__short__1d__s2_t1p0_h2d__v1 | news_event | confirmed_all | short | 1d | s2_t1p0_h2d | short_sell |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_all__short__1d__s2_t1p0_h3d__v1 | news_event | confirmed_all | short | 1d | s2_t1p0_h3d | short_sell |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_all__short__1d__s2_t1p5_h2d__v1 | news_event | confirmed_all | short | 1d | s2_t1p5_h2d | short_sell |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_all__short__1d__s2_t1p5_h3d__v1 | news_event | confirmed_all | short | 1d | s2_t1p5_h3d | short_sell |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_all__short__1d__s5_t1p0_h2d__v1 | news_event | confirmed_all | short | 1d | s5_t1p0_h2d | short_sell |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_all__short__1d__s5_t1p0_h3d__v1 | news_event | confirmed_all | short | 1d | s5_t1p0_h3d | short_sell |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_all__short__1d__s5_t1p5_h2d__v1 | news_event | confirmed_all | short | 1d | s5_t1p5_h2d | short_sell |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_all__short__1d__s5_t1p5_h3d__v1 | news_event | confirmed_all | short | 1d | s5_t1p5_h3d | short_sell |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_pub3__long__1d__s2_t1p0_h2d__v1 | news_event | confirmed_pub3 | long | 1d | s2_t1p0_h2d | swing |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_pub3__long__1d__s2_t1p0_h3d__v1 | news_event | confirmed_pub3 | long | 1d | s2_t1p0_h3d | swing |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_pub3__long__1d__s2_t1p5_h2d__v1 | news_event | confirmed_pub3 | long | 1d | s2_t1p5_h2d | swing |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_pub3__long__1d__s2_t1p5_h3d__v1 | news_event | confirmed_pub3 | long | 1d | s2_t1p5_h3d | swing |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_pub3__long__1d__s3_t0p5_h7d__v1 | news_event | confirmed_pub3 | long | 1d | s3_t0p5_h7d | swing |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_pub3__long__1d__s5_t1p0_h2d__v1 | news_event | confirmed_pub3 | long | 1d | s5_t1p0_h2d | swing |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_pub3__long__1d__s5_t1p0_h3d__v1 | news_event | confirmed_pub3 | long | 1d | s5_t1p0_h3d | swing |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_pub3__long__1d__s5_t1p5_h2d__v1 | news_event | confirmed_pub3 | long | 1d | s5_t1p5_h2d | swing |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_pub3__long__1d__s5_t1p5_h3d__v1 | news_event | confirmed_pub3 | long | 1d | s5_t1p5_h3d | swing |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_pub3__short__1d__s2_t1p0_h2d__v1 | news_event | confirmed_pub3 | short | 1d | s2_t1p0_h2d | short_sell |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_pub3__short__1d__s2_t1p0_h3d__v1 | news_event | confirmed_pub3 | short | 1d | s2_t1p0_h3d | short_sell |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_pub3__short__1d__s2_t1p5_h2d__v1 | news_event | confirmed_pub3 | short | 1d | s2_t1p5_h2d | short_sell |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_pub3__short__1d__s2_t1p5_h3d__v1 | news_event | confirmed_pub3 | short | 1d | s2_t1p5_h3d | short_sell |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_pub3__short__1d__s3_t0p5_h7d__v1 | news_event | confirmed_pub3 | short | 1d | s3_t0p5_h7d | short_sell |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_pub3__short__1d__s5_t1p0_h2d__v1 | news_event | confirmed_pub3 | short | 1d | s5_t1p0_h2d | short_sell |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_pub3__short__1d__s5_t1p0_h3d__v1 | news_event | confirmed_pub3 | short | 1d | s5_t1p0_h3d | short_sell |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_pub3__short__1d__s5_t1p5_h2d__v1 | news_event | confirmed_pub3 | short | 1d | s5_t1p5_h2d | short_sell |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_pub3__short__1d__s5_t1p5_h3d__v1 | news_event | confirmed_pub3 | short | 1d | s5_t1p5_h3d | short_sell |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_react__long__1d__s2_t1p0_h2d__v1 | news_event | confirmed_react | long | 1d | s2_t1p0_h2d | swing |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_react__long__1d__s2_t1p0_h3d__v1 | news_event | confirmed_react | long | 1d | s2_t1p0_h3d | swing |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_react__long__1d__s2_t1p5_h2d__v1 | news_event | confirmed_react | long | 1d | s2_t1p5_h2d | swing |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_react__long__1d__s2_t1p5_h3d__v1 | news_event | confirmed_react | long | 1d | s2_t1p5_h3d | swing |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_react__long__1d__s3_t0p5_h7d__v1 | news_event | confirmed_react | long | 1d | s3_t0p5_h7d | swing |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_react__long__1d__s5_t1p0_h2d__v1 | news_event | confirmed_react | long | 1d | s5_t1p0_h2d | swing |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_react__long__1d__s5_t1p0_h3d__v1 | news_event | confirmed_react | long | 1d | s5_t1p0_h3d | swing |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_react__long__1d__s5_t1p5_h2d__v1 | news_event | confirmed_react | long | 1d | s5_t1p5_h2d | swing |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_react__long__1d__s5_t1p5_h3d__v1 | news_event | confirmed_react | long | 1d | s5_t1p5_h3d | swing |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_react__short__1d__s2_t1p0_h2d__v1 | news_event | confirmed_react | short | 1d | s2_t1p0_h2d | short_sell |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_react__short__1d__s2_t1p0_h3d__v1 | news_event | confirmed_react | short | 1d | s2_t1p0_h3d | short_sell |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_react__short__1d__s2_t1p5_h2d__v1 | news_event | confirmed_react | short | 1d | s2_t1p5_h2d | short_sell |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_react__short__1d__s2_t1p5_h3d__v1 | news_event | confirmed_react | short | 1d | s2_t1p5_h3d | short_sell |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_react__short__1d__s3_t0p5_h7d__v1 | news_event | confirmed_react | short | 1d | s3_t0p5_h7d | short_sell |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_react__short__1d__s5_t1p0_h2d__v1 | news_event | confirmed_react | short | 1d | s5_t1p0_h2d | short_sell |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_react__short__1d__s5_t1p0_h3d__v1 | news_event | confirmed_react | short | 1d | s5_t1p0_h3d | short_sell |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_react__short__1d__s5_t1p5_h2d__v1 | news_event | confirmed_react | short | 1d | s5_t1p5_h2d | short_sell |  |  |  |  |  |  | n/a |  |  |
+| news_event__confirmed_react__short__1d__s5_t1p5_h3d__v1 | news_event | confirmed_react | short | 1d | s5_t1p5_h3d | short_sell |  |  |  |  |  |  | n/a |  |  |
 | ob_retest__swing_break__long__15m__tmo20__v1 | ob_retest | swing_break | long | 15m | tmo20 | swing | 0.000 | 1.5 |  | 909 | 1.0825 |  | no | n200_swing_watchlist | pattern-lab (scripts/pattern_lab.py via sector-rotation-backtest.yml), 2026-10-10 IST, cost 0.8% |
 | ob_retest__swing_break__short__15m__tmo20__v1 | ob_retest | swing_break | short | 15m | tmo20 | short_sell | 0.000 | 1.2 |  | 927 | 1.1275 |  | no | n200_swing_watchlist | pattern-lab (scripts/pattern_lab.py via sector-rotation-backtest.yml), 2026-10-10 IST, cost 0.8% |
 | ob_scalp__unscreened__long__5m__bf0d5_to18__v1 | ob_scalp | unscreened | long | 5m | bf0d5_to18 | swing | 0.038 | 9.3 | -0.873 | 615 | 1.1266666666666665 |  | no | n200_swing_watchlist | pattern-lab (scripts/pattern_lab.py via sector-rotation-backtest.yml), 2026-10-10 IST, cost 0.8% |

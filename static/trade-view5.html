@@ -75,6 +75,9 @@
 <div class="sub">Every row is a PAPER trade. A REAL badge means Kotak also filled a real share (good news: 1 share long; bad news: 1 share intraday short). "Real order" says what happened to that real attempt, for example "skipped: not enough money".</div>
 <div class="sub" id="ntstats"></div>
 <div class="wrap"><table><thead><tr><th>Opened (IST)</th><th>Symbol</th><th>Side</th><th>Money</th><th>Real order</th><th>Status</th><th class="num">Units</th><th class="num">Entry</th><th class="num">Stop</th><th class="num">Score now / peak</th><th class="num">P&amp;L after costs</th><th>Closed (IST)</th><th>Why opened</th><th>Why closed</th></tr></thead><tbody id="nt"></tbody></table></div>
+<h2>5b · Paper variants of the news trade (B-1867): other stops, trails, holds and entry filters</h2>
+<div class="sub">PAPER ONLY, never a real order. Tag reads confirmed_&lt;filter&gt;__&lt;side&gt;__1d__s&lt;stop %&gt;_t&lt;trail % of entry&gt;_h&lt;max hold days&gt;. Filters: all = same entry as above; pub3 = 3+ publishers; react = the stock is reacting now (day move, beats NIFTY, volume). Net of the 0.8% cost, best first.</div>
+<div class="wrap"><table><thead><tr><th>Variant</th><th>Side</th><th class="num">Closed</th><th class="num">Open</th><th class="num">Win %</th><th class="num">Avg net %</th><th class="num">Total net %</th></tr></thead><tbody id="nv"></tbody></table></div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -146,6 +149,7 @@ async function load() {
     const ns_ = d.news_trade_stats || {};
     $("ntstats").textContent = "Paper results of the news rule (real shares are separate, see the Money column). " + (ns_.long ? f("Long", ns_.long) + " · " + f("Short", ns_.short) : "");
     $("nt").innerHTML = (d.news_trades || []).map(t => `<tr><td class="mono">${esc(t.opened_ist)}</td><td class="mono">${esc(t.symbol)}</td><td>${esc(t.direction)}</td><td>${t.mode === "real" ? '<span class="pill g"><b>REAL</b></span>' : '<span class="pill m"><b>PAPER</b></span>'}</td><td class="why">${realAttempt(t)}</td><td>${esc(t.status)}</td><td class="num mono">${t.units}</td><td class="num mono">${num(t.entry_price)}</td><td class="num mono">${num(t.stop_price)}</td><td class="num mono">${num(t.last_score)} / ${num(t.peak_score)}</td><td class="num mono">${t.status === "closed" ? signed(t.pnl_pct) : (t.open_move_pct == null ? '<span class="dim">open</span>' : signed(t.open_move_pct) + ' <span class="dim">open</span>')}</td><td class="mono">${esc(t.closed_ist || "")}</td><td class="why">${esc(t.open_reason)}${chain(t.evidence)}</td><td class="why">${esc(t.close_reason || "")}</td></tr>`).join("") || '<tr><td colspan="14" class="empty">No news trade yet. One opens when two or more trusted publishers confirm a hard event on a watchlist stock and a live tick exists.</td></tr>';
+    $("nv").innerHTML = (d.news_variant_stats || []).map(v => `<tr><td class="mono">${esc(v.tag)}</td><td>${esc(v.direction)}</td><td class="num mono">${v.closed}</td><td class="num mono">${v.open}</td><td class="num mono">${v.win_pct ?? ""}</td><td class="num mono">${v.avg_net_pct == null ? "" : signed(v.avg_net_pct)}</td><td class="num mono">${signed(v.total_net_pct)}</td></tr>`).join("") || '<tr><td colspan="7" class="empty">No variant trade yet. Variants open on the same confirmed news as the trades above.</td></tr>';
   } catch (e) { $("err").textContent = "Could not load /news-monitor: " + e.message; }
 }
 ["fkind", "fact"].forEach(id => $(id).onchange = paint); $("fsym").oninput = paint;

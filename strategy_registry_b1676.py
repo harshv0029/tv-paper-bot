@@ -218,6 +218,7 @@ def build():
     out += _b1798_grid()  # B-1798
     out += _b1835_b1836()  # B-1835 / B-1836
     out += _b1866_grid()  # B-1866
+    out += _b1867_news_grid()  # B-1867
     out = [dataclasses.replace(d, notes=REACTIVATED_X + d.notes) if "RETIRED" in (d.notes or "") else d
            for d in out]  # B-1778
     for knob, desc in ATMCL_GRID:  # B-1772 exit grid on the lev40 twin
@@ -345,6 +346,32 @@ def _b1866_grid():
                               "median peak +2.9%, p75 +9.5%. Hypotheses to paper-test, not tuned."),
                     notes=("ACTIVE paper plan. Base " + sig + " (atmchain_v1). Filter: " + fdesc + ". Exit: " + edesc +
                            ", sentiment flip, stale quote, 15:15 forced. Net of 0.8% cost. PAPER ONLY (parked).")))
+    return out
+
+
+def _b1867_news_grid():
+    """B-1867 (user 2026-12-04): View 5 news-trade paper variants (main.NEWS_VARIANTS), PAPER ONLY, no real path."""
+    out = []
+    exits = [(st, tr, h) for st in (2, 5) for tr in (1.0, 1.5) for h in (2, 3)] + [(3, 0.5, 7)]
+    fdesc = {"all": "same entry as the base news trade", "pub3": "3+ trusted publishers",
+             "react": "stock reacting now (B-1551 test: day move, beats NIFTY, not fading, volume pace)"}
+    for d in ("long", "short"):
+        for f in ("all", "pub3", "react"):
+            for st, tr, h in exits:
+                if f == "all" and (st, tr, h) == (3, 0.5, 7):
+                    continue
+                out.append(sr.StrategyDef(
+                    name=f"news_event__confirmed_{f}__{d}__1d__s{st}_t{tr:.1f}_h{h}d__v1".replace(".", "p"),
+                    asset_class=sr.AssetClass.EQUITY_SWING if d == "long" else sr.AssetClass.EQUITY_INTRADAY,
+                    categories=(sr.TradeCategory.SWING if d == "long" else sr.TradeCategory.SHORT_SELL,),
+                    timeframe="1d", status=sr.StrategyStatus.RESEARCH, entry_fn=None, metrics=None,
+                    source="main.py NEWS_VARIANTS / _news_variants_step, table news_paper_variants (B-1867)",
+                    evidence=("Base news_event__confirmed__" + d + "__1d__v1 (3% stop, 0.5% trail, 7-day hold). "
+                              "Exit/filter hypotheses to paper-test against the base on the same news, not tuned."),
+                    notes=(f"ACTIVE paper plan. Filter: {fdesc[f]}. Exit: {st}% stop, trail {tr}% of entry behind the "
+                           f"best price (B-1829 lock gap), max hold {h} days, plus sentiment weak / news reversed"
+                           + (" / 14:50 IST intraday flatten" if d == "short" else "")
+                           + ". One unit, no adds. Net of 0.8% cost. PAPER ONLY.")))
     return out
 
 
