@@ -44266,6 +44266,122 @@ def _fno_kotak_quote_rows(tokens: list, segment: str) -> dict:
     return out
 
 
+# ---- B-1871: NIFTY 50 advances/declines from Kotak quotes (NSE allIndices answers 403 to the Render IP) -------------
+# Kotak index quotes carry no breadth and Kotak quotes take only numeric nse_cm tokens, so the 50 constituents
+# (docs/nifty50_symbols.json) are mapped to tokens once per IST day and quoted in one call per minute.
+# advances = per_change > 0, declines = per_change < 0. Data for the existing strict gate only; never an entry/SL price.
+NIFTY50_BREADTH_TTL_S = 60
+NIFTY50_BREADTH_MIN_QUOTES = 40
+_NIFTY50_TOKENS = {"day": None, "map": {}, "source": None, "error": None, "scrip_ts": 0.0}
+NIFTY50_SCRIP_RETRY_S = 1800  # a whole-segment scrip download is heavy (2026-09-16 OOM history): at most 1 per 30 min
+_NIFTY50_BREADTH_CACHE = {"ts": 0.0, "data": None}
+
+
+def _nifty50_symbols() -> list:
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "nifty50_symbols.json")) as fh:
+            return [str(x).strip().upper() for x in (json.load(fh).get("symbols") or []) if str(x).strip()]
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def _nifty50_cm_tokens(feed_map=None, search=None) -> dict:
+    """{symbol: nse_cm token}, once per IST day. First the live feed's own token map ('SYM.NS' keys, already in
+    memory); only when that misses symbols, ONE whole-segment search_scrip (exact pSymbolName, freed at once)."""
+    day = ist_now().strftime("%Y-%m-%d")
+    c = _NIFTY50_TOKENS
+    syms = _nifty50_symbols()
+    if c["day"] == day and len(c["map"]) >= NIFTY50_BREADTH_MIN_QUOTES:
+        return c["map"]
+    out, src = {}, []
+    if feed_map is None:
+        try:
+            import kotak_live_feed
+            feed_map = kotak_live_feed._token_map_cache.get("value") or {}
+        except Exception:  # noqa: BLE001
+            feed_map = {}
+    for s in syms:
+        hit = feed_map.get(s + ".NS")
+        if isinstance(hit, (tuple, list)) and len(hit) == 2 and hit[0] == "nse_cm" and str(hit[1]).isdigit():
+            out[s] = str(hit[1])
+    if out:
+        src.append("feed")
+    missing = [s for s in syms if s not in out]
+    err = None
+    if missing and search is None and (time.time() - c["scrip_ts"] < NIFTY50_SCRIP_RETRY_S
+                                       or _heavy_startup_resolve_lock.locked()):
+        err, missing = "scrip fallback deferred (feed resolve running or retried < 30 min ago)", []
+    if missing:
+        c["scrip_ts"] = time.time()
+        try:
+            if search is None:
+                import kotak_neo
+                search = kotak_neo.search_scrip
+            rows = search(exchange_segment="nse_cm", symbol="")
+            want = set(missing)
+            for r in rows if isinstance(rows, list) else []:
+                name = str(r.get("pSymbolName") or "").strip().upper()
+                if name in want and name not in out and str(r.get("pTrdSymbol") or "").upper().endswith("-EQ"):
+                    if str(r.get("pSymbol") or "").isdigit():
+                        out[name] = str(r["pSymbol"])
+            del rows
+            src.append("scrip")
+        except Exception as e:  # noqa: BLE001
+            err = str(e)[:120]
+    c.update(day=day, map=out, source="+".join(src) or None,
+             error=err or (f"unresolved: {','.join(s for s in syms if s not in out)[:200]}" if len(out) < len(syms) else None))
+    return out
+
+
+def _nifty50_breadth_kotak(quote=None) -> dict:
+    """{advances, declines, unchanged, quoted, ts} from one Kotak quote of the 50 constituents, cached 60 s.
+    {} when fewer than NIFTY50_BREADTH_MIN_QUOTES quotes came back (the gate then reads 'unknown', as before)."""
+    c = _NIFTY50_BREADTH_CACHE
+    now = time.time()
+    if c["data"] is not None and now - c["ts"] < NIFTY50_BREADTH_TTL_S:
+        return c["data"]
+    toks = _nifty50_cm_tokens()
+    data = {}
+    if len(toks) >= NIFTY50_BREADTH_MIN_QUOTES:
+        q = (quote or _fno_kotak_quote_rows)(list(toks.values()), "nse_cm")
+        adv = dec = unch = n = 0
+        for t in toks.values():
+            d = q.get(t) or {}
+            if d.get("per_change") not in (None, ""):
+                pc = _fno_num(d.get("per_change"))
+            else:
+                last, close = _fno_num(d.get("ltp")), _fno_num((d.get("ohlc") or {}).get("close"))
+                if not (last and close):
+                    continue
+                pc = last - close
+            n += 1
+            adv, dec, unch = adv + (pc > 0), dec + (pc < 0), unch + (pc == 0)
+        if n >= NIFTY50_BREADTH_MIN_QUOTES:
+            data = {"advances": float(adv), "declines": float(dec), "unchanged": unch, "quoted": n,
+                    "source": "kotak", "ts": now}
+    c.update(ts=now, data=data)
+    return data
+
+
+def _fno_detail_with_kotak_breadth(index_detail: dict, errors: dict = None) -> dict:
+    """B-1871: fill NIFTY advances/declines from Kotak when NSE gave none. Never raises; NSE stays first."""
+    dn = dict(index_detail.get("NIFTY") or {})
+    if (dn.get("advances") or 0.0) + (dn.get("declines") or 0.0) > 0:
+        return index_detail
+    try:
+        b = _nifty50_breadth_kotak()
+    except Exception as e:  # noqa: BLE001
+        if errors is not None:
+            errors["kotak_breadth"] = str(e)[:120]
+        return index_detail
+    if b:
+        dn.update(advances=b["advances"], declines=b["declines"], breadth_source="kotak")
+        index_detail["NIFTY"] = dn
+    elif errors is not None:
+        errors["kotak_breadth"] = _NIFTY50_TOKENS.get("error") or "too few Kotak quotes"
+    return index_detail
+
+
 def _fno_kotak_chain(underlying: str, expiry: str = None) -> tuple:
     """(View 6 rows, error) for one index from Kotak: nearest upcoming expiry (or `expiry`, 'dd-Mon-YYYY'),
     FNO_KOTAK_BAND strikes either side of the spot, CE and PE. Contracts traded = last_volume / lot size."""
@@ -45027,6 +45143,7 @@ def _fno_by_index_snapshot() -> dict:
     for u, c in _FNO_KOTAK_SPOT_CACHE.items():  # B-1714: SENSEX open/last for the strict sentiment gate
         if u not in index_detail and c.get("last") and c.get("open"):
             index_detail[u] = {"last": c["last"], "open": c["open"]}
+    index_detail = _fno_detail_with_kotak_breadth(index_detail, raw.setdefault("errors", {}))  # B-1871
     _fno_idx_hist_note(index_detail, now)  # B-1715
     data = {"groups": groups, "sources": sources, "index_pct": index_pct,
             "index_detail": index_detail,

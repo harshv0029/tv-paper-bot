@@ -2941,3 +2941,14 @@ beats the capped upside.
   Rs 6,308 for the buy leg and Rs 1,55,969 unhedged for the short leg; it has no basket margin.
 - Profit-booking / exit takeaway: return % on max-loss capital is right for ranking spreads, but a real spread needs
   the hedged Kotak margin as its sizing base, buy leg first.
+
+## 2026-12-04 B-1871: NIFTY 50 breadth from Kotak quotes (NSE 403 blocked every breadth=True View 6 variant)
+- NSE allIndices was the only breadth source; with Render's IP on 403 the strict gate read "unknown" for every
+  breadth=True variant all day, so only the breadth=False V4 twins could enter.
+- Kotak index quotes carry no advances/declines and Kotak quotes need numeric nse_cm tokens, so breadth is rebuilt
+  from the 50 constituents: tokens once per IST day (feed token map first, whole-segment scrip search only as a
+  throttled fallback), one 50-token quote per minute, sign of per_change. Below 40 quotes it stays "unknown".
+- The constituent list is a dated file and must be refreshed after each semi-annual rebalance; a couple of stale names
+  barely move a 1.5x advances/declines ratio, but a whole stale list would.
+- Profit-booking / exit takeaway: none directly; this restores entries (and so trailing-SL exits) for the breadth
+  variants on NSE-blocked days instead of leaving them idle.

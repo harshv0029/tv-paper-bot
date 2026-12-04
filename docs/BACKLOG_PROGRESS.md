@@ -289,7 +289,7 @@ Total rows: 1629 | closed: 1070 | not closed: 559
 | B-1844 | P0 | SCHEDULED | FIXED (branch) |  |
 | B-1869 | P0 | UNKNOWN | DEPLOYED: Kotak index-quote fallback for NIFTY (Nifty 50), BANKNIFTY (Nifty Bank), FINNIFTY (Nifty Fin Serv... | awaiting, waiting |
 | B-1870 | P0 | UNKNOWN | P0 | needs, follow-up, awaiting, waiting |
-| B-1871 | P0 | UNKNOWN | P0 | needs |
+| B-1871 | P0 | UNKNOWN | P0 | needs, awaiting, waiting |
 | B-867 | P1 | DEPLOYED | 2026-10-12 | owed, verify |
 | B-1447 | P1 | WATCHDOG | 2026-11-02 22:40 IST | owed, remaining, verify |
 | B-1472 | P1 | UNKNOWN | 2026-11-05 | owed, remaining, needs, follow-up |
