@@ -6,8 +6,6 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
-| B-1866 (+B-1865, B-1711 ride along) | e31da33d7 3927abbd9 | 2026-12-04 09:18 (user "deploy B-1866", market hours -> runs 09:35 IST, outside 09:05-09:35) | No real entry/exit change: 38 paper-only View 6/7 tags (_cmb_ parked from real) |
-| B-1865 (+B-1711) | 3f0e7e9f1 (re-applied ed481f14e) 55541d1d0 | 2026-12-04 09:01 (user "deploy B-1865", before the open -> next 08:30 IST, Mon 07-Dec) | No entry/exit/SL change; Upstash refused outside 09:00-15:45 IST incl. real-money mirrors (retry at open) |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
@@ -21,3 +19,5 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 | B-1857 | 4282ab46e 31c66248f | 47059020820 | 2026-12-03 13:05 (user "Deploy 1857", B-1851 intraday rule) |
 | B-1858 (+B-1857 again) | 405555483 | 47060266565 | 2026-12-03 13:16:14 boot (user "deploy B-1858", B-1851 intraday rule) |
 | B-1859 B-1860 B-1862 B-1864 (B-1865 held out by revert d024e6177, re-applied ed481f14e) | 54b03fe38 47a33805f 742a9200d 9115e0833 | 47256950073 | 2026-12-04 08:42:05 (main 350262b07, 08:30 IST queue) |
+
+| B-1866 B-1865 B-1711 (09:35 IST, user "deploy B-1866") + B-1867 (09:45 IST, user "Deploy 1867", market hours) | e31da33d7 3927abbd9 3f0e7e9f1 55541d1d0 7b8060f25 | 47264001848 + 47265234634 | 2026-12-04 09:48:36 (main 931432695, includes B-1867) |

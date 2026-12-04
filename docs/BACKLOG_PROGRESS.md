@@ -16,11 +16,11 @@ Total rows: 1618 | closed: 1070 | not closed: 548
 | BLOCKED | 59 |
 | P1 | 39 |
 | P2 | 38 |
-| BUILT | 37 |
+| BUILT | 35 |
 | USER | 23 |
 | DONE-MERGED | 22 |
+| UNKNOWN | 20 |
 | SUPERSEDED | 19 |
-| UNKNOWN | 19 |
 | DONE-PENDING-VERIFY | 16 |
 | P3 | 9 |
 | RESEARCH | 9 |
@@ -68,6 +68,7 @@ Total rows: 1618 | closed: 1070 | not closed: 548
 | FIRST | 1 |
 | SCHEDULED | 1 |
 | B-1807 | 1 |
+| B-1866 | 1 |
 
 ## Counts by priority (all rows / not closed)
 
@@ -273,7 +274,7 @@ Total rows: 1618 | closed: 1070 | not closed: 548
 | B-789 | P? | DONE-PENDING-VERIFY | [2026-11-15 IST: EP 4h run 43689024308 registered (strategy_registry_ep4h.py): island long 4h 1.63-1.67 n~9... | owed, pending, verify, needs |
 | B-1298 | P? | DONE-PENDING-VERIFY | User 2026-10-20 IST: Trade View 2/3 data must survive a restart and stay stored until midnight | owed, pending, verify, needs |
 
-## ready-to-build (239)
+## ready-to-build (240)
 
 | ID | Pri | Status | Title | Owed keywords |
 |---|---|---|---|---|
@@ -361,7 +362,8 @@ Total rows: 1618 | closed: 1070 | not closed: 548
 | B-1859 | P1 | DAILY | QUEUED for 08:30 IST 04-Dec deploy (user 17:14 IST "deploy B-1859 B-1860") |  |
 | B-1864 | P1 | OPEN | User 2026-12-03: "This news [NSE revised CAS from 07-Dec] should come to you from view 5. Why has it not re... | awaiting, waiting |
 | B-1865 | P1 | BUILT | 2026-12-03 ~20:45 IST user "Should Upstash sleep outside market hours? -> Yes sleep" (follow-on of B-1845 i... | verify, awaiting, waiting |
-| B-1866 | P1 | BUILT | 2026-12-04 user: "make permutations n combinations of existing and newer strategies in view 5,6, and 7 ... ... | awaiting, waiting |
+| B-1866 | P1 | UNKNOWN | DEPLOYED e31da33d7, suite 4300 green, deploy run 47264001848, live 2026-12-04 09:48 IST (main 931432695) |  |
+| B-1867 | P1 | B-1866 | DEPLOYED 7b8060f25 (suite 4307 green), deploy run 47265234634, live 2026-12-04 09:48 IST (main 931432695): ... | needs |
 | B-311 | P2 | PARKED | User deferred 'later' | blocked, owner |
 | B-834 | P2 | PARKED | Sub-250-n O'Neil cells >=1.1 (flagprice 1d/1w n=28-226, hft 1d n=119-126 and 1w n=124-127; 20 cells) are an... |  |
 | B-842 | P2 | OPEN | Bidirectional follow-up from the trade-management run: the short brk20_min_rr mirror (atr3_rr4 2.468) beats... | needs, follow-up |
@@ -517,7 +519,7 @@ Total rows: 1618 | closed: 1070 | not closed: 548
 | B-1783 | P? | USER | 2026-12-01 00:25 IST |  |
 | B-1784 | P? | USER | 2026-12-01 00:50 IST | owed |
 
-## research-queue (126)
+## research-queue (125)
 
 | ID | Pri | Status | Title | Owed keywords |
 |---|---|---|---|---|
@@ -565,7 +567,6 @@ Total rows: 1618 | closed: 1070 | not closed: 548
 | B-1819 | P1 | OPEN | 2026-12-02 View 6 real fills vs the quote the 2% trail is computed on: 11:26 ask 81.25 filled 83.75 (+3.1%)... |  |
 | B-1849 | P1 | OPEN | 2026-12-03 user "Yes research" (wider or delayed trail for View 6 real trades, from B-1847 SENSEX 83300 PE ... |  |
 | B-1861 | P1 | RESEARCH | Daily review 2026-12-03 profit: all 4 real View 6 legs (SENSEX 83300/83400/83100/83200 PE, weekly-expiry da... | needs |
-| B-1867 | P1 | BUILT | B-1866 stage 2, View 5 (news trades, PAPER variants) | pending, needs, awaiting, waiting |
 | B-513 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | needs |
 | B-514 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | needs |
 | B-515 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | needs |
