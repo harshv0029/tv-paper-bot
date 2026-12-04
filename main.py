@@ -25305,6 +25305,53 @@ def _prefetch_tick_ohlc_impl(symbols, period: str = "5d", interval: str = "5m",
             "seconds": round(time.time() - t0, 2)}
 
 
+# B-1875 (user 2026-12-04): daily check that every scan cycle finishes inside its time budget (the candle / check
+# interval it relies on), per engine. In memory, reset each IST day (and on a restart: /scan-sla shows boot_ist).
+# Diagnostics only: nothing here changes an entry, exit, size or order.
+SCAN_SLA_BUDGETS = {
+    "equity_5m_bar_sweep": 300,   # every NSE equity x its strategies, once per closed 5m bar, before the next bar
+    "view6_view7_fno_pass": 60,   # View 6 variants x indices + View 7 legs; 30 s loop on 1-min-fresh quotes
+    "scheduler_tick": 300,        # open-position checks: every open position every 5 min (governance rule)
+}
+_SCAN_SLA: dict = {"day": None, "engines": {}}
+
+
+def _scan_sla_record(engine: str, seconds, covered=None, total=None, combos=None, now=None) -> None:
+    """B-1875: one finished pass. Met = within budget AND (when a coverage count is given) every item covered."""
+    try:
+        if seconds is None:
+            return
+        now_ist = ist_now() if now is None else now
+        day = now_ist.strftime("%Y-%m-%d")
+        if _SCAN_SLA["day"] != day:
+            _SCAN_SLA.update({"day": day, "engines": {}})
+        budget = SCAN_SLA_BUDGETS.get(engine, 300)
+        e = _SCAN_SLA["engines"].setdefault(engine, {"budget_s": budget, "runs": 0, "met": 0, "missed": 0,
+                                                     "sum_s": 0.0, "max_s": 0.0, "worst": [], "last": None})
+        ok = float(seconds) <= budget and (total is None or covered is None or covered >= total)
+        e["runs"] += 1
+        e["met" if ok else "missed"] += 1
+        e["sum_s"] = round(e["sum_s"] + float(seconds), 1)
+        e["max_s"] = max(e["max_s"], round(float(seconds), 1))
+        row = {"ist": now_ist.strftime("%H:%M:%S"), "s": round(float(seconds), 1), "covered": covered, "total": total,
+               "combos": combos, "met": ok}
+        e["last"] = row
+        if not ok:
+            e["worst"] = sorted(e["worst"] + [row], key=lambda r: -r["s"])[:5]
+    except Exception:  # noqa: BLE001 - diagnostics never break a scan
+        pass
+
+
+def _scan_sla_summary() -> dict:
+    out = {}
+    for k, e in _SCAN_SLA["engines"].items():
+        out[k] = {**{x: e[x] for x in ("budget_s", "runs", "met", "missed", "max_s", "worst", "last")},
+                  "avg_s": round(e["sum_s"] / e["runs"], 1) if e["runs"] else None,
+                  "met_pct": round(100.0 * e["met"] / e["runs"], 1) if e["runs"] else None,
+                  "headroom_pct": round(100.0 * (1 - e["max_s"] / e["budget_s"]), 1) if e["budget_s"] else None}
+    return out
+
+
 def _record_tick_timing(entry: dict) -> None:
     """B-1419: keep the last few tick timings for /scheduler-status (in memory; recomputed every tick)."""
     _SCHEDULER_TICK_TIMING["last"] = entry
@@ -35303,6 +35350,9 @@ async def _bar_sweep_loop():
         if st.get("status") in ("complete", "ran_out_of_bar"):
             _BAR_SWEEP_STATS["sweeps_today"] += 1
         _BAR_SWEEP_STATS["last"] = st
+        if st.get("status") in ("complete", "ran_out_of_bar"):  # B-1875: did the sweep cover every equity in the bar?
+            _scan_sla_record("equity_5m_bar_sweep", st.get("seconds"), st.get("covered"), st.get("candidates"),
+                             combos=st.get("candidates"))
 
 
 NO_ENTRY_DAY_CHECK_MIN = 15 * 60 + 35  # B-1509: after the 15:30 IST close and the last 1h swing leg
@@ -35744,6 +35794,7 @@ async def _scheduler_tick():
         "prefetch": _prefetch, "equity_scan_seconds": _scan_seconds,
         "per_symbol_seconds": round(_scan_seconds / len(symbols_this_tick), 2) if symbols_this_tick else None,
     })
+    _scan_sla_record("scheduler_tick", _tick_seconds)  # B-1875
     await asyncio.sleep(_scheduler_sleep_after_tick(_tick_seconds))
 
 
@@ -36026,6 +36077,16 @@ async def _start_scheduler():
         asyncio.create_task(kotak_fo_candle_feed.run_fo_candle_feed())
     except Exception as e:
         print(f"[kotak_fo_candle_feed] not started: {e}")
+
+
+@app.get("/scan-sla")
+def scan_sla():
+    """B-1875 (user 2026-12-04): per engine today (IST), how many scan passes finished inside their time budget
+    (the candle / check interval they rely on). Read by the 16:00 IST daily review; a miss is optimised."""
+    return {"day_ist": _SCAN_SLA["day"], "engines": _scan_sla_summary(), "budgets_s": SCAN_SLA_BUDGETS,
+            "boot_ist": (dt.datetime.utcfromtimestamp(APP_PROCESS_STARTED_AT_EPOCH)
+                         + dt.timedelta(minutes=IST_OFFSET_MIN)).strftime("%Y-%m-%d %H:%M:%S IST"),
+            "note": "in memory since boot_ist; a restart resets the day"}
 
 
 @app.get("/scheduler-status")
@@ -46503,6 +46564,8 @@ def _fno_momo_tick_hook() -> None:
                     print(f"[FNO_MOMO] paper pass {v['gate']} failed (non-fatal): {str(e)[:200]}")
             _idxopt_tick(conn)  # B-1746 index ATM option paper engine (never raises)
             _fno_ml_tick(conn, snap=snap)  # B-1801 View 7 multi-leg paper (never raises)
+        _scan_sla_record("view6_view7_fno_pass", time.time() - _FNO_MOMO_HEALTH["pass_started_ts"],  # B-1875
+                         combos=len(FNO_MOMO_VARIANTS) * len(_FNO_INDEX_UNDERLYINGS) + len(_fml.VARIANTS))
     except Exception as e:  # noqa: BLE001
         _FNO_MOMO_HEALTH["last_error"] = str(e)[:200]
         print(f"[FNO_MOMO] paper pass failed (non-fatal): {str(e)[:200]}")
