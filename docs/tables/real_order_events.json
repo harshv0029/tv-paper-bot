@@ -164927,7 +164927,31 @@
    "prev_state": "closed",
    "new_state": "open",
    "detail": "reason: MCX market opened (live ticks: 3 mcx symbols printed new trades today within 120s): protection pass, then queued-entry replay | {\"segment\": \"mcx\", \"calendar_open\": false, \"ticks\": {\"open\": true, \"reason\": \"3 mcx symbols printed new trades today within 120s\", \"symbols\": [\"CL=F\", \"GC=F\", \"SI=F\"], \"count\": 3, \"segment\": \"mcx\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 6.4}, \"replay\": {\"note\": \"no queued-entry engine for mcx\"}}"
+  },
+  {
+   "id": 13745,
+   "ts": 1796355913.5720742,
+   "symbol": "FEDERALBNK.NS",
+   "kotak_trading_symbol": "FEDERALBNK-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261204000010478",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs322.25",
+   "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs322.25 (target stop Rs322.25)"
+  },
+  {
+   "id": 13746,
+   "ts": 1796355913.597498,
+   "symbol": "IDFCFIRSTB.NS",
+   "kotak_trading_symbol": "IDFCFIRSTB-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261204000010643",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs79.07",
+   "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs79.07 (target stop Rs79.07)"
   }
  ],
- "synced_at_utc": "2026-12-04T03:30:14Z"
+ "synced_at_utc": "2026-12-04T03:45:15Z"
 }
