@@ -24285,7 +24285,7 @@
    "peak_price": 791.8,
    "stop_price": 775.964,
    "last_price": 791.8,
-   "last_ts": 1796372143.61621,
+   "last_ts": 1796372195.8392525,
    "entry_pchange": 457.61,
    "open_reason": "FINNIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 1 contracts, index 0.71% / NIFTY 0.34%, gate basic on atm10_top5; OI n/a, IV 13.08%, delta 0.7498, theta -9.9696/day (1.3% of premium)",
    "close_ts": null,
@@ -24298,7 +24298,7 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": null, \"oi_change\": null, \"oi_build\": null, \"oi_change_basis\": null, \"iv_pct\": 13.08, \"delta\": 0.7498, \"gamma\": 0.000322, \"theta_per_day\": -9.9696, \"vega_per_vol_pt\": 24.0086, \"theta_frac\": 0.0126, \"days_to_expiry\": 25.08}, \"index_pct\": 0.71, \"nifty_pct\": 0.34, \"rank\": 1, \"gate\": \"basic\"}",
    "trough_price": 791.8,
-   "price_path": "[[1796371917.5,791.8],[1796371956.3,791.8],[1796372001.7,791.8],[1796372024.7,791.8],[1796372083.0,791.8],[1796372120.4,791.8],[1796372143.6,791.8]]"
+   "price_path": "[[1796371917.5,791.8],[1796371956.3,791.8],[1796372001.7,791.8],[1796372024.7,791.8],[1796372083.0,791.8],[1796372120.4,791.8],[1796372143.6,791.8],[1796372168.9,791.8],[1796372195.8,791.8]]"
   },
   {
    "tag": "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_lev40__long_opt__5m__trail2_hold15__v1",
@@ -24436,5 +24436,5 @@
    "price_path": "[[1796372032.2,121.8],[1796372086.0,114.3]]"
   }
  ],
- "synced_at_utc": "2026-12-04T08:15:47Z"
+ "synced_at_utc": "2026-12-04T08:17:11Z"
 }
