@@ -24636,7 +24636,7 @@
    "peak_price": 791.8,
    "stop_price": 775.964,
    "last_price": 791.8,
-   "last_ts": 1796365903.852415,
+   "last_ts": 1796366033.0202057,
    "entry_pchange": 457.61,
    "open_reason": "FINNIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 1 contracts, index 0.58% / NIFTY 0.24%, gate basic on atm10_top5; OI n/a, IV 14.74%, delta 0.7088, theta -11.0753/day (1.4% of premium)",
    "close_ts": null,
@@ -24649,8 +24649,8 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": null, \"oi_change\": null, \"oi_build\": null, \"oi_change_basis\": null, \"iv_pct\": 14.74, \"delta\": 0.7088, \"gamma\": 0.000308, \"theta_per_day\": -11.0753, \"vega_per_vol_pt\": 25.8867, \"theta_frac\": 0.014, \"days_to_expiry\": 25.15}, \"index_pct\": 0.58, \"nifty_pct\": 0.24, \"rank\": 3, \"gate\": \"basic\"}",
    "trough_price": 791.8,
-   "price_path": "[[1796365835.8,791.8],[1796365879.3,791.8],[1796365903.9,791.8]]"
+   "price_path": "[[1796365835.8,791.8],[1796365879.3,791.8],[1796365903.9,791.8],[1796365941.8,791.8],[1796365965.4,791.8],[1796366006.2,791.8],[1796366033.0,791.8]]"
   }
  ],
- "synced_at_utc": "2026-12-04T06:32:10Z"
+ "synced_at_utc": "2026-12-04T06:34:20Z"
 }
