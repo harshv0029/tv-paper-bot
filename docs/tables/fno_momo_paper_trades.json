@@ -23772,7 +23772,7 @@
    "peak_price": 823.65,
    "stop_price": 807.177,
    "last_price": 823.65,
-   "last_ts": 1796361453.6507308,
+   "last_ts": 1796361508.195812,
    "entry_pchange": 52.25,
    "open_reason": "BANKNIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 4480 contracts, index 1.36% / NIFTY 0.48%, gate basic on atm10_top5; OI flat, IV 16.05%, delta 0.4105, theta -25.4178/day (3.2% of premium)",
    "close_ts": null,
@@ -23785,8 +23785,8 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 1471.0, \"oi_change\": 0.0, \"oi_build\": \"flat\", \"oi_change_basis\": \"since 10:43 IST\", \"iv_pct\": 16.05, \"delta\": 0.4105, \"gamma\": 0.000144, \"theta_per_day\": -25.4178, \"vega_per_vol_pt\": 65.53, \"theta_frac\": 0.0325, \"days_to_expiry\": 25.2}, \"index_pct\": 1.36, \"nifty_pct\": 0.48, \"rank\": 41, \"gate\": \"basic\"}",
    "trough_price": 781.35,
-   "price_path": "[[1796361282.3,781.35],[1796361358.3,815.6],[1796361384.9,815.6],[1796361415.3,815.6],[1796361453.7,823.65]]"
+   "price_path": "[[1796361282.3,781.35],[1796361358.3,815.6],[1796361384.9,815.6],[1796361415.3,815.6],[1796361453.7,823.65],[1796361477.3,823.65],[1796361508.2,823.65]]"
   }
  ],
- "synced_at_utc": "2026-12-04T05:17:42Z"
+ "synced_at_utc": "2026-12-04T05:19:02Z"
 }
