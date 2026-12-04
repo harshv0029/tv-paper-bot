@@ -1118,6 +1118,21 @@ def init_db():
             )
             """
         )
+        # B-1867 (user 2026-12-04, View 5 combinations): PAPER-ONLY twins of the news trade with other stops, trails,
+        # holds and entry filters. A separate table so no real-money news query (which keys on symbol + direction in
+        # news_trades) can ever see a variant row. Upstash-mirrored (generic mirror, restore-on-wipe test).
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS news_paper_variants (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                symbol TEXT NOT NULL, direction TEXT NOT NULL, tag TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'open',
+                opened_ts REAL NOT NULL, entry_price REAL NOT NULL, stop_price REAL NOT NULL, best_price REAL,
+                open_reason TEXT, publishers_n INTEGER, peak_score REAL, last_score REAL, last_ts REAL,
+                close_ts REAL, close_price REAL, close_reason TEXT, pnl_pct REAL
+            )
+            """
+        )
         # B-1676: PAPER-only most-active-option momentum trades (View 6 data). One row per paper trade, updated in place
         # while open. Upstash-mirrored (generic mirror) so a Render restart never loses the open paper position.
         conn.execute(
@@ -23840,7 +23855,7 @@ def _news_opened_outside_session(opened_ts) -> bool:
         return False
 
 
-def _news_trail_stop(direction: str, entry_price: float, stop: float, peak: float) -> float:
+def _news_trail_stop(direction: str, entry_price: float, stop: float, peak: float, trail_pct: float = None) -> float:
     """B-1544 (user 2026-11-10 IST: "SL is 3%, but keep trailing SL with 0.5% of entry price"; chose "tight 0.5% behind
     peak"): the stop stays where it is (3% from entry at the open) until the price has moved past the entry in the
     trade's favour, then sits 0.5% of the ENTRY price behind the best price reached. Only ever tightens. Pure."""
@@ -23850,7 +23865,7 @@ def _news_trail_stop(direction: str, entry_price: float, stop: float, peak: floa
         return stop
     if not (ep > 0 and pk > 0):
         return st
-    dist = ep * NEWS_TRADE_TRAIL_PCT / 100.0
+    dist = ep * (NEWS_TRADE_TRAIL_PCT if trail_pct is None else float(trail_pct)) / 100.0  # B-1867: variants pass their own
     # B-1829 (user 2026-12-02 "Yes"): a profit-lock stop between entry and entry +NEWS_LOCK_MIN_PROFIT_PCT locks a
     # net loss after the 0.8% cost (ENRIN 02-Dec: stop at entry +0.75%, exit -0.10% net). Such a stop sits at entry.
     gap = ep * NEWS_LOCK_MIN_PROFIT_PCT / 100.0
@@ -23983,6 +23998,133 @@ def _news_trades_step(conn, symbol: str, stock: dict, now_ts: float, ltp: float)
                          (peak, score, now_ts, row["id"]))
     conn.commit()
     return acts
+
+
+# B-1867 (user 2026-12-04: "permutations n combinations of existing and newer strategies in view 5 ... add as paper
+# trading strategies ... aim is more profit"): PAPER-ONLY twins of the news trade. Same confirmed + confident open and
+# the same sentiment-weak / news-reversed / 14:50 short-flatten exits as the base tag; each variant changes the stop,
+# the trail (% of entry behind the best price, B-1829 lock gap kept), the max hold and/or an entry filter:
+# all = same entry as the base; pub3 = 3+ trusted publishers; react = the B-1551 "market is reacting now" test
+# (day move, beats NIFTY, not fading, volume pace). One unit, no adds, so exits compare cleanly. No real-order path.
+def _news_var_num(x: float) -> str:
+    return f"{x:g}".replace(".", "p") if float(x) != int(x) else f"{int(x)}"
+
+
+NEWS_VAR_EXITS = tuple((st, tr, h) for st in (2.0, 5.0) for tr in (1.0, 1.5) for h in (2, 3)) + ((3.0, 0.5, 7),)
+NEWS_VAR_FILTERS = ("all", "pub3", "react")
+
+
+def _news_var_grid() -> tuple:
+    out = []
+    for d in ("long", "short"):
+        for f in NEWS_VAR_FILTERS:
+            for st, tr, h in NEWS_VAR_EXITS:
+                if f == "all" and (st, tr, h) == (NEWS_TRADE_STOP_PCT, NEWS_TRADE_TRAIL_PCT, NEWS_TRADE_MAX_HOLD_DAYS):
+                    continue  # that is the base tag itself
+                trs = f"{tr:.1f}".replace(".", "p")
+                out.append({"tag": f"news_event__confirmed_{f}__{d}__1d__s{_news_var_num(st)}_t{trs}_h{h}d__v1",
+                            "direction": d, "filter": f, "stop_pct": st, "trail_pct": tr, "hold_days": h})
+    return tuple(out)
+
+
+NEWS_VARIANTS = _news_var_grid()
+NEWS_VARIANT_TAGS = frozenset(v["tag"] for v in NEWS_VARIANTS)
+
+
+def _news_var_entry_ok(v: dict, favour: dict, symbol: str, ltp: float, stock: dict, cache: dict) -> bool:
+    if v["filter"] == "pub3":
+        return len(favour["publishers"]) >= 3
+    if v["filter"] == "react":
+        if v["direction"] not in cache:
+            try:
+                cache[v["direction"]] = bool(_news_market_reacting(symbol, v["direction"], ltp, stock)[0])
+            except Exception:
+                cache[v["direction"]] = False
+        return cache[v["direction"]]
+    return True
+
+
+def _news_variants_step(conn, symbol: str, stock: dict, now_ts: float, ltp: float) -> list:
+    """B-1867 paper lifecycle of every View 5 variant on one symbol. Never raises, never touches a real table."""
+    acts = []
+    try:
+        if not (ltp and ltp > 0):
+            return acts
+        react_cache = {}
+        for direction in ("long", "short"):
+            sign = 1.0 if direction == "long" else -1.0
+            favour = news_signals.confirmation(stock, "short" if direction == "long" else "long")
+            against = news_signals.confirmation(stock, direction)
+            score = sign * float(stock.get("score") or 0)
+            for v in (x for x in NEWS_VARIANTS if x["direction"] == direction):
+                row = conn.execute("SELECT * FROM news_paper_variants WHERE tag = ? AND symbol = ? AND status = 'open'",
+                                   (v["tag"], symbol)).fetchone()
+                if row is None:
+                    if favour["actionable"] and _news_var_entry_ok(v, favour, symbol, ltp, stock, react_cache):
+                        stop = round(ltp * (1 - sign * v["stop_pct"] / 100.0), 2)
+                        conn.execute(
+                            "INSERT INTO news_paper_variants (symbol, direction, tag, opened_ts, entry_price, stop_price, "
+                            "best_price, open_reason, publishers_n, peak_score, last_score, last_ts) "
+                            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                            (symbol, direction, v["tag"], now_ts, ltp, stop, ltp,
+                             f"{favour['event']} confirmed by {', '.join(favour['publishers'])} (filter {v['filter']})",
+                             len(favour["publishers"]), score, score, now_ts))
+                        acts.append((symbol, v["tag"], "open"))
+                    continue
+                ep = float(row["entry_price"])
+                move = (ltp / ep - 1.0) * 100.0 * sign
+                best = float(row["best_price"] or ep)
+                best = max(best, ltp) if direction == "long" else min(best, ltp)
+                peak = max(float(row["peak_score"] or 0), score)
+                stop_now = float(row["stop_price"])
+                why = None
+                if (ltp - stop_now) * sign <= 0 or move <= -v["stop_pct"]:
+                    why = f"stop hit ({move:.2f}%, stop Rs{stop_now:.2f})"
+                else:
+                    stop_now = _news_trail_stop(direction, ep, stop_now, best, v["trail_pct"])
+                    if against["actionable"]:
+                        why = f"news reversed: {against['event']}"
+                    elif score < max(NEWS_TRADE_WEAK_FLOOR, peak * NEWS_TRADE_WEAK_FRACTION):
+                        why = f"sentiment weak (score {score:.2f}, peak {peak:.2f})"
+                    elif direction == "short" and (INTRADAY_SHORT_SQUAREOFF_MIN <= int((now_ts + 19800) % 86400 // 60)
+                                                   < NSE_REGULAR_CLOSE_MIN):
+                        why = "intraday short flatten 14:50 IST (B-1755)"
+                    elif now_ts - float(row["opened_ts"]) >= v["hold_days"] * 86400:
+                        why = f"max hold {v['hold_days']}d reached"
+                if why:
+                    conn.execute("UPDATE news_paper_variants SET status = 'closed', close_ts = ?, close_price = ?, "
+                                 "close_reason = ?, pnl_pct = ?, best_price = ?, last_score = ?, peak_score = ?, last_ts = ? "
+                                 "WHERE id = ?", (now_ts, ltp, why, round(move - NEWS_TRADE_COST_PCT, 3), best, score,
+                                                  peak, now_ts, row["id"]))
+                    acts.append((symbol, v["tag"], "close"))
+                else:
+                    conn.execute("UPDATE news_paper_variants SET stop_price = ?, best_price = ?, peak_score = ?, "
+                                 "last_score = ?, last_ts = ? WHERE id = ?",
+                                 (stop_now, best, peak, score, now_ts, row["id"]))
+        conn.commit()
+    except Exception as e:
+        print(f"[NEWS VARIANTS] {symbol} failed (non-fatal): {e}")
+    return acts
+
+
+def _news_variant_stats(rows: list) -> list:
+    """Per tag: closed n, win %, avg / total net % (after 0.8%), open n. Sorted by total net %."""
+    by = {}
+    for r in rows:
+        b = by.setdefault(r["tag"], {"tag": r["tag"], "direction": r["direction"], "n": 0, "wins": 0, "sum": 0.0,
+                                     "open": 0})
+        if r["status"] == "closed" and r.get("pnl_pct") is not None:
+            b["n"] += 1
+            b["wins"] += 1 if float(r["pnl_pct"]) > 0 else 0
+            b["sum"] += float(r["pnl_pct"])
+        elif r["status"] == "open":
+            b["open"] += 1
+    out = []
+    for b in by.values():
+        out.append({"tag": b["tag"], "direction": b["direction"], "closed": b["n"], "open": b["open"],
+                    "win_pct": round(100.0 * b["wins"] / b["n"], 1) if b["n"] else None,
+                    "avg_net_pct": round(b["sum"] / b["n"], 3) if b["n"] else None, "total_net_pct": round(b["sum"], 3)})
+    return sorted(out, key=lambda x: -x["total_net_pct"])
 
 
 _NEWS_EXIT_ENGINES = (("real_positions", "long", "buy", "_maybe_place_real_exit"),
@@ -24243,7 +24385,9 @@ def _news_sweep_watchlist(now_ts: float, symbols=None) -> int:
             stock = news_signals.aggregate(news_signals.stock_items(sym))
             _news_note_actionable(sym, stock, now_ts)
             with closing(get_db()) as conn:
-                _news_trades_step(conn, sym, stock, now_ts, _news_live_ltp(sym, now_ts))  # B-1545: fresh in-session tick
+                _ltp = _news_live_ltp(sym, now_ts)
+                _news_trades_step(conn, sym, stock, now_ts, _ltp)  # B-1545: fresh in-session tick
+                _news_variants_step(conn, sym, stock, now_ts, _ltp)  # B-1867 paper variants
             n += 1
         except Exception as e:
             print(f"[NEWS MONITOR] sweep {sym} failed (non-fatal): {e}")
@@ -24405,6 +24549,13 @@ def _news_open_trades_pass(now_ts: float) -> int:
                 except Exception:
                     pass
                 print(f"[NEWS MONITOR] open trade {r['symbol']} failed (non-fatal): {e}")
+        # B-1867: open paper variants, each symbol once (variants step only: never the base/real step)
+        for r in conn.execute("SELECT DISTINCT symbol FROM news_paper_variants WHERE status = 'open'").fetchall():
+            try:
+                stock = news_signals.aggregate(news_signals.stock_items(r["symbol"]))
+                _news_variants_step(conn, r["symbol"], stock, now_ts, _news_live_ltp(r["symbol"], now_ts))
+            except Exception as e:
+                print(f"[NEWS VARIANTS] open {r['symbol']} failed (non-fatal): {e}")
     return n
 
 
@@ -24517,6 +24668,11 @@ def news_monitor_view(days: int = 30):
             rows = [dict(r) for r in conn.execute(
                 "SELECT * FROM news_signal_events WHERE day >= ? ORDER BY ts DESC", (cutoff,)).fetchall()]
             trades = [dict(r) for r in conn.execute("SELECT * FROM news_trades ORDER BY opened_ts DESC LIMIT 300").fetchall()]
+            try:  # B-1867 paper variants (a missing table never breaks View 5)
+                vtrades = [dict(r) for r in conn.execute(
+                    "SELECT * FROM news_paper_variants ORDER BY opened_ts DESC LIMIT 2000").fetchall()]
+            except Exception:
+                vtrades = []
             for t in trades:  # B-1656: what happened to the real 1-share attempt, so View 5 never reads as a real holding
                 t.update(_news_real_attempt_for(conn, t))
         _ist = lambda t: (dt.datetime.utcfromtimestamp(float(t)) + dt.timedelta(hours=5, minutes=30)).strftime("%d-%b %H:%M") if t else None
@@ -24536,6 +24692,7 @@ def news_monitor_view(days: int = 30):
         for r in rows:
             r["ts_ist"] = (dt.datetime.utcfromtimestamp(float(r["ts"])) + dt.timedelta(hours=5, minutes=30)).strftime("%d-%b %H:%M")
         out = {"as_of_ist": ist_now().strftime("%Y-%m-%d %H:%M:%S IST"), "days": days, "stats": _news_monitor_stats(rows),
+               "news_variant_stats": _news_variant_stats(vtrades), "news_variant_trades": vtrades[:300],  # B-1867
                "news_trades": trades, "news_trade_stats": {d: _news_trade_stats([t for t in trades if t["direction"] == d]) for d in ("long", "short")},
                "live_rules": ["exit: a real holding is closed by its own engine when news against it is confirmed by 2+ trusted "
                               "publishers, the stock score agrees, and a live tick exists",
@@ -25401,6 +25558,7 @@ _GENERIC_MIRROR_TABLES = (
     "entry_funnel_events",
     "news_signal_events",  # B-1539
     "news_trades",  # B-1541
+    "news_paper_variants",  # B-1867 View 5 variants (paper only)
     "pending_open_triggers",  # B-1512
     "fno_momo_paper_trades",  # B-1676 (paper only)
     "fno_momo_scan_log",  # B-1719 (paper only, git tier)
@@ -26099,6 +26257,7 @@ _GENERIC_MIRROR_MERGE_LOG_TABLES = {
     # B-1796: a save or the git restore before the Upstash restore must not make the restore skip (newest saved_at wins)
     "fno_option_viability": ("saved_at", "slots"),
     "fno_ml_paper_trades": ("tag", "opened_ts", "underlying"),  # B-1801
+    "news_paper_variants": ("tag", "opened_ts", "symbol"),  # B-1867
     "fno_ml_viability": ("saved_at", "slots"),  # B-1801
 }
 # Local rows that are only valid when the remote copy is empty: the ledger's one-time 'opening' rows are seeded on the
