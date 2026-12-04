@@ -23786,7 +23786,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 1471.0, \"oi_change\": 0.0, \"oi_build\": \"flat\", \"oi_change_basis\": \"since 10:43 IST\", \"iv_pct\": 16.05, \"delta\": 0.4105, \"gamma\": 0.000144, \"theta_per_day\": -25.4178, \"vega_per_vol_pt\": 65.53, \"theta_frac\": 0.0325, \"days_to_expiry\": 25.2}, \"index_pct\": 1.36, \"nifty_pct\": 0.48, \"rank\": 41, \"gate\": \"basic\"}",
    "trough_price": 781.35,
    "price_path": "[[1796361282.3,781.35],[1796361358.3,815.6],[1796361384.9,815.6],[1796361415.3,815.6],[1796361453.7,823.65],[1796361477.3,823.65],[1796361508.2,823.65],[1796361539.5,860.7],[1796361578.2,860.7],[1796361603.5,887.35],[1796361630.9,887.35],[1796361669.0,857.15]]"
+  },
+  {
+   "tag": "fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1",
+   "day": "2026-12-04",
+   "status": "open",
+   "contract": "BANKNIFTY 65300 CE 29-Dec-2026",
+   "underlying": "BANKNIFTY",
+   "option_type": "CE",
+   "opened_ts": 1796361692.0427794,
+   "entry_price": 766.45,
+   "peak_price": 779.55,
+   "stop_price": 763.959,
+   "last_price": 774.6,
+   "last_ts": 1796361754.0470924,
+   "entry_pchange": 67.62,
+   "open_reason": "BANKNIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 3272 contracts, index 1.57% / NIFTY 0.47%, gate basic on atm10_top5; OI long_buildup, IV 16.18%, delta 0.4024, theta -25.4459/day (3.3% of premium)",
+   "close_ts": null,
+   "close_price": null,
+   "close_reason": null,
+   "gross_pct": null,
+   "net_pct": null,
+   "stop_at_exit": null,
+   "observed_exit_price": null,
+   "observed_net_pct": null,
+   "entry_meta": "{\"metrics\": {\"oi\": 1457.0, \"oi_change\": 46.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 10:49 IST\", \"iv_pct\": 16.18, \"delta\": 0.4024, \"gamma\": 0.000142, \"theta_per_day\": -25.4459, \"vega_per_vol_pt\": 65.3359, \"theta_frac\": 0.0332, \"days_to_expiry\": 25.19}, \"index_pct\": 1.57, \"nifty_pct\": 0.47, \"rank\": 41, \"gate\": \"basic\"}",
+   "trough_price": 766.45,
+   "price_path": "[[1796361692.0,766.45],[1796361726.4,779.55],[1796361754.0,774.6]]"
   }
  ],
- "synced_at_utc": "2026-12-04T05:21:26Z"
+ "synced_at_utc": "2026-12-04T05:22:45Z"
 }
