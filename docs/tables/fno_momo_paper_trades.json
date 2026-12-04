@@ -24677,7 +24677,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 42496.0, \"oi_change\": 812.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 12:37 IST\", \"iv_pct\": 16.48, \"delta\": 0.43, \"gamma\": 0.000142, \"theta_per_day\": -26.4713, \"vega_per_vol_pt\": 66.0233, \"theta_frac\": 0.0309, \"days_to_expiry\": 25.05, \"chg15_pct\": 0.5, \"chg5_pct\": 0.44, \"score\": 0.6067, \"leverage\": 32.23}, \"index_pct\": 1.4, \"nifty_pct\": 0.26, \"rank\": 8, \"gate\": \"atmchain_v1\"}",
    "trough_price": 830.0,
    "price_path": "[[1796373916.1,855.9],[1796374184.3,830.0]]"
+  },
+  {
+   "tag": "fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1",
+   "day": "2026-12-04",
+   "status": "open",
+   "contract": "FINNIFTY 28300 CE 29-Dec-2026",
+   "underlying": "FINNIFTY",
+   "option_type": "CE",
+   "opened_ts": 1796374216.9775097,
+   "entry_price": 791.8,
+   "peak_price": 791.8,
+   "stop_price": 775.964,
+   "last_price": 791.8,
+   "last_ts": 1796374464.3346167,
+   "entry_pchange": 457.61,
+   "open_reason": "FINNIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 1 contracts, index 0.53% / NIFTY 0.21%, gate basic on atm10_top5; OI n/a, IV 14.61%, delta 0.7124, theta -11.0007/day (1.4% of premium)",
+   "close_ts": null,
+   "close_price": null,
+   "close_reason": null,
+   "gross_pct": null,
+   "net_pct": null,
+   "stop_at_exit": null,
+   "observed_exit_price": null,
+   "observed_net_pct": null,
+   "entry_meta": "{\"metrics\": {\"oi\": null, \"oi_change\": null, \"oi_build\": null, \"oi_change_basis\": null, \"iv_pct\": 14.61, \"delta\": 0.7124, \"gamma\": 0.00031, \"theta_per_day\": -11.0007, \"vega_per_vol_pt\": 25.6904, \"theta_frac\": 0.0139, \"days_to_expiry\": 25.05}, \"index_pct\": 0.53, \"nifty_pct\": 0.21, \"rank\": 3, \"gate\": \"basic\"}",
+   "trough_price": 791.8,
+   "price_path": "[[1796374217.0,791.8],[1796374364.9,791.8],[1796374391.4,791.8],[1796374421.0,791.8],[1796374464.3,791.8]]"
   }
  ],
- "synced_at_utc": "2026-12-04T08:50:52Z"
+ "synced_at_utc": "2026-12-04T08:55:46Z"
 }
