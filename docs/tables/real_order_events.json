@@ -165143,7 +165143,19 @@
    "prev_state": "Rs128.45",
    "new_state": "Rs126.81 (modified in place)",
    "detail": "reason: trailing stop-loss tightened; same order modified, no gap without a stop (B-1737)"
+  },
+  {
+   "id": 13763,
+   "ts": 1796358474.7705433,
+   "symbol": "IREDA.NS",
+   "kotak_trading_symbol": "IREDA-EQ",
+   "leg": "short_cover",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "short 43",
+   "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-04T04:24:49Z"
+ "synced_at_utc": "2026-12-04T04:27:57Z"
 }
