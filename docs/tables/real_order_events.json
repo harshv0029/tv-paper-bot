@@ -165179,7 +165179,31 @@
    "prev_state": "short 43",
    "new_state": "no position",
    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 13766,
+   "ts": 1796369483.856961,
+   "symbol": "V6:SENSEX 84500 CE 10-Dec-2026",
+   "kotak_trading_symbol": "SENSEX26D1084500CE",
+   "leg": "fo_entry",
+   "event": "confirmed",
+   "order_id": "261204000428114",
+   "prev_state": null,
+   "new_state": "confirmed",
+   "detail": "reason: View 6 32_SINGLE_fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_lev40__long_opt__5m__trail2_hold15__v1 paper entry mirrored (ATM+7 SENSEX (ATM 83800.0) best score 3.92 of all ATM +-10 legs, 262521 contracts, index 0.56% / NIFTY 0.18%, gate atmchain_v1 | OI long_buildup, IV 16.12%, delta 0.3758, theta -59.864/day (13.3% of pr); viability slot Slot 1; trail 2%; spread 0.3% (bid 437.8 ask 439.05); trailing SL follows"
+  },
+  {
+   "id": 13767,
+   "ts": 1796369519.6406868,
+   "symbol": "V6:SENSEX 84500 CE 10-Dec-2026",
+   "kotak_trading_symbol": "SENSEX26D1084500CE",
+   "leg": "fo_exit",
+   "event": "confirmed",
+   "order_id": "261204000428658",
+   "prev_state": null,
+   "new_state": "confirmed",
+   "detail": "reason: B-1459 trail breached: premium 426.35 at/under the intended trailing SL 429.9 (peak 438.65, resting trigger none) | exit at market"
   }
  ],
- "synced_at_utc": "2026-12-04T07:09:03Z"
+ "synced_at_utc": "2026-12-04T07:36:03Z"
 }
