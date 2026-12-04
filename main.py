@@ -20612,7 +20612,8 @@ def _option_pool_allows(strategy_tag: str | None) -> bool:
 
 def _real_fo_buy_contract(conn, leg_key: str, fo_underlying: str, contract: dict, strategy_tag, tag_col: str,
                           reason: str, trail_dist: float | None = None, budget_inr: float | None = None,
-                          extra_reserved_inr: float = 0.0, risk_pct: float | None = None):
+                          extra_reserved_inr: float = 0.0, risk_pct: float | None = None,
+                          risk_pct_exact: bool = False):
     """Shared real BUY of ONE resolved option contract (caps, loss budget,
     margin check, order, row insert, initial trailing SL). Used by the index
     mirror (ATM strike) and the per-strike setup scan (the strike whose own
@@ -20713,6 +20714,8 @@ def _real_fo_buy_contract(conn, leg_key: str, fo_underlying: str, contract: dict
         _risk_pct = max(FO_STRIKE_TRAIL_MAX_PCT, FO_OPTION_INITIAL_STOP_PCT) + FO_OPTION_SL_LIMIT_OFFSET_PCT
         if risk_pct:
             _risk_pct = max(_risk_pct, float(risk_pct))  # B-1799: a wider View 6 trail risks more per lot
+            if risk_pct_exact:  # B-1879 (user 2026-12-04): View 6 counts only its trailing stop as the entry risk
+                _risk_pct = float(risk_pct)
         _unit_risk = contract["lot_size"] * contract["premium"] * _risk_pct / 100.0
         _lots_fit = int(_left // _unit_risk) if _unit_risk > 0 else 0
         if _lots_fit < 1:
@@ -46240,7 +46243,7 @@ def _fno_v6_real_reserved_inr(conn) -> float:
     for r in conn.execute("SELECT leg_key, qty, entry_price, trail_dist FROM real_fo_positions").fetchall():
         q, e = int(r["qty"] or 0), float(r["entry_price"] or 0.0)
         if str(r["leg_key"]).startswith(FNO_V6_REAL_LEG_PREFIX) and r["trail_dist"]:
-            tot += q * (float(r["trail_dist"]) + e * FO_OPTION_SL_LIMIT_OFFSET_PCT / 100.0)
+            tot += q * float(r["trail_dist"])  # B-1879 (user 2026-12-04): View 6 legs reserve the trail only
         else:
             tot += q * e * (max(FO_STRIKE_TRAIL_MAX_PCT, FO_OPTION_INITIAL_STOP_PCT) + FO_OPTION_SL_LIMIT_OFFSET_PCT) / 100.0
     return round(tot, 2)
@@ -46337,7 +46340,8 @@ def _fno_v6_real_entry(conn, tag: str, variant: dict, cand: dict, why: str = "",
             conn, leg_key, contract["underlying"], contract, tag, FNO_V6_REAL_TAG_PREFIX + tag,
             f"View 6 {_fno_v6_name(tag)} paper entry mirrored ({why[:200]}); viability slot {vwhy}; trail {trail:.0%}",
             trail_dist=round(contract["premium"] * trail, 4), budget_inr=budget,
-            extra_reserved_inr=_fno_v6_real_reserved_inr(conn), risk_pct=trail * 100.0 + FO_OPTION_SL_LIMIT_OFFSET_PCT)
+            extra_reserved_inr=_fno_v6_real_reserved_inr(conn), risk_pct=trail * 100.0,
+            risk_pct_exact=True)  # B-1879 (user 2026-12-04): risk = the trailing stop only, no SL-limit gap offset
         conn.commit()
         placed = conn.execute("SELECT 1 FROM real_fo_positions WHERE leg_key = ?", (leg_key,)).fetchone()
         return "placed" if placed else "not_placed"

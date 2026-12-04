@@ -2952,3 +2952,10 @@ beats the capped upside.
   barely move a 1.5x advances/declines ratio, but a whole stale list would.
 - Profit-booking / exit takeaway: none directly; this restores entries (and so trailing-SL exits) for the breadth
   variants on NSE-blocked days instead of leaving them idle.
+
+## 2026-12-04 B-1879: a 2% daily loss cap silently blocked every NIFTY View 6 real entry
+- 1 lot of 65 at a Rs100 premium with a 5% trail was sized as Rs650 worst case (trail + 5% SL-limit gap offset),
+  above the Rs483 budget (2% of Rs24,148), so viable entries never reached Kotak while cash was free.
+- User decision: View 6 counts only its trailing stop as entry risk (Rs325 for that lot); a fast gap can still lose more.
+- Profit-booking / exit takeaway: the trailing SL is the exit; the risk gate now matches it, so a viable View 6 entry
+  gets its real twin and its trailing exit instead of staying paper only.
