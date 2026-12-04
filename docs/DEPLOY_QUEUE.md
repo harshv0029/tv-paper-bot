@@ -6,8 +6,6 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
-| B-1859 B-1860 | 54b03fe38 47a33805f | 2026-12-03 17:14 (user "deploy B-1859 B-1860", after hours -> 08:30 IST) | No (logging + audit only) |
-| B-1862 B-1864 | 742a9200d 9115e0833 (+63869786b 7dc47a3c3 docs) | 2026-12-03 20:37 (user "deploy B-1862 B-1864", after hours -> 08:30 IST) | B-1862: SL purge/gate + swing breach window move 15:15->15:30 from 07-Dec (no entry/exit cutoff change). B-1864: no (news display only) |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
@@ -20,3 +18,4 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 | B-1856 B-1852 (+B-1853..B-1855 docs) | 1d33f1602 f3718aaeb ed6fd4245 | 47051713279 | 2026-12-03 12:12:43 (user 12:09 "Deploy", B-1851 intraday rule) |
 | B-1857 | 4282ab46e 31c66248f | 47059020820 | 2026-12-03 13:05 (user "Deploy 1857", B-1851 intraday rule) |
 | B-1858 (+B-1857 again) | 405555483 | 47060266565 | 2026-12-03 13:16:14 boot (user "deploy B-1858", B-1851 intraday rule) |
+| B-1859 B-1860 B-1862 B-1864 (B-1865 held out by revert d024e6177, re-applied ed481f14e) | 54b03fe38 47a33805f 742a9200d 9115e0833 | 47256950073 | 2026-12-04 08:42:05 (main 350262b07, 08:30 IST queue) |
