@@ -164713,7 +164713,7 @@
    "detail": "reason: delivery holding found with no live SL; previous day's stop carried over | no SL placement after 15:15 IST"
   },
   {
-   "id": 13728,
+   "id": 13727,
    "ts": 1796291336.2650566,
    "symbol": "IDFCFIRSTB.NS",
    "kotak_trading_symbol": "IDFCFIRSTB-EQ",
@@ -164725,7 +164725,7 @@
    "detail": "reason: delivery holding found with no live SL; previous day's stop carried over | no SL placement after 15:15 IST"
   },
   {
-   "id": 13727,
+   "id": 13728,
    "ts": 1796291336.2752619,
    "symbol": "MAHABANK.NS",
    "kotak_trading_symbol": "MAHABANK-EQ",
@@ -164917,5 +164917,5 @@
    "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
   }
  ],
- "synced_at_utc": "2026-12-03T11:01:48Z"
+ "synced_at_utc": "2026-12-04T03:14:26Z"
 }
