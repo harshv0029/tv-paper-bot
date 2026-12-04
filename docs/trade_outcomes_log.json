@@ -4473,5 +4473,19 @@
     "rr_target": null,
     "rr_achieved": null,
     "strategy": "orb-swing-gap-and-go"
+  },
+  {
+    "symbol": "HINDCOPPER.NS",
+    "exit_time_utc": 1796356111.134538,
+    "entry_price_native": null,
+    "exit_price_native": 406.54998779296875,
+    "currency": "INR",
+    "qty": 1.0,
+    "pnl_inr": 0.0,
+    "pnl_pct_of_capital": 0.0,
+    "exit_reason": "gapfade_rule_exit",
+    "rr_target": null,
+    "rr_achieved": null,
+    "strategy": "orb-swing-gap-and-go"
   }
 ]
