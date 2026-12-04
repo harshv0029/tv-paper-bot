@@ -23867,7 +23867,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 1475.0, \"oi_change\": 64.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 10:49 IST\", \"iv_pct\": 16.41, \"delta\": 0.4132, \"gamma\": 0.00014, \"theta_per_day\": -26.0331, \"vega_per_vol_pt\": 65.8222, \"theta_frac\": 0.0322, \"days_to_expiry\": 25.19}, \"index_pct\": 1.65, \"nifty_pct\": 0.49, \"rank\": 41, \"gate\": \"oigreeks\"}",
    "trough_price": 763.85,
    "price_path": "[[1796362246.9,808.55],[1796362288.0,763.85]]"
+  },
+  {
+   "tag": "fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1",
+   "day": "2026-12-04",
+   "status": "closed",
+   "contract": "BANKNIFTY 65100 CE 29-Dec-2026",
+   "underlying": "BANKNIFTY",
+   "option_type": "CE",
+   "opened_ts": 1796362434.224425,
+   "entry_price": 804.0,
+   "peak_price": 804.0,
+   "stop_price": 787.92,
+   "last_price": 780.3,
+   "last_ts": 1796362478.2714193,
+   "entry_pchange": 56.66,
+   "open_reason": "BANKNIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 5827 contracts, index 1.51% / NIFTY 0.44%, gate basic on atm10_top5; OI long_buildup, IV 15.76%, delta 0.4233, theta -25.3727/day (3.2% of premium)",
+   "close_ts": 1796362478.2714193,
+   "close_price": 780.3,
+   "close_reason": "trailing_sl",
+   "gross_pct": -2.9478,
+   "net_pct": -3.7478,
+   "stop_at_exit": 787.92,
+   "observed_exit_price": 780.3,
+   "observed_net_pct": -3.7478,
+   "entry_meta": "{\"metrics\": {\"oi\": 1620.0, \"oi_change\": 149.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 10:43 IST\", \"iv_pct\": 15.76, \"delta\": 0.4233, \"gamma\": 0.000147, \"theta_per_day\": -25.3727, \"vega_per_vol_pt\": 66.0689, \"theta_frac\": 0.0316, \"days_to_expiry\": 25.18}, \"index_pct\": 1.51, \"nifty_pct\": 0.44, \"rank\": 39, \"gate\": \"basic\"}",
+   "trough_price": 780.3,
+   "price_path": "[[1796362434.2,804.0],[1796362478.3,780.3]]"
   }
  ],
- "synced_at_utc": "2026-12-04T05:31:45Z"
+ "synced_at_utc": "2026-12-04T05:35:11Z"
 }
