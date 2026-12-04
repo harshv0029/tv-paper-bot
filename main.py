@@ -44094,6 +44094,7 @@ _FNO_KOTAK_SPOT_TOKENS = {"SENSEX": ("bse_cm", "SENSEX")}  # live-confirmed 2026
 _FNO_KOTAK_SPOT_TOKENS.update({"NIFTY": ("nse_cm", "Nifty 50"), "BANKNIFTY": ("nse_cm", "Nifty Bank"),
                                "FINNIFTY": ("nse_cm", "Nifty Fin Service"), "MIDCPNIFTY": ("nse_cm", "NIFTY MID SELECT"),
                                "NIFTYNXT50": ("nse_cm", "Nifty Next 50")})
+_FNO_KOTAK_SPOT_TOKENS["INDIAVIX"] = ("nse_cm", "INDIA VIX")  # B-1870: live-confirmed 2026-12-04 ltp 15.47, per_change 1.05
 
 
 def _fno_kotak_contracts(underlying: str) -> tuple:
@@ -44914,7 +44915,7 @@ def _fno_by_index_snapshot() -> dict:
                 merged = _fno_group_by_index((groups.get(u) or []) + chain, 50).get(u) or []
                 groups[u] = merged
                 sources[u] = "kotak" if any(r.get("source") == "kotak" for r in chain) else "option_chain"
-    for u in _FNO_INDEX_UNDERLYINGS:  # B-1869: NSE unreachable -> Kotak index quote (cached 60 s per index)
+    for u in _FNO_INDEX_UNDERLYINGS + ("INDIAVIX",):  # B-1869/B-1870: NSE unreachable -> Kotak index quote (60 s cache)
         if index_pct.get(u) is None and u in _FNO_KOTAK_SPOT_TOKENS:
             try:
                 _fno_kotak_spot(u)
