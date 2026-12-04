@@ -34,6 +34,7 @@
   .card .d{color:var(--muted);font-size:10.5px;line-height:1.5;}
   input.vi{width:74px;background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:3px 5px;font:500 11px 'IBM Plex Mono',monospace;}
   .legs{font-size:10.5px;color:var(--muted);line-height:1.6;}
+  /* B-1873 (user 2026-12-04): daily net P&L first column frozen on horizontal scroll */ #matrix th:first-child,#matrix td:first-child{position:sticky;left:0;z-index:2;background:var(--panel);box-shadow:1px 0 0 var(--border);}
 </style>
 </head>
 <body>
@@ -47,7 +48,7 @@ of the 0.8% cost on each leg. No real order is ever placed from this view. Desig
 <div style="margin:6px 0">Strategy: <select id="strat"><option value="">All strategies</option></select>
 <span id="stratn" class="dim"></span></div>
 <div class="wrap"><table><thead><tr><th>Status</th><th>Variant</th><th>Index</th><th>Opened</th><th>Closed</th><th>Legs</th>
-<th class="num">Entry net</th><th class="num">Last / exit net</th><th class="num">Stop</th><th class="num">Net %</th><th>Why / exit reason</th>
+<th class="num" title="B-1874: 1-lot capital = entry net points x lot size, before charges">Capital required ₹</th><th class="num">Entry net</th><th class="num">Last / exit net</th><th class="num">Stop</th><th class="num">Net %</th><th>Why / exit reason</th>
 </tr></thead><tbody id="pos"></tbody></table></div>
 
 <h2>Real-money trades today <span class="dim">(B-1857: only entries actually bought on Kotak; live and closed; IST; View 7 is paper only, so this stays empty until it is wired to real money)</span> <span class="dim mono" id="rnote"></span></h2>
@@ -151,17 +152,17 @@ function positions(p) {  // B-1813: one table, Status column, filtered by the st
   if (sel.dataset.sig !== opts.join("|") + "#" + STRAT) { sel.innerHTML = want; sel.dataset.sig = opts.join("|") + "#" + STRAT; }
   const mine = r => !STRAT || r.tag === STRAT;
   const op = (p.open || []).filter(mine).map(r => `<tr><td><span class="up">Open position</span></td><td class="mono" title="${esc(r.tag)}">${esc(r.name)}</td>
-    <td>${esc(r.underlying)}</td><td class="mono">${esc(r.opened_ist)}</td><td>–</td><td class="legs mono">${legs(r.legs)}</td>
+    <td>${esc(r.underlying)}</td><td class="mono">${esc(r.opened_ist)}</td><td>–</td><td class="legs mono">${legs(r.legs)}</td><td class="num mono">${r.capital_inr == null ? "–" : (+r.capital_inr).toLocaleString("en-IN")}</td>
     <td class="num mono">${(+r.entry_value).toFixed(2)}</td><td class="num mono">${(+r.last_value).toFixed(2)}</td>
     <td class="num mono">${r.stop_value == null ? "–" : (+r.stop_value).toFixed(2)}</td><td class="num mono">${pc(r.running_net_pct)}</td>
     <td class="dim">${esc(r.open_reason)}</td></tr>`);
   const cl = (p.trades || []).filter(r => r.status === "closed" && mine(r)).map(r => `<tr><td><span class="dim">Closed position</span></td>
     <td class="mono" title="${esc(r.tag)}">${esc(r.name)}</td><td>${esc(r.underlying)}</td><td class="mono">${esc(r.opened_ist)}</td>
-    <td class="mono">${esc(r.closed_ist)}</td><td class="legs mono">${legs(r.legs)}</td><td class="num mono">${(+r.entry_value).toFixed(2)}</td>
+    <td class="mono">${esc(r.closed_ist)}</td><td class="legs mono">${legs(r.legs)}</td><td class="num mono">${r.capital_inr == null ? "–" : (+r.capital_inr).toLocaleString("en-IN")}</td><td class="num mono">${(+r.entry_value).toFixed(2)}</td>
     <td class="num mono">${(+r.close_value).toFixed(2)}</td><td>–</td><td class="num mono">${pc(r.net_pct)}</td><td>${esc(r.close_reason)}</td></tr>`);
   document.getElementById("stratn").textContent = `${op.length} open · ${cl.length} closed`;
   document.getElementById("pos").innerHTML = op.concat(cl).join("") ||
-    `<tr><td colspan="11" class="empty">No View 7 position${STRAT ? " for this strategy" : ""} yet.</td></tr>`;
+    `<tr><td colspan="12" class="empty">No View 7 position${STRAT ? " for this strategy" : ""} yet.</td></tr>`;
 }
 document.getElementById("strat").onchange = e => { STRAT = e.target.value; if (LASTP) positions(LASTP); };
 
@@ -178,12 +179,14 @@ function matrix(vs) {
   };
   const ev = VIAB.variants || {};
   const rows = Object.entries(vs).map(([t, v]) => ({t, v, roll: v.roll || 0, total: (v.avg_pct_per_trade ?? (v.n ? (v.net_pct_sum || 0) / v.n : null)), rank: (ev[t] || {}).rank, cw: v.cap_weighted_pct,
-    viable: (ev[t] || {}).admitted_by || "", n: v.n}));
-  rows.sort((a, b) => { const x = a[SORT.k], y = b[SORT.k]; return (x == null) - (y == null) || (x > y ? 1 : x < y ? -1 : 0) * SORT.d; });
+    viable: (ev[t] || {}).admitted_by || "", n: v.n, mincap: v.min_capital_inr, maxcap: v.max_capital_inr, pnl: v.net_pnl_inr, skip: v.last_skip || null}));
+  // B-1872 (user 2026-12-04): every column sorts, day columns too (key "d:<date>" = that day's net %, 0 on a no-trade day)
+  const val = (r, k) => k.startsWith("d:") ? (k.slice(2) < first(r.v) ? null : (((r.v.daily || {})[k.slice(2)] || {}).net_pct ?? 0)) : r[k];
+  rows.sort((a, b) => { const x = val(a, SORT.k), y = val(b, SORT.k); return (x == null) - (y == null) || (x > y ? 1 : x < y ? -1 : 0) * SORT.d; });
   const th = (k, l) => `<th data-k="${k}" data-arrow="${SORT.k === k ? (SORT.d > 0 ? " ▲" : " ▼") : ""}">${l}</th>`;
   const tb = document.getElementById("matrix");
   tb.tHead.innerHTML = `<tr>${th("roll", "Variant")}${th("viable", "Viable")}${th("rank", "Rank")}${th("n", "Trades")}${th("total", "Avg return/trade")}${th("cw", "Capital-weighted return")}` +
-    `<th>Min cap ₹</th><th>Max cap ₹</th><th>Profit ₹</th><th>Last skip</th>${days.map(d => `<th class="num">${d}${d === today ? "<br>today" : ""}</th>`).join("")}</tr>`;
+    `${th("mincap", "Min cap ₹")}${th("maxcap", "Max cap ₹")}${th("pnl", "Profit ₹")}${th("skip", "Last skip")}${days.map(d => th("d:" + d, d + (d === today ? "<br>today" : ""))).join("")}</tr>`;
   tb.tBodies[0].innerHTML = rows.map(({t, v, rank, viable}) => `<tr><td class="mono" title="${esc(t)}">${esc(v.roll + "_MULTI_" + short(t))}</td>
     <td>${viable ? `<span class="up">${esc(viable)}</span>` : "–"}</td><td class="num mono">${rank || "–"}</td><td class="num mono">${v.n}</td>
     <td class="num mono">${pc((v.avg_pct_per_trade ?? (v.n ? (v.net_pct_sum || 0) / v.n : null)))}</td><td class="num mono" title="B-1826: Profit ₹ / total 1-lot capital x 100 (same sign as Profit ₹)">${pc(v.cap_weighted_pct)}</td><td class="num mono">${v.min_capital_inr ?? "–"}</td><td class="num mono">${v.max_capital_inr ?? "–"}</td>

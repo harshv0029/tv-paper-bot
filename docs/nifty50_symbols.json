@@ -1,0 +1,10 @@
+{
+  "_note": "B-1871: NIFTY 50 constituents (NSE symbols) for the View 6 strict-gate breadth from Kotak quotes. Refresh after each NSE semi-annual rebalance (effective end-Mar / end-Sep). Mapped to nse_cm tokens once per IST day; a symbol Kotak cannot resolve is skipped, and fewer than NIFTY50_BREADTH_MIN_QUOTES quotes reads as unknown.",
+  "as_of": "2025-09-30 rebalance (INDIGO in, INDUSINDBK out; TMPV after the Tata Motors demerger)",
+  "symbols": ["ADANIENT", "ADANIPORTS", "APOLLOHOSP", "ASIANPAINT", "AXISBANK", "BAJAJ-AUTO", "BAJFINANCE",
+              "BAJAJFINSV", "BEL", "BHARTIARTL", "CIPLA", "COALINDIA", "DRREDDY", "EICHERMOT", "ETERNAL", "GRASIM",
+              "HCLTECH", "HDFCBANK", "HDFCLIFE", "HINDALCO", "HINDUNILVR", "ICICIBANK", "INDIGO", "INFY", "ITC",
+              "JIOFIN", "JSWSTEEL", "KOTAKBANK", "LT", "M&M", "MARUTI", "MAXHEALTH", "NESTLEIND", "NTPC", "ONGC",
+              "POWERGRID", "RELIANCE", "SBILIFE", "SBIN", "SHRIRAMFIN", "SUNPHARMA", "TATACONSUM", "TMPV",
+              "TATASTEEL", "TCS", "TECHM", "TITAN", "TRENT", "ULTRACEMCO", "WIPRO"]
+}

@@ -1,6 +1,6 @@
 ---
 name: daily-review
-description: Daily post-market auto-heal and process-improvement review of the live trading bot. Covers every incident since the last review (cursor in docs/daily_review_state.json; 50 h if missing, capped at 7 days), says what went right/wrong, fixes what it safely can on the working branch, and logs everything. Use when the scheduled 15:40 IST review fires or the user says "run the daily review".
+description: Daily post-market auto-heal and process-improvement review of the live trading bot. Covers every incident since the last review (cursor in docs/daily_review_state.json; 50 h if missing, capped at 7 days), says what went right/wrong, fixes what it safely can on the working branch, and logs everything. Use when the scheduled 16:00 IST review fires or the user says "run the daily review".
 ---
 
 # daily-review (B-1548)
@@ -69,6 +69,15 @@ From `/news-monitor?days=N` and the news rows in the Kotak trade book for the wi
 - Write a learnings entry "<date> View 5 news daily learning" (with a "Profit-booking / exit takeaway" line) even on
   a quiet day (state "no news trades, N headlines seen"). Any rule change it suggests goes to "Input required" with
   the evidence; never tune off one day.
+
+## 2c. Scan timing check (B-1875, user 2026-12-04, required every run)
+Read `/scan-sla` (diag-curl). Each engine reports today's passes against its budget (the interval it relies on):
+equity 5m bar sweep (every NSE equity x its strategies, before the next 5m bar), View 6/7 F&O pass (60 s),
+scheduler tick (300 s: every open position checked every 5 min). Report runs, met %, max_s, headroom per engine.
+Any `missed > 0` or headroom under 20%: find where the time went (`/scheduler-status` tick_timing.phase_max_today,
+scan_sections, bar_sweep.prefetch), build and test an optimisation (fewer fetches, caching, batching, parallelism,
+dropping work for non-viable strategies) and open a backlog row. Note `boot_ist`: a restart resets the day's counts.
+Never change an entry, exit or sizing rule to save time.
 
 ## 3. Heal (inside the rules only)
 - Allowed: bug fixes with tests on `claude/confident-fermi-mlqbka`, full suite green + `ast.parse`, commit, push;

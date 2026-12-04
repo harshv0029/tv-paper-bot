@@ -20612,7 +20612,8 @@ def _option_pool_allows(strategy_tag: str | None) -> bool:
 
 def _real_fo_buy_contract(conn, leg_key: str, fo_underlying: str, contract: dict, strategy_tag, tag_col: str,
                           reason: str, trail_dist: float | None = None, budget_inr: float | None = None,
-                          extra_reserved_inr: float = 0.0, risk_pct: float | None = None):
+                          extra_reserved_inr: float = 0.0, risk_pct: float | None = None,
+                          risk_pct_exact: bool = False):
     """Shared real BUY of ONE resolved option contract (caps, loss budget,
     margin check, order, row insert, initial trailing SL). Used by the index
     mirror (ATM strike) and the per-strike setup scan (the strike whose own
@@ -20713,6 +20714,8 @@ def _real_fo_buy_contract(conn, leg_key: str, fo_underlying: str, contract: dict
         _risk_pct = max(FO_STRIKE_TRAIL_MAX_PCT, FO_OPTION_INITIAL_STOP_PCT) + FO_OPTION_SL_LIMIT_OFFSET_PCT
         if risk_pct:
             _risk_pct = max(_risk_pct, float(risk_pct))  # B-1799: a wider View 6 trail risks more per lot
+            if risk_pct_exact:  # B-1879 (user 2026-12-04): View 6 counts only its trailing stop as the entry risk
+                _risk_pct = float(risk_pct)
         _unit_risk = contract["lot_size"] * contract["premium"] * _risk_pct / 100.0
         _lots_fit = int(_left // _unit_risk) if _unit_risk > 0 else 0
         if _lots_fit < 1:
@@ -25303,6 +25306,54 @@ def _prefetch_tick_ohlc_impl(symbols, period: str = "5d", interval: str = "5m",
             f.cancel()
     return {"symbols": len(syms), "intervals": ivs, "ok": ok, "failed": failed, "batches": batches,
             "seconds": round(time.time() - t0, 2)}
+
+
+# B-1875 (user 2026-12-04): daily check that every scan cycle finishes inside its time budget (the candle / check
+# interval it relies on), per engine. In memory, reset each IST day (and on a restart: /scan-sla shows boot_ist).
+# Diagnostics only: nothing here changes an entry, exit, size or order.
+SCAN_SLA_BUDGETS = {
+    "equity_5m_bar_sweep": 300,   # every NSE equity x its strategies, once per closed 5m bar, before the next bar
+    "view6_view7_fno_pass": 60,   # View 6 variants x indices + View 7 legs; 30 s loop on 1-min-fresh quotes
+    "scheduler_tick": 300,        # open-position checks: every open position every 5 min (governance rule)
+    "upstash_mirror_push": 300,   # B-1878: restart-safety push of every changed table, own thread
+}
+_SCAN_SLA: dict = {"day": None, "engines": {}}
+
+
+def _scan_sla_record(engine: str, seconds, covered=None, total=None, combos=None, now=None) -> None:
+    """B-1875: one finished pass. Met = within budget AND (when a coverage count is given) every item covered."""
+    try:
+        if seconds is None:
+            return
+        now_ist = ist_now() if now is None else now
+        day = now_ist.strftime("%Y-%m-%d")
+        if _SCAN_SLA["day"] != day:
+            _SCAN_SLA.update({"day": day, "engines": {}})
+        budget = SCAN_SLA_BUDGETS.get(engine, 300)
+        e = _SCAN_SLA["engines"].setdefault(engine, {"budget_s": budget, "runs": 0, "met": 0, "missed": 0,
+                                                     "sum_s": 0.0, "max_s": 0.0, "worst": [], "last": None})
+        ok = float(seconds) <= budget and (total is None or covered is None or covered >= total)
+        e["runs"] += 1
+        e["met" if ok else "missed"] += 1
+        e["sum_s"] = round(e["sum_s"] + float(seconds), 1)
+        e["max_s"] = max(e["max_s"], round(float(seconds), 1))
+        row = {"ist": now_ist.strftime("%H:%M:%S"), "s": round(float(seconds), 1), "covered": covered, "total": total,
+               "combos": combos, "met": ok}
+        e["last"] = row
+        if not ok:
+            e["worst"] = sorted(e["worst"] + [row], key=lambda r: -r["s"])[:5]
+    except Exception:  # noqa: BLE001 - diagnostics never break a scan
+        pass
+
+
+def _scan_sla_summary() -> dict:
+    out = {}
+    for k, e in _SCAN_SLA["engines"].items():
+        out[k] = {**{x: e[x] for x in ("budget_s", "runs", "met", "missed", "max_s", "worst", "last")},
+                  "avg_s": round(e["sum_s"] / e["runs"], 1) if e["runs"] else None,
+                  "met_pct": round(100.0 * e["met"] / e["runs"], 1) if e["runs"] else None,
+                  "headroom_pct": round(100.0 * (1 - e["max_s"] / e["budget_s"]), 1) if e["budget_s"] else None}
+    return out
 
 
 def _record_tick_timing(entry: dict) -> None:
@@ -35303,6 +35354,9 @@ async def _bar_sweep_loop():
         if st.get("status") in ("complete", "ran_out_of_bar"):
             _BAR_SWEEP_STATS["sweeps_today"] += 1
         _BAR_SWEEP_STATS["last"] = st
+        if st.get("status") in ("complete", "ran_out_of_bar"):  # B-1875: did the sweep cover every equity in the bar?
+            _scan_sla_record("equity_5m_bar_sweep", st.get("seconds"), st.get("covered"), st.get("candidates"),
+                             combos=st.get("candidates"))
 
 
 NO_ENTRY_DAY_CHECK_MIN = 15 * 60 + 35  # B-1509: after the 15:30 IST close and the last 1h swing leg
@@ -35663,11 +35717,12 @@ async def _scheduler_tick():
         await _timed_aw(asyncio.to_thread(_flush_funnel_pending), "_flush_funnel_pending")  # B-1514: before the mirror push so it rides this pass
     except Exception as e:
         print(f"[entry_funnel] tick flush failed (non-fatal): {e}")
-    try:
-        # B-1810: timed (was untimed: the first tick after each boot spent ~14 min here restoring every table)
-        await _timed_aw(asyncio.to_thread(sync_generic_tables_external), "sync_generic_tables_external")
-    except Exception as e:
-        print(f"[table_mirror] tick sync failed (non-fatal): {e}")
+    if not _GENERIC_PUSH_THREAD_STARTED:  # B-1878: the push has its own thread; this path is only its fallback
+        try:
+            # B-1810: timed (was untimed: the first tick after each boot spent ~14 min here restoring every table)
+            await _timed_aw(asyncio.to_thread(sync_generic_tables_external), "sync_generic_tables_external")
+        except Exception as e:
+            print(f"[table_mirror] tick sync failed (non-fatal): {e}")
     try:
         await _timed_aw(asyncio.to_thread(_maybe_sync_fo_option_candles_external), "_maybe_sync_fo_option_candles_external")
     except Exception as e:
@@ -35744,6 +35799,7 @@ async def _scheduler_tick():
         "prefetch": _prefetch, "equity_scan_seconds": _scan_seconds,
         "per_symbol_seconds": round(_scan_seconds / len(symbols_this_tick), 2) if symbols_this_tick else None,
     })
+    _scan_sla_record("scheduler_tick", _tick_seconds)  # B-1875
     await asyncio.sleep(_scheduler_sleep_after_tick(_tick_seconds))
 
 
@@ -35988,11 +36044,14 @@ async def _start_scheduler():
         anyio.to_thread.current_default_thread_limiter().total_tokens = 80
     except Exception as e:  # noqa: BLE001
         print(f"[threadpool] could not raise worker limit (non-fatal): {e}")
-    global _BACKGROUND_THREADS_STARTED
+    global _BACKGROUND_THREADS_STARTED, _GENERIC_PUSH_THREAD_STARTED
     if not _BACKGROUND_THREADS_STARTED:  # once per process: a test's repeated startups must not stack copies
         _BACKGROUND_THREADS_STARTED = True
         threading.Thread(target=_git_tier_push_loop, name="git-tier-push", daemon=True).start()  # B-1349
         threading.Thread(target=_unprotected_backcheck_loop, name="unprotected-backcheck", daemon=True).start()  # B-1354
+        if not os.environ.get("PYTEST_CURRENT_TEST"):
+            threading.Thread(target=_generic_mirror_push_loop, name="upstash-push", daemon=True).start()  # B-1878
+            _GENERIC_PUSH_THREAD_STARTED = True
         if not os.environ.get("PYTEST_CURRENT_TEST"):
             threading.Thread(target=_fo_option_fast_trail_loop, name="fo-fast-trail", daemon=True).start()  # B-1856
         if not os.environ.get("PYTEST_CURRENT_TEST"):
@@ -36026,6 +36085,16 @@ async def _start_scheduler():
         asyncio.create_task(kotak_fo_candle_feed.run_fo_candle_feed())
     except Exception as e:
         print(f"[kotak_fo_candle_feed] not started: {e}")
+
+
+@app.get("/scan-sla")
+def scan_sla():
+    """B-1875 (user 2026-12-04): per engine today (IST), how many scan passes finished inside their time budget
+    (the candle / check interval they rely on). Read by the 16:00 IST daily review; a miss is optimised."""
+    return {"day_ist": _SCAN_SLA["day"], "engines": _scan_sla_summary(), "budgets_s": SCAN_SLA_BUDGETS,
+            "boot_ist": (dt.datetime.utcfromtimestamp(APP_PROCESS_STARTED_AT_EPOCH)
+                         + dt.timedelta(minutes=IST_OFFSET_MIN)).strftime("%Y-%m-%d %H:%M:%S IST"),
+            "note": "in memory since boot_ist; a restart resets the day"}
 
 
 @app.get("/scheduler-status")
@@ -42186,6 +42255,34 @@ def _git_tier_push_wait(seconds):
     _git_tier_push_wake.clear()
 
 
+# B-1878 (render-watch 2026-12-04 11:31 IST): the Upstash table push rode the scheduler tick and took 216-526 s a pass
+# (push:real_fo_trades 187 s, push:fno_momo_paper_trades 309 s, restore 830-923 s after a boot), so ticks ran
+# 479-664 s against a 30 s interval and every equity scan / exit check waited on it. Same fix as B-1349 / B-1354:
+# its own daemon thread on a wall clock. The tick keeps the call only while this thread is not running.
+_GENERIC_PUSH_THREAD_STARTED = False
+GENERIC_PUSH_EVERY_SECONDS = 30
+_GENERIC_PUSH_LOOP = {"runs": 0, "last_s": None, "last_end_ts": None, "last_error": None}
+
+
+def _generic_mirror_push_loop(sleep=time.sleep, rounds=None, sync=None):
+    """B-1878: restore (when needed) and push every changed Upstash-tier table, off the scheduler tick. Never raises."""
+    sync = sync or sync_generic_tables_external
+    n = 0
+    while rounds is None or n < rounds:
+        t0 = time.time()
+        try:
+            sync()
+            _GENERIC_PUSH_LOOP["last_error"] = None
+        except Exception as e:  # noqa: BLE001
+            _GENERIC_PUSH_LOOP["last_error"] = str(e)[:200]
+            print(f"[table_mirror] push loop failed (non-fatal): {e}")
+        secs = round(time.time() - t0, 2)
+        _GENERIC_PUSH_LOOP.update(runs=_GENERIC_PUSH_LOOP["runs"] + 1, last_s=secs, last_end_ts=time.time())
+        _scan_sla_record("upstash_mirror_push", secs)
+        n += 1
+        sleep(max(1.0, GENERIC_PUSH_EVERY_SECONDS - secs))
+
+
 def _git_tier_push_loop(sleep=_git_tier_push_wait, rounds=None):
     """B-1349 (2026-10-23): the order-log push used to ride the scheduler tick, after an awaited Kotak reconcile with no
     timeout, so a slow tick or a hung reconcile stopped it (last push 09:27 IST while orders kept coming). It now has
@@ -42215,7 +42312,12 @@ def _git_tier_push_status() -> dict:
     """B-1349: /health shows how old the last successful order-log push is, so a stall is visible, not silent."""
     ts = _git_tier_push_last_ok.get("real_order_events")
     return {"order_log_git_push_age_s": round(time.time() - ts) if ts else None,
-            "order_log_git_restored": "real_order_events" in _git_tier_hydrated}  # B-1516: False = pushes held back
+            "order_log_git_restored": "real_order_events" in _git_tier_hydrated,  # B-1516: False = pushes held back
+            "upstash_push_thread": _GENERIC_PUSH_THREAD_STARTED,  # B-1878
+            "upstash_push_last_s": _GENERIC_PUSH_LOOP["last_s"],
+            "upstash_push_age_s": (round(time.time() - _GENERIC_PUSH_LOOP["last_end_ts"])
+                                   if _GENERIC_PUSH_LOOP["last_end_ts"] else None),
+            "upstash_push_last_error": _GENERIC_PUSH_LOOP["last_error"]}
 
 
 async def _tracked_union_memory_loop():
@@ -44094,6 +44196,7 @@ _FNO_KOTAK_SPOT_TOKENS = {"SENSEX": ("bse_cm", "SENSEX")}  # live-confirmed 2026
 _FNO_KOTAK_SPOT_TOKENS.update({"NIFTY": ("nse_cm", "Nifty 50"), "BANKNIFTY": ("nse_cm", "Nifty Bank"),
                                "FINNIFTY": ("nse_cm", "Nifty Fin Service"), "MIDCPNIFTY": ("nse_cm", "NIFTY MID SELECT"),
                                "NIFTYNXT50": ("nse_cm", "Nifty Next 50")})
+_FNO_KOTAK_SPOT_TOKENS["INDIAVIX"] = ("nse_cm", "INDIA VIX")  # B-1870: live-confirmed 2026-12-04 ltp 15.47, per_change 1.05
 
 
 def _fno_kotak_contracts(underlying: str) -> tuple:
@@ -44164,6 +44267,122 @@ def _fno_kotak_quote_rows(tokens: list, segment: str) -> dict:
             if isinstance(d, dict) and d.get("exchange_token") is not None:
                 out[str(d["exchange_token"])] = d
     return out
+
+
+# ---- B-1871: NIFTY 50 advances/declines from Kotak quotes (NSE allIndices answers 403 to the Render IP) -------------
+# Kotak index quotes carry no breadth and Kotak quotes take only numeric nse_cm tokens, so the 50 constituents
+# (docs/nifty50_symbols.json) are mapped to tokens once per IST day and quoted in one call per minute.
+# advances = per_change > 0, declines = per_change < 0. Data for the existing strict gate only; never an entry/SL price.
+NIFTY50_BREADTH_TTL_S = 60
+NIFTY50_BREADTH_MIN_QUOTES = 40
+_NIFTY50_TOKENS = {"day": None, "map": {}, "source": None, "error": None, "scrip_ts": 0.0}
+NIFTY50_SCRIP_RETRY_S = 1800  # a whole-segment scrip download is heavy (2026-09-16 OOM history): at most 1 per 30 min
+_NIFTY50_BREADTH_CACHE = {"ts": 0.0, "data": None}
+
+
+def _nifty50_symbols() -> list:
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "nifty50_symbols.json")) as fh:
+            return [str(x).strip().upper() for x in (json.load(fh).get("symbols") or []) if str(x).strip()]
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def _nifty50_cm_tokens(feed_map=None, search=None) -> dict:
+    """{symbol: nse_cm token}, once per IST day. First the live feed's own token map ('SYM.NS' keys, already in
+    memory); only when that misses symbols, ONE whole-segment search_scrip (exact pSymbolName, freed at once)."""
+    day = ist_now().strftime("%Y-%m-%d")
+    c = _NIFTY50_TOKENS
+    syms = _nifty50_symbols()
+    if c["day"] == day and len(c["map"]) >= NIFTY50_BREADTH_MIN_QUOTES:
+        return c["map"]
+    out, src = {}, []
+    if feed_map is None:
+        try:
+            import kotak_live_feed
+            feed_map = kotak_live_feed._token_map_cache.get("value") or {}
+        except Exception:  # noqa: BLE001
+            feed_map = {}
+    for s in syms:
+        hit = feed_map.get(s + ".NS")
+        if isinstance(hit, (tuple, list)) and len(hit) == 2 and hit[0] == "nse_cm" and str(hit[1]).isdigit():
+            out[s] = str(hit[1])
+    if out:
+        src.append("feed")
+    missing = [s for s in syms if s not in out]
+    err = None
+    if missing and search is None and (time.time() - c["scrip_ts"] < NIFTY50_SCRIP_RETRY_S
+                                       or _heavy_startup_resolve_lock.locked()):
+        err, missing = "scrip fallback deferred (feed resolve running or retried < 30 min ago)", []
+    if missing:
+        c["scrip_ts"] = time.time()
+        try:
+            if search is None:
+                import kotak_neo
+                search = kotak_neo.search_scrip
+            rows = search(exchange_segment="nse_cm", symbol="")
+            want = set(missing)
+            for r in rows if isinstance(rows, list) else []:
+                name = str(r.get("pSymbolName") or "").strip().upper()
+                if name in want and name not in out and str(r.get("pTrdSymbol") or "").upper().endswith("-EQ"):
+                    if str(r.get("pSymbol") or "").isdigit():
+                        out[name] = str(r["pSymbol"])
+            del rows
+            src.append("scrip")
+        except Exception as e:  # noqa: BLE001
+            err = str(e)[:120]
+    c.update(day=day, map=out, source="+".join(src) or None,
+             error=err or (f"unresolved: {','.join(s for s in syms if s not in out)[:200]}" if len(out) < len(syms) else None))
+    return out
+
+
+def _nifty50_breadth_kotak(quote=None) -> dict:
+    """{advances, declines, unchanged, quoted, ts} from one Kotak quote of the 50 constituents, cached 60 s.
+    {} when fewer than NIFTY50_BREADTH_MIN_QUOTES quotes came back (the gate then reads 'unknown', as before)."""
+    c = _NIFTY50_BREADTH_CACHE
+    now = time.time()
+    if c["data"] is not None and now - c["ts"] < NIFTY50_BREADTH_TTL_S:
+        return c["data"]
+    toks = _nifty50_cm_tokens()
+    data = {}
+    if len(toks) >= NIFTY50_BREADTH_MIN_QUOTES:
+        q = (quote or _fno_kotak_quote_rows)(list(toks.values()), "nse_cm")
+        adv = dec = unch = n = 0
+        for t in toks.values():
+            d = q.get(t) or {}
+            if d.get("per_change") not in (None, ""):
+                pc = _fno_num(d.get("per_change"))
+            else:
+                last, close = _fno_num(d.get("ltp")), _fno_num((d.get("ohlc") or {}).get("close"))
+                if not (last and close):
+                    continue
+                pc = last - close
+            n += 1
+            adv, dec, unch = adv + (pc > 0), dec + (pc < 0), unch + (pc == 0)
+        if n >= NIFTY50_BREADTH_MIN_QUOTES:
+            data = {"advances": float(adv), "declines": float(dec), "unchanged": unch, "quoted": n,
+                    "source": "kotak", "ts": now}
+    c.update(ts=now, data=data)
+    return data
+
+
+def _fno_detail_with_kotak_breadth(index_detail: dict, errors: dict = None) -> dict:
+    """B-1871: fill NIFTY advances/declines from Kotak when NSE gave none. Never raises; NSE stays first."""
+    dn = dict(index_detail.get("NIFTY") or {})
+    if (dn.get("advances") or 0.0) + (dn.get("declines") or 0.0) > 0:
+        return index_detail
+    try:
+        b = _nifty50_breadth_kotak()
+    except Exception as e:  # noqa: BLE001
+        if errors is not None:
+            errors["kotak_breadth"] = str(e)[:120]
+        return index_detail
+    if b:
+        dn.update(advances=b["advances"], declines=b["declines"], breadth_source="kotak")
+        index_detail["NIFTY"] = dn
+    elif errors is not None:
+        errors["kotak_breadth"] = _NIFTY50_TOKENS.get("error") or "too few Kotak quotes"
+    return index_detail
 
 
 def _fno_kotak_chain(underlying: str, expiry: str = None) -> tuple:
@@ -44914,7 +45133,7 @@ def _fno_by_index_snapshot() -> dict:
                 merged = _fno_group_by_index((groups.get(u) or []) + chain, 50).get(u) or []
                 groups[u] = merged
                 sources[u] = "kotak" if any(r.get("source") == "kotak" for r in chain) else "option_chain"
-    for u in _FNO_INDEX_UNDERLYINGS:  # B-1869: NSE unreachable -> Kotak index quote (cached 60 s per index)
+    for u in _FNO_INDEX_UNDERLYINGS + ("INDIAVIX",):  # B-1869/B-1870: NSE unreachable -> Kotak index quote (60 s cache)
         if index_pct.get(u) is None and u in _FNO_KOTAK_SPOT_TOKENS:
             try:
                 _fno_kotak_spot(u)
@@ -44927,6 +45146,7 @@ def _fno_by_index_snapshot() -> dict:
     for u, c in _FNO_KOTAK_SPOT_CACHE.items():  # B-1714: SENSEX open/last for the strict sentiment gate
         if u not in index_detail and c.get("last") and c.get("open"):
             index_detail[u] = {"last": c["last"], "open": c["open"]}
+    index_detail = _fno_detail_with_kotak_breadth(index_detail, raw.setdefault("errors", {}))  # B-1871
     _fno_idx_hist_note(index_detail, now)  # B-1715
     data = {"groups": groups, "sources": sources, "index_pct": index_pct,
             "index_detail": index_detail,
@@ -46023,7 +46243,7 @@ def _fno_v6_real_reserved_inr(conn) -> float:
     for r in conn.execute("SELECT leg_key, qty, entry_price, trail_dist FROM real_fo_positions").fetchall():
         q, e = int(r["qty"] or 0), float(r["entry_price"] or 0.0)
         if str(r["leg_key"]).startswith(FNO_V6_REAL_LEG_PREFIX) and r["trail_dist"]:
-            tot += q * (float(r["trail_dist"]) + e * FO_OPTION_SL_LIMIT_OFFSET_PCT / 100.0)
+            tot += q * float(r["trail_dist"])  # B-1879 (user 2026-12-04): View 6 legs reserve the trail only
         else:
             tot += q * e * (max(FO_STRIKE_TRAIL_MAX_PCT, FO_OPTION_INITIAL_STOP_PCT) + FO_OPTION_SL_LIMIT_OFFSET_PCT) / 100.0
     return round(tot, 2)
@@ -46120,7 +46340,8 @@ def _fno_v6_real_entry(conn, tag: str, variant: dict, cand: dict, why: str = "",
             conn, leg_key, contract["underlying"], contract, tag, FNO_V6_REAL_TAG_PREFIX + tag,
             f"View 6 {_fno_v6_name(tag)} paper entry mirrored ({why[:200]}); viability slot {vwhy}; trail {trail:.0%}",
             trail_dist=round(contract["premium"] * trail, 4), budget_inr=budget,
-            extra_reserved_inr=_fno_v6_real_reserved_inr(conn), risk_pct=trail * 100.0 + FO_OPTION_SL_LIMIT_OFFSET_PCT)
+            extra_reserved_inr=_fno_v6_real_reserved_inr(conn), risk_pct=trail * 100.0,
+            risk_pct_exact=True)  # B-1879 (user 2026-12-04): risk = the trailing stop only, no SL-limit gap offset
         conn.commit()
         placed = conn.execute("SELECT 1 FROM real_fo_positions WHERE leg_key = ?", (leg_key,)).fetchone()
         return "placed" if placed else "not_placed"
@@ -46502,6 +46723,8 @@ def _fno_momo_tick_hook() -> None:
                     print(f"[FNO_MOMO] paper pass {v['gate']} failed (non-fatal): {str(e)[:200]}")
             _idxopt_tick(conn)  # B-1746 index ATM option paper engine (never raises)
             _fno_ml_tick(conn, snap=snap)  # B-1801 View 7 multi-leg paper (never raises)
+        _scan_sla_record("view6_view7_fno_pass", time.time() - _FNO_MOMO_HEALTH["pass_started_ts"],  # B-1875
+                         combos=len(FNO_MOMO_VARIANTS) * len(_FNO_INDEX_UNDERLYINGS) + len(_fml.VARIANTS))
     except Exception as e:  # noqa: BLE001
         _FNO_MOMO_HEALTH["last_error"] = str(e)[:200]
         print(f"[FNO_MOMO] paper pass failed (non-fatal): {str(e)[:200]}")
@@ -47110,11 +47333,34 @@ def _fno_lot_size_cached(underlying: str, now_ts=None, resolver=None, chain=None
         try:
             rows, _e = chain(key)
             lots = [int(r[4]) for r in rows or [] if len(r) > 4 and int(r[4] or 0) > 1]
+            # B-1876: lots are revised from a later expiry (Kotak 2026-12-04: SENSEX Dec = 20, Jan-2027 on = 25), and
+            # far expiries outnumber near ones, so the most common lot was the NEW one. Take the nearest expiry's lot.
+            today = dt.date.fromisoformat(ist_now().strftime("%Y-%m-%d"))
+            ups = sorted({r[0] for r in rows or [] if len(r) > 4 and isinstance(r[0], dt.date) and r[0] >= today})
+            near = [int(r[4]) for r in rows if ups and r[0] == ups[0] and int(r[4] or 0) > 1] if ups else []
+            lots = near or lots
             lot = max(set(lots), key=lots.count) if lots else None
         except Exception:  # noqa: BLE001
             lot = None
     _FNO_LOT_CACHE[key] = (lot, now_ts)
     return lot
+
+
+def _fno_lot_for(underlying, contract_or_expiry=None):
+    """B-1876 (user 2026-12-04 "Cross check with Kotak"): the lot of THIS contract's expiry, read from Kotak's own
+    scrip rows already cached for the day (no new broker call), else the underlying's lot. Kotak lists SENSEX
+    Dec-2026 at 20 and Jan-2027 on at 25. Display only (capital, INR P&L); real entries take lLotSize per contract."""
+    m = re.search(r"(\d{1,2})-([A-Za-z]{3})-(\d{4})", str(contract_or_expiry or ""))
+    if m:
+        try:
+            exp = dt.datetime.strptime("-".join(m.groups()), "%d-%b-%Y").date()
+            rows = (_FNO_KOTAK_CONTRACTS.get(str(underlying or "").upper()) or {}).get("rows") or []
+            lots = [int(r[4]) for r in rows if len(r) > 4 and r[0] == exp and int(r[4] or 0) > 1]
+            if lots:
+                return max(set(lots), key=lots.count)
+        except Exception:  # noqa: BLE001
+            pass
+    return _fno_lot_size_cached(underlying)
 
 
 def _fno_min_capital_inr(entry_price, lot_size):
@@ -47195,8 +47441,8 @@ def _fno_momo_per_var(conn) -> dict:
         first = min((r[3] for r in mine), default=None)
         # B-1789 (user 2026-12-01): min / max capital (1 lot x entry premium) over every trade this variant ever took
         caps, pnl_inr, no_lot, cap_used = [], 0.0, 0, 0.0
-        for e, u, st, npct, why in ((r[6], r[7], r[8], r[1], r[2]) for r in mine):
-            c = _fno_min_capital_inr(e, _fno_lot_size_cached(u))
+        for e, u, st, npct, why, ctr in ((r[6], r[7], r[8], r[1], r[2], r[4]) for r in mine):
+            c = _fno_min_capital_inr(e, _fno_lot_for(u, ctr))  # B-1876: lot of the traded expiry
             if c is None:
                 no_lot += 1  # B-1814: visible instead of silently dropped from capital / INR profit
                 continue
@@ -47319,7 +47565,7 @@ def fno_momo_paper(limit: int = 100, tag: str = ""):
         r["running_net_pct"] = (_fno_momo_net_pct(r["entry_price"], r.get("last_price") or r["entry_price"])
                                 if r["status"] == "open" else None)
         r["last_ist"] = _ist(r.get("last_ts"))
-        r["lot_size"] = _fno_lot_size_cached(r.get("underlying") or (r.get("contract") or "").split(" ")[0])
+        r["lot_size"] = _fno_lot_for(r.get("underlying") or (r.get("contract") or "").split(" ")[0], r.get("contract"))
         r["min_capital_inr"] = _fno_min_capital_inr(r.get("entry_price"), r["lot_size"])  # B-1752
         try:
             r["entry_meta"] = json.loads(r["entry_meta"]) if r.get("entry_meta") else None
@@ -48011,11 +48257,11 @@ def _fno_ml_ist(ts):
 def _fno_ml_variants(conn) -> dict:
     out = {}
     for v in _fml.VARIANTS:
-        rows = conn.execute("SELECT status, day, net_pct, net_pts, capital_pts, close_reason, underlying FROM "
+        rows = conn.execute("SELECT status, day, net_pct, net_pts, capital_pts, close_reason, underlying, legs FROM "
                             "fno_ml_paper_trades WHERE tag = ?", (v["tag"],)).fetchall()
         nets, daily, caps, pnl, cap_used = [], {}, [], 0.0, 0.0
-        for st, day, npct, npts, cap, why, u in rows:
-            lot = _fno_lot_size_cached(u)
+        for st, day, npct, npts, cap, why, u, legs_js in rows:
+            lot = _fno_lot_for(u, legs_js)  # B-1876: lot of the legs' expiry (first dd-Mon-YYYY in the legs JSON)
             if lot and cap:
                 caps.append(round(cap * lot, 2))
             if st != "closed" or str(why or "").startswith("stale_"):
@@ -48057,6 +48303,8 @@ def fno_ml_paper(limit: int = 100):
                 r[k] = json.loads(r[k]) if r.get(k) else None
             except (TypeError, ValueError):
                 r[k] = None
+        lot = _fno_lot_for(r.get("underlying"), (r.get("legs") or [{}])[0].get("expiry"))  # B-1876 expiry lot; B-1874: 1-lot capital = entry net points x lot (as Min/Max cap)
+        r["capital_inr"] = round(r["capital_pts"] * lot, 2) if lot and r.get("capital_pts") else None
         var = _fml.BY_TAG.get(r["tag"])
         if r["status"] == "open" and var and r["legs"]:
             r["running_net_pct"] = _fml.net(var, r["legs"], r["last_value"])[2]

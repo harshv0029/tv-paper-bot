@@ -78,7 +78,7 @@ def test_buy_sized_to_half_free_cash_with_variant_trail(db):
     assert k["budget_inr"] == 10000.0                      # 50% of Rs20,000 free cash
     trail = main._fno_momo_trail(VAR)
     assert k["trail_dist"] == round(100.0 * trail, 4)
-    assert k["risk_pct"] == trail * 100 + main.FO_OPTION_SL_LIMIT_OFFSET_PCT
+    assert k["risk_pct"] == trail * 100 and k["risk_pct_exact"] is True  # B-1879: trail only
     assert k["extra_reserved_inr"] == 0.0
 
 
@@ -89,7 +89,7 @@ def test_open_view6_legs_count_against_the_half(db, monkeypatch):
         # 0.5 x (14,000 + 6,000) - 6,000 = 4,000 < 1 lot (75 x 100 = 7,500)
         assert main._fno_v6_real_entry(c, TAG, VAR, CAND, now=T_OK) == "skipped_money"
         assert _statuses(c) == ["skipped_money"]
-        assert main._fno_v6_real_reserved_inr(c) == round(75 * (4.0 + 80.0 * 0.05), 2)
+        assert main._fno_v6_real_reserved_inr(c) == round(75 * 4.0, 2)  # B-1879: trail only
     assert db == []
 
 

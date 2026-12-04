@@ -2932,3 +2932,37 @@ beats the capped upside.
   over enough closed trades (net of 0.8%), never off one day.
 - Profit-booking / exit takeaway: test roomier trails with shorter holds on news drift; a trail tighter than the
   stock's normal noise books the cost, not the move.
+
+### 2026-12-04 B-1876/B-1877: lot sizes are per expiry; Kotak margin is not max loss
+- Kotak scrip master lists SENSEX Dec-2026 options at lot 20 and Jan-2027 on at 25. A "most common lot across all
+  expiries" picks the new lot early (more far expiries than near ones) and overstated SENSEX capital and INR P&L by 25%
+  in View 6/7. Always take the lot of the traded expiry.
+- A debit spread's capital (max loss = net debit x lot) is not what Kotak blocks: Kotak's per-order margin API gave
+  Rs 6,308 for the buy leg and Rs 1,55,969 unhedged for the short leg; it has no basket margin.
+- Profit-booking / exit takeaway: return % on max-loss capital is right for ranking spreads, but a real spread needs
+  the hedged Kotak margin as its sizing base, buy leg first.
+
+## 2026-12-04 B-1871: NIFTY 50 breadth from Kotak quotes (NSE 403 blocked every breadth=True View 6 variant)
+- NSE allIndices was the only breadth source; with Render's IP on 403 the strict gate read "unknown" for every
+  breadth=True variant all day, so only the breadth=False V4 twins could enter.
+- Kotak index quotes carry no advances/declines and Kotak quotes need numeric nse_cm tokens, so breadth is rebuilt
+  from the 50 constituents: tokens once per IST day (feed token map first, whole-segment scrip search only as a
+  throttled fallback), one 50-token quote per minute, sign of per_change. Below 40 quotes it stays "unknown".
+- The constituent list is a dated file and must be refreshed after each semi-annual rebalance; a couple of stale names
+  barely move a 1.5x advances/declines ratio, but a whole stale list would.
+- Profit-booking / exit takeaway: none directly; this restores entries (and so trailing-SL exits) for the breadth
+  variants on NSE-blocked days instead of leaving them idle.
+
+## 2026-12-04 B-1879: a 2% daily loss cap silently blocked every NIFTY View 6 real entry
+- 1 lot of 65 at a Rs100 premium with a 5% trail was sized as Rs650 worst case (trail + 5% SL-limit gap offset),
+  above the Rs483 budget (2% of Rs24,148), so viable entries never reached Kotak while cash was free.
+- User decision: View 6 counts only its trailing stop as entry risk (Rs325 for that lot); a fast gap can still lose more.
+- Profit-booking / exit takeaway: the trailing SL is the exit; the risk gate now matches it, so a viable View 6 entry
+  gets its real twin and its trailing exit instead of staying paper only.
+
+## 2026-12-04 B-1863: the last 15 minutes give back (full-universe 5m replay, 59 days)
+- An intraday position still open at 15:10 IST loses on average by holding to 15:20/15:25, long or short
+  (stocks: -0.025% to -0.049% per day-mean, t -3.4 to -5.8, 22-36% of days positive). End-of-day mean reversion.
+- So the 15:30 purge from 07-Dec is slack, not opportunity: every cutoff stays where it is.
+- Index options: no robust effect (n ~29 days, mixed signs by index and direction); do not split cutoffs per cell.
+- Profit-booking / exit takeaway: exit intraday positions by ~15:10 IST; waiting into the close costs money on average.
