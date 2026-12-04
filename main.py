@@ -48437,16 +48437,17 @@ def fno_option_rejects(view: int = 6, mode: str = "rolling"):
         # lost at the deploy boots, so the box showed SENSEX placed 0 against 8 Kotak-confirmed entries. Confirmed
         # entries now come from the durable order log (real_order_events: git + Upstash journaled); real_fo_trades
         # gives only the skipped/failed attempts (skips are not orders, so they are not in the order log).
-        att = [(lk, st, d) for lk, st, d in c.execute(
-            "SELECT leg_key, status, detail FROM real_fo_trades WHERE side = 'B' AND ts >= ? AND leg_key LIKE ? "
-            "AND status != 'confirmed'", (since, FNO_V6_REAL_LEG_PREFIX + "%")).fetchall()]
+        att = [(lk, st, d, ts) for lk, st, d, ts in c.execute(
+            "SELECT leg_key, status, detail, ts FROM real_fo_trades WHERE side = 'B' AND ts >= ? AND leg_key LIKE ? "
+            "AND status != 'confirmed' ORDER BY ts", (since, FNO_V6_REAL_LEG_PREFIX + "%")).fetchall()]
         for sym, det in c.execute(
                 "SELECT symbol, detail FROM real_order_events WHERE leg = 'fo_entry' AND event = 'confirmed' "
                 "AND ts >= ? AND symbol LIKE ?", (since, FNO_V6_REAL_LEG_PREFIX + "%")).fetchall():
             m = re.search(r"View 6 \d+_SINGLE_(\S+)", str(det or ""))
-            att.append((sym, "confirmed", f"tag={m.group(1)}" if m else ""))
+            att.append((sym, "confirmed", f"tag={m.group(1)}" if m else "", None))
     ev = _fno_opt_viab_eval(slots, fno_momo_paper(limit=1)["variants"])
     und = {str(k): str(u) for _, k, u in paper}
+    tag_by_contract = {str(k): str(t) for t, k, _ in paper}  # B-1879: a skip logged inside _real_fo_buy_contract has no tag=
     for tag, k, u in paper:
         o = rows.setdefault(str(u or "?"), _fno_rej_row())
         o["fired"] += 1
@@ -48454,13 +48455,13 @@ def fno_option_rejects(view: int = 6, mode: str = "rolling"):
         s["fired"] += 1
         facs = _fno_rej_factors(ev.get(tag))
         s["viable"], s["factors"] = not facs, facs
-    for leg_key, st, detail in att:
+    for leg_key, st, detail, ts in att:
         k = str(leg_key)[len(FNO_V6_REAL_LEG_PREFIX):]
         u = und.get(k) or (k.split()[0] if k.split() else "?")
         o = rows.setdefault(u, _fno_rej_row())
         st = str(st or "")
         m = re.search(r"tag=(\S+)", str(detail or ""))
-        tag = m.group(1).rstrip(";,") if m else None
+        tag = m.group(1).rstrip(";,") if m else tag_by_contract.get(k)
         if st == "confirmed":
             o["placed"] += 1
             if tag:
@@ -48472,6 +48473,11 @@ def fno_option_rejects(view: int = 6, mode: str = "rolling"):
         flag = _entry_reject_flag(st)
         o["reject_flags"][flag] += 1
         o["skip_reasons"][st.replace("skipped_", "")] = o["skip_reasons"].get(st.replace("skipped_", ""), 0) + 1
+        if tag:  # B-1879 (user 2026-12-04): show per strategy WHY a fired entry was not sent to Kotak (latest skip)
+            ss = o["strategies"].setdefault(_fno_v6_name(tag), {"fired": 0, "placed": 0, "viable": None, "factors": []})
+            ss["real_skips"] = ss.get("real_skips", 0) + 1
+            ss["last_skip"] = {"reason": st.replace("skipped_", ""), "contract": k, "ist": _ist_str(ts) if ts else None,
+                               "detail": re.sub(r";?\s*tag=\S+", "", str(detail or "")).strip()[:200]}
         if flag == "viability" and tag:
             for f in _fno_rej_factors(ev.get(tag)) or ["no_slot_admits"]:
                 o["viability_factors"][f] = o["viability_factors"].get(f, 0) + 1
