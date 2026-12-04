@@ -27,6 +27,10 @@ WEEKLY_UNDERLYINGS = ("NIFTY", "SENSEX")
 
 V6_PARENTS = {  # signal code -> View 6 parent tag per exit (the View 6 paper entry is the spread's trigger)
     "mom5m15m_idxdir_delta_ivatm": "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm__long_opt__5m__{ex}__v1",
+    # B-1866 (user 2026-12-04, combinations for more profit): the best View 6 family's lev40 parent (paper n=79,
+    # +6.7%/trade) as a debit-spread trigger too. PAPER ONLY like all of View 7.
+    "mom5m15m_idxdir_delta_ivatm_lev40":
+        "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_lev40__long_opt__5m__{ex}__v1",
     "trendday_nobreadth_pullback5m_delta_ivrel":
         "fno_atm10top5_momo__trendday_nobreadth_pullback5m_delta_ivrel__long_opt__5m__{ex}__v1",
 }
@@ -42,7 +46,7 @@ def _grid() -> tuple:
             for ex in ("trail2_hold15", "trail5_hold30"):
                 out.append(dict(EXITS[ex], structure="dspread", k=k, signal=sig, parent=parent.format(ex=ex),
                                 tag=f"fno_multileg__dspread{k}_{sig}__debit_long__5m__{ex}__v1", exit=ex))
-    for st, k in (("lstrad", 0), ("lstrang", 2)):
+    for st, k in (("lstrad", 0), ("lstrang", 2), ("lstrang", 4)):  # B-1866: + a wider (k=4) strangle
         for ex in ("trail5_hold30", "tgt12_hold30"):
             code = "lstrad" if st == "lstrad" else f"lstrang{k}"
             out.append(dict(EXITS[ex], structure=st, k=k, trigger="brk15", exit=ex,

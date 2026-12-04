@@ -173,7 +173,7 @@ def test_atmchain_exits_as_fast_v3(db, now_off, px, pct, want):
 
 def test_registered_paper_only_options_category():
     assert VA["tag"] == "fno_atmchain_momo__atm10_mom5m15m_idxconfirm_delta_ivrel__long_opt__5m__trail2_hold15__v1"
-    assert VA["trail"] == 0.02 and not VA.get("retired") and ACTIVE[-6 - (len(main.FNO_MOMO_B1798_GRID) + len(main.FNO_MOMO_B1835_WEEKLY) + len(main.FNO_MOMO_B1836_ATRSTOP))] is VA
+    assert VA["trail"] == 0.02 and not VA.get("retired") and ACTIVE[-6 - (len(main.FNO_MOMO_B1798_GRID) + len(main.FNO_MOMO_B1835_WEEKLY) + len(main.FNO_MOMO_B1836_ATRSTOP) + len(main.FNO_MOMO_B1866_GRID))] is VA
     d = next(x for x in sr.REGISTRY if x.name == VA["tag"])
     assert d.metrics is None and d.categories == (sr.TradeCategory.OPTIONS,) and not d.is_wired()
     assert sr.CATEGORY_LABELS.get(main.FNO_MOMO_CATEGORY) == "Single leg option"

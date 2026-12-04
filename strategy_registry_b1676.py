@@ -217,6 +217,7 @@ def build():
     out += _u5_grid()  # B-1780
     out += _b1798_grid()  # B-1798
     out += _b1835_b1836()  # B-1835 / B-1836
+    out += _b1866_grid()  # B-1866
     out = [dataclasses.replace(d, notes=REACTIVATED_X + d.notes) if "RETIRED" in (d.notes or "") else d
            for d in out]  # B-1778
     for knob, desc in ATMCL_GRID:  # B-1772 exit grid on the lev40 twin
@@ -319,6 +320,31 @@ def _b1798_grid():
                           "intraday premium history)."),
                 notes=("ACTIVE paper plan. Base " + sig + " (B-1780 grid) plus: " + kdesc + ". Exit: " + edesc +
                        ", sentiment flip, stale quote, 15:15 forced. Net of 0.8% cost. PAPER ONLY.")))
+    return out
+
+
+B1866_EXITS = (("trail3_hold20", "3% trail, 20-min hold"), ("trail5_hold45", "5% trail, 45-min hold"),
+               ("trail5_hold60", "5% trail, 60-min hold"), ("trail8_hold60", "8% trail, 60-min hold"))
+B1866_FILTERS = (("cmb_all", "all indices"), ("cmb_weekly", "NIFTY and SENSEX legs only"),
+                 ("cmb_niftyonly", "NIFTY legs only"),
+                 ("cmb_weekly_atrstop1p0", "NIFTY/SENSEX only, initial stop 1.0 x index 5-min ATR x delta (B-1836)"))
+
+
+def _b1866_grid():
+    """B-1866 (user 2026-12-04): combination grid on the best View 6 family, PAPER ONLY (parked marker _cmb_)."""
+    out = []
+    for sig in ("mom5m15m_idxdir_delta_ivatm_lev40", "mom5m15m_idxdir_delta_ivatm"):
+        for f, fdesc in B1866_FILTERS:
+            for ex, edesc in B1866_EXITS:
+                out.append(sr.StrategyDef(
+                    name=f"fno_atm10top5_momo__{sig}_{f}__long_opt__5m__{ex}__v1", asset_class=sr.AssetClass.OPTIONS,
+                    categories=(sr.TradeCategory.OPTIONS,), timeframe="5m", status=sr.StrategyStatus.RESEARCH,
+                    entry_fn=None, metrics=None, source="main.py FNO_MOMO_B1866_GRID universe atm10_top5 (B-1866)",
+                    evidence=("View 6 paper 30-Nov..03-Dec, family n=219: trail5_hold30 +7.7%/trade, trail2_hold15 "
+                              "+6.2%, 12% target +0.6% (cuts winners); NIFTY +12.0%, SENSEX +3.0%, BANKNIFTY -2.5%; "
+                              "median peak +2.9%, p75 +9.5%. Hypotheses to paper-test, not tuned."),
+                    notes=("ACTIVE paper plan. Base " + sig + " (atmchain_v1). Filter: " + fdesc + ". Exit: " + edesc +
+                           ", sentiment flip, stale quote, 15:15 forced. Net of 0.8% cost. PAPER ONLY (parked).")))
     return out
 
 

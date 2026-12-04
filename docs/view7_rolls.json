@@ -15,6 +15,12 @@
   "fno_multileg__lstrang2_brk15__neutral_long__5m__tgt12_hold30__v1": 12,
   "fno_multileg__ifly3_1000to1300__neutral_short__5m__p30_l100_hold60__v1": 13,
   "fno_multileg__ifly3_1000to1300_expday__neutral_short__5m__p30_l100_hold60__v1": 14,
-  "fno_multileg__ifly3_1000to1300_weekly__neutral_short__5m__p30_l100_hold60__v1": 15
+  "fno_multileg__ifly3_1000to1300_weekly__neutral_short__5m__p30_l100_hold60__v1": 15,
+  "fno_multileg__dspread2_mom5m15m_idxdir_delta_ivatm_lev40__debit_long__5m__trail2_hold15__v1": 16,
+  "fno_multileg__dspread2_mom5m15m_idxdir_delta_ivatm_lev40__debit_long__5m__trail5_hold30__v1": 17,
+  "fno_multileg__dspread4_mom5m15m_idxdir_delta_ivatm_lev40__debit_long__5m__trail2_hold15__v1": 18,
+  "fno_multileg__dspread4_mom5m15m_idxdir_delta_ivatm_lev40__debit_long__5m__trail5_hold30__v1": 19,
+  "fno_multileg__lstrang4_brk15__neutral_long__5m__trail5_hold30__v1": 20,
+  "fno_multileg__lstrang4_brk15__neutral_long__5m__tgt12_hold30__v1": 21
  }
 }

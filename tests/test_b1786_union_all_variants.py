@@ -10,7 +10,7 @@ ALL = main.FNO_MOMO_ALL_VARIANTS
 def test_every_variant_reads_the_union():
     legacy = ("basic", "strict", "oigreeks", "strict_oigreeks")  # the b1676 db fixture lifts these for its own tests
     rest = [v for v in ALL if v["gate"] not in legacy]
-    assert len(ALL) == 60 and len(rest) == 56  # B-1798: +10; B-1835/B-1836: +4 and all(v["universe"] == "atm10_top5" for v in rest)
+    assert len(ALL) == 92 and len(rest) == 88  # B-1866: +32  # B-1798: +10; B-1835/B-1836: +4 and all(v["universe"] == "atm10_top5" for v in rest)
     assert all(main._fno_momo_is_atm10(v) and main._fno_top5_src(v, {"X": []}) == {"X": []} for v in rest)
     import pathlib
     src = (pathlib.Path(main.__file__)).read_text()

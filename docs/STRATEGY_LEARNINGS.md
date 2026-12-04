@@ -2913,3 +2913,9 @@ beats the capped upside.
   the daily review must act on each before its effective date and record it in docs/market_rule_news_seen.json.
 - Profit-booking / exit takeaway: session and order-type rules decide when a stop can rest and when an exit can fill;
   a missed rule change silently breaks exits, so rule news is checked daily, not only sentiment.
+
+## 2026-12-04 IST - B-1866 View 6/7 combination grid (user: permutations and combinations for more profit)
+- View 6 paper 30-Nov..03-Dec: the mom5m15m_idxdir_delta_ivatm family carries the book (n=219). Exits decide it: a 12% target turned +7.7%/trade (trail5_hold30) into +0.6%, because the right tail (p75 peak +9.5%) pays for the many small trail stops. On 03-Dec (down day) every CE lost and 225 trailing_sl closes averaged -1.74% while time exits averaged +5-6%.
+- NIFTY weekly legs earn most (+12%/trade), BANKNIFTY monthly legs lose (-2.5%): leverage and DTE matter more than the signal.
+- Built 32 paper-only View 6 tags (roomier exits x index filters x ATR initial stop) and 6 View 7 tags; judge each against its base on the same scans after 5 sessions.
+- Profit-booking / exit takeaway: for option buys on this signal, do not cap winners with a fixed target; give a 5-8% trail and a 30-60 min hold, and cut losing indices rather than tightening stops.

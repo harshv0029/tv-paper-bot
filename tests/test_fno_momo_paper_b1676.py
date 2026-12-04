@@ -309,7 +309,7 @@ def test_tick_hook_runs_every_variant(monkeypatch):
     monkeypatch.setattr(main, "_fno_momo_step", lambda conn, variant=None, **k: seen.append(variant["gate"]))
     monkeypatch.setattr(main, "FNO_MOMO_VARIANTS", ACTIVE)
     main._fno_momo_tick_hook()
-    assert sorted(seen) == sorted(v["gate"] for v in ACTIVE) and len(seen) == 60  # B-1778 + B-1780 + B-1798 + B-1835/6: every variant
+    assert sorted(seen) == sorted(v["gate"] for v in ACTIVE) and len(seen) == 92  # B-1866 +32; B-1778 + B-1780 + B-1798 + B-1835/6: every variant
 
 
 # ---- B-1678 / B-1679 (d) / B-1680 (user 2026-11-23) ------------------------------------------------------------------
@@ -703,11 +703,11 @@ def test_only_one_active_strategy_strict_plus_oi_greeks():
         "atmchain_v1"] * 6 + ["fast_v3"] * 6 + ["pullback_v4"] * 6 + ["pullback_v4"] * 4 + [  # B-1780 grid
         "fast_v3", "mtf_v2", "strict_oigreeks", "basic", "strict", "oigreeks"] + ["atmchain_v1"] * 6 + [
         "atmchain_v1"] * 8 + ["pullback_v4"] * 2 + [  # B-1798 leg-filter grid
-        "fast_v3"] * 4  # B-1835 weekly-only + B-1836 ATR-stop roll-7 twins
+        "fast_v3"] * 4 + ["atmchain_v1"] * 32  # B-1835 weekly-only + B-1836 ATR-stop roll-7 twins; B-1866 combo grid
     assert ACTIVE[0]["tag"] == (  # B-1717: expiry-day contracts included
         "fno_mostactive_momo__fast5m_idxconfirm_delta_ivrel_alldte__long_opt__5m__trail2_hold15__v1")
     assert all(main._fno_momo_is_atm10(v) for v in ACTIVE[6:12])  # B-1777 twins
-    assert not any(v.get("retired") for v in main.FNO_MOMO_ALL_VARIANTS) and len({v["tag"] for v in ACTIVE}) == 60
+    assert not any(v.get("retired") for v in main.FNO_MOMO_ALL_VARIANTS) and len({v["tag"] for v in ACTIVE}) == 92  # B-1866 +32
 
 
 def test_combined_needs_strict_sentiment_and_oi_greeks(db):
