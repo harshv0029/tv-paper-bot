@@ -268,6 +268,9 @@ UPSTASH_REDIS_REST_TOKEN = os.environ.get("UPSTASH_REDIS_REST_TOKEN")
 # B-1774 (user 2026-11-30 22:41 IST "restriction on upstash gets removed now onwards until further notice"):
 # no month is paused any more; re-add a "YYYY-MM" only on the user's word.
 _UPSTASH_OFFHOURS_ZERO_MONTHS = frozenset()
+# B-1865 (user 2026-12-03 ~20:45 IST, "Yes sleep"): Upstash sleeps outside market hours again, every month, until the
+# user says otherwise. Same B-1709 window and catch-up; set False (or list months above) to lift it.
+_UPSTASH_OFFHOURS_ZERO_ALWAYS = True
 _UPSTASH_OFFHOURS: dict = {"catchup_pending": False, "catchup_thread": None, "slot_select_deferred": False,
                            "blocked": 0, "by_kind": {}, "last_blocked_ist": None, "last_log_ts": 0.0,
                            "catchup_done_ist": None, "catchup_error": None}
@@ -280,7 +283,7 @@ class UpstashOffHoursBlocked(requests.exceptions.ConnectionError):
 def _upstash_offhours_zero(now=None) -> bool:
     """B-1709: True when `now` (naive IST, default now) is outside market hours in a listed month."""
     t = (dt.datetime.utcnow() + dt.timedelta(hours=5, minutes=30)) if now is None else now
-    if t.strftime("%Y-%m") not in _UPSTASH_OFFHOURS_ZERO_MONTHS:
+    if not _UPSTASH_OFFHOURS_ZERO_ALWAYS and t.strftime("%Y-%m") not in _UPSTASH_OFFHOURS_ZERO_MONTHS:
         return False
     try:
         m = t.hour * 60 + t.minute
@@ -41151,6 +41154,31 @@ def _upstash_offhours_catchup(now=None) -> bool:
         st["catchup_thread"] = None
 
 
+_UPSTASH_CATCHUP_BG: dict = {"thread": None}
+
+
+def _upstash_offhours_catchup_bg(now=None) -> bool:
+    """B-1711: start the B-1709 open catch-up on a daemon thread (one at a time) so the watchdog loop keeps checking
+    freezes and RSS while the ~7 min of restores run. Returns True when a thread was started."""
+    st = _UPSTASH_OFFHOURS
+    if not st["catchup_pending"] or _upstash_offhours_zero(now):
+        return False
+    th = _UPSTASH_CATCHUP_BG.get("thread")
+    if th is not None and th.is_alive():
+        return False
+
+    def _run():
+        try:
+            _upstash_offhours_catchup(now)
+        except Exception as e:  # noqa: BLE001
+            print(f"[upstash-offhours] catch-up failed (non-fatal, retried): {e}")
+
+    th = threading.Thread(target=_run, name="upstash-offhours-catchup", daemon=True)
+    _UPSTASH_CATCHUP_BG["thread"] = th
+    th.start()
+    return True
+
+
 def _upstash_force_full_push() -> None:
     """B-1575: after a slot switch, push every mirror's full current state to the new database."""
     _generic_mirror_last_hash.clear()
@@ -41189,7 +41217,7 @@ def _watchdog_loop(sleep=time.sleep, rounds=None):
         except Exception as e:  # noqa: BLE001
             print(f"[watchdog] check failed (non-fatal): {e}")
         try:
-            _upstash_offhours_catchup()  # B-1709: restore once at the open after an off-hours boot
+            _upstash_offhours_catchup_bg()  # B-1709/B-1711: restore once at the open, on its own thread
         except Exception as e:  # noqa: BLE001
             print(f"[upstash-offhours] catch-up failed (non-fatal, retried): {e}")
         try:
