@@ -51,12 +51,12 @@ def db(monkeypatch):
 
 def test_grid_tags_parents_rolls_and_registry():
     tags = [v["tag"] for v in fml.VARIANTS]
-    assert len(tags) == 15 and len(set(tags)) == 15
+    assert len(tags) == 21 and len(set(tags)) == 21  # B-1866: +6
     assert all(t.startswith("fno_multileg__") and t.endswith("__v1") and t.count("__") == 5 for t in tags)
     v6 = {v["tag"] for v in main.FNO_MOMO_VARIANTS}
     assert all(v["parent"] in v6 for v in fml.VARIANTS if v["structure"] == "dspread")
     rolls = json.load(open("docs/view7_rolls.json"))["rolls"]
-    assert sorted(rolls.values()) == list(range(1, 16)) and set(rolls) == set(tags)
+    assert sorted(rolls.values()) == list(range(1, 22)) and set(rolls) == set(tags)
     assert main._fno_ml_name(tags[0]) == f"{rolls[tags[0]]}_MULTI_{tags[0]}"
     import strategy_registry as sr
     reg = {d.name: d for d in sr.REGISTRY}

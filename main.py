@@ -45107,6 +45107,38 @@ FNO_MOMO_ALL_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_RETIRED_VARIANTS
 #   trades, -Rs1,43,513 paper, never viable) is PARKED: paper keeps running and the View 6 record keeps filling, but
 #   _fno_v6_real_entry never mirrors a parked tag to Kotak (logged skipped_parked), whatever the viability rule says.
 FNO_V6_PARKED_MARKERS = ("trendday",)
+# B-1866 (user 2026-12-04 "make permutations n combinations of existing and newer strategies in view 5,6 and 7 ... add
+#   these as paper trading strategies ... aim is more and more profit"): a PAPER combination grid on the best View 6
+#   family (mom5m15m_idxdir_delta_ivatm, with and without lev40; 30-Nov..03-Dec paper n=219: trail5_hold30 +7.7%/trade,
+#   trail2_hold15 +6.2%, the 12% target cut winners to +0.6%; NIFTY +12.0%, SENSEX +3.0%, BANKNIFTY -2.5%; median peak
+#   +2.9%, p75 +9.5%, so winners need room). Knobs: exits that give winners more room (trail3_hold20, trail5_hold45,
+#   trail5_hold60, trail8_hold60) x leg filters (all indices, weekly NIFTY/SENSEX, NIFTY only, weekly + the B-1836
+#   1.0 x ATR initial stop). Every tag carries "_cmb" in its signal segment and "_cmb" is a parked marker, so these are
+#   PAPER ONLY (never mirrored to Kotak, logged skipped_parked) until the user approves real use. Hypotheses to paper-
+#   test on the same scans as their bases, never tuned for real off a few days.
+FNO_B1866_EXITS = (("trail3_hold20", 0.03, 1200), ("trail5_hold45", 0.05, 2700), ("trail5_hold60", 0.05, 3600),
+                   ("trail8_hold60", 0.08, 3600))
+FNO_B1866_FILTERS = (("cmb_all", {}), ("cmb_weekly", {"underlyings": ("NIFTY", "SENSEX")}),
+                     ("cmb_niftyonly", {"underlyings": ("NIFTY",)}),
+                     ("cmb_weekly_atrstop1p0", {"underlyings": ("NIFTY", "SENSEX"), "atr_stop_k": 1.0}))
+_B1866_BASES = tuple(next(v for v in FNO_MOMO_VARIANTS if v["tag"] == t) for t in (
+    "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_lev40__long_opt__5m__trail2_hold15__v1",
+    "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm__long_opt__5m__trail2_hold15__v1"))
+
+
+def _b1866_variant(base, fcode, fkw, ecode, trail, hold_s):
+    sig = base["tag"].split("__")[1]
+    v = {k: x for k, x in base.items() if k not in ("target",)}
+    v.update(fkw, trail=trail, max_hold_s=hold_s,
+             tag=f"fno_atm10top5_momo__{sig}_{fcode}__long_opt__5m__{ecode}__v1")
+    return v
+
+
+FNO_MOMO_B1866_GRID = tuple(_b1866_variant(b, fc, fkw, ec, tr, hs) for b in _B1866_BASES
+                            for fc, fkw in FNO_B1866_FILTERS for ec, tr, hs in FNO_B1866_EXITS)
+FNO_MOMO_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_B1866_GRID
+FNO_MOMO_ALL_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_RETIRED_VARIANTS
+FNO_V6_PARKED_MARKERS = FNO_V6_PARKED_MARKERS + ("_cmb_",)
 
 
 def _fno_v6_parked(tag) -> bool:

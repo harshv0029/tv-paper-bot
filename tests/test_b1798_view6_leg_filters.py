@@ -13,7 +13,8 @@ def _v(**kw):
 def test_no_filter_for_existing_variants():
     keys = ("max_premium", "underlyings", "expiry_only", "breakout_s", "entry_window")
     old = [v for v in main.FNO_MOMO_ALL_VARIANTS
-           if v not in main.FNO_MOMO_B1798_GRID and v not in main.FNO_MOMO_B1835_WEEKLY]  # B-1835 sets underlyings
+           if v not in main.FNO_MOMO_B1798_GRID and v not in main.FNO_MOMO_B1835_WEEKLY
+           and v not in main.FNO_MOMO_B1866_GRID]  # B-1835 and B-1866 set underlyings
     assert old and all(not any(k in v for k in keys) for v in old)
     assert all(main._fno_variant_leg_filter(v, 0.0, "2026-12-02") is None for v in old)
 
