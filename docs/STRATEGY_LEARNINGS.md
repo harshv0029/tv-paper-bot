@@ -2959,3 +2959,10 @@ beats the capped upside.
 - User decision: View 6 counts only its trailing stop as entry risk (Rs325 for that lot); a fast gap can still lose more.
 - Profit-booking / exit takeaway: the trailing SL is the exit; the risk gate now matches it, so a viable View 6 entry
   gets its real twin and its trailing exit instead of staying paper only.
+
+## 2026-12-04 B-1863: the last 15 minutes give back (full-universe 5m replay, 59 days)
+- An intraday position still open at 15:10 IST loses on average by holding to 15:20/15:25, long or short
+  (stocks: -0.025% to -0.049% per day-mean, t -3.4 to -5.8, 22-36% of days positive). End-of-day mean reversion.
+- So the 15:30 purge from 07-Dec is slack, not opportunity: every cutoff stays where it is.
+- Index options: no robust effect (n ~29 days, mixed signs by index and direction); do not split cutoffs per cell.
+- Profit-booking / exit takeaway: exit intraday positions by ~15:10 IST; waiting into the close costs money on average.

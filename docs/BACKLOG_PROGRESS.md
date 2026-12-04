@@ -370,7 +370,7 @@ Total rows: 1630 | closed: 1070 | not closed: 560
 | B-1875 | P1 | BUILT | 2026-12-04 user: move the daily review from 15:40 to 16:00 IST; add a daily check that every scan cycle (st... | awaiting, waiting |
 | B-1876 | P1 | BUILT | 2026-12-04 user "Cross check with Kotak" (View 7 capital = entry net points x lot) | awaiting, waiting |
 | B-1878 | P1 | BUILT | 2026-12-04 render-watch 11:31 IST (AMBER): scheduler ticks ran 479-664 s (avg of 6) vs a 30 s interval; the... | awaiting, waiting |
-| B-1879 | P1 | UNKNOWN | P1 | needs, owner |
+| B-1879 | P1 | UNKNOWN | P1 | awaiting, waiting |
 | B-311 | P2 | PARKED | User deferred 'later' | blocked, owner |
 | B-834 | P2 | PARKED | Sub-250-n O'Neil cells >=1.1 (flagprice 1d/1w n=28-226, hft 1d n=119-126 and 1w n=124-127; 20 cells) are an... |  |
 | B-842 | P2 | OPEN | Bidirectional follow-up from the trade-management run: the short brk20_min_rr mirror (atr3_rr4 2.468) beats... | needs, follow-up |
