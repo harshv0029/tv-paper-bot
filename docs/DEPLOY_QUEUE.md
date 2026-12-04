@@ -6,6 +6,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
+| B-1866 (+B-1865, B-1711 ride along) | e31da33d7 3927abbd9 | 2026-12-04 09:18 (user "deploy B-1866", market hours -> runs 09:35 IST, outside 09:05-09:35) | No real entry/exit change: 38 paper-only View 6/7 tags (_cmb_ parked from real) |
 | B-1865 (+B-1711) | 3f0e7e9f1 (re-applied ed481f14e) 55541d1d0 | 2026-12-04 09:01 (user "deploy B-1865", before the open -> next 08:30 IST, Mon 07-Dec) | No entry/exit/SL change; Upstash refused outside 09:00-15:45 IST incl. real-money mirrors (retry at open) |
 
 ## Deployed
