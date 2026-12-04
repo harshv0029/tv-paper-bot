@@ -1722,12 +1722,12 @@
    "prod": "MIS",
    "source": "kotak_positions",
    "seg": "nse_cm",
-   "buy_qty": 0.0,
-   "buy_amt": 0.0,
+   "buy_qty": 43.0,
+   "buy_amt": 5363.82,
    "sell_qty": 43.0,
    "sell_amt": 5398.65,
-   "updated_at": 1796358333.0652375
+   "updated_at": 1796358676.8465881
   }
  ],
- "synced_at_utc": "2026-12-04T04:26:16Z"
+ "synced_at_utc": "2026-12-04T04:31:42Z"
 }
