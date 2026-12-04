@@ -44088,6 +44088,12 @@ FNO_KOTAK_QUOTE_CHUNK = 50
 _FNO_KOTAK_CONTRACTS = {}         # underlying -> {"day", "rows": [(expiry_date, strike, "CE"/"PE", token, lot)]}
 _FNO_KOTAK_SPOT_CACHE = {}        # underlying -> {"ts", "last", "pct"}
 _FNO_KOTAK_SPOT_TOKENS = {"SENSEX": ("bse_cm", "SENSEX")}  # live-confirmed 2026-11-25: ltp 83863.02
+# B-1869 (user 2026-12-04 "No trade in view 6 since morning"): NSE answered 403 to the Render IP, so allIndices gave no
+# day % and View 6 never scanned. Kotak's own index quotes, each live-confirmed 2026-12-04 10:2x IST via /kotak-neo/quotes
+# (nse_cm, ltp + per_change + ohlc): the fallback when NSE is unreachable. NSE stays first when it answers.
+_FNO_KOTAK_SPOT_TOKENS.update({"NIFTY": ("nse_cm", "Nifty 50"), "BANKNIFTY": ("nse_cm", "Nifty Bank"),
+                               "FINNIFTY": ("nse_cm", "Nifty Fin Service"), "MIDCPNIFTY": ("nse_cm", "NIFTY MID SELECT"),
+                               "NIFTYNXT50": ("nse_cm", "Nifty Next 50")})
 
 
 def _fno_kotak_contracts(underlying: str) -> tuple:
@@ -44908,6 +44914,12 @@ def _fno_by_index_snapshot() -> dict:
                 merged = _fno_group_by_index((groups.get(u) or []) + chain, 50).get(u) or []
                 groups[u] = merged
                 sources[u] = "kotak" if any(r.get("source") == "kotak" for r in chain) else "option_chain"
+    for u in _FNO_INDEX_UNDERLYINGS:  # B-1869: NSE unreachable -> Kotak index quote (cached 60 s per index)
+        if index_pct.get(u) is None and u in _FNO_KOTAK_SPOT_TOKENS:
+            try:
+                _fno_kotak_spot(u)
+            except Exception as e:  # noqa: BLE001
+                raw.setdefault("errors", {})["kotak_spot_" + u] = str(e)[:120]
     for u, c in _FNO_KOTAK_SPOT_CACHE.items():  # B-1712: SENSEX day % from Kotak (NSE allIndices never lists it)
         if index_pct.get(u) is None and c.get("pct") is not None:
             index_pct[u] = c["pct"]
@@ -44918,7 +44930,8 @@ def _fno_by_index_snapshot() -> dict:
     _fno_idx_hist_note(index_detail, now)  # B-1715
     data = {"groups": groups, "sources": sources, "index_pct": index_pct,
             "index_detail": index_detail,
-            "errors": raw.get("errors") or {}, "ok": bool(rows),
+            "errors": raw.get("errors") or {},
+            "ok": bool(rows) or any(groups.get(u) for u in _FNO_INDEX_UNDERLYINGS),  # B-1869: Kotak chains count
             "fetched_ist": ist_now().strftime("%Y-%m-%d %H:%M:%S IST"), "fetched_ts": now}
     del raw, rows
     if data["ok"]:
