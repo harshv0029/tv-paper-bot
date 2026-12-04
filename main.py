@@ -47174,11 +47174,34 @@ def _fno_lot_size_cached(underlying: str, now_ts=None, resolver=None, chain=None
         try:
             rows, _e = chain(key)
             lots = [int(r[4]) for r in rows or [] if len(r) > 4 and int(r[4] or 0) > 1]
+            # B-1876: lots are revised from a later expiry (Kotak 2026-12-04: SENSEX Dec = 20, Jan-2027 on = 25), and
+            # far expiries outnumber near ones, so the most common lot was the NEW one. Take the nearest expiry's lot.
+            today = dt.date.fromisoformat(ist_now().strftime("%Y-%m-%d"))
+            ups = sorted({r[0] for r in rows or [] if len(r) > 4 and isinstance(r[0], dt.date) and r[0] >= today})
+            near = [int(r[4]) for r in rows if ups and r[0] == ups[0] and int(r[4] or 0) > 1] if ups else []
+            lots = near or lots
             lot = max(set(lots), key=lots.count) if lots else None
         except Exception:  # noqa: BLE001
             lot = None
     _FNO_LOT_CACHE[key] = (lot, now_ts)
     return lot
+
+
+def _fno_lot_for(underlying, contract_or_expiry=None):
+    """B-1876 (user 2026-12-04 "Cross check with Kotak"): the lot of THIS contract's expiry, read from Kotak's own
+    scrip rows already cached for the day (no new broker call), else the underlying's lot. Kotak lists SENSEX
+    Dec-2026 at 20 and Jan-2027 on at 25. Display only (capital, INR P&L); real entries take lLotSize per contract."""
+    m = re.search(r"(\d{1,2})-([A-Za-z]{3})-(\d{4})", str(contract_or_expiry or ""))
+    if m:
+        try:
+            exp = dt.datetime.strptime("-".join(m.groups()), "%d-%b-%Y").date()
+            rows = (_FNO_KOTAK_CONTRACTS.get(str(underlying or "").upper()) or {}).get("rows") or []
+            lots = [int(r[4]) for r in rows if len(r) > 4 and r[0] == exp and int(r[4] or 0) > 1]
+            if lots:
+                return max(set(lots), key=lots.count)
+        except Exception:  # noqa: BLE001
+            pass
+    return _fno_lot_size_cached(underlying)
 
 
 def _fno_min_capital_inr(entry_price, lot_size):
@@ -47259,8 +47282,8 @@ def _fno_momo_per_var(conn) -> dict:
         first = min((r[3] for r in mine), default=None)
         # B-1789 (user 2026-12-01): min / max capital (1 lot x entry premium) over every trade this variant ever took
         caps, pnl_inr, no_lot, cap_used = [], 0.0, 0, 0.0
-        for e, u, st, npct, why in ((r[6], r[7], r[8], r[1], r[2]) for r in mine):
-            c = _fno_min_capital_inr(e, _fno_lot_size_cached(u))
+        for e, u, st, npct, why, ctr in ((r[6], r[7], r[8], r[1], r[2], r[4]) for r in mine):
+            c = _fno_min_capital_inr(e, _fno_lot_for(u, ctr))  # B-1876: lot of the traded expiry
             if c is None:
                 no_lot += 1  # B-1814: visible instead of silently dropped from capital / INR profit
                 continue
@@ -47383,7 +47406,7 @@ def fno_momo_paper(limit: int = 100, tag: str = ""):
         r["running_net_pct"] = (_fno_momo_net_pct(r["entry_price"], r.get("last_price") or r["entry_price"])
                                 if r["status"] == "open" else None)
         r["last_ist"] = _ist(r.get("last_ts"))
-        r["lot_size"] = _fno_lot_size_cached(r.get("underlying") or (r.get("contract") or "").split(" ")[0])
+        r["lot_size"] = _fno_lot_for(r.get("underlying") or (r.get("contract") or "").split(" ")[0], r.get("contract"))
         r["min_capital_inr"] = _fno_min_capital_inr(r.get("entry_price"), r["lot_size"])  # B-1752
         try:
             r["entry_meta"] = json.loads(r["entry_meta"]) if r.get("entry_meta") else None
@@ -48075,11 +48098,11 @@ def _fno_ml_ist(ts):
 def _fno_ml_variants(conn) -> dict:
     out = {}
     for v in _fml.VARIANTS:
-        rows = conn.execute("SELECT status, day, net_pct, net_pts, capital_pts, close_reason, underlying FROM "
+        rows = conn.execute("SELECT status, day, net_pct, net_pts, capital_pts, close_reason, underlying, legs FROM "
                             "fno_ml_paper_trades WHERE tag = ?", (v["tag"],)).fetchall()
         nets, daily, caps, pnl, cap_used = [], {}, [], 0.0, 0.0
-        for st, day, npct, npts, cap, why, u in rows:
-            lot = _fno_lot_size_cached(u)
+        for st, day, npct, npts, cap, why, u, legs_js in rows:
+            lot = _fno_lot_for(u, legs_js)  # B-1876: lot of the legs' expiry (first dd-Mon-YYYY in the legs JSON)
             if lot and cap:
                 caps.append(round(cap * lot, 2))
             if st != "closed" or str(why or "").startswith("stale_"):
@@ -48121,7 +48144,7 @@ def fno_ml_paper(limit: int = 100):
                 r[k] = json.loads(r[k]) if r.get(k) else None
             except (TypeError, ValueError):
                 r[k] = None
-        lot = _fno_lot_size_cached(r.get("underlying"))  # B-1874: 1-lot capital = entry net points x lot (as Min/Max cap)
+        lot = _fno_lot_for(r.get("underlying"), (r.get("legs") or [{}])[0].get("expiry"))  # B-1876 expiry lot; B-1874: 1-lot capital = entry net points x lot (as Min/Max cap)
         r["capital_inr"] = round(r["capital_pts"] * lot, 2) if lot and r.get("capital_pts") else None
         var = _fml.BY_TAG.get(r["tag"])
         if r["status"] == "open" and var and r["legs"]:

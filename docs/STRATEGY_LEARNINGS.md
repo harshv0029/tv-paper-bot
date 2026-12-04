@@ -2932,3 +2932,12 @@ beats the capped upside.
   over enough closed trades (net of 0.8%), never off one day.
 - Profit-booking / exit takeaway: test roomier trails with shorter holds on news drift; a trail tighter than the
   stock's normal noise books the cost, not the move.
+
+### 2026-12-04 B-1876/B-1877: lot sizes are per expiry; Kotak margin is not max loss
+- Kotak scrip master lists SENSEX Dec-2026 options at lot 20 and Jan-2027 on at 25. A "most common lot across all
+  expiries" picks the new lot early (more far expiries than near ones) and overstated SENSEX capital and INR P&L by 25%
+  in View 6/7. Always take the lot of the traded expiry.
+- A debit spread's capital (max loss = net debit x lot) is not what Kotak blocks: Kotak's per-order margin API gave
+  Rs 6,308 for the buy leg and Rs 1,55,969 unhedged for the short leg; it has no basket margin.
+- Profit-booking / exit takeaway: return % on max-loss capital is right for ranking spreads, but a real spread needs
+  the hedged Kotak margin as its sizing base, buy leg first.
