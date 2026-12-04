@@ -24735,7 +24735,7 @@
   {
    "tag": "fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1",
    "day": "2026-12-04",
-   "status": "open",
+   "status": "closed",
    "contract": "FINNIFTY 28300 CE 29-Dec-2026",
    "underlying": "FINNIFTY",
    "option_type": "CE",
@@ -24744,9 +24744,36 @@
    "peak_price": 791.8,
    "stop_price": 775.964,
    "last_price": 791.8,
-   "last_ts": 1796375456.7697673,
+   "last_ts": 1796375516.0512528,
    "entry_pchange": 457.61,
    "open_reason": "FINNIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 1 contracts, index 0.51% / NIFTY 0.21%, gate basic on atm10_top5; OI n/a, IV 14.73%, delta 0.7096, theta -11.0843/day (1.4% of premium)",
+   "close_ts": 1796375516.0512528,
+   "close_price": 791.8,
+   "close_reason": "stale_quote_exit",
+   "gross_pct": 0.0,
+   "net_pct": -0.8,
+   "stop_at_exit": 775.964,
+   "observed_exit_price": 791.8,
+   "observed_net_pct": -0.8,
+   "entry_meta": "{\"metrics\": {\"oi\": null, \"oi_change\": null, \"oi_build\": null, \"oi_change_basis\": null, \"iv_pct\": 14.73, \"delta\": 0.7096, \"gamma\": 0.000309, \"theta_per_day\": -11.0843, \"vega_per_vol_pt\": 25.7981, \"theta_frac\": 0.014, \"days_to_expiry\": 25.04}, \"index_pct\": 0.51, \"nifty_pct\": 0.21, \"rank\": 3, \"gate\": \"basic\"}",
+   "trough_price": 791.8,
+   "price_path": "[[1796375188.7,791.8],[1796375212.7,791.8],[1796375242.8,791.8],[1796375274.3,791.8],[1796375307.4,791.8],[1796375335.2,791.8],[1796375365.6,791.8],[1796375398.5,791.8],[1796375429.9,791.8],[1796375456.8,791.8],[1796375486.0,791.8],[1796375516.1,791.8]]"
+  },
+  {
+   "tag": "fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1",
+   "day": "2026-12-04",
+   "status": "open",
+   "contract": "FINNIFTY 28300 CE 29-Dec-2026",
+   "underlying": "FINNIFTY",
+   "option_type": "CE",
+   "opened_ts": 1796375551.4756203,
+   "entry_price": 791.8,
+   "peak_price": 791.8,
+   "stop_price": 775.964,
+   "last_price": 791.8,
+   "last_ts": 1796375551.4756203,
+   "entry_pchange": 457.61,
+   "open_reason": "FINNIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 1 contracts, index 0.56% / NIFTY 0.22%, gate basic on atm10_top5; OI n/a, IV 14.33%, delta 0.7193, theta -10.8119/day (1.4% of premium)",
    "close_ts": null,
    "close_price": null,
    "close_reason": null,
@@ -24755,10 +24782,10 @@
    "stop_at_exit": null,
    "observed_exit_price": null,
    "observed_net_pct": null,
-   "entry_meta": "{\"metrics\": {\"oi\": null, \"oi_change\": null, \"oi_build\": null, \"oi_change_basis\": null, \"iv_pct\": 14.73, \"delta\": 0.7096, \"gamma\": 0.000309, \"theta_per_day\": -11.0843, \"vega_per_vol_pt\": 25.7981, \"theta_frac\": 0.014, \"days_to_expiry\": 25.04}, \"index_pct\": 0.51, \"nifty_pct\": 0.21, \"rank\": 3, \"gate\": \"basic\"}",
+   "entry_meta": "{\"metrics\": {\"oi\": null, \"oi_change\": null, \"oi_build\": null, \"oi_change_basis\": null, \"iv_pct\": 14.33, \"delta\": 0.7193, \"gamma\": 0.000312, \"theta_per_day\": -10.8119, \"vega_per_vol_pt\": 25.3985, \"theta_frac\": 0.0137, \"days_to_expiry\": 25.03}, \"index_pct\": 0.56, \"nifty_pct\": 0.22, \"rank\": 3, \"gate\": \"basic\"}",
    "trough_price": 791.8,
-   "price_path": "[[1796375188.7,791.8],[1796375212.7,791.8],[1796375242.8,791.8],[1796375274.3,791.8],[1796375307.4,791.8],[1796375335.2,791.8],[1796375365.6,791.8],[1796375398.5,791.8],[1796375429.9,791.8],[1796375456.8,791.8]]"
+   "price_path": "[[1796375551.5, 791.8]]"
   }
  ],
- "synced_at_utc": "2026-12-04T09:11:29Z"
+ "synced_at_utc": "2026-12-04T09:12:45Z"
 }
