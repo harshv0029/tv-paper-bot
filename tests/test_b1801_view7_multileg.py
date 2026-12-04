@@ -190,6 +190,7 @@ def test_endpoints_and_viability_definition():
     assert p["mode"] == "paper" and v["n"] == 1 and v["name"].endswith("_MULTI_" + STRAD["tag"])
     assert v["min_capital_inr"] == 200.0 * 75 and v["net_pnl_inr"] == round((30.0 - 200 * 0.008) * 75, 2)
     assert p["trades"][0]["legs"][0]["contract"].startswith("NIFTY")
+    assert p["trades"][0]["capital_inr"] == 200.0 * 75  # B-1874: positions table Capital required
     g = main.fno_ml_viability_get()
     assert g["variants"][STRAD["tag"]]["admitted_by"] == "A" and g["viable_n"] == 1
     assert "definition only" in g["mode"]

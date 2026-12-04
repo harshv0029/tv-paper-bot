@@ -25,3 +25,7 @@ def test_view6_rejects_after_daily_matrix_and_vix_chart_kept():
 def test_b1873_daily_matrix_first_column_sticky():
     for page, sel in ((V6, "#mtable"), (V7, "#matrix")):
         assert f"{sel} th:first-child,{sel} td:first-child{{position:sticky;left:0;" in page
+
+
+def test_b1874_view7_positions_capital_column():
+    assert "Capital required ₹</th>" in V7 and V7.count("r.capital_inr == null") == 2

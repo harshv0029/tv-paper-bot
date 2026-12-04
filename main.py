@@ -48058,6 +48058,8 @@ def fno_ml_paper(limit: int = 100):
                 r[k] = json.loads(r[k]) if r.get(k) else None
             except (TypeError, ValueError):
                 r[k] = None
+        lot = _fno_lot_size_cached(r.get("underlying"))  # B-1874: 1-lot capital = entry net points x lot (as Min/Max cap)
+        r["capital_inr"] = round(r["capital_pts"] * lot, 2) if lot and r.get("capital_pts") else None
         var = _fml.BY_TAG.get(r["tag"])
         if r["status"] == "open" and var and r["legs"]:
             r["running_net_pct"] = _fml.net(var, r["legs"], r["last_value"])[2]

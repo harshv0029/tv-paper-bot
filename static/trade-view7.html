@@ -48,7 +48,7 @@ of the 0.8% cost on each leg. No real order is ever placed from this view. Desig
 <div style="margin:6px 0">Strategy: <select id="strat"><option value="">All strategies</option></select>
 <span id="stratn" class="dim"></span></div>
 <div class="wrap"><table><thead><tr><th>Status</th><th>Variant</th><th>Index</th><th>Opened</th><th>Closed</th><th>Legs</th>
-<th class="num">Entry net</th><th class="num">Last / exit net</th><th class="num">Stop</th><th class="num">Net %</th><th>Why / exit reason</th>
+<th class="num" title="B-1874: 1-lot capital = entry net points x lot size, before charges">Capital required ₹</th><th class="num">Entry net</th><th class="num">Last / exit net</th><th class="num">Stop</th><th class="num">Net %</th><th>Why / exit reason</th>
 </tr></thead><tbody id="pos"></tbody></table></div>
 
 <h2>Real-money trades today <span class="dim">(B-1857: only entries actually bought on Kotak; live and closed; IST; View 7 is paper only, so this stays empty until it is wired to real money)</span> <span class="dim mono" id="rnote"></span></h2>
@@ -152,17 +152,17 @@ function positions(p) {  // B-1813: one table, Status column, filtered by the st
   if (sel.dataset.sig !== opts.join("|") + "#" + STRAT) { sel.innerHTML = want; sel.dataset.sig = opts.join("|") + "#" + STRAT; }
   const mine = r => !STRAT || r.tag === STRAT;
   const op = (p.open || []).filter(mine).map(r => `<tr><td><span class="up">Open position</span></td><td class="mono" title="${esc(r.tag)}">${esc(r.name)}</td>
-    <td>${esc(r.underlying)}</td><td class="mono">${esc(r.opened_ist)}</td><td>–</td><td class="legs mono">${legs(r.legs)}</td>
+    <td>${esc(r.underlying)}</td><td class="mono">${esc(r.opened_ist)}</td><td>–</td><td class="legs mono">${legs(r.legs)}</td><td class="num mono">${r.capital_inr == null ? "–" : (+r.capital_inr).toLocaleString("en-IN")}</td>
     <td class="num mono">${(+r.entry_value).toFixed(2)}</td><td class="num mono">${(+r.last_value).toFixed(2)}</td>
     <td class="num mono">${r.stop_value == null ? "–" : (+r.stop_value).toFixed(2)}</td><td class="num mono">${pc(r.running_net_pct)}</td>
     <td class="dim">${esc(r.open_reason)}</td></tr>`);
   const cl = (p.trades || []).filter(r => r.status === "closed" && mine(r)).map(r => `<tr><td><span class="dim">Closed position</span></td>
     <td class="mono" title="${esc(r.tag)}">${esc(r.name)}</td><td>${esc(r.underlying)}</td><td class="mono">${esc(r.opened_ist)}</td>
-    <td class="mono">${esc(r.closed_ist)}</td><td class="legs mono">${legs(r.legs)}</td><td class="num mono">${(+r.entry_value).toFixed(2)}</td>
+    <td class="mono">${esc(r.closed_ist)}</td><td class="legs mono">${legs(r.legs)}</td><td class="num mono">${r.capital_inr == null ? "–" : (+r.capital_inr).toLocaleString("en-IN")}</td><td class="num mono">${(+r.entry_value).toFixed(2)}</td>
     <td class="num mono">${(+r.close_value).toFixed(2)}</td><td>–</td><td class="num mono">${pc(r.net_pct)}</td><td>${esc(r.close_reason)}</td></tr>`);
   document.getElementById("stratn").textContent = `${op.length} open · ${cl.length} closed`;
   document.getElementById("pos").innerHTML = op.concat(cl).join("") ||
-    `<tr><td colspan="11" class="empty">No View 7 position${STRAT ? " for this strategy" : ""} yet.</td></tr>`;
+    `<tr><td colspan="12" class="empty">No View 7 position${STRAT ? " for this strategy" : ""} yet.</td></tr>`;
 }
 document.getElementById("strat").onchange = e => { STRAT = e.target.value; if (LASTP) positions(LASTP); };
 
