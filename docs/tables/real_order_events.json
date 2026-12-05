@@ -166331,7 +166331,31 @@
    "prev_state": "none",
    "new_state": "resting SELL trigger Rs1152.80",
    "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs1152.80 (target stop Rs1152.80)"
+  },
+  {
+   "id": 13862,
+   "ts": 1796446405.7763975,
+   "symbol": "NYKAA.NS",
+   "kotak_trading_symbol": "NYKAA-EQ",
+   "leg": "sl",
+   "event": "filled",
+   "order_id": "261205000000233",
+   "prev_state": "resting",
+   "new_state": "filled @ Rs349.50",
+   "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=S qty=1"
+  },
+  {
+   "id": 13863,
+   "ts": 1796446405.7764883,
+   "symbol": "BIOCON.NS",
+   "kotak_trading_symbol": "BIOCON-EQ",
+   "leg": "sl",
+   "event": "filled",
+   "order_id": "261205000000221",
+   "prev_state": "resting",
+   "new_state": "filled @ Rs341.20",
+   "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=S qty=1"
   }
  ],
- "synced_at_utc": "2026-12-05T04:43:55Z"
+ "synced_at_utc": "2026-12-05T04:54:22Z"
 }
