@@ -166307,7 +166307,31 @@
    "prev_state": "resting",
    "new_state": "filled @ Rs71.02",
    "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=S qty=5"
+  },
+  {
+   "id": 13860,
+   "ts": 1796445766.0275795,
+   "symbol": "UNIONBANK.NS",
+   "kotak_trading_symbol": "UNIONBANK-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261205000000583",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs197.56",
+   "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs197.56 (target stop Rs197.56)"
+  },
+  {
+   "id": 13861,
+   "ts": 1796445766.0718195,
+   "symbol": "ZYDUSLIFE.NS",
+   "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261205000000582",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs1152.80",
+   "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs1152.80 (target stop Rs1152.80)"
   }
  ],
- "synced_at_utc": "2026-12-05T04:38:43Z"
+ "synced_at_utc": "2026-12-05T04:43:55Z"
 }
