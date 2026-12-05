@@ -166247,7 +166247,31 @@
    "prev_state": "none",
    "new_state": "resting SELL trigger Rs135.25",
    "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs135.25 (target stop Rs135.25)"
+  },
+  {
+   "id": 13855,
+   "ts": 1796444753.2137697,
+   "symbol": "PNB.NS",
+   "kotak_trading_symbol": "PNB-EQ",
+   "leg": "sl",
+   "event": "filled",
+   "order_id": "261205000000261",
+   "prev_state": "resting",
+   "new_state": "filled @ Rs135.25",
+   "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=S qty=1"
+  },
+  {
+   "id": 13856,
+   "ts": 1796444753.230658,
+   "symbol": "GAIL.NS",
+   "kotak_trading_symbol": "GAIL-EQ",
+   "leg": "sl",
+   "event": "filled",
+   "order_id": "261205000000228",
+   "prev_state": "resting",
+   "new_state": "filled @ Rs182.43",
+   "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=S qty=9"
   }
  ],
- "synced_at_utc": "2026-12-05T04:21:11Z"
+ "synced_at_utc": "2026-12-05T04:26:43Z"
 }
