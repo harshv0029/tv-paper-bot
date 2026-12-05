@@ -33,22 +33,6 @@
    "symbol": "BIOCON.NS"
   },
   {
-   "day": "2026-11-30",
-   "entry_order_id": "261130000427324",
-   "entry_price": 185.99,
-   "first_seen_day": "2026-11-30",
-   "is_short": 0,
-   "kotak_trading_symbol": "GAIL-EQ",
-   "opened_at": 1796025542.2844446,
-   "owner": "swing",
-   "qty": 9,
-   "sl_trigger_price": 182.43,
-   "source": "holding",
-   "stop_loss": 182.4329335384223,
-   "strategy": "macddiv__line_any__long__1h__atr3_w5__nonovl__v2",
-   "symbol": "GAIL.NS"
-  },
-  {
    "day": "2026-11-11",
    "entry_order_id": "261111000053915",
    "entry_price": 388.7,
@@ -127,22 +111,6 @@
    "stop_loss": 349.48436323300456,
    "strategy": "macddiv__hist_any__long__1h__atr3_w5__nonovl__v2",
    "symbol": "NYKAA.NS"
-  },
-  {
-   "day": "2026-11-09",
-   "entry_order_id": "261109000822429",
-   "entry_price": 131.87,
-   "first_seen_day": "2026-11-09",
-   "is_short": 0,
-   "kotak_trading_symbol": "PNB-EQ",
-   "opened_at": 1794215709.5300095,
-   "owner": "swing",
-   "qty": 1,
-   "sl_trigger_price": 135.25,
-   "source": "holding",
-   "stop_loss": 95.71672519141161,
-   "strategy": "primary_base",
-   "symbol": "PNB.NS"
   },
   {
    "day": "2026-11-23",
