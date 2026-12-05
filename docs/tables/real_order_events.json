@@ -165779,7 +165779,139 @@
    "prev_state": "none",
    "new_state": "none (placement failed)",
    "detail": "reason: stop-loss placement was rejected or failed; position stays unprotected and is retried | Kotak order book unreadable after retries (Kotak Neo totp_login failed: too many request received); nothing placed, next pass retries"
+  },
+  {
+   "id": 13816,
+   "ts": 1796444143.4776633,
+   "symbol": "PNB.NS",
+   "kotak_trading_symbol": "PNB-EQ",
+   "leg": "exit",
+   "event": "breach_exit_deferred",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "open sell order(s) not yet cancelled - no market sell sent (no double sell)",
+   "detail": "reason: entry-day stop Rs135.25 breached (live Rs135.13); the stop is never lowered, so the holding is sold | {'ok': False, 'cancelled': [], 'remaining': None, 'detail': 'could not read order book: Kotak Neo totp_login failed: too many request received'}"
+  },
+  {
+   "id": 13817,
+   "ts": 1796444143.689359,
+   "symbol": "NYKAA.NS",
+   "kotak_trading_symbol": "NYKAA-EQ",
+   "leg": "exit",
+   "event": "breach_exit_deferred",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "open sell order(s) not yet cancelled - no market sell sent (no double sell)",
+   "detail": "reason: entry-day stop Rs349.50 breached (live Rs349.70); the stop is never lowered, so the holding is sold | {'ok': False, 'cancelled': [], 'remaining': None, 'detail': 'could not read order book: Kotak Neo totp_login failed: too many request received'}"
+  },
+  {
+   "id": 13818,
+   "ts": 1796444147.2142825,
+   "symbol": "UNIONBANK.NS",
+   "kotak_trading_symbol": "UNIONBANK-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261205000000219",
+   "prev_state": "none (retry)",
+   "new_state": "resting SELL trigger Rs197.56",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); placed at Rs197.56 (target stop Rs197.56)"
+  },
+  {
+   "id": 13819,
+   "ts": 1796444147.6548064,
+   "symbol": "MAHABANK.NS",
+   "kotak_trading_symbol": "MAHABANK-EQ",
+   "leg": "sl",
+   "event": "skipped",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: 5-min re-check could not read Kotak's order book, so it placed nothing (an SL may already be live); retried next pass | Kotak order book unreadable after retries (Kotak Neo totp_login failed: too many request received); nothing placed, next pass retries"
+  },
+  {
+   "id": 13820,
+   "ts": 1796444147.7796872,
+   "symbol": "BIOCON.NS",
+   "kotak_trading_symbol": "BIOCON-EQ",
+   "leg": "sl",
+   "event": "skipped",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: 5-min re-check could not read Kotak's order book, so it placed nothing (an SL may already be live); retried next pass | Kotak order book unreadable after retries (Kotak Neo totp_login failed: too many request received); nothing placed, next pass retries"
+  },
+  {
+   "id": 13821,
+   "ts": 1796444148.0189042,
+   "symbol": "GAIL.NS",
+   "kotak_trading_symbol": "GAIL-EQ",
+   "leg": "sl",
+   "event": "kotak_login_failed",
+   "order_id": null,
+   "prev_state": "sent to Kotak",
+   "new_state": "not sent",
+   "detail": "reason: resting SELL stop-loss to protect an open long/swing position; NOT sent to Kotak (Kotak login failed) | login failed: Kotak Neo totp_login failed: too many request received"
+  },
+  {
+   "id": 13822,
+   "ts": 1796444148.1561666,
+   "symbol": "GAIL.NS",
+   "kotak_trading_symbol": "GAIL-EQ",
+   "leg": "sl",
+   "event": "failed",
+   "order_id": null,
+   "prev_state": "no live resting SL at Kotak (holdings + order book checked first)",
+   "new_state": "none (placement failed)",
+   "detail": "reason: delivery holding found with no live SL; previous day's stop carried over | login failed: Kotak Neo totp_login failed: too many request received"
+  },
+  {
+   "id": 13823,
+   "ts": 1796444148.3266318,
+   "symbol": "UNKNOWN",
+   "kotak_trading_symbol": null,
+   "leg": "broker",
+   "event": "broker_outage_detected",
+   "order_id": null,
+   "prev_state": "sent to Kotak",
+   "new_state": "outage",
+   "detail": "reason: BROKER-WIDE OUTAGE: Kotak refused sends for 2 symbols (login failed: Kotak Neo totp_login failed: too many request received); SL retries per symbol backed off to 60s | login failed: Kotak Neo totp_login failed: too many request received"
+  },
+  {
+   "id": 13824,
+   "ts": 1796444148.413655,
+   "symbol": "INDUSTOWER.NS",
+   "kotak_trading_symbol": "INDUSTOWER-EQ",
+   "leg": "sl",
+   "event": "kotak_login_failed",
+   "order_id": null,
+   "prev_state": "sent to Kotak",
+   "new_state": "not sent",
+   "detail": "reason: resting SELL stop-loss to protect an open long/swing position; NOT sent to Kotak (Kotak login failed) | login failed: Kotak Neo totp_login failed: too many request received"
+  },
+  {
+   "id": 13825,
+   "ts": 1796444148.5349195,
+   "symbol": "MEESHO.NS",
+   "kotak_trading_symbol": "MEESHO-EQ",
+   "leg": "sl",
+   "event": "skipped",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: 5-min re-check could not read Kotak's order book, so it placed nothing (an SL may already be live); retried next pass | Kotak order book unreadable after retries (Kotak Neo totp_login failed: too many request received); nothing placed, next pass retries"
+  },
+  {
+   "id": 13826,
+   "ts": 1796444148.5584009,
+   "symbol": "INDUSTOWER.NS",
+   "kotak_trading_symbol": "INDUSTOWER-EQ",
+   "leg": "sl",
+   "event": "failed",
+   "order_id": null,
+   "prev_state": "no live resting SL at Kotak (holdings + order book checked first)",
+   "new_state": "none (placement failed)",
+   "detail": "reason: delivery holding found with no live SL; previous day's stop carried over | login failed: Kotak Neo totp_login failed: too many request received"
   }
  ],
- "synced_at_utc": "2026-12-05T04:15:42Z"
+ "synced_at_utc": "2026-12-05T04:15:51Z"
 }
