@@ -166271,7 +166271,43 @@
    "prev_state": "resting",
    "new_state": "filled @ Rs182.43",
    "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=S qty=9"
+  },
+  {
+   "id": 13857,
+   "ts": 1796445397.4816709,
+   "symbol": "UNIONBANK.NS",
+   "kotak_trading_symbol": null,
+   "leg": "sl",
+   "event": "cleared_no_live_sl_at_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "none",
+   "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
+  },
+  {
+   "id": 13858,
+   "ts": 1796445397.524212,
+   "symbol": "ZYDUSLIFE.NS",
+   "kotak_trading_symbol": null,
+   "leg": "sl",
+   "event": "cleared_no_live_sl_at_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "none",
+   "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
+  },
+  {
+   "id": 13859,
+   "ts": 1796445401.334661,
+   "symbol": "NHPC.NS",
+   "kotak_trading_symbol": "NHPC-EQ",
+   "leg": "sl",
+   "event": "filled",
+   "order_id": "261205000000220",
+   "prev_state": "resting",
+   "new_state": "filled @ Rs71.02",
+   "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=S qty=5"
   }
  ],
- "synced_at_utc": "2026-12-05T04:26:43Z"
+ "synced_at_utc": "2026-12-05T04:38:43Z"
 }
