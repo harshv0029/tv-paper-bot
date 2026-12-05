@@ -1750,7 +1750,7 @@
    "buy_amt": 0.0,
    "sell_qty": 2.0,
    "sell_amt": 644.5,
-   "updated_at": 1796444760.3686683
+   "updated_at": 1796445203.8042126
   },
   {
    "day": "2026-12-05",
@@ -1762,7 +1762,7 @@
    "buy_amt": 0.0,
    "sell_qty": 9.0,
    "sell_amt": 1641.87,
-   "updated_at": 1796444760.3686683
+   "updated_at": 1796445203.8042126
   },
   {
    "day": "2026-12-05",
@@ -1774,7 +1774,19 @@
    "buy_amt": 0.0,
    "sell_qty": 2.0,
    "sell_amt": 158.14,
-   "updated_at": 1796444760.3686683
+   "updated_at": 1796445203.8042126
+  },
+  {
+   "day": "2026-12-05",
+   "trdsym": "NHPC-EQ",
+   "prod": "CNC",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 5.0,
+   "sell_amt": 355.1,
+   "updated_at": 1796445203.8042126
   },
   {
    "day": "2026-12-05",
@@ -1786,7 +1798,7 @@
    "buy_amt": 0.0,
    "sell_qty": 1.0,
    "sell_amt": 135.25,
-   "updated_at": 1796444760.3686683
+   "updated_at": 1796445203.8042126
   },
   {
    "day": "2026-12-05",
@@ -1798,8 +1810,8 @@
    "buy_amt": 0.0,
    "sell_qty": 4.0,
    "sell_amt": 3529.0,
-   "updated_at": 1796444760.3686683
+   "updated_at": 1796445203.8042126
   }
  ],
- "synced_at_utc": "2026-12-05T04:27:21Z"
+ "synced_at_utc": "2026-12-05T04:34:56Z"
 }
