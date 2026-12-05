@@ -165911,7 +165911,31 @@
    "prev_state": "no live resting SL at Kotak (holdings + order book checked first)",
    "new_state": "none (placement failed)",
    "detail": "reason: delivery holding found with no live SL; previous day's stop carried over | login failed: Kotak Neo totp_login failed: too many request received"
+  },
+  {
+   "id": 13827,
+   "ts": 1796444150.764915,
+   "symbol": "UNIONBANK.NS",
+   "kotak_trading_symbol": "UNIONBANK-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261205000000219",
+   "prev_state": "no live resting SL at Kotak (holdings + order book checked first)",
+   "new_state": "resting SELL trigger Rs197.56",
+   "detail": "reason: a live SELL SL already covers it at Kotak (fresh order book), adopted, nothing placed"
+  },
+  {
+   "id": 13828,
+   "ts": 1796444153.6419845,
+   "symbol": "UNIONBANK.NS",
+   "kotak_trading_symbol": "UNIONBANK-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261205000000219",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs197.56",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs197.56 already covers the position (target stop Rs197.56), adopted, nothing placed"
   }
  ],
- "synced_at_utc": "2026-12-05T04:15:51Z"
+ "synced_at_utc": "2026-12-05T04:15:59Z"
 }
