@@ -166067,7 +166067,55 @@
    "prev_state": "none (retry)",
    "new_state": "resting SELL trigger Rs239.20",
    "detail": "reason: swing position had no resting stop-loss in the app's row (retry); placed at Rs239.20 (target stop Rs239.20)"
+  },
+  {
+   "id": 13840,
+   "ts": 1796444199.7311766,
+   "symbol": "MEESHO.NS",
+   "kotak_trading_symbol": "MEESHO-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261205000000223",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs239.20",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs239.20 already covers the position (target stop Rs239.20), adopted, nothing placed"
+  },
+  {
+   "id": 13841,
+   "ts": 1796444200.580283,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "sl",
+   "event": "skipped_already_sold",
+   "order_id": null,
+   "prev_state": "none (retry)",
+   "new_state": "none (placement failed again)",
+   "detail": "reason: swing stop-loss placement failed (e.g. market closed); retried every 5 minutes | B-1581: Kotak shows TECHM-EQ already sold/exiting today (start-of-day holding 4 + opened 0 - closed 4 = 0; asked qty 4); no new stop on a closed position"
+  },
+  {
+   "id": 13842,
+   "ts": 1796444205.1507056,
+   "symbol": "ABCAPITAL.NS",
+   "kotak_trading_symbol": "ABCAPITAL-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261205000000218",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs380.05",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs380.05 already covers the position (target stop Rs373.25), adopted, nothing placed"
+  },
+  {
+   "id": 13843,
+   "ts": 1796444208.0988927,
+   "symbol": "ABCAPITAL.NS",
+   "kotak_trading_symbol": "ABCAPITAL-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261205000000218",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs380.05",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs380.05 already covers the position (target stop Rs373.25), adopted, nothing placed"
   }
  ],
- "synced_at_utc": "2026-12-05T04:16:41Z"
+ "synced_at_utc": "2026-12-05T04:16:53Z"
 }
