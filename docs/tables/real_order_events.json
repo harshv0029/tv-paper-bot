@@ -166199,7 +166199,55 @@
    "prev_state": "live SL at Kotak",
    "new_state": "resting SELL trigger Rs349.50",
    "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs349.50 already covers the position (target stop Rs349.50), adopted, nothing placed"
+  },
+  {
+   "id": 13851,
+   "ts": 1796444429.565116,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "sl",
+   "event": "filled",
+   "order_id": "261205000000215",
+   "prev_state": "resting",
+   "new_state": "filled @ Rs882.25",
+   "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=S qty=4"
+  },
+  {
+   "id": 13852,
+   "ts": 1796444429.5694528,
+   "symbol": "FEDERALBNK.NS",
+   "kotak_trading_symbol": "FEDERALBNK-EQ",
+   "leg": "sl",
+   "event": "filled",
+   "order_id": "261205000000217",
+   "prev_state": "resting",
+   "new_state": "filled @ Rs322.25",
+   "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=S qty=2"
+  },
+  {
+   "id": 13853,
+   "ts": 1796444429.5694826,
+   "symbol": "IDFCFIRSTB.NS",
+   "kotak_trading_symbol": "IDFCFIRSTB-EQ",
+   "leg": "sl",
+   "event": "filled",
+   "order_id": "261205000000213",
+   "prev_state": "resting",
+   "new_state": "filled @ Rs79.07",
+   "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=S qty=2"
+  },
+  {
+   "id": 13854,
+   "ts": 1796444444.5153267,
+   "symbol": "PNB.NS",
+   "kotak_trading_symbol": "PNB-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261205000000261",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs135.25",
+   "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs135.25 (target stop Rs135.25)"
   }
  ],
- "synced_at_utc": "2026-12-05T04:18:00Z"
+ "synced_at_utc": "2026-12-05T04:21:11Z"
 }
