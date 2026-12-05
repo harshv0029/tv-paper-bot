@@ -166055,7 +166055,19 @@
    "prev_state": "live SL at Kotak",
    "new_state": "resting SELL trigger Rs349.15",
    "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs349.15 already covers the position (target stop Rs349.15), adopted, nothing placed"
+  },
+  {
+   "id": 13839,
+   "ts": 1796444196.0753171,
+   "symbol": "MEESHO.NS",
+   "kotak_trading_symbol": "MEESHO-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261205000000223",
+   "prev_state": "none (retry)",
+   "new_state": "resting SELL trigger Rs239.20",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); placed at Rs239.20 (target stop Rs239.20)"
   }
  ],
- "synced_at_utc": "2026-12-05T04:16:28Z"
+ "synced_at_utc": "2026-12-05T04:16:41Z"
 }
