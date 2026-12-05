@@ -166115,7 +166115,19 @@
    "prev_state": "live SL at Kotak",
    "new_state": "resting SELL trigger Rs380.05",
    "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs380.05 already covers the position (target stop Rs373.25), adopted, nothing placed"
+  },
+  {
+   "id": 13844,
+   "ts": 1796444218.076745,
+   "symbol": "MAHABANK.NS",
+   "kotak_trading_symbol": "MAHABANK-EQ",
+   "leg": "sl",
+   "event": "kotak_rejected",
+   "order_id": "261205000000225",
+   "prev_state": "sent to Kotak",
+   "new_state": "rejected",
+   "detail": "reason: resting SELL stop-loss to protect an open long/swing position; Kotak rejected it | Kotak rejRsn: RMS:Rule: Check circuit limit including square off order exceeds : Circuit breach, Order Price :89.91,  Low Price Range:90.00 High Price Range:109.98  for entity account-*** across exchange across s"
   }
  ],
- "synced_at_utc": "2026-12-05T04:16:53Z"
+ "synced_at_utc": "2026-12-05T04:17:03Z"
 }
