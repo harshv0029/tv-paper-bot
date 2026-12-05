@@ -17,22 +17,6 @@
    "symbol": "ABCAPITAL.NS"
   },
   {
-   "day": "2026-11-09",
-   "entry_order_id": "261109000191497",
-   "entry_price": 373.3,
-   "first_seen_day": "2026-11-09",
-   "is_short": 0,
-   "kotak_trading_symbol": "BIOCON-EQ",
-   "opened_at": 1794199096.4772024,
-   "owner": "swing",
-   "qty": 1,
-   "sl_trigger_price": 341.2,
-   "source": "holding",
-   "stop_loss": 305.3714686802455,
-   "strategy": "sector_rotation__momentum_n200__long__1d__atr6d0_h20_l1_n5__v1",
-   "symbol": "BIOCON.NS"
-  },
-  {
    "day": "2026-11-11",
    "entry_order_id": "261111000053915",
    "entry_price": 388.7,
@@ -79,22 +63,6 @@
    "stop_loss": 191.91143144880022,
    "strategy": "sector_rotation__momentum_n200__long__1d__atr6d0_h20_l1_n5__v1",
    "symbol": "MEESHO.NS"
-  },
-  {
-   "day": "2026-11-30",
-   "entry_order_id": "261130000479011",
-   "entry_price": 358.05,
-   "first_seen_day": "2026-11-30",
-   "is_short": 0,
-   "kotak_trading_symbol": "NYKAA-EQ",
-   "opened_at": 1796028356.7538471,
-   "owner": "swing",
-   "qty": 1,
-   "sl_trigger_price": 349.5,
-   "source": "holding",
-   "stop_loss": 349.48436323300456,
-   "strategy": "macddiv__hist_any__long__1h__atr3_w5__nonovl__v2",
-   "symbol": "NYKAA.NS"
   },
   {
    "day": "2026-11-23",
