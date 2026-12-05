@@ -1739,7 +1739,43 @@
    "sell_qty": 20.0,
    "sell_amt": 8428.0,
    "updated_at": 1796408778.7136474
+  },
+  {
+   "day": "2026-12-05",
+   "trdsym": "FEDERALBNK-EQ",
+   "prod": "CNC",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 2.0,
+   "sell_amt": 644.5,
+   "updated_at": 1796444395.14538
+  },
+  {
+   "day": "2026-12-05",
+   "trdsym": "IDFCFIRSTB-EQ",
+   "prod": "CNC",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 2.0,
+   "sell_amt": 158.14,
+   "updated_at": 1796444395.14538
+  },
+  {
+   "day": "2026-12-05",
+   "trdsym": "TECHM-EQ",
+   "prod": "CNC",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 4.0,
+   "sell_amt": 3529.0,
+   "updated_at": 1796444395.14538
   }
  ],
- "synced_at_utc": "2026-12-04T18:26:36Z"
+ "synced_at_utc": "2026-12-05T04:21:49Z"
 }
