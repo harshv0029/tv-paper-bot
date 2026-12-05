@@ -81,22 +81,6 @@
    "symbol": "MEESHO.NS"
   },
   {
-   "day": "2026-11-13",
-   "entry_order_id": "261113000018121",
-   "entry_price": 76.28,
-   "first_seen_day": "2026-11-13",
-   "is_short": 0,
-   "kotak_trading_symbol": "NHPC-EQ",
-   "opened_at": 1794541558.6553888,
-   "owner": "swing",
-   "qty": 5,
-   "sl_trigger_price": 71.02,
-   "source": "holding",
-   "stop_loss": 67.13398944352824,
-   "strategy": "oneil_pivot__breakout__long__1w__atr3_chase10_h26_rsnone__v2",
-   "symbol": "NHPC.NS"
-  },
-  {
    "day": "2026-11-30",
    "entry_order_id": "261130000479011",
    "entry_price": 358.05,
