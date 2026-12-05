@@ -33,22 +33,6 @@
    "symbol": "BIOCON.NS"
   },
   {
-   "day": "2026-11-11",
-   "entry_order_id": "261111000298121",
-   "entry_price": 357.1,
-   "first_seen_day": "2026-11-11",
-   "is_short": 0,
-   "kotak_trading_symbol": "FEDERALBNK-EQ",
-   "opened_at": 1794410843.1031265,
-   "owner": "swing",
-   "qty": 2,
-   "sl_trigger_price": 322.25,
-   "source": "holding",
-   "stop_loss": 307.01429530552457,
-   "strategy": "sector_rotation__momentum_n200__long__1d__atr6d0_h20_l1_n5__v1",
-   "symbol": "FEDERALBNK.NS"
-  },
-  {
    "day": "2026-11-30",
    "entry_order_id": "261130000427324",
    "entry_price": 185.99,
@@ -63,22 +47,6 @@
    "stop_loss": 182.4329335384223,
    "strategy": "macddiv__line_any__long__1h__atr3_w5__nonovl__v2",
    "symbol": "GAIL.NS"
-  },
-  {
-   "day": "2026-11-18",
-   "entry_order_id": "261118000051330",
-   "entry_price": 83.72,
-   "first_seen_day": "2026-11-18",
-   "is_short": 0,
-   "kotak_trading_symbol": "IDFCFIRSTB-EQ",
-   "opened_at": 1794973980.2183447,
-   "owner": "swing",
-   "qty": 2,
-   "sl_trigger_price": 79.07,
-   "source": "holding",
-   "stop_loss": 71.73857879638672,
-   "strategy": "sector_rotation__momentum_n200_main1p__long__1d__atr6d0_flclose_h20_l3_n5__v1",
-   "symbol": "IDFCFIRSTB.NS"
   },
   {
    "day": "2026-11-11",
@@ -175,22 +143,6 @@
    "stop_loss": 95.71672519141161,
    "strategy": "primary_base",
    "symbol": "PNB.NS"
-  },
-  {
-   "day": "2026-11-27",
-   "entry_order_id": "261127000051405",
-   "entry_price": 923.8,
-   "first_seen_day": "2026-11-28",
-   "is_short": 0,
-   "kotak_trading_symbol": "TECHM-EQ",
-   "opened_at": 1795751681.6931684,
-   "owner": "swing",
-   "qty": 4,
-   "sl_trigger_price": 882.25,
-   "source": "holding",
-   "stop_loss": 882.2428,
-   "strategy": "oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2",
-   "symbol": "TECHM.NS"
   },
   {
    "day": "2026-11-23",
