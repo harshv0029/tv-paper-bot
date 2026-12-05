@@ -166175,7 +166175,31 @@
    "prev_state": "none (retry)",
    "new_state": "resting SELL trigger Rs182.43",
    "detail": "reason: swing position had no resting stop-loss in the app's row (retry); placed at Rs182.43 (target stop Rs182.43)"
+  },
+  {
+   "id": 13849,
+   "ts": 1796444248.72701,
+   "symbol": "NYKAA.NS",
+   "kotak_trading_symbol": "NYKAA-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261205000000233",
+   "prev_state": "none (retry)",
+   "new_state": "resting SELL trigger Rs349.50",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); placed at Rs349.50 (target stop Rs349.50)"
+  },
+  {
+   "id": 13850,
+   "ts": 1796444252.1874802,
+   "symbol": "NYKAA.NS",
+   "kotak_trading_symbol": "NYKAA-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261205000000233",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs349.50",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs349.50 already covers the position (target stop Rs349.50), adopted, nothing placed"
   }
  ],
- "synced_at_utc": "2026-12-05T04:17:27Z"
+ "synced_at_utc": "2026-12-05T04:18:00Z"
 }
