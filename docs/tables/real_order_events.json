@@ -166163,7 +166163,19 @@
    "prev_state": "none (retry)",
    "new_state": "resting SELL trigger Rs182.43",
    "detail": "reason: swing position had no resting stop-loss in the app's row (retry); placed at Rs182.43 (target stop Rs182.43)"
+  },
+  {
+   "id": 13848,
+   "ts": 1796444241.9949915,
+   "symbol": "GAIL.NS",
+   "kotak_trading_symbol": "GAIL-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261205000000228",
+   "prev_state": "none (retry)",
+   "new_state": "resting SELL trigger Rs182.43",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); placed at Rs182.43 (target stop Rs182.43)"
   }
  ],
- "synced_at_utc": "2026-12-05T04:17:19Z"
+ "synced_at_utc": "2026-12-05T04:17:27Z"
 }
