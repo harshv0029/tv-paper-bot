@@ -166031,7 +166031,31 @@
    "prev_state": "live SL at Kotak",
    "new_state": "resting SELL trigger Rs71.02",
    "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs71.02 already covers the position (target stop Rs70.55), adopted, nothing placed"
+  },
+  {
+   "id": 13837,
+   "ts": 1796444179.3160386,
+   "symbol": "INDUSTOWER.NS",
+   "kotak_trading_symbol": "INDUSTOWER-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261205000000222",
+   "prev_state": "none (retry)",
+   "new_state": "resting SELL trigger Rs349.15",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); placed at Rs349.15 (target stop Rs349.15)"
+  },
+  {
+   "id": 13838,
+   "ts": 1796444181.9974334,
+   "symbol": "INDUSTOWER.NS",
+   "kotak_trading_symbol": "INDUSTOWER-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261205000000222",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs349.15",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs349.15 already covers the position (target stop Rs349.15), adopted, nothing placed"
   }
  ],
- "synced_at_utc": "2026-12-05T04:16:18Z"
+ "synced_at_utc": "2026-12-05T04:16:28Z"
 }
