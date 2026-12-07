@@ -306272,7 +306272,194 @@
       "taken": 0,
       "reason": "real entry: strategy below PFnet floor",
       "hard_gate": 1
+    },
+    {
+      "id": 27844,
+      "ts": 1796615802.6241143,
+      "day": "2026-12-07",
+      "strategy_tag": "volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1",
+      "symbol": "GAIL.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option leg: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 27845,
+      "ts": 1796616019.213794,
+      "day": "2026-12-07",
+      "strategy_tag": "volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1",
+      "symbol": "GAIL.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 27846,
+      "ts": 1796616232.8516557,
+      "day": "2026-12-07",
+      "strategy_tag": "volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1",
+      "symbol": "HINDCOPPER.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 27847,
+      "ts": 1796616269.2375758,
+      "day": "2026-12-07",
+      "strategy_tag": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2",
+      "symbol": "COFORGE.NS",
+      "direction": "short",
+      "taken": 1,
+      "reason": "real short entry placed",
+      "hard_gate": 0
+    },
+    {
+      "id": 27848,
+      "ts": 1796616282.5701363,
+      "day": "2026-12-07",
+      "strategy_tag": "oneil_trendline__break__long__1w__atr3_h26_srcmain__nonovl__v2",
+      "symbol": "SIEMENS.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option leg: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 27849,
+      "ts": 1796616501.6247196,
+      "day": "2026-12-07",
+      "strategy_tag": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2",
+      "symbol": "LTM.NS",
+      "direction": "short",
+      "taken": 1,
+      "reason": "real short entry placed",
+      "hard_gate": 0
+    },
+    {
+      "id": 27850,
+      "ts": 1796617397.2072084,
+      "day": "2026-12-07",
+      "strategy_tag": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2",
+      "symbol": "KALYANKJIL.NS",
+      "direction": "short",
+      "taken": 1,
+      "reason": "real short entry placed",
+      "hard_gate": 0
+    },
+    {
+      "id": 27851,
+      "ts": 1796621857.030473,
+      "day": "2026-12-07",
+      "strategy_tag": "volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1",
+      "symbol": "IRFC.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option leg: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 27852,
+      "ts": 1796621857.0407836,
+      "day": "2026-12-07",
+      "strategy_tag": "volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1",
+      "symbol": "IRFC.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 27853,
+      "ts": 1796621859.0288372,
+      "day": "2026-12-07",
+      "strategy_tag": "order_block_delta__exitinval__long__1d__atr6d0_hold30_sigema13w__v1",
+      "symbol": "JIOFIN.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option leg: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 27854,
+      "ts": 1796621859.0402868,
+      "day": "2026-12-07",
+      "strategy_tag": "order_block_delta__exitinval__long__1d__atr6d0_hold30_sigema13w__v1",
+      "symbol": "JIOFIN.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 27855,
+      "ts": 1796621878.7464256,
+      "day": "2026-12-07",
+      "strategy_tag": "volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1",
+      "symbol": "NMDC.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option leg: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 27856,
+      "ts": 1796621878.7620747,
+      "day": "2026-12-07",
+      "strategy_tag": "volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1",
+      "symbol": "NMDC.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 27857,
+      "ts": 1796622831.4333224,
+      "day": "2026-12-07",
+      "strategy_tag": "order_block_delta__exitinval__long__1d__atr6d0_hold30_sigema13w__v1",
+      "symbol": "ASHOKLEY.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option leg: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 27858,
+      "ts": 1796622831.454924,
+      "day": "2026-12-07",
+      "strategy_tag": "order_block_delta__exitinval__long__1d__atr6d0_hold30_sigema13w__v1",
+      "symbol": "ASHOKLEY.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 27859,
+      "ts": 1796627661.2217376,
+      "day": "2026-12-07",
+      "strategy_tag": "volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1",
+      "symbol": "BAJAJFINSV.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option leg: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 27860,
+      "ts": 1796627661.299466,
+      "day": "2026-12-07",
+      "strategy_tag": "volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1",
+      "symbol": "BAJAJFINSV.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
     }
   ],
-  "synced_at_utc": "2026-12-04T13:49:25Z"
+  "synced_at_utc": "2026-12-07T12:19:37Z"
 }
