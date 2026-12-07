@@ -6,10 +6,12 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
+| B-1891 (View 6 + View 7 stage-3 PAPER grid; user 2026-12-07 "make them live for trade in view 5,6,7") | 02e9cabad | 2026-12-07 ~20:45 | No (paper only, parked _c3_) |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
 |---|---|---|---|
+| B-1891 (View 6 + View 7 stage-3 PAPER grid; user 2026-12-07 "make them live for trade in view 5,6,7") | 02e9cabad | 2026-12-07 ~20:45 | No (paper only, parked _c3_) |
 | B-1828 | 90830adb2 | 46871033264 | 2026-12-02 16:58:02 |
 | B-1829 B-1830 B-1834 B-1838 | 46cd55f08 73343ec41 | 46877991054 | 2026-12-02 17:40:46 |
 | B-1839 | 1c4d065de | 46881087221 | 2026-12-02 17:59:24 |
