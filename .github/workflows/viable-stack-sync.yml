@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Fetch stack and commit if changed
         run: |
-          curl -sSL -m 60 --retry 2 "https://tv-paper-bot-gdan.onrender.com/strategy-viable-stack?full=1" -o /tmp/stack.json || exit 0
+          curl --compressed -sSL -m 60 --retry 2 "https://tv-paper-bot-gdan.onrender.com/strategy-viable-stack?full=1" -o /tmp/stack.json || exit 0
           jq -e '.stack' /tmp/stack.json > /dev/null || { echo "bad response, skipping"; exit 0; }
           jq -e '.stack | length > 0' /tmp/stack.json > /dev/null || { echo "empty stack, keeping the git backup"; exit 0; }
           jq '{size, stack}' /tmp/stack.json > /tmp/stack_norm.json

@@ -33,9 +33,9 @@ jobs:
         env:
           KOTAK_NEO_API_TOKEN: ${{ secrets.KOTAK_NEO_API_TOKEN }}
         run: |
-          curl -sS -m 60 "https://tv-paper-bot-gdan.onrender.com/health" || true
+          curl --compressed -sS -m 60 "https://tv-paper-bot-gdan.onrender.com/health" || true
           echo
-          curl -sS --retry 3 --retry-delay 10 --retry-connrefused -m 90 -X POST \
+          curl --compressed -sS --retry 3 --retry-delay 10 --retry-connrefused -m 90 -X POST \
             "https://tv-paper-bot-gdan.onrender.com/kotak-neo/reconcile-real-positions?token=${KOTAK_NEO_API_TOKEN}&adopt=%2A" \
             -o /tmp/r.json
           ERR=$(jq -r '.error // empty' /tmp/r.json)

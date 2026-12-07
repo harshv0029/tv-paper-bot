@@ -43,5 +43,5 @@ jobs:
           URL="${URL}?symbol=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1]))" "$SYMBOL")"
           URL="${URL}&reason=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1]))" "$REASON")"
           URL="${URL}&token=${KOTAK_NEO_API_TOKEN}"
-          curl -sSL -m 30 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36" \
+          curl --compressed -sSL -m 30 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36" \
             -X POST -w "\nHTTP_STATUS:%{http_code}\n" "$URL"

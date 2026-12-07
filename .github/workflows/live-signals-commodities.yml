@@ -23,7 +23,7 @@ jobs:
         run: |
           BASE="https://tv-paper-bot-gdan.onrender.com/auto-signal"
 
-          curl -sS -m 30 "https://tv-paper-bot-gdan.onrender.com/health" || true
+          curl --compressed -sS -m 30 "https://tv-paper-bot-gdan.onrender.com/health" || true
           echo
 
           # Gold: real evidence exists (100% of 24 swept combos profitable
@@ -31,7 +31,7 @@ jobs:
           # NSE indices. Must match main.py's WATCHLIST exactly.
           GOLD="capital=400000&daily_risk_pct=2&risk_per_trade_pct=2&stop_pct=2&rr=3&orb_minutes=15&sma_fast=20&sma_slow=21&tz_offset_min=0&open_min=0&close_min=1439&squareoff_min=1439&trade_weekends=false&currency=USD"
           echo "### GC=F (Gold)"
-          curl -sS -m 60 "$BASE?symbol=GC=F&${GOLD}"
+          curl --compressed -sS -m 60 "$BASE?symbol=GC=F&${GOLD}"
           echo
 
           # Silver/crude: no backtest evidence yet - half ceiling (1%)
@@ -39,10 +39,10 @@ jobs:
           COMMON="capital=400000&daily_risk_pct=2&risk_per_trade_pct=1&stop_pct=1&rr=3&orb_minutes=15&sma_fast=9&sma_slow=21&tz_offset_min=0&open_min=0&close_min=1439&squareoff_min=1439&trade_weekends=false&currency=USD"
           for SYMBOL in "SI=F" "CL=F"; do
             echo "### $SYMBOL"
-            curl -sS -m 60 "$BASE?symbol=${SYMBOL}&${COMMON}"
+            curl --compressed -sS -m 60 "$BASE?symbol=${SYMBOL}&${COMMON}"
             echo
           done
 
           echo "### daily-summary"
-          curl -sS -m 30 "https://tv-paper-bot-gdan.onrender.com/daily-summary?capital=400000&daily_risk_pct=2"
+          curl --compressed -sS -m 30 "https://tv-paper-bot-gdan.onrender.com/daily-summary?capital=400000&daily_risk_pct=2"
           echo

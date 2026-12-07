@@ -19,12 +19,12 @@ jobs:
           run() {
             name="$1"; symbol="$2"; legs="$3"
             echo "### $name"
-            curl -sS -m 60 "$BASE?symbol=${symbol}&legs=${legs}&${COMMON}"
+            curl --compressed -sS -m 60 "$BASE?symbol=${symbol}&legs=${legs}&${COMMON}"
             echo
           }
 
           # Wake the free-tier server first (it sleeps when idle).
-          curl -sS -m 30 "https://tv-paper-bot-gdan.onrender.com/health" || true
+          curl --compressed -sS -m 30 "https://tv-paper-bot-gdan.onrender.com/health" || true
           echo
 
           run "bull_call_spread"    "%5ENSEBANK" "C:buy:0.0,C:sell:0.03"

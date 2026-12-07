@@ -453,6 +453,11 @@ RULE_FEEDS = tuple(("google", _gn(q)) for q in (
     'MCX ("trading hours" OR timings OR circular OR "new rules" OR "lot size" OR expiry) when:30d',
     '("market holiday" OR "trading holiday" OR "special trading session" OR "mock trading" OR "muhurat trading") '
     '(NSE OR BSE OR MCX) when:30d',
+    # B-1882 (user 2026-12-07 "u did not consider the mock drill of Saturday ... why not captured in news section"):
+    # the 05-Dec-2026 NSE mock session (closing auction + NEAT 7.9.2 test) was headlined as a "mock session" / drill,
+    # never "mock trading"; neither the query nor the topic words matched it.
+    '("mock session" OR "mock drill" OR "mock test" OR "contingency drill" OR "DR drill" OR "disaster recovery" OR '
+    '"live trading session" OR "DR site") (NSE OR BSE OR MCX) when:30d',
 ))
 _RULE_BODY_RE = re.compile(r"(?<![a-z])(nse|bse|sebi|mcx|exchange|exchanges|regulator|kotak|f&o|derivatives|stt|securities transaction tax)(?![a-z])")
 RULE_TOPICS = {
@@ -466,14 +471,17 @@ RULE_TOPICS = {
     "orders_bands": ("price band", "circuit", "stop loss order", "stop-loss order", "sl order", "order types",
                      "algo", "api trading", "order-to-trade"),
     "charges": ("stt", "securities transaction tax", "transaction charge", "stamp duty", "brokerage", "gst on"),
-    "holidays": ("holiday", "special trading session", "special session", "mock trading", "muhurat"),
+    "holidays": ("holiday", "special trading session", "special session", "mock trading", "muhurat",
+                 "mock session", "mock drill", "mock test", "contingency drill", "dr drill", "disaster recovery",
+                 "live trading session", "dr site"),  # B-1882
 }
 _RULE_TOPIC_RE = {k: re.compile("|".join(_WORD.format(re.escape(w)) for w in sorted(ws, key=len, reverse=True)))
                   for k, ws in RULE_TOPICS.items()}
 _RULE_CHANGE_RE = re.compile(r"(?<![a-z])(circular|new rules?|rule changes?|revis\w*|changes?|changing|extends?|extended|"
                              r"effective|from (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d)|w\.?e\.?f|"
                              r"introduc\w*|launch\w*|implement\w*|scrap\w*|hike[sd]?|cut|raises?|reduc\w*|"
-                             r"proposes?|approves?|mandat\w*|announc\w*|conduct\w*|schedul\w*|framework|to start|to begin|will)(?![a-z])")
+                             r"proposes?|approves?|mandat\w*|announc\w*|conduct\w*|schedul\w*|framework|to start|to begin|will|"
+                             r"to hold|holds|on saturday|on sunday|mock|drills?)(?![a-z])")  # B-1882: mock/special sessions
 RULE_MAX_AGE_DAYS = 45
 
 

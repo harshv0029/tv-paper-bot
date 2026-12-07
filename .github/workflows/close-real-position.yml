@@ -42,12 +42,12 @@ jobs:
         env:
           KOTAK_NEO_API_TOKEN: ${{ secrets.KOTAK_NEO_API_TOKEN }}
         run: |
-          curl -sS -m 60 "https://tv-paper-bot-gdan.onrender.com/health" || true
+          curl --compressed -sS -m 60 "https://tv-paper-bot-gdan.onrender.com/health" || true
           echo
           SYM=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1]))" "${{ inputs.kotak_trading_symbol }}")
           REASON=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1]))" "${{ inputs.reason }}")
           URL="https://tv-paper-bot-gdan.onrender.com/kotak-neo/close-position?token=${KOTAK_NEO_API_TOKEN}&kotak_trading_symbol=${SYM}&qty=${{ inputs.qty }}&reason=${REASON}"
-          curl -sS --retry 2 --retry-delay 10 --retry-connrefused -m 45 -X POST "$URL" -o /tmp/close-result.json
+          curl --compressed -sS --retry 2 --retry-delay 10 --retry-connrefused -m 45 -X POST "$URL" -o /tmp/close-result.json
           cat /tmp/close-result.json
           echo
 

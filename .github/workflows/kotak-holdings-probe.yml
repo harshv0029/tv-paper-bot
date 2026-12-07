@@ -21,9 +21,9 @@ jobs:
         env:
           KOTAK_NEO_API_TOKEN: ${{ secrets.KOTAK_NEO_API_TOKEN }}
         run: |
-          curl -sS -m 60 "https://tv-paper-bot-gdan.onrender.com/health" || true
+          curl --compressed -sS -m 60 "https://tv-paper-bot-gdan.onrender.com/health" || true
           echo
-          curl -sS --retry 3 --retry-delay 10 --retry-connrefused -m 60 \
+          curl --compressed -sS --retry 3 --retry-delay 10 --retry-connrefused -m 60 \
             "https://tv-paper-bot-gdan.onrender.com/kotak-neo/holdings?token=${KOTAK_NEO_API_TOKEN}" \
             -o /tmp/holdings.json
           python3 - <<'EOF'

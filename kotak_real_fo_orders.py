@@ -360,12 +360,16 @@ def fetch_kotak_option_state(kotak_trading_symbol: str) -> dict:
     # B-1817: today's order-book view of the same symbol - filled BUY qty minus filled SELL qty minus SELL qty still
     # resting as a plain exit (not an SL). Positions can lag a fill by seconds; the order book does not.
     b_buy = b_sell = b_pend = 0.0
+    b_buy_val = 0.0  # B-1880: filled BUY value, so the trail can start from Kotak's own fill price
     for r in orows:
         if r.get("trdSym") != kotak_trading_symbol:
             continue
         _f = _to_float(r.get("fldQty")) or 0.0
         if r.get("trnsTp") == "B":
             b_buy += _f
+            _ap = _to_float(r.get("avgPrc")) or 0.0
+            if _f > 0 and _ap > 0:
+                b_buy_val += _f * _ap
         elif r.get("trnsTp") == "S":
             b_sell += _f
             if (str(r.get("prcTp", "")).upper() not in ("SL", "SL-M")
@@ -381,7 +385,8 @@ def fetch_kotak_option_state(kotak_trading_symbol: str) -> dict:
         live.append({"order_id": str(r["nOrdNo"]), "trigger": _to_float(r.get("trgPrc")) or 0.0,
                      "qty": int(_to_float(r.get("qty")) or 0)})
     return {"ok": True, "net_qty": net, "live_sls": live, "book_buy": b_buy,
-            "book_net": b_buy - b_sell - b_pend}
+            "book_net": b_buy - b_sell - b_pend,
+            "buy_avg": round(b_buy_val / b_buy, 4) if b_buy > 0 and b_buy_val > 0 else None}
 
 
 def ensure_option_trailing_sl(kotak_trading_symbol: str, exchange_segment: str, qty: int,

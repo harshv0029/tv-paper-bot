@@ -214,6 +214,11 @@ class _AccountRedactMiddleware:
 
 
 app.add_middleware(_AccountRedactMiddleware)
+# B-1881 (user 2026-12-07: Render billed 67 GB over the 25 GB bandwidth plan in Nov at $0.15/GB): gzip every response
+# over 1 KB. JSON shrinks ~85-90%; the ~5-minute Actions syncs pull multi-MB exports (table-export, viable stack, F&O
+# paper export) all day. Added after the redact middleware, so it is OUTERMOST: redaction still sees the plain JSON.
+from starlette.middleware.gzip import GZipMiddleware  # noqa: E402
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 
 def get_db():
@@ -20954,6 +20959,32 @@ def _option_ltp(row) -> float | None:
         return None
 
 
+def _fo_seed_from_kotak_fill(conn, row, st: dict):
+    """B-1880 (user 2026-12-07 "why did it not follow the LTP using live ticker"): a real option leg was stored with
+    entry_price AND peak_price = the pre-trade premium estimate (View 6's 3-min-delayed chain). When Kotak filled lower
+    (NIFTY 25850 CE: estimate 86.8, fill 84.65) the 5% trail sat 5% under the ESTIMATE, i.e. only 2.6% under the real
+    fill, and normal noise hit it within seconds (trail 2%: 0.6% under the fill). Once Kotak's order book shows the
+    filled BUY average, entry_price becomes the fill and a peak still equal to the estimate (no real price has raised it
+    since) restarts from the fill, so the trail follows the real contract only (Kotak fill, LTP, tick highs).
+    Returns the (possibly re-read) row; never raises."""
+    try:
+        fill = st.get("buy_avg")
+        if not fill or fill <= 0 or row["entry_price"] is None:
+            return row
+        est = float(row["entry_price"])
+        if abs(est - float(fill)) <= 0.005:
+            return row
+        peak = float(row["peak_price"] or est)
+        new_peak = float(fill) if abs(peak - est) <= 0.005 else peak
+        conn.execute("UPDATE real_fo_positions SET entry_price = ?, peak_price = ? WHERE leg_key = ?",
+                     (float(fill), new_peak, row["leg_key"]))
+        conn.commit()
+        return conn.execute("SELECT * FROM real_fo_positions WHERE leg_key = ?", (row["leg_key"],)).fetchone() or row
+    except Exception as e:  # noqa: BLE001
+        print(f"[REAL F&O] B-1880 fill seed skipped for {row['leg_key']}: {e}")
+        return row
+
+
 def _option_feed_high_since(conn, row) -> float | None:
     """Highest premium the option candle feed saw since this leg was opened:
     max(high) over persisted fo_option_candles bars that START at/after
@@ -21066,6 +21097,7 @@ def _sync_real_fo_option_sl(conn, leg_key: str, reason: str = "trailing sync") -
         _close_real_fo_option_leg(conn, row, "B-1386 hold window reached: market hours since entry >= strategy hold hours")
         return "hold_window_exit"
     qty = int(st["net_qty"])
+    row = _fo_seed_from_kotak_fill(conn, row, st)  # B-1880
     ltp = _option_ltp(row)
     peak = float(row["peak_price"] or row["entry_price"])
     if ltp is not None and ltp > peak:

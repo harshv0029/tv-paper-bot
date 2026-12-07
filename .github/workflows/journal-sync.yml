@@ -96,29 +96,29 @@ jobs:
           # a real run today during exactly that. Wake it first with a
           # generous health check, then retry the actual fetch a few times
           # with backoff instead of failing the whole sync on one slow response.
-          curl -sS -m 60 "https://tv-paper-bot-gdan.onrender.com/health" || true
+          curl --compressed -sS -m 60 "https://tv-paper-bot-gdan.onrender.com/health" || true
           echo
-          curl -sS --retry 4 --retry-delay 5 --retry-connrefused -m 45 \
+          curl --compressed -sS --retry 4 --retry-delay 5 --retry-connrefused -m 45 \
             "https://tv-paper-bot-gdan.onrender.com/daily-summary?capital=400000&daily_risk_pct=2" \
             -o /tmp/daily-summary.json
           cat /tmp/daily-summary.json
           echo
-          curl -sS --retry 2 --retry-delay 5 -m 30 \
+          curl --compressed -sS --retry 2 --retry-delay 5 -m 30 \
             "https://tv-paper-bot-gdan.onrender.com/scheduler-attempts" \
             -o /tmp/scheduler-attempts.json
           cat /tmp/scheduler-attempts.json
           echo
-          curl -sS --retry 2 --retry-delay 5 -m 30 \
+          curl --compressed -sS --retry 2 --retry-delay 5 -m 30 \
             "https://tv-paper-bot-gdan.onrender.com/scheduler-pipeline?recent=1&next_n=1" \
             -o /tmp/scheduler-pipeline.json
           cat /tmp/scheduler-pipeline.json
           echo
-          curl -sS --retry 2 --retry-delay 5 -m 30 \
+          curl --compressed -sS --retry 2 --retry-delay 5 -m 30 \
             "https://tv-paper-bot-gdan.onrender.com/trading-control" \
             -o /tmp/trading-control.json
           cat /tmp/trading-control.json
           echo
-          curl -sS --retry 2 --retry-delay 5 -m 30 \
+          curl --compressed -sS --retry 2 --retry-delay 5 -m 30 \
             "https://tv-paper-bot-gdan.onrender.com/trade-history?days=1"
           echo
 
@@ -126,12 +126,12 @@ jobs:
           # is set as a repo secret (see the env: block above); `|| true` so a
           # missing/rejected token degrades to an empty file, never fails the
           # whole sync (paper-trading journaling above must never depend on this).
-          curl -sS --retry 2 --retry-delay 5 -m 30 \
+          curl --compressed -sS --retry 2 --retry-delay 5 -m 30 \
             "https://tv-paper-bot-gdan.onrender.com/real-trading-control?token=${KOTAK_NEO_API_TOKEN}" \
             -o /tmp/real-trading-control.json || echo '{}' > /tmp/real-trading-control.json
           cat /tmp/real-trading-control.json
           echo
-          curl -sS --retry 2 --retry-delay 5 -m 30 \
+          curl --compressed -sS --retry 2 --retry-delay 5 -m 30 \
             "https://tv-paper-bot-gdan.onrender.com/kotak-neo/real-trades?token=${KOTAK_NEO_API_TOKEN}" \
             -o /tmp/real-trades.json || echo '{"trades":[]}' > /tmp/real-trades.json
           cat /tmp/real-trades.json
@@ -143,7 +143,7 @@ jobs:
           # /real-trades-today-bot-only. days=2 gives a little overlap
           # margin over this job's own ~15min cadence, cheap since dedup
           # below is by id anyway.
-          curl -sS --retry 2 --retry-delay 5 -m 30 \
+          curl --compressed -sS --retry 2 --retry-delay 5 -m 30 \
             "https://tv-paper-bot-gdan.onrender.com/real-order-log?days=2" \
             -o /tmp/real-order-log.json || echo '{"events":[]}' > /tmp/real-order-log.json
           cat /tmp/real-order-log.json
@@ -268,7 +268,7 @@ jobs:
       - name: Append Render restart events to the restart log
         run: |
           # B-1371: durable git copy of /restart-history (Upstash keeps the last 500), deduped by boot_ts.
-          curl -sS --retry 2 --retry-delay 5 -m 30 \
+          curl --compressed -sS --retry 2 --retry-delay 5 -m 30 \
             "https://tv-paper-bot-gdan.onrender.com/restart-history?limit=500" \
             -o /tmp/restart-history.json || echo '{"events":[]}' > /tmp/restart-history.json
           mkdir -p docs

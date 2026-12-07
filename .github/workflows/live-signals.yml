@@ -30,19 +30,19 @@ jobs:
           BASE="https://tv-paper-bot-gdan.onrender.com/auto-signal"
           RISK="capital=400000&daily_risk_pct=2&risk_per_trade_pct=2&stop_pct=2&rr=3"
 
-          curl -sS -m 30 "https://tv-paper-bot-gdan.onrender.com/health" || true
+          curl --compressed -sS -m 30 "https://tv-paper-bot-gdan.onrender.com/health" || true
           echo
 
           echo "### NIFTY (^NSEI)"
-          curl -sS -m 60 "$BASE?symbol=%5ENSEI&${RISK}&orb_minutes=30&sma_fast=5&sma_slow=50"
+          curl --compressed -sS -m 60 "$BASE?symbol=%5ENSEI&${RISK}&orb_minutes=30&sma_fast=5&sma_slow=50"
           echo
 
           echo "### BANKNIFTY (^NSEBANK)"
-          curl -sS -m 60 "$BASE?symbol=%5ENSEBANK&${RISK}&orb_minutes=5&sma_fast=9&sma_slow=50"
+          curl --compressed -sS -m 60 "$BASE?symbol=%5ENSEBANK&${RISK}&orb_minutes=5&sma_fast=9&sma_slow=50"
           echo
 
           echo "### SENSEX (^BSESN)"
-          curl -sS -m 60 "$BASE?symbol=%5EBSESN&${RISK}&orb_minutes=30&sma_fast=20&sma_slow=50"
+          curl --compressed -sS -m 60 "$BASE?symbol=%5EBSESN&${RISK}&orb_minutes=30&sma_fast=20&sma_slow=50"
           echo
 
           # NSE stock universe expanded 2026-09-03 to the Nifty 100 (Nifty
@@ -60,10 +60,10 @@ jobs:
           for SYMBOL in $NSE_STOCKS; do
             ENC=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1]))" "$SYMBOL")
             echo "### $SYMBOL"
-            curl -sS -m 60 "$BASE?symbol=${ENC}&${STOCK_RISK}"
+            curl --compressed -sS -m 60 "$BASE?symbol=${ENC}&${STOCK_RISK}"
             echo
           done
 
           echo "### daily-summary"
-          curl -sS -m 30 "https://tv-paper-bot-gdan.onrender.com/daily-summary?capital=400000&daily_risk_pct=2"
+          curl --compressed -sS -m 30 "https://tv-paper-bot-gdan.onrender.com/daily-summary?capital=400000&daily_risk_pct=2"
           echo

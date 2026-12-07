@@ -33,7 +33,7 @@ jobs:
         env:
           KOTAK_NEO_API_TOKEN: ${{ secrets.KOTAK_NEO_API_TOKEN }}
         run: |
-          curl -sS -m 120 -X POST \
+          curl --compressed -sS -m 120 -X POST \
             "https://tv-paper-bot-gdan.onrender.com/kotak-neo/b967-short-test?token=${KOTAK_NEO_API_TOKEN}&action=${{ inputs.action }}&kotak_trading_symbol=${{ inputs.symbol }}&ltp=${{ inputs.ltp }}&product=${{ inputs.product }}" \
             -o /tmp/b967.json
           cat /tmp/b967.json; echo
