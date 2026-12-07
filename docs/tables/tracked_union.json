@@ -33,22 +33,6 @@
    "symbol": "BIOCON.NS"
   },
   {
-   "day": "2026-12-07",
-   "entry_order_id": null,
-   "entry_price": 357.165,
-   "first_seen_day": "2026-12-07",
-   "is_short": 0,
-   "kotak_trading_symbol": "FEDERALBNK-EQ",
-   "opened_at": 1796615217.623689,
-   "owner": "swing",
-   "qty": 2,
-   "sl_trigger_price": 322.25,
-   "source": "holding",
-   "stop_loss": 322.25,
-   "strategy": "holding_atr_stop",
-   "symbol": "FEDERALBNK.NS"
-  },
-  {
    "day": "2026-11-11",
    "entry_order_id": "261111000053915",
    "entry_price": 388.7,
