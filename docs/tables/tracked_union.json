@@ -81,38 +81,6 @@
    "symbol": "MEESHO.NS"
   },
   {
-   "day": "2026-12-07",
-   "entry_order_id": null,
-   "entry_price": 358.11,
-   "first_seen_day": "2026-12-07",
-   "is_short": 0,
-   "kotak_trading_symbol": "NYKAA-EQ",
-   "opened_at": 1796615217.6342719,
-   "owner": "swing",
-   "qty": 1,
-   "sl_trigger_price": 349.5,
-   "source": "holding",
-   "stop_loss": 349.5,
-   "strategy": "holding_atr_stop",
-   "symbol": "NYKAA.NS"
-  },
-  {
-   "day": "2026-12-07",
-   "entry_order_id": null,
-   "entry_price": 926.2,
-   "first_seen_day": "2026-12-07",
-   "is_short": 0,
-   "kotak_trading_symbol": "TECHM-EQ",
-   "opened_at": 1796615217.632702,
-   "owner": "swing",
-   "qty": 4,
-   "sl_trigger_price": 882.25,
-   "source": "holding",
-   "stop_loss": 882.25,
-   "strategy": "holding_atr_stop",
-   "symbol": "TECHM.NS"
-  },
-  {
    "day": "2026-11-23",
    "entry_order_id": "261123000433268",
    "entry_price": 211.55,
