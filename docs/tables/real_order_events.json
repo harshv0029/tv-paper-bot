@@ -167255,7 +167255,19 @@
    "prev_state": "long 1 @ Rs373.37",
    "new_state": "closed",
    "detail": "reason: time_exit_backstop: expected exit 2026-12-07 09:29 IST reached (immediate: no strategy time stop (adopted holding / unknown tag), closed by the time-exit sweep (B-1637))"
+  },
+  {
+   "id": 13939,
+   "ts": 1796616269.2225027,
+   "symbol": "COFORGE.NS",
+   "kotak_trading_symbol": "COFORGE-EQ",
+   "leg": "short_entry",
+   "event": "confirmed",
+   "order_id": "261207000068945",
+   "prev_state": "no position",
+   "new_state": "short 2 @ Rs2185.40",
+   "detail": "reason: paper short entry signal from strategy chan_kalman__band_mr__short__15m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2 passed the PFnet gate"
   }
  ],
- "synced_at_utc": "2026-12-07T04:00:28Z"
+ "synced_at_utc": "2026-12-07T04:04:37Z"
 }
