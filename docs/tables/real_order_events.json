@@ -166595,7 +166595,43 @@
    "prev_state": "live SL at Kotak",
    "new_state": "resting SELL trigger Rs349.15",
    "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs349.15 already covers the position (target stop Rs349.15), adopted, nothing placed"
+  },
+  {
+   "id": 13884,
+   "ts": 1796615292.2452729,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261207000018458",
+   "prev_state": "no live resting SL at Kotak (holdings + order book checked first)",
+   "new_state": "resting SELL trigger Rs882.25",
+   "detail": "reason: delivery holding found with no live SL; previous day's stop carried over"
+  },
+  {
+   "id": 13885,
+   "ts": 1796615297.3237107,
+   "symbol": "INDUSTOWER.NS",
+   "kotak_trading_symbol": "INDUSTOWER-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261207000011050",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs349.15",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs349.15 already covers the position (target stop Rs349.15), adopted, nothing placed"
+  },
+  {
+   "id": 13886,
+   "ts": 1796615299.1570399,
+   "symbol": "GAIL.NS",
+   "kotak_trading_symbol": "GAIL-EQ",
+   "leg": "sl",
+   "event": "kotak_login_failed",
+   "order_id": null,
+   "prev_state": "sent to Kotak",
+   "new_state": "not sent",
+   "detail": "reason: resting SELL stop-loss to protect an open long/swing position; NOT sent to Kotak (Kotak login failed) | login failed: (0)\nReason: Request timeout after 30 seconds\n"
   }
  ],
- "synced_at_utc": "2026-12-07T03:48:14Z"
+ "synced_at_utc": "2026-12-07T03:48:22Z"
 }
