@@ -167339,7 +167339,19 @@
    "prev_state": null,
    "new_state": "closed_per_kotak",
    "detail": "reason: Kotak positions show no open qty (trailing SL hit or position closed at Kotak)"
+  },
+  {
+   "id": 13946,
+   "ts": 1796617397.2054691,
+   "symbol": "KALYANKJIL.NS",
+   "kotak_trading_symbol": "KALYANKJIL-EQ",
+   "leg": "short_entry",
+   "event": "confirmed",
+   "order_id": "261207000111118",
+   "prev_state": "no position",
+   "new_state": "short 6 @ Rs705.65",
+   "detail": "reason: paper short entry signal from strategy chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2 passed the PFnet gate"
   }
  ],
- "synced_at_utc": "2026-12-07T04:12:25Z"
+ "synced_at_utc": "2026-12-07T04:23:20Z"
 }
