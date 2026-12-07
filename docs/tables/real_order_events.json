@@ -166823,7 +166823,19 @@
    "prev_state": "none (retry)",
    "new_state": "none (placement failed again)",
    "detail": "reason: swing stop-loss placement failed (e.g. market closed); retried every 5 minutes | order 261207000028638 rejected: RMS:Rule: Check T1 holdings including TT/BE/Z/T/TS ,Used:4.00, Available:2.00  for entity account-*** across exchange across segment across product "
+  },
+  {
+   "id": 13903,
+   "ts": 1796615515.035026,
+   "symbol": "MAHABANK.NS",
+   "kotak_trading_symbol": "MAHABANK-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261207000011108",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs90.26",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs90.26 already covers the position (target stop Rs89.91), adopted, nothing placed"
   }
  ],
- "synced_at_utc": "2026-12-07T03:51:38Z"
+ "synced_at_utc": "2026-12-07T03:51:57Z"
 }
