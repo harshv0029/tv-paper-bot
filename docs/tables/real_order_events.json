@@ -167447,7 +167447,19 @@
    "prev_state": null,
    "new_state": "confirmed",
    "detail": "reason: View 6 32_SINGLE_fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_lev40__long_opt__5m__trail2_hold15__v1 paper entry mirrored (ATM+1 NIFTY (ATM 25750.0) best score 11.52 of all ATM +-10 legs, 2623623 contracts, index 0.23% / NIFTY 0.23%, gate atmchain_v1 | OI short_buildup, IV 18.17%, delta 0.4467, theta -46.0793/day (51.3% of); viability slot Slot 1; trail 2%; spread 0.3% (bid 87.05 ask 87.3); trailing SL follows"
+  },
+  {
+   "id": 13955,
+   "ts": 1796619526.250706,
+   "symbol": "V6:NIFTY 25800 CE 08-Dec-2026",
+   "kotak_trading_symbol": "NIFTY26D0825800CE",
+   "leg": "fo_sl",
+   "event": "sl_placed",
+   "order_id": "261207000178023",
+   "prev_state": null,
+   "new_state": "sl_placed",
+   "detail": "reason: initial protective SL right after entry | trailing SL trigger 85.3 (peak 87.05, ltp 85.5)"
   }
  ],
- "synced_at_utc": "2026-12-07T04:58:35Z"
+ "synced_at_utc": "2026-12-07T04:59:08Z"
 }
