@@ -166583,7 +166583,19 @@
    "prev_state": "none (retry)",
    "new_state": "none (placement failed again)",
    "detail": "reason: swing stop-loss placement failed (e.g. market closed); retried every 5 minutes | login failed: Kotak Neo totp_login failed: too many request received"
+  },
+  {
+   "id": 13883,
+   "ts": 1796615290.369707,
+   "symbol": "INDUSTOWER.NS",
+   "kotak_trading_symbol": "INDUSTOWER-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261207000011050",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs349.15",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs349.15 already covers the position (target stop Rs349.15), adopted, nothing placed"
   }
  ],
- "synced_at_utc": "2026-12-07T03:47:53Z"
+ "synced_at_utc": "2026-12-07T03:48:14Z"
 }
