@@ -166727,7 +166727,19 @@
    "prev_state": "no live resting SL at Kotak (holdings + order book checked first)",
    "new_state": "none (placement failed)",
    "detail": "reason: delivery holding found with no live SL; previous day's stop carried over | login failed: (0)\nReason: Request timeout after 30 seconds\n"
+  },
+  {
+   "id": 13895,
+   "ts": 1796615355.4386013,
+   "symbol": "FEDERALBNK.NS",
+   "kotak_trading_symbol": "FEDERALBNK-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261207000018303",
+   "prev_state": "no live resting SL at Kotak (holdings + order book checked first)",
+   "new_state": "resting SELL trigger Rs322.25",
+   "detail": "reason: delivery holding found with no live SL; previous day's stop carried over"
   }
  ],
- "synced_at_utc": "2026-12-07T03:49:02Z"
+ "synced_at_utc": "2026-12-07T03:49:17Z"
 }
