@@ -167375,7 +167375,31 @@
    "prev_state": "short 2",
    "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 13949,
+   "ts": 1796619168.553274,
+   "symbol": "COFORGE.NS",
+   "kotak_trading_symbol": "COFORGE-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261207000069630",
+   "prev_state": "resting @ Rs2241.8",
+   "new_state": "cancelled (position covering)",
+   "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 13950,
+   "ts": 1796619175.871341,
+   "symbol": "COFORGE.NS",
+   "kotak_trading_symbol": "COFORGE-EQ",
+   "leg": "short_cover",
+   "event": "confirmed",
+   "order_id": "261207000167548",
+   "prev_state": "short 2",
+   "new_state": "no position",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-07T04:52:46Z"
+ "synced_at_utc": "2026-12-07T04:53:16Z"
 }
