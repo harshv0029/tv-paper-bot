@@ -40134,6 +40134,14 @@ def _swing_time_exit_sweep(conn) -> list:
     out = []
     for r in conn.execute("SELECT * FROM real_positions_swing").fetchall():
         try:
+            if r["strategy"] in _SWING_PLACEHOLDER_TAGS:  # B-1884: look the real tag up before treating it as unknown
+                r = _swing_repair_placeholder_tag(conn, r)
+                if r["strategy"] in _SWING_PLACEHOLDER_TAGS and str(r["day"]) == _n.date().isoformat():
+                    if _orphan_swing_pending("b1884_heal_hold", r["symbol"], r["day"]):
+                        _orphan_swing_mark("b1884_heal_hold", r["symbol"], r["day"])
+                        print(f"[REAL SWING] B-1884 {r['symbol']}: placeholder tag set today (heal), no real tag found; "
+                              "no immediate time exit today (SL stays); exits tomorrow if still unknown")
+                    continue
             due, exp, basis = _swing_time_exit_due(r, _n.date(), _n.time())
             if due:
                 out.append(_swing_market_exit_now(
@@ -40471,6 +40479,53 @@ def _swing_entry_stop_breach_sweep(conn) -> list:
     return out
 
 
+# B-1884 (user 2026-12-07 "Why so many exit in swing trading today without hitting SL"): a heal/backfill placeholder
+# tag. A row carrying one has no hold spec, so the B-1637 sweep would exit it at once; the real tag must win.
+_SWING_PLACEHOLDER_TAGS = frozenset({"holding_atr_stop"})
+
+
+def _swing_known_tag(conn, kotak_trading_symbol: str):
+    """B-1884: {strategy, opened_at, day} of a holding's real (non-placeholder) tag, from tracked_union (Upstash
+    mirrored), then the git journal docs/tables/tracked_union.json. None when neither knows one. Read-only."""
+    try:
+        r = conn.execute("SELECT strategy, opened_at, day FROM tracked_union WHERE kotak_trading_symbol = ?",
+                         (kotak_trading_symbol,)).fetchone()
+        if r and r["strategy"] and r["strategy"] not in _SWING_PLACEHOLDER_TAGS:
+            return {"strategy": r["strategy"], "opened_at": r["opened_at"], "day": r["day"]}
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        with open(_TRACKED_UNION_JOURNAL) as f:
+            for r in (json.load(f) or {}).get("rows") or []:
+                if (r.get("kotak_trading_symbol") == kotak_trading_symbol and r.get("strategy")
+                        and r["strategy"] not in _SWING_PLACEHOLDER_TAGS):
+                    return {"strategy": r["strategy"], "opened_at": r.get("opened_at"), "day": r.get("day")}
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
+def _swing_repair_placeholder_tag(conn, row, known=None):
+    """B-1884: a real_positions_swing row with a placeholder tag gets its real tag (and entry time/day) back from
+    `known`, tracked_union / the git journal, or the real-order log (B-1824). Changes no stop and places no order.
+    Returns the (possibly re-read) row."""
+    if not row or row["strategy"] not in _SWING_PLACEHOLDER_TAGS:
+        return row
+    kt = known or _swing_known_tag(conn, row["kotak_trading_symbol"])
+    if kt:
+        conn.execute("UPDATE real_positions_swing SET strategy = ?, opened_at = COALESCE(?, opened_at), "
+                     "day = COALESCE(?, day) WHERE symbol = ?",
+                     (kt["strategy"], kt["opened_at"], kt["day"], row["symbol"]))
+        conn.commit()
+        print(f"[REAL SWING] B-1884 restored tag {kt['strategy']} on {row['symbol']} (was {row['strategy']})")
+    else:
+        try:
+            _recover_swing_row_strategy(conn, row)  # B-1824: the durable real-order log
+        except Exception as e:  # noqa: BLE001
+            print(f"[REAL SWING] B-1884 order-log tag recovery failed for {row['symbol']} (non-fatal): {e}")
+    return conn.execute("SELECT * FROM real_positions_swing WHERE symbol = ?", (row["symbol"],)).fetchone() or row
+
+
 def _heal_swing_holding_core(kotak_trading_symbol: str, held: dict, order_rows: list,
                              strategy: str = "holding_atr_stop", allow_unchecked: bool = True) -> dict:
     """Place a protective SL for ONE delivery holding that has no live resting
@@ -40520,14 +40575,21 @@ def _heal_swing_holding_core(kotak_trading_symbol: str, held: dict, order_rows: 
     if stop <= 0:
         return {"error": f"invalid computed stop {stop} - nothing placed"}
     with closing(get_db()) as conn:
-        row = conn.execute("SELECT strategy FROM real_positions_swing WHERE symbol = ?", (symbol,)).fetchone()
+        row = conn.execute("SELECT * FROM real_positions_swing WHERE symbol = ?", (symbol,)).fetchone()
         if not row:
+            # B-1884: a holding whose row was lost gets its REAL tag back (tracked_union / git journal), never the
+            # placeholder when one is known (07-Dec: 8 swing longs re-tagged holding_atr_stop, sold by the sweep).
+            kt = _swing_known_tag(conn, kotak_trading_symbol) if strategy in _SWING_PLACEHOLDER_TAGS else None
             conn.execute(
                 "INSERT INTO real_positions_swing (symbol, kotak_trading_symbol, qty, entry_price, "
                 "entry_order_id, opened_at, day, stop_loss, strategy) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (symbol, kotak_trading_symbol, held["qty"], held["avg_price"], None, time.time(),
-                 ist_now().strftime("%Y-%m-%d"), stop, strategy),
+                (symbol, kotak_trading_symbol, held["qty"], held["avg_price"], None,
+                 (kt and kt["opened_at"]) or time.time(), (kt and kt["day"]) or ist_now().strftime("%Y-%m-%d"),
+                 stop, kt["strategy"] if kt else strategy),
             )
+            conn.commit()
+        else:
+            _swing_repair_placeholder_tag(conn, row)
         _swing_entry_stop_record(conn, symbol, stop, "heal: first stop on record for this holding")
         if _swing_stop_breached_exit(conn, symbol, stop, _swing_live_ltp(symbol)):
             return {"symbol": symbol, "qty": held["qty"], "stop": stop, "status": "stop breached - market exit sent"}
@@ -40870,8 +40932,17 @@ def _tracked_union_persist(conn, kotak_open: dict, holdings) -> list:
         loc = local.get(trd)
         owner = loc[0] if loc else (prior["owner"] if prior and prior["owner"] != "untracked" else "untracked")
         lr = loc[1] if loc else None
+        # B-1884: never let a heal placeholder tag overwrite the real tag on record; repair the engine row instead
+        keep_tag = (lr is not None and prior is not None and "strategy" in lr.keys()
+                    and lr["strategy"] in _SWING_PLACEHOLDER_TAGS and prior["strategy"]
+                    and prior["strategy"] not in _SWING_PLACEHOLDER_TAGS)
+        if keep_tag and owner == "swing":
+            _swing_repair_placeholder_tag(conn, lr, {"strategy": prior["strategy"], "opened_at": prior["opened_at"],
+                                                     "day": prior["day"]})
 
         def pick(key, fallback=None):
+            if keep_tag and key in ("strategy", "opened_at", "day"):
+                return prior[key]
             if lr is not None and key in lr.keys() and lr[key] is not None:
                 return lr[key]
             if prior is not None and prior[key] is not None:
@@ -40921,6 +40992,12 @@ def _tracked_union_refresh_local() -> int:
             for k in ("entry_price", "stop_loss", "sl_trigger_price", "strategy"):
                 if k in lr.keys() and lr[k] is not None:
                     new[k] = lr[k]
+            if (new.get("strategy") in _SWING_PLACEHOLDER_TAGS and r["strategy"]
+                    and r["strategy"] not in _SWING_PLACEHOLDER_TAGS):  # B-1884: the real tag on record wins
+                new.pop("strategy")
+                if owner == "swing":
+                    _swing_repair_placeholder_tag(conn, lr, {"strategy": r["strategy"], "opened_at": r["opened_at"],
+                                                             "day": r["day"]})
             if any(r[k] != v for k, v in new.items()):
                 sets = ",".join(f"{k} = ?" for k in new)
                 conn.execute(f"UPDATE tracked_union SET {sets}, updated_at = ? WHERE kotak_trading_symbol = ?",
@@ -46370,13 +46447,16 @@ _FNO_V6_REAL_ACTIVITY_STATUSES = ("confirmed", "closed_per_kotak")
 # (e) entry is a LIMIT BUY at the bid/ask mid, the unfilled rest cancelled after FNO_V6_REAL_LIMIT_WAIT_S;
 # (f) at most FNO_V6_REAL_MAX_LOTS lot per real leg until a tick-realistic replay passes B-1794.
 # (d) (skip 0-1 DTE legs) was NOT adopted by the user.
-FNO_V6_REAL_CLOSE_TRAIL = True
+# Master switch: OFF until the user's "deploy B-1897" after the B-1849 replay + arm-delay sweep (user 2026-12-07
+# "OK to run the replay and sweep before deploy B-1897": yes). Off = the B-1799/B-1879/B-1880 behaviour, unchanged.
+FNO_V6_REAL_B1897 = False
+FNO_V6_REAL_CLOSE_TRAIL = FNO_V6_REAL_B1897
 FNO_V6_REAL_CATASTROPHE_PCT = 8.0
 FNO_V6_REAL_ATR_FLOOR_K = 3.0
 FNO_V6_REAL_TRAIL_ARM_S = 120
-FNO_V6_REAL_LIMIT_ENTRY = True
+FNO_V6_REAL_LIMIT_ENTRY = FNO_V6_REAL_B1897
 FNO_V6_REAL_LIMIT_WAIT_S = 10
-FNO_V6_REAL_MAX_LOTS = 1
+FNO_V6_REAL_MAX_LOTS = 1 if FNO_V6_REAL_B1897 else 0
 _FNO_V6_BAR_S = 300  # fo_option_candles bar size (kotak_fo_candle_feed.CANDLE_INTERVAL_SECONDS)
 
 

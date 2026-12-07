@@ -20,8 +20,10 @@ ROW = {"entry_price": 100.0, "opened_at": 10_000.0, "instrument_token": "T1"}
 
 
 def test_constants_adopted_and_d_not():
-    assert main.FNO_V6_REAL_CLOSE_TRAIL and main.FNO_V6_REAL_LIMIT_ENTRY
-    assert main.FNO_V6_REAL_MAX_LOTS == 1 and main.FNO_V6_REAL_TRAIL_ARM_S == 120
+    # held OFF until "deploy B-1897" (replay + arm-delay sweep first); off = legacy B-1799 behaviour
+    assert main.FNO_V6_REAL_B1897 is False
+    assert not main.FNO_V6_REAL_CLOSE_TRAIL and not main.FNO_V6_REAL_LIMIT_ENTRY and main.FNO_V6_REAL_MAX_LOTS == 0
+    assert main.FNO_V6_REAL_TRAIL_ARM_S == 120
     assert main.FNO_V6_REAL_CATASTROPHE_PCT == 8.0 and main.FNO_V6_REAL_ATR_FLOOR_K == 3.0
     assert not hasattr(main, "FNO_V6_REAL_SKIP_DTE")  # (d) skip 0-1 DTE legs: not adopted
 
@@ -59,6 +61,7 @@ def test_feed_gap_falls_back_to_ltp_late_only():
 
 
 def test_paper_trailing_exit_not_mirrored(monkeypatch):
+    monkeypatch.setattr(main, "FNO_V6_REAL_CLOSE_TRAIL", True)
     calls, logs = [], []
     c = sqlite3.connect(":memory:")
     c.row_factory = sqlite3.Row

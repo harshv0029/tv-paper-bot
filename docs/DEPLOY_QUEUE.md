@@ -6,7 +6,13 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
-| B-1891 (View 6 + View 7 stage-3 PAPER grid; user 2026-12-07 "make them live for trade in view 5,6,7") | 02e9cabad | 2026-12-07 ~20:45 | No (paper only, parked _c3_) |
+| B-1879 (View 6 trail-only risk + real-skip visibility) | 432da3d00 | 2026-12-07 22:5x (user "All yes") | Yes: View 6 real sizing/risk |
+| B-1880 (View 6 trail seeded from the Kotak fill) | 25aa85827 | 2026-12-07 22:5x (user "All yes") | Yes: View 6 real exit (SL level) |
+| B-1881 (gzip + curl --compressed) | 25aa85827 | 2026-12-07 22:5x (user "All yes") | No |
+| B-1882 (mock-drill news feeds) | 25aa85827 | 2026-12-07 22:5x (user "All yes") | No |
+| B-1885 (mock-session guard on off-day ticks) | 0781e6852 | 2026-12-07 22:5x (user "All yes") | Yes: blocks real entries on unlisted off-day sessions |
+| B-1884 (swing heal keeps the real tag; no instant sweep exit) | see git log --grep B-1884 | 2026-12-07 22:5x (user "go") | Yes: swing real exit |
+| NOT B-1897: ships dark (FNO_V6_REAL_B1897=False) until the B-1899 replay + "deploy B-1897" | | | |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |

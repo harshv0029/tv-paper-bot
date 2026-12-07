@@ -158,6 +158,7 @@ def test_kotak_sl_trails_at_the_variant_distance(monkeypatch):
 def test_b1897_entry_one_lot_limit_mid_catastrophe_risk(db, monkeypatch):
     monkeypatch.setattr(main, "FNO_V6_REAL_CLOSE_TRAIL", True)
     monkeypatch.setattr(main, "FNO_V6_REAL_MAX_LOTS", 1)
+    monkeypatch.setattr(main, "FNO_V6_REAL_LIMIT_ENTRY", True)
     with closing(main.get_db()) as c:
         main._fno_v6_real_entry(c, TAG, VAR, CAND, "why", now=T_OK)
     (a, k), = db
