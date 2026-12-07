@@ -11,7 +11,7 @@ Total rows: 1650 | closed: 1071 | not closed: 579
 | DONE | 660 |
 | CLOSED | 200 |
 | CLOSED-AS-EXPLAINED | 169 |
-| OPEN | 106 |
+| OPEN | 105 |
 | PARTIAL | 104 |
 | BLOCKED | 59 |
 | BUILT | 45 |
@@ -27,11 +27,11 @@ Total rows: 1650 | closed: 1071 | not closed: 579
 | RESEARCH | 9 |
 | HARNESS-BUILT-RUN-PENDING | 7 |
 | OPEN-PARKED | 6 |
+| IN | 5 |
 | FROM | 5 |
 | DAILY | 5 |
 | PENDING | 4 |
 | PARKED-REASONED | 4 |
-| IN | 4 |
 | BUILT-DISPATCH-OWED | 4 |
 | VIEW | 4 |
 | OWNER-ACTION | 3 |
@@ -595,7 +595,7 @@ Total rows: 1650 | closed: 1071 | not closed: 579
 | B-1893 | P1 | IN | 2026-12-07 21:15 IST user: "Read book 10,11,12 too" (same brief as B-1886/B-1887: find strategies incl |  |
 | B-1896 | P1 | OPEN | 2026-12-07 from B-1886/B-1893: View 4 wiring OWED for every books 7-12 main-replay cell with pooled PFnet >... | owed |
 | B-1897 | P1 | BUILT | 2026-12-07 user "learning from real money single leg option trading": Kotak trade book + journal, 02-07 Dec... |  |
-| B-1899 | P1 | OPEN | 2026-12-07 (user "120 second one - research in market and let me know what the internet and backtested resu... |  |
+| B-1899 | P1 | IN | 2026-12-07 (user "120 second one - research in market and let me know what the internet and backtested resu... |  |
 | B-513 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | needs |
 | B-514 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | needs |
 | B-515 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | needs |

@@ -42673,6 +42673,33 @@ def table_export_endpoint(name: str):
     return {"count": len(rows), "rows": rows}
 
 
+@app.get("/fo-option-candles-export")
+def fo_option_candles_export_endpoint(day: str, underlying: str = ""):
+    """B-1899: read-only research export of one IST day of fo_option_candles (5m option bars), for the B-1897 replay +
+    arm-delay sweep (option history is not re-fetchable from Kotak). Local DB first; else the Upstash day journal, read
+    only while Upstash is awake (B-1865: never off-hours). Places no order, writes nothing."""
+    try:
+        dt.date.fromisoformat(day)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="day must be YYYY-MM-DD")
+    import fo_candle_journal
+    lo, hi = fo_candle_journal._day_bounds(day)
+    cols = fo_candle_journal.COLUMNS
+    with closing(get_db()) as conn:
+        rows = [dict(r) for r in conn.execute(
+            f"SELECT {','.join(cols)} FROM fo_option_candles WHERE bucket_start_ts >= ? AND bucket_start_ts < ?",
+            (lo, hi)).fetchall()]
+    source = "local"
+    if not rows:
+        if _upstash_offhours_zero():
+            return {"day": day, "source": "none", "count": 0, "rows": [],
+                    "note": "not in the local DB and Upstash is asleep off-hours (B-1865); retry 09:00-15:45 IST"}
+        rows, source = fo_candle_journal.export_day_rows(_upstash_get, day), "upstash"
+    if underlying:
+        rows = [r for r in rows if str(r.get("underlying") or "").upper() == underlying.upper()]
+    return {"day": day, "source": source, "count": len(rows), "columns": list(cols), "rows": rows}
+
+
 @app.get("/fno-momo-paper-export")
 def fno_momo_paper_export():
     """B-1719: every View 6 paper trade row (all tags, open and closed) for the git archive (table-git-sync.yml).
