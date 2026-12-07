@@ -12,6 +12,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 | B-1882 (mock-drill news feeds) | 25aa85827 | 2026-12-07 22:5x (user "All yes") | No |
 | B-1885 (mock-session guard on off-day ticks) | 0781e6852 | 2026-12-07 22:5x (user "All yes") | Yes: blocks real entries on unlisted off-day sessions |
 | B-1884 (swing heal keeps the real tag; no instant sweep exit) | ea33b0880 | 2026-12-07 22:5x (user "go") | Yes: swing real exit |
+| B-1899 export endpoint (read-only research GET, no order code; rides along) | fd2f1a16d | 2026-12-07 23:xx (part of user "OK to run the replay") | No |
 | NOT B-1897: ships dark (FNO_V6_REAL_B1897=False) until the B-1899 replay + "deploy B-1897" | | | |
 
 ## Deployed
