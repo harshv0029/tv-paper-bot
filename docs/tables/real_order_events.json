@@ -166991,7 +166991,19 @@
    "prev_state": "long 5 @ Rs76.28",
    "new_state": "closed",
    "detail": "reason: time_exit_backstop: expected exit 2026-12-07 09:26 IST reached (immediate: no strategy time stop (adopted holding / unknown tag), closed by the time-exit sweep (B-1637))"
+  },
+  {
+   "id": 13917,
+   "ts": 1796615852.0240881,
+   "symbol": "PNB.NS",
+   "kotak_trading_symbol": "PNB-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261207000024671",
+   "prev_state": null,
+   "new_state": "cancelled before the exit",
+   "detail": "reason: time_exit_backstop: expected exit 2026-12-07 09:27 IST reached (immediate: no strategy time stop (adopted holding / unknown tag), closed by the time-exit sweep (B-1637))"
   }
  ],
- "synced_at_utc": "2026-12-07T03:57:19Z"
+ "synced_at_utc": "2026-12-07T03:57:37Z"
 }
