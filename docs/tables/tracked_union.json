@@ -49,22 +49,6 @@
    "symbol": "FEDERALBNK.NS"
   },
   {
-   "day": "2026-12-07",
-   "entry_order_id": null,
-   "entry_price": 186.0756,
-   "first_seen_day": "2026-12-07",
-   "is_short": 0,
-   "kotak_trading_symbol": "GAIL-EQ",
-   "opened_at": 1796615217.6336713,
-   "owner": "swing",
-   "qty": 9,
-   "sl_trigger_price": 182.43,
-   "source": "holding",
-   "stop_loss": 182.43,
-   "strategy": "holding_atr_stop",
-   "symbol": "GAIL.NS"
-  },
-  {
    "day": "2026-11-11",
    "entry_order_id": "261111000053915",
    "entry_price": 388.7,
