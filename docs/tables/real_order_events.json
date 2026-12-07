@@ -167027,7 +167027,43 @@
    "prev_state": "long 1 @ Rs131.89",
    "new_state": "closed",
    "detail": "reason: time_exit_backstop: expected exit 2026-12-07 09:27 IST reached (immediate: no strategy time stop (adopted holding / unknown tag), closed by the time-exit sweep (B-1637))"
+  },
+  {
+   "id": 13920,
+   "ts": 1796615881.0823157,
+   "symbol": "IDFCFIRSTB.NS",
+   "kotak_trading_symbol": "IDFCFIRSTB-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261207000045123",
+   "prev_state": null,
+   "new_state": "cancelled before the exit",
+   "detail": "reason: time_exit_backstop: expected exit 2026-12-07 09:27 IST reached (immediate: no strategy time stop (adopted holding / unknown tag), closed by the time-exit sweep (B-1637))"
+  },
+  {
+   "id": 13921,
+   "ts": 1796615883.8170958,
+   "symbol": "IDFCFIRSTB.NS",
+   "kotak_trading_symbol": "IDFCFIRSTB-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 2 @ Rs83.72",
+   "new_state": "market SELL about to be sent to Kotak",
+   "detail": "reason: time_exit_backstop: expected exit 2026-12-07 09:27 IST reached (immediate: no strategy time stop (adopted holding / unknown tag), closed by the time-exit sweep (B-1637))"
+  },
+  {
+   "id": 13922,
+   "ts": 1796615891.2009206,
+   "symbol": "IDFCFIRSTB.NS",
+   "kotak_trading_symbol": "IDFCFIRSTB-EQ",
+   "leg": "exit",
+   "event": "confirmed",
+   "order_id": "261207000051155",
+   "prev_state": "long 2 @ Rs83.72",
+   "new_state": "closed",
+   "detail": "reason: time_exit_backstop: expected exit 2026-12-07 09:27 IST reached (immediate: no strategy time stop (adopted holding / unknown tag), closed by the time-exit sweep (B-1637))"
   }
  ],
- "synced_at_utc": "2026-12-07T03:57:56Z"
+ "synced_at_utc": "2026-12-07T03:58:15Z"
 }
