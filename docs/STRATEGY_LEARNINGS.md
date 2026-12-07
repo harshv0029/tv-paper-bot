@@ -3008,3 +3008,13 @@ Full NSE universe, real main.py functions, both directions, ATR/param sweep, 0.8
   (trail and 2R target included) plus a live-price stop check, so a live trade books profit exactly where the backtest did.
 - Coverage: swing (long) wired; buy / short (5m, 15m) next stage A2; swing-short (1h/4h/1d) on stock futures B-1901;
   options / options_multi / commodity / currency n/a (equity-only cells).
+
+### B-1896 A3 (2026-12-07): books 7-12 1h / 4h long cells on the long swing 1h leg
+- 1h/4h long cells (registry-built, pooled PFnet > 1) ride `_run_long_swing_1h_pass` LAST in the entry chain; 4h bars use the
+  replay's own bins (09:15-12:15, 12:15-15:30, completed bins only), not the island 13:15 binning, so live = backtest bars.
+- Entry only while the bar after the signal bar is current (the replay's next-open entry); a last-bar signal enters in the
+  next session's first bar. Data: one 150d 1h fetch per symbol (4h needs >= 160 bins like the replay's MIN_BARS).
+- Profit-booking / exit takeaway: exits replay exit_reason from the stored ENTRY bar; a restored orphan row recovers
+  ATR-at-entry exactly from the frozen stop (stop = entry - k x ATR) so the trail distance is never zero.
+- Coverage: swing (long 1h/4h) wired; buy/short 5m/15m = A2; swing-short 1h/4h/1d on stock futures = B-1901;
+  options / options_multi / commodity / currency n/a.

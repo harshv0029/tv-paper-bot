@@ -47,7 +47,7 @@ def test_main_reexport_and_unwired():
     assert main.book1012_precompute is B.precompute
     reg = getattr(main, "_STRATEGY_TAG_TO_REGISTRY_NAME", {})
     # B-1896: only registry-built wired book cells are mapped (the 1d long stage)
-    assert all(k in main.BOOK_DAILY_CELLS for k in reg if str(k).startswith(("dp_", "ein_", "chan2_")))
+    assert all(k in main.BOOK_DAILY_CELLS or k in main.BOOK_BARS_CELLS for k in reg if str(k).startswith(("dp_", "ein_", "chan2_")))
     assert B.stop_price is main.book789_stop and B.exit_reason is main.book789_exit_reason
 
 

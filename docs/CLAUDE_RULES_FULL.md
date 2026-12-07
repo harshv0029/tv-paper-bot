@@ -718,3 +718,13 @@ contract dropped out of the most-active list. Still: short movement only, quick 
 ## Upstash off-hours (user 2026-11-30, B-1768)
 - "Tomorrow onwards upstash work as it was working 10 days back, in an optimised manner. No more pause beyond market hour." From 01-Dec-2026 the B-1709 off-hours zero mode is over: Upstash runs 24x7 with the B-1342/B-1569 slowdowns and the monthly budget. No permission is needed for off-hours Upstash use (deploys included).
 - **Superseded 2026-12-03 ~20:45 IST (user "Yes sleep", B-1865):** Upstash sleeps outside market hours again, every month, until the user says otherwise. `_UPSTASH_OFFHOURS_ZERO_ALWAYS = True` re-enables the B-1709 HTTP-layer block (weekday 09:00-15:45 IST on NSE trading days, special session +-15 min); an off-hours boot (the 08:30 IST deploy included) restores from the git journal and re-runs the Upstash restores at 09:00 on its own thread (B-1711). Do not use Upstash off-hours (management API included) without the user's word.
+
+## Render and Upstash usage limits (user 2026-12-07, B-1902)
+- User: "Keep render usage limit within 25gb / And upstash usage within monthly quota too".
+- Render: plan includes 25 GB bandwidth a month (Nov-2026 used 67 GB, billed over at $0.15/GB). Render bills outbound
+  bandwidth (responses the bot serves: Actions curls, exports, dashboards). Keep the month total <= 25 GB.
+- Upstash: stay inside the plan's monthly quota (the existing budget guard: daily allowance, over-pace slowdown, writes
+  paused past the hard stop, off-hours sleep B-1865).
+- Every change that adds Render egress (new endpoint, workflow curl, export) or Upstash traffic (new mirror, more
+  writes) states its expected monthly size against both budgets in the backlog row before it ships. render-watch and
+  the daily review report both month paces; over pace = AMBER, over budget = RED.

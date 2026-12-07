@@ -9706,7 +9706,9 @@ def _book_daily_bench():
 
 def _book_precompute(frame, cell):
     mod, fam, var, _d, tf, pval = cell[:6]
-    bench = _book_daily_bench() if fam in getattr(mod, "BENCH_FAMILIES", ("ltcm_relval",)) else None
+    bench = None
+    if fam in getattr(mod, "BENCH_FAMILIES", ("ltcm_relval",)):
+        bench = _book_daily_bench() if tf == "1d" else _book_bars_bench(tf)
     return mod.precompute(frame, tf, fam, var, pval, bench=bench)
 
 
@@ -9714,7 +9716,7 @@ def _book_last_bar(frame, cell, symbol=None):
     """(sig, eod, atr) at the last bar, memoised per (symbol, last bar, key) for the scan + entry of one pass. Only
     scalars are kept (B-1896 memory: full arrays x universe x keys would be tens of MB on Render)."""
     mod, fam, var, _d, _tf, pval = cell[:6]
-    key = (symbol, str(frame.index[-1]), len(frame), mod.__name__, fam, var, pval)
+    key = (symbol, str(frame.index[-1]), len(frame), mod.__name__, fam, var, pval, cell[4])
     hit = _BOOK_PRE_CACHE.get(key) if symbol is not None else None
     if hit is not None:
         return hit
@@ -9764,29 +9766,40 @@ def book_daily_exit_reason(df, tag: str, entry_day: str, entry_price: float, ini
     cell = BOOK_DAILY_CELLS.get(tag) or _book_parse_tag(tag)
     if cell is None:
         return None, new_running_max
-    mod, _f, _v, d, _tf, _p, k, exit_mode, hold = cell
     frame = _book_daily_frame(df)
-    pre = _book_precompute(frame, cell)
-    ed = str(entry_day)[:10]
-    dates = [str(x)[:10] for x in frame.index]
-    e = next((i for i, x in enumerate(dates) if x >= ed), None)
+    res = _book_replay_exit(frame, cell, [str(x)[:10] for x in frame.index], str(entry_day)[:10], entry_price,
+                            initial_stop, atr_at_entry, live_px)
+    return (res[0] if res else None), new_running_max
+
+
+def _book_replay_exit(frame, cell, dates, entry_key, entry_price, initial_stop, atr_at_entry, live_px=None):
+    """(reason, px) or None. Replays book exit_reason over the completed bars dated >= entry_key (the entry bar, as the
+    replay walk), state rebuilt from the stored entry each pass; then the forming bar is checked only for the (trailed)
+    stop and the 2R target against live_px. A missing atr_at_entry (restored orphan row) is recovered exactly from the
+    frozen stop: stop = entry - k x ATR at entry."""
+    mod, _f, _v, d, _tf, _p, k, exit_mode, hold = cell
     ep, stop0 = float(entry_price), float(initial_stop)
-    st = {"stop": stop0, "risk": abs(ep - stop0), "best": ep, "k_atr": float(k) * float(atr_at_entry or 0.0)}
+    atr0 = float(atr_at_entry or 0.0)
+    if not atr0 > 0 and float(k) > 0:
+        atr0 = abs(ep - stop0) / float(k)
+    pre = _book_precompute(frame, cell)
+    e = next((i for i, x in enumerate(dates) if x >= entry_key), None)
+    st = {"stop": stop0, "risk": abs(ep - stop0), "best": ep, "k_atr": float(k) * atr0}
     if e is not None:
         bars = {x: frame[x].to_numpy(float) for x in ("Open", "High", "Low", "Close")}
         for j in range(e, len(dates)):
             res = mod.exit_reason(bars, d, e, ep, st, hold, j, pre, exit_mode)
             if res is not None:
-                return BOOK_EXIT_REASON.get(res[0], "book_" + str(res[0])), new_running_max
+                return BOOK_EXIT_REASON.get(res[0], "book_" + str(res[0])), float(res[1])
     if live_px is not None and float(live_px) > 0:
         px = float(live_px)
         if (px <= st["stop"]) if d == "long" else (px >= st["stop"]):
-            return "book_stop_hit", new_running_max
+            return "book_stop_hit", px
         if exit_mode == "tgt2r":
             tgt = ep + 2 * st["risk"] if d == "long" else ep - 2 * st["risk"]
             if (px >= tgt) if d == "long" else (px <= tgt):
-                return "book_target_hit", new_running_max
-    return None, new_running_max
+                return "book_target_hit", px
+    return None
 
 
 def _book_daily_exit_adapter(df, entry_day, initial_stop, atr_at_entry, running_max_close, tag=None, entry_price=None,
@@ -9841,6 +9854,198 @@ def _book_daily_try_entry(conn, symbol, df, capital, risk_pct, today, fx) -> boo
         return True
     return False
 
+
+
+# ---- B-1896 A3: books 7-12 1h / 4h LONG cells on the long swing engine's 1h leg (_run_long_swing_1h_pass) ----
+# Bars: completed 1h bars ('YYYY-MM-DD HH:MM' IST bar start); 4h = the replay's own to_4h bins (09:15 = 09:15-12:15,
+# 12:15 = 12:15-15:30), a bin kept only once its last 1h bar (11:15 / 15:15) has completed. Entry: the replay enters at
+# the open of the bar after the signal bar, so a live entry is allowed only while that next bar is the current bar
+# (live price stands in for its open; a 15:15 1h / 12:15 4h signal enters in the next session's first bar). Exit:
+# _book_replay_exit from the entry bar. Data: one BOOK_BARS_PERIOD 1h fetch per symbol (4h needs >= 160 bins = the
+# replay's MIN_BARS; the pass's 60d frame holds ~84). Real gate inside _maybe_place_real_swing_entry (View 1 viability).
+BOOK_BARS_CELLS = _book_cells_for(("1h", "4h"), "long")
+BOOK_BARS_PERIOD = "150d"
+BOOK_BARS_MIN = 160
+_BOOK_BENCH_CACHE: dict = {}
+
+
+def _book_bars_frame(df1h, tf):
+    """1h or replay-binned 4h frame (naive IST DatetimeIndex of bar start) from completed 1h bars; None when empty."""
+    if df1h is None or len(df1h) == 0:
+        return None
+    d = df1h[["Open", "High", "Low", "Close", "Volume"]].astype(float).copy()
+    idx = pd.DatetimeIndex(pd.to_datetime(df1h["Date"].astype(str)))
+    d.index = idx
+    if tf == "1h":
+        return d
+    mins = idx.hour * 60 + idx.minute
+    key = idx.normalize() + pd.to_timedelta(np.where(mins < 12 * 60 + 15, 9 * 60 + 15, 12 * 60 + 15), unit="m")
+    g = d.groupby(key)
+    out = pd.DataFrame({"Open": g["Open"].first(), "High": g["High"].max(), "Low": g["Low"].min(),
+                        "Close": g["Close"].last(), "Volume": g["Volume"].sum()})
+    last = pd.Series(np.asarray(mins), index=idx).groupby(key).max().to_numpy()
+    bh = out.index.hour.to_numpy()
+    done = ((bh == 9) & (last >= 11 * 60 + 15)) | ((bh == 12) & (last >= 15 * 60 + 15))
+    return out[done]
+
+
+def _book_bars_bench(tf):
+    """NIFTY 50 close on the same bars (the replay's ^NSEI bench), cached per tf for the current IST hour."""
+    now = ist_now().replace(tzinfo=None)
+    hk = (tf, now.strftime("%Y-%m-%d %H"))
+    hit = _BOOK_BENCH_CACHE.get(tf)
+    if hit is not None and hit[0] == hk:
+        return hit[1]
+    b = None
+    try:
+        fr = _book_bars_frame(_hourly_with_str_date(fetch_ohlc("^NSEI", BOOK_BARS_PERIOD, "1h"), now), tf)
+        b = fr["Close"] if fr is not None and len(fr) else None
+    except Exception as e:
+        print(f"[BOOK] {tf} bench fetch failed (bench cells give no signal): {e}")
+    _BOOK_BENCH_CACHE[tf] = (hk, b)
+    return b
+
+
+def _book_bars_bar_start(tf, t):
+    """Start of the tf bar containing naive IST time t (1h bars start at HH:15; 4h bins at 09:15 / 12:15)."""
+    t = pd.Timestamp(t)
+    mins = max(t.hour * 60 + t.minute, 9 * 60 + 15)
+    if tf == "4h":
+        m = 9 * 60 + 15 if mins < 12 * 60 + 15 else 12 * 60 + 15
+    else:
+        m = ((mins - 15) // 60) * 60 + 15
+    return t.normalize() + pd.Timedelta(minutes=int(m))
+
+
+def _book_bars_next_window(sig_bar, tf):
+    """(start, end) naive IST of the bar after the signal bar, or None."""
+    sig_bar = pd.Timestamp(sig_bar)
+    m = sig_bar.hour * 60 + sig_bar.minute
+    day = sig_bar.normalize()
+    close = 15 * 60 + 30
+    if tf == "4h":
+        last = m >= 12 * 60 + 15
+        start_m, end_m = (9 * 60 + 15, 12 * 60 + 15) if last else (12 * 60 + 15, close)
+    else:
+        last = m >= 15 * 60 + 15
+        start_m = 9 * 60 + 15 if last else m + 60
+        end_m = min(start_m + 60, close)
+    if last:
+        try:
+            day = pd.Timestamp(_add_nse_trading_days(sig_bar.strftime("%Y-%m-%d"), 1))
+        except Exception:
+            return None
+    return day + pd.Timedelta(minutes=start_m), day + pd.Timedelta(minutes=end_m)
+
+
+def book_bars_entry_signal(frame, tag: str, live_px=None, now=None, symbol=None) -> dict | None:
+    """Live entry check for one wired 1h/4h book cell on its completed-bar frame (last row = signal bar). Fires only
+    while the bar after the signal bar is current; no live price -> no signal (fail closed); stop always set."""
+    cell = BOOK_BARS_CELLS.get(tag)
+    if cell is None or frame is None or len(frame) < BOOK_BARS_MIN:
+        return None
+    if live_px is None or not float(live_px) > 0:
+        return None
+    now = pd.Timestamp(now if now is not None else ist_now().replace(tzinfo=None))
+    w = _book_bars_next_window(frame.index[-1], cell[4])
+    if w is None or not (w[0] <= now < w[1]):
+        return None
+    try:
+        sig, _eod, atr = _book_last_bar(frame, cell, symbol)
+    except Exception as e:  # e.g. bench missing: this cell gives no signal, the other cells still run
+        print(f"[BOOK] {tag} precompute failed for {symbol} (no signal): {e}")
+        return None
+    if sig != 1:
+        return None
+    px = float(live_px)
+    stop = cell[0].stop_price(px, atr, cell[6], "long")
+    if stop is None or not (0 < stop < px):
+        return None  # no trade without SL
+    return {"entry_price": px, "stop_loss": float(stop), "atr_at_entry": atr, "risk": px - float(stop),
+            "signal_bar": frame.index[-1].strftime("%Y-%m-%d %H:%M"), "entry_bar": w[0].strftime("%Y-%m-%d %H:%M")}
+
+
+def _book_bars_frames(symbol, df1h, fetch=None, now_naive=None) -> dict:
+    """{'1h': frame, '4h': frame} from one BOOK_BARS_PERIOD 1h fetch (fallback: the pass's own 1h frame)."""
+    src = None
+    try:
+        src = _hourly_with_str_date((fetch or fetch_ohlc)(symbol, BOOK_BARS_PERIOD, "1h"), now_naive)
+    except Exception:
+        src = None
+    if src is None or len(src) < (len(df1h) if df1h is not None else 0):
+        src = df1h
+    return {tf: _book_bars_frame(src, tf) for tf in ("1h", "4h")}
+
+
+def _book_bars_scan_signal(frames, tag, symbol=None):
+    """Scan-only trigger evaluation; never an order."""
+    cell = BOOK_BARS_CELLS.get(tag)
+    if cell is None or not frames:
+        return None
+    return book_bars_entry_signal(frames.get(cell[4]), tag, live_px=_SWING_LIVE_PX.get(symbol) if symbol else None,
+                                  symbol=symbol)
+
+
+def _book_bars_exit(symbol, df1h, pos, fetch=None):
+    """(reason, exit_px) for an open 1h/4h book row, or None while open."""
+    cell = BOOK_BARS_CELLS.get(pos["strategy"]) or _book_parse_tag(pos["strategy"])
+    if cell is None:
+        return None
+    frame = _book_bars_frames(symbol, df1h, fetch).get(cell[4])
+    if frame is None:
+        return None
+    live = _SWING_LIVE_PX.get(symbol)
+    res = _book_replay_exit(frame, cell, [x.strftime("%Y-%m-%d %H:%M") for x in frame.index], str(pos["entry_day"]),
+                            pos["entry_price"], pos["initial_stop_loss"], pos["atr_at_entry"], live)
+    if not res:
+        return None
+    return res[0], (float(live) if live and float(live) > 0 else res[1])
+
+
+def _book_bars_try_entry(conn, symbol, df1h, capital, risk_pct, fx=1.0, now=None, fetch=None) -> str | None:
+    """Opens at most one 1h/4h book position per symbol: the first wired cell that fires, in return-per-day order."""
+    if not BOOK_BARS_CELLS:
+        return None
+    nn = (now or ist_now()).replace(tzinfo=None)
+    frames = _book_bars_frames(symbol, df1h, fetch, nn)
+    live = _SWING_LIVE_PX.get(symbol)
+    for tag, cell in BOOK_BARS_CELLS.items():
+        _record_strategy_scan(tag)
+        sig = book_bars_entry_signal(frames.get(cell[4]), tag, live_px=live, now=nn, symbol=symbol)
+        if not sig:
+            continue
+        if not _is_strategy_wired(tag):
+            _record_blocked_trigger(tag)
+            continue
+        if conn.execute("SELECT 1 FROM trades WHERE symbol = ? AND action = 'buy' AND raw_payload LIKE ? AND raw_payload LIKE ?",
+                        (symbol, '%"book_cell": 1%', f'%"signal_bar": "{sig["signal_bar"]}"%')).fetchone():
+            return None  # never re-buy the same signal bar (any sibling book cell)
+        entry_price, stop_loss = sig["entry_price"], sig["stop_loss"]
+        qty = _swing_position_size(conn, capital, risk_pct, entry_price, stop_loss)
+        if qty <= 0:
+            return None
+        conn.execute(
+            "INSERT INTO signal_state_swing (symbol, strategy, entry_day, entry_price, "
+            "initial_stop_loss, gap_low, qty, entry_ts, fx_to_inr, atr_at_entry, running_max_close) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (symbol, tag, sig["entry_bar"], entry_price, stop_loss, None, qty, time.time(), fx, sig["atr_at_entry"], entry_price),
+        )
+        apply_paper_trade(conn, symbol, "buy", qty, entry_price)
+        conn.execute(
+            "INSERT INTO trades (ts, symbol, action, qty, price, fx_to_inr, strategy, raw_payload) "
+            "VALUES (?, ?, 'buy', ?, ?, ?, ?, ?)",
+            (time.time(), symbol, qty, entry_price, fx, SWING_STRATEGY_TAG,
+             json.dumps({"entry_reason": tag, "stop_loss": stop_loss, "atr_at_entry": sig["atr_at_entry"], "tf": cell[4],
+                         "signal_bar": sig["signal_bar"], "book_cell": 1})),
+        )
+        conn.commit()
+        print(f"[SWING LONG {cell[4]}] entry {symbol} ({tag}) qty={qty} @ {entry_price:.2f} stop={stop_loss:.2f} bar {sig['signal_bar']}")
+        try:
+            _maybe_place_real_swing_entry(conn, symbol, qty, entry_price, stop_loss, tag)
+        except Exception as e:
+            print(f"[REAL SWING] entry mirror failed for {symbol} (non-fatal, paper entry already recorded): {e}")
+        return tag
+    return None
 
 def _fvg3c_scan_short(o, h, l, c, atr, variant: str, p: dict, sess=None):
     n = len(c)
@@ -30390,8 +30595,8 @@ def _run_swing_scan_pass(conn):
             except Exception:
                 pass
             if pos["strategy"] in MACDDIV_LONG_LIVE_CELLS or pos["strategy"] in ENVELOPE_LONG_LIVE_CELLS or pos["strategy"] in CUP_CHEAT_LONG_LIVE_CELLS or pos["strategy"] in CHAN_KALMAN_1H_CELLS or pos["strategy"] in BRK20_1H_LONG_CELLS \
-                    or pos["strategy"] in SWING_LONG_4H_TAGS or pos["strategy"] in ISLAND_TFS_LONG_1H_TAGS:
-                continue  # B-984/B-1264/B-1600b/B-1600e: 1h/4h cell, managed by _run_long_swing_1h_pass on hourly/4h bars
+                    or pos["strategy"] in SWING_LONG_4H_TAGS or pos["strategy"] in ISLAND_TFS_LONG_1H_TAGS or pos["strategy"] in BOOK_BARS_CELLS:
+                continue  # B-1896 A3 book 1h/4h too; B-984/B-1264/B-1600b/B-1600e: 1h/4h cell, managed by _run_long_swing_1h_pass on hourly/4h bars
             # B-1486: peak-LTP trail cells. The resting stop (checked intraday, BEFORE the strategy's own exit, as the
             # band_cap replay does) is the trailed level; walk every completed bar since entry, persist the peak, and on
             # a trail hit let the strategy's own exit pre-empt it only on an EARLIER bar (df cut before the hit bar).
@@ -31108,6 +31313,8 @@ for _t in ONEIL_DAILY_CELLS:
     _STRATEGY_TAG_TO_REGISTRY_NAME.setdefault(_t, _t)  # B-1463: 1:1, main.py replay run 41847222200 (never merged)
 for _t in BOOK_DAILY_CELLS:
     _STRATEGY_TAG_TO_REGISTRY_NAME.setdefault(_t, _t)  # B-1896: 1:1, books 7-12 main replay rows (never merged)
+for _t in BOOK_BARS_CELLS:
+    _STRATEGY_TAG_TO_REGISTRY_NAME.setdefault(_t, _t)  # B-1896 A3: 1:1, books 7-12 1h/4h main replay rows
 for _t in SHORT_SWING_TAGS:
     _STRATEGY_TAG_TO_REGISTRY_NAME.setdefault(_t, _t)  # 1:1, each cell its own registry row (never merged)
 for _t in BRK20_LONG_SWING_TAGS:
@@ -32207,6 +32414,11 @@ def _scan_only_1h_long_cells(df1h, count: bool, evaluate: bool):
         _scan_cell(t, (lambda t=t: _pl1d_long_4h_signal(df4h, t)) if evaluate else None, count=count, blocked=evaluate)
     for t in ISLAND_TFS_LONG_1H_TAGS:  # B-1600 (e)
         _scan_cell(t, (lambda t=t: _island_long_1h_signal(df1h, t)) if evaluate else None, count=count, blocked=evaluate)
+    if BOOK_BARS_CELLS:  # B-1896 A3: books 7-12 1h/4h long cells (one long 1h fetch per symbol, cached by fetch_ohlc)
+        sym = _current_scan_symbol.get() if evaluate else None
+        frames = _book_bars_frames(sym, df1h) if (evaluate and sym) else None
+        for t in BOOK_BARS_CELLS:
+            _scan_cell(t, (lambda t=t: _book_bars_scan_signal(frames, t, sym)) if evaluate else None, count=count, blocked=evaluate)
 
 
 def _with_held_1h_long_symbols(conn, symbols: list) -> list:
@@ -32215,7 +32427,7 @@ def _with_held_1h_long_symbols(conn, symbols: list) -> list:
     out, seen = list(symbols), set(symbols)
     try:
         cells = set(MACDDIV_LONG_LIVE_CELLS) | set(ENVELOPE_LONG_LIVE_CELLS) | set(CUP_CHEAT_LONG_LIVE_CELLS) | set(CHAN_KALMAN_1H_CELLS) | set(BRK20_1H_LONG_CELLS) \
-            | set(SWING_LONG_4H_TAGS) | set(ISLAND_TFS_LONG_1H_TAGS)
+            | set(SWING_LONG_4H_TAGS) | set(ISLAND_TFS_LONG_1H_TAGS) | set(BOOK_BARS_CELLS)
         for r in conn.execute("SELECT symbol, strategy FROM signal_state_swing").fetchall():
             if r[1] in cells and r[0] not in seen:
                 out.append(r[0])
@@ -32557,7 +32769,7 @@ def _run_long_swing_1h_pass(conn, symbols, capital, today, done_syms, fetch=None
         try:
             pos = conn.execute("SELECT * FROM signal_state_swing WHERE symbol = ?", (symbol,)).fetchone()
             if (pos is not None and pos["strategy"] not in MACDDIV_LONG_LIVE_CELLS and pos["strategy"] not in ENVELOPE_LONG_LIVE_CELLS and pos["strategy"] not in CUP_CHEAT_LONG_LIVE_CELLS and pos["strategy"] not in CHAN_KALMAN_1H_CELLS and pos["strategy"] not in BRK20_1H_LONG_CELLS
-                                    and pos["strategy"] not in SWING_LONG_4H_TAGS and pos["strategy"] not in ISLAND_TFS_LONG_1H_TAGS) \
+                                    and pos["strategy"] not in SWING_LONG_4H_TAGS and pos["strategy"] not in ISLAND_TFS_LONG_1H_TAGS and pos["strategy"] not in BOOK_BARS_CELLS) \
                     or (pos is None and symbol in done_syms):
                 try:  # B-1275: another engine's position / done today: every 1h cell still scanned + trigger evaluated, no order
                     _df_scan = _hourly_with_str_date(fetch(symbol, "60d", "1h"))
@@ -32586,6 +32798,8 @@ def _run_long_swing_1h_pass(conn, symbols, capital, today, done_syms, fetch=None
                     ex = _pl1d_long_4h_exit(_island_4h_completed_bars(df), pos)  # B-1605: replay on 4h bars
                 elif pos["strategy"] in ISLAND_TFS_LONG_1H_TAGS:
                     ex = _island_long_4h_exit(df, pos)  # B-1600 (e): same brk20 exit, replayed on the 1h bars
+                elif pos["strategy"] in BOOK_BARS_CELLS:
+                    ex = _book_bars_exit(symbol, df, pos, fetch)  # B-1896 A3: book exit_reason replay from the entry bar
                 else:
                     ex = _macddiv_long_1h_exit(df, pos)
                 if ex:
@@ -32600,7 +32814,8 @@ def _run_long_swing_1h_pass(conn, symbols, capital, today, done_syms, fetch=None
                             if _brk20_long_1h_try_entry(conn, symbol, df, capital, cfg["risk_pct"]) is None:  # B-1471
                                 if _island_long_4h_try_entry(conn, symbol, df, capital, cfg["risk_pct"]) is None:  # B-1600 (b)
                                     if _pl1d_long_4h_try_entry(conn, symbol, df, capital, cfg["risk_pct"]) is None:  # B-1605
-                                        _island_long_1h_try_entry(conn, symbol, df, capital, cfg["risk_pct"])  # B-1600 (e): LAST
+                                        if _island_long_1h_try_entry(conn, symbol, df, capital, cfg["risk_pct"]) is None:  # B-1600 (e)
+                                            _book_bars_try_entry(conn, symbol, df, capital, cfg["risk_pct"], fetch=fetch)  # B-1896 A3: LAST
         except Exception as e:
             print(f"[SWING LONG 1h] scan failed for {symbol} (non-fatal): {e}")
 
@@ -34975,7 +35190,7 @@ def _ensure_1h_swing_state_for_orphans(conn, fetch=None) -> list:
     today = ist_now().strftime("%Y-%m-%d")
     fetch = fetch or fetch_ohlc
     live_1h = set(MACDDIV_LONG_LIVE_CELLS) | set(ENVELOPE_LONG_LIVE_CELLS) | set(CUP_CHEAT_LONG_LIVE_CELLS) | set(CHAN_KALMAN_1H_CELLS) | set(BRK20_1H_LONG_CELLS) \
-        | set(SWING_LONG_4H_TAGS) | set(ISLAND_TFS_LONG_1H_TAGS)  # B-1603/B-1605/B-1600e: 4h island + pl1d + 1h island ride the 1h pass (entry_day = the 4h signal bar)
+        | set(SWING_LONG_4H_TAGS) | set(ISLAND_TFS_LONG_1H_TAGS) | set(BOOK_BARS_CELLS)  # B-1896 A3; B-1603/B-1605/B-1600e: 4h island + pl1d + 1h island ride the 1h pass (entry_day = the 4h signal bar)
     orphans = [r for r in conn.execute("SELECT * FROM real_positions_swing").fetchall()
                if _orphan_swing_pending("1h", r["symbol"], today)
                and not conn.execute("SELECT 1 FROM signal_state_swing WHERE symbol = ?", (r["symbol"],)).fetchone()]
@@ -35003,6 +35218,9 @@ def _ensure_1h_swing_state_for_orphans(conn, fetch=None) -> list:
             entry_bar = _swing_1h_entry_bar(df, row["opened_at"])
             if strat in SWING_LONG_4H_TAGS:  # B-1603/B-1605: the 4h signal bar = last 4h bar completed at the real fill
                 entry_bar = _swing_4h_entry_bar(df, row["opened_at"])
+            if strat in BOOK_BARS_CELLS:  # B-1896 A3: book rows store the ENTRY bar (the bar containing the real fill)
+                entry_bar = _book_bars_bar_start(BOOK_BARS_CELLS[strat][4], pd.Timestamp(
+                    dt.datetime.utcfromtimestamp(float(row["opened_at"])) + dt.timedelta(minutes=IST_OFFSET_MIN))).strftime("%Y-%m-%d %H:%M")
         except Exception as e:
             print(f"[SWING LONG 1h] orphan state derivation failed for {sym}: {e}")
             continue
@@ -35053,7 +35271,7 @@ def _ensure_daily_swing_state_for_orphans(conn, fetch=None) -> list:
     fetch = fetch or fetch_ohlc
     own_restore = {"order_block_delta", "gap_and_go"}
     hourly = set(MACDDIV_LONG_LIVE_CELLS) | set(ENVELOPE_LONG_LIVE_CELLS) | set(CUP_CHEAT_LONG_LIVE_CELLS) | set(CHAN_KALMAN_1H_CELLS) \
-        | set(BRK20_1H_LONG_CELLS) | set(SWING_LONG_4H_TAGS) | set(ISLAND_TFS_LONG_1H_TAGS)
+        | set(BRK20_1H_LONG_CELLS) | set(SWING_LONG_4H_TAGS) | set(ISLAND_TFS_LONG_1H_TAGS) | set(BOOK_BARS_CELLS)
     orphans = []
     for r in conn.execute("SELECT * FROM real_positions_swing").fetchall():
         if not _orphan_swing_pending("1d", r["symbol"], today) or conn.execute(
@@ -38044,6 +38262,8 @@ _SWING_SL_RULES = {
        for _t, _c in ONEIL_DAILY_CELLS.items()},
     **{_t: (f"entry - {_c[6]:g}xATR14(Wilder), {'trails ' + format(_c[6], 'g') + 'xATR below the best close' if _c[7] == 'trail' else ('frozen, 2R target' if _c[7] == 'tgt2r' else 'frozen')} "
             f"(exit also on the family state flip, close of daily bar {_c[8]})") for _t, _c in BOOK_DAILY_CELLS.items()},
+    **{_t: (f"entry - {_c[6]:g}xATR14(Wilder), {'trails ' + format(_c[6], 'g') + 'xATR below the best close' if _c[7] == 'trail' else ('frozen, 2R target' if _c[7] == 'tgt2r' else 'frozen')} "
+            f"(exit also on the family state flip, close of {_c[4]} bar {_c[8]})") for _t, _c in BOOK_BARS_CELLS.items()},
     **{_t: f"entry - {_a:g}xATR(Wilder), frozen (exit also on close<EMA13 falling, 30-bar max hold)"
        for _t, _a, _r in BRK20_LONG_SWING_CELLS},
     **{_t: f"entry - {_ISLAND_ATR_OF_TAG.get(_t, ISLAND_ATR_MULT):g}xATR(Wilder), frozen (exit also on close<EMA13 falling, 30-bar max hold)"
@@ -38184,6 +38404,8 @@ def _strategy_hold_spec(tag):
         return int(ONEIL_DAILY_CELLS[tag][2]), tf
     if tag in BOOK_DAILY_CELLS:
         return int(BOOK_DAILY_CELLS[tag][8]), tf
+    if tag in BOOK_BARS_CELLS:
+        return int(BOOK_BARS_CELLS[tag][8]), tf
     if tag in GAPFADE_TAGS:
         return GAPFADE_MAX_HOLD_BARS, tf
     if tag in SWINGMINRR_TAGS:
