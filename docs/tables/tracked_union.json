@@ -154,7 +154,7 @@
    "opened_at": null,
    "owner": "swing",
    "qty": 1,
-   "sl_trigger_price": null,
+   "sl_trigger_price": 349.5,
    "source": "holding",
    "stop_loss": 349.5,
    "strategy": "holding_atr_stop",
