@@ -166463,7 +166463,31 @@
    "prev_state": "sent to Kotak",
    "new_state": "accepted",
    "detail": "reason: resting SELL stop-loss to protect an open long/swing position; Kotak accepted it | trigger_price=197.56 limit_price=197.56"
+  },
+  {
+   "id": 13873,
+   "ts": 1796615182.5628538,
+   "symbol": "UNIONBANK.NS",
+   "kotak_trading_symbol": "UNIONBANK-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261207000010968",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs197.56",
+   "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs197.56 (target stop Rs197.56)"
+  },
+  {
+   "id": 13874,
+   "ts": 1796615182.571689,
+   "symbol": "ZYDUSLIFE.NS",
+   "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261207000011366",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs1152.80",
+   "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs1152.80 (target stop Rs1152.80)"
   }
  ],
- "synced_at_utc": "2026-12-07T03:46:03Z"
+ "synced_at_utc": "2026-12-07T03:46:24Z"
 }
