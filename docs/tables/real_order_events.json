@@ -167099,7 +167099,43 @@
    "prev_state": "long 9 @ Rs186.08",
    "new_state": "closed",
    "detail": "reason: time_exit_backstop: expected exit 2026-12-07 09:28 IST reached (immediate: no strategy time stop (adopted holding / unknown tag), closed by the time-exit sweep (B-1637))"
+  },
+  {
+   "id": 13926,
+   "ts": 1796615934.5834987,
+   "symbol": "FEDERALBNK.NS",
+   "kotak_trading_symbol": "FEDERALBNK-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261207000018303",
+   "prev_state": null,
+   "new_state": "cancelled before the exit",
+   "detail": "reason: time_exit_backstop: expected exit 2026-12-07 09:28 IST reached (immediate: no strategy time stop (adopted holding / unknown tag), closed by the time-exit sweep (B-1637))"
+  },
+  {
+   "id": 13927,
+   "ts": 1796615936.3541756,
+   "symbol": "FEDERALBNK.NS",
+   "kotak_trading_symbol": "FEDERALBNK-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 2 @ Rs357.17",
+   "new_state": "market SELL about to be sent to Kotak",
+   "detail": "reason: time_exit_backstop: expected exit 2026-12-07 09:28 IST reached (immediate: no strategy time stop (adopted holding / unknown tag), closed by the time-exit sweep (B-1637))"
+  },
+  {
+   "id": 13928,
+   "ts": 1796615939.6764364,
+   "symbol": "FEDERALBNK.NS",
+   "kotak_trading_symbol": "FEDERALBNK-EQ",
+   "leg": "sl",
+   "event": "skipped_already_sold",
+   "order_id": null,
+   "prev_state": "no live resting SL at Kotak (holdings + order book checked first)",
+   "new_state": "none (placement failed)",
+   "detail": "reason: delivery holding found with no live SL; previous day's stop carried over | B-1581: Kotak shows FEDERALBNK-EQ already sold/exiting today (start-of-day holding 2 + opened 0 - closed 2 = 0; asked qty 2); no new stop on a closed position"
   }
  ],
- "synced_at_utc": "2026-12-07T03:58:51Z"
+ "synced_at_utc": "2026-12-07T03:59:02Z"
 }
