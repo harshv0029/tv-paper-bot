@@ -167471,7 +167471,19 @@
    "prev_state": null,
    "new_state": "closed_per_kotak",
    "detail": "reason: Kotak positions show no open qty (trailing SL hit or position closed at Kotak)"
+  },
+  {
+   "id": 13957,
+   "ts": 1796621054.815465,
+   "symbol": "LTM.NS",
+   "kotak_trading_symbol": "LTM-EQ",
+   "leg": "short_cover",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "short 1",
+   "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-07T04:59:33Z"
+ "synced_at_utc": "2026-12-07T05:24:20Z"
 }
