@@ -166931,7 +166931,19 @@
    "prev_state": "none",
    "new_state": "resting SELL trigger Rs79.07",
    "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs79.07 (target stop Rs79.07)"
+  },
+  {
+   "id": 13912,
+   "ts": 1796615802.429923,
+   "symbol": "SHRIRAMFIN.NS",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "queued_trigger_dropped",
+   "order_id": null,
+   "prev_state": "queued at open",
+   "new_state": "dropped",
+   "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_dp_min_notional | swing macddiv__line_any__long__1h__atr3_w5__nonovl__v2: skipped_dp_min_notional: position Rs906.20 < Rs4,720 minimum: DP charge Rs23.60 would be 2.60% (max 0.5%)"
   }
  ],
- "synced_at_utc": "2026-12-07T03:56:07Z"
+ "synced_at_utc": "2026-12-07T03:56:46Z"
 }
