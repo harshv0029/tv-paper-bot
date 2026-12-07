@@ -2976,3 +2976,12 @@ beats the capped upside.
 - 07-Dec was a NIFTY afternoon rally: CE legs +4.5%/trade, PE -7.1%; entries from 14:00 IST +22.5% while every earlier hour lost. On 02-Dec the reverse held (12:xx won, 14:xx lost), so time-of-day is a regime effect, not an edge: not tuned.
 - Robust across 30-Nov..07-Dec: legs expiring within a day (gamma) beat longer ones by ~5 points per trade; NIFTY beats the other indices; time exits and wide trails beat tight trailing stops (the 2% trail cut most winners at +2.8%).
 - Profit-booking / exit takeaway: in single-leg index options, give winners room (5-10% trail, 60-120 min hold, still flat by 15:15); tight trails and fixed 12% targets cap the right tail that pays for the 70% losers.
+
+## 2026-12-07: real-money single-leg options (View 6), first 15 legs (B-1897)
+- 02-07 Dec, Kotak trade book: ~15 real legs on SENSEX/NIFTY weekly options, 0 winners, about -Rs1,300 net. Holds 10 s-4 min.
+- Every exit was the tick-level trailing SL. The variants were judged viable on 5m bars / polled prices, where a 2-5% trail
+  is not touched by intra-minute bid/ask noise; live, the trail starts from the first tick high and entry slippage (~1.5%)
+  already eats most of a 2% trail. The paper result is not evidence for the real execution path.
+- Expiry-week (0-1 DTE) premiums swing 3-5% inside a minute; costs (~Rs50 per round trip) need > 2.5 pts on a 20-qty SENSEX leg.
+- Profit-booking / exit takeaway: trail at the same resolution the strategy was validated on (1-min/5-min closes) with a
+  wider resting catastrophe SL; never a tick trail tighter than ~3x the 1-min premium ATR; validate tick-realistic before sizing up.
