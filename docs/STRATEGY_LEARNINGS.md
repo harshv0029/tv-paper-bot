@@ -2985,3 +2985,14 @@ beats the capped upside.
 - Expiry-week (0-1 DTE) premiums swing 3-5% inside a minute; costs (~Rs50 per round trip) need > 2.5 pts on a 20-qty SENSEX leg.
 - Profit-booking / exit takeaway: trail at the same resolution the strategy was validated on (1-min/5-min closes) with a
   wider resting catastrophe SL; never a tick trail tighter than ~3x the 1-min premium ATR; validate tick-realistic before sizing up.
+
+## 2026-12-07 Books 10-12 main replay (B-1893): passes per family per candle size
+Full NSE universe, real main.py functions, both directions, ATR/param sweep, 0.8% cost. Pass = pooled PFnet > 1.00 and n >= 30; OOS = the later-data split also PFnet > 1.
+- 1d: 63 pass / 18 OOS. dp_index_lead lag long 12/11; dp_sweep_reclaim ign long 16/4; dp_absorb brk long 16/0; dp_absorb rev long 12/0.
+- 4h: 64 / 50. ein_hype_break abs long 14/14, rs long 10/10; dp_sweep_reclaim ign short 17/10; dp_flash_fade rev short 11/10; dp_index_lead lag long 5/5.
+- 1h: 44 / 34. ein_hype_break rs long 14/5, abs long 12/11, abs short 9/9, rs short 9/9.
+- 15m: 7 / 7. ein_hype_break abs short 6/6, rs short 1/1.
+- 5m (2 shards, 1,224 cells): 0 pass. Every cell with n >= 30 is PFnet <= 0.34; the PFnet > 2 rows have n = 4-5 (noise).
+- Most robust: ein_hype_break abs (long on 4h/1h, short on 1h/15m). The edge disappears below 15m: costs swamp the move.
+- dp_absorb (1d) passes pooled but 0 OOS: it still meets the wiring rule (pooled PFnet > 1); flag it for the earliest retest and watch its paper P&L first.
+- Profit-booking / exit takeaway: these families earn on 15m-and-slower holds with 2R targets; on 5m the 0.8% round-trip cost exceeds the average gross move, so no exit tweak rescues 5m. Keep exits at the validated candle size, never port a 1h exit to 5m.
