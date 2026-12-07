@@ -1931,7 +1931,103 @@
    "sell_qty": 4.0,
    "sell_amt": 3529.0,
    "updated_at": 1796558127.9099128
+  },
+  {
+   "day": "2026-12-07",
+   "trdsym": "BIOCON-EQ",
+   "prod": "CNC",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 1.0,
+   "sell_amt": 378.25,
+   "updated_at": 1796616029.6919677
+  },
+  {
+   "day": "2026-12-07",
+   "trdsym": "FEDERALBNK-EQ",
+   "prod": "CNC",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 2.0,
+   "sell_amt": 709.0,
+   "updated_at": 1796616029.6919677
+  },
+  {
+   "day": "2026-12-07",
+   "trdsym": "GAIL-EQ",
+   "prod": "CNC",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 9.0,
+   "sell_amt": 1745.37,
+   "updated_at": 1796616029.6919677
+  },
+  {
+   "day": "2026-12-07",
+   "trdsym": "IDFCFIRSTB-EQ",
+   "prod": "CNC",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 2.0,
+   "sell_amt": 172.5,
+   "updated_at": 1796616029.6919677
+  },
+  {
+   "day": "2026-12-07",
+   "trdsym": "NHPC-EQ",
+   "prod": "CNC",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 5.0,
+   "sell_amt": 392.1,
+   "updated_at": 1796616029.6919677
+  },
+  {
+   "day": "2026-12-07",
+   "trdsym": "NYKAA-EQ",
+   "prod": "CNC",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 1.0,
+   "sell_amt": 360.55,
+   "updated_at": 1796616029.6919677
+  },
+  {
+   "day": "2026-12-07",
+   "trdsym": "PNB-EQ",
+   "prod": "CNC",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 1.0,
+   "sell_amt": 148.8,
+   "updated_at": 1796616029.6919677
+  },
+  {
+   "day": "2026-12-07",
+   "trdsym": "TECHM-EQ",
+   "prod": "CNC",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 4.0,
+   "sell_amt": 3756.0,
+   "updated_at": 1796616029.6919677
   }
  ],
- "synced_at_utc": "2026-12-06T11:56:14Z"
+ "synced_at_utc": "2026-12-07T04:00:44Z"
 }
