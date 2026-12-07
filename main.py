@@ -45635,6 +45635,24 @@ FNO_MOMO_B1866_GRID = tuple(_b1866_variant(b, fc, fkw, ec, tr, hs) for b in _B18
 FNO_MOMO_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_B1866_GRID
 FNO_MOMO_ALL_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_RETIRED_VARIANTS
 FNO_V6_PARKED_MARKERS = FNO_V6_PARKED_MARKERS + ("_cmb_",)
+# B-1891 (user 2026-12-07 "based on today's learning from market create permutations and combinations ... make them
+#   live for trade in view 5,6,7 ... aim is to become more profitable ... use your market research to fine tune"):
+#   stage 3 PAPER grid on the same best family. Evidence, View 6 paper 30-Nov..07-Dec (mom5m15m_idxdir, n=497 closed):
+#   legs <= 1 day to expiry averaged +4.6..+6.7%/trade vs +0.2% (1.5-7 d) and -0.4% (>= 7 d); roomier exits kept
+#   leading on every day (trail5_hold60 +8.0%, trail8_hold60 +7.1%, trail2_hold15 +1.4%); 07-Dec 14:xx entries +22.5%
+#   but 02-Dec 14:xx -2.4%, so the clock is NOT a knob (regime-dependent, never tuned off one day). Knobs: leg filter
+#   (all / NIFTY only / dte <= 1 / NIFTY + dte <= 1) x even roomier exits (trail5_hold90, trail8_hold90, trail8_hold120,
+#   trail10_hold120; the 15:15 forced exit still applies). Every tag carries "_c3" and "_c3_" is a parked marker:
+#   PAPER ONLY until the user approves real use and the View 6 viability rule passes.
+FNO_B1891_EXITS = (("trail5_hold90", 0.05, 5400), ("trail8_hold90", 0.08, 5400), ("trail8_hold120", 0.08, 7200),
+                   ("trail10_hold120", 0.10, 7200))
+FNO_B1891_FILTERS = (("c3_all", {}), ("c3_niftyonly", {"underlyings": ("NIFTY",)}), ("c3_dte1", {"max_dte_days": 1}),
+                     ("c3_niftyonly_dte1", {"underlyings": ("NIFTY",), "max_dte_days": 1}))
+FNO_MOMO_B1891_GRID = tuple(_b1866_variant(b, fc, fkw, ec, tr, hs) for b in _B1866_BASES
+                            for fc, fkw in FNO_B1891_FILTERS for ec, tr, hs in FNO_B1891_EXITS)
+FNO_MOMO_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_B1891_GRID
+FNO_MOMO_ALL_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_RETIRED_VARIANTS
+FNO_V6_PARKED_MARKERS = FNO_V6_PARKED_MARKERS + ("_c3_",)
 
 
 def _fno_v6_parked(tag) -> bool:
@@ -45818,11 +45836,21 @@ def _fno_premium_breakout(contract: str, px: float, now_ts: float, window_s: flo
     return px > max(p for _, p in pts)
 
 
+def _fno_leg_dte_days(contract, day: str):
+    """B-1891: calendar days from the IST day to the leg's expiry ('... 08-Dec-2026'); None when unreadable."""
+    try:
+        exp_d = dt.datetime.strptime(str(contract).split()[-1], "%d-%b-%Y").date()
+        return (exp_d - dt.date.fromisoformat(str(day)[:10])).days
+    except (ValueError, IndexError, TypeError):
+        return None
+
+
 def _fno_variant_leg_filter(variant, now_ts: float, day: str):
     """B-1798: a (row, underlying, premium) -> skip-or-None callable for the variant's leg filters; None when it has none."""
     v = variant or {}
     mp, und, exp, brk = v.get("max_premium"), v.get("underlyings"), v.get("expiry_only"), v.get("breakout_s")
-    if not (mp or und or exp or brk):
+    mdte = v.get("max_dte_days")  # B-1891
+    if not (mp or und or exp or brk or mdte is not None):
         return None
 
     def _f(r, u, px):
@@ -45832,6 +45860,10 @@ def _fno_variant_leg_filter(variant, now_ts: float, day: str):
             return "skipped_premium_above_cap"
         if exp and not _fno_momo_is_expiry_day(r.get("contract"), day):
             return "skipped_not_expiry_day"
+        if mdte is not None:
+            d = _fno_leg_dte_days(r.get("contract"), day)
+            if d is None or d > int(mdte):
+                return "skipped_dte_above_cap"
         if brk:
             b = _fno_premium_breakout(r.get("contract"), px, now_ts, float(brk))
             if b is None:

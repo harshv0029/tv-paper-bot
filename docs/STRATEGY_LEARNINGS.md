@@ -2971,3 +2971,8 @@ beats the capped upside.
 - Strategies: 9 price-testable families ported (book789.py): afml_cusum, afml_sadf, afml_ffd, afml_entropy, afml_bvc, am_capitulation, am_distressed, am_tsmom, ltcm_relval; 468 tags per tf, full-universe main replay pending (results registered pass or fail).
 - Rules of thumb: 50 rules in docs/BOOK_789_THUMB_RULES.md. Strongest lessons: count every variant tried and deflate the best result by it (AFML: the more trials, the higher the bar); LTCM: never widen a stop, correlations go to 1 in a crisis, leverage plus illiquidity kills; Alpha Masters: journal decisions and post-mortem every loss, size by risk not conviction.
 - Profit-booking / exit takeaway: exits are triple-barrier (stop, target, time); a time barrier caps capital lock-up (better return per day), and a hard stop is non-negotiable even on "sure" convergence trades (LTCM).
+
+## 2026-12-07 IST: View 6 single-leg options, what today taught (B-1891)
+- 07-Dec was a NIFTY afternoon rally: CE legs +4.5%/trade, PE -7.1%; entries from 14:00 IST +22.5% while every earlier hour lost. On 02-Dec the reverse held (12:xx won, 14:xx lost), so time-of-day is a regime effect, not an edge: not tuned.
+- Robust across 30-Nov..07-Dec: legs expiring within a day (gamma) beat longer ones by ~5 points per trade; NIFTY beats the other indices; time exits and wide trails beat tight trailing stops (the 2% trail cut most winners at +2.8%).
+- Profit-booking / exit takeaway: in single-leg index options, give winners room (5-10% trail, 60-120 min hold, still flat by 15:15); tight trails and fixed 12% targets cap the right tail that pays for the 70% losers.
