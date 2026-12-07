@@ -3018,3 +3018,9 @@ Full NSE universe, real main.py functions, both directions, ATR/param sweep, 0.8
   ATR-at-entry exactly from the frozen stop (stop = entry - k x ATR) so the trail distance is never zero.
 - Coverage: swing (long 1h/4h) wired; buy/short 5m/15m = A2; swing-short 1h/4h/1d on stock futures = B-1901;
   options / options_multi / commodity / currency n/a.
+
+### 2026-12-08 Weekly context review (B-1903)
+- Repeated ad-hoc steps cost tokens each time; the results-doc regeneration now runs as one script that prints one line.
+- The biggest remaining always-loaded cost is the deferred tool list of unused connectors (Apollo.io); only the user can disconnect it.
+- Profit-booking / exit takeaway: none; process change only.
+- Coverage: tooling only, no category affected.

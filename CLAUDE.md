@@ -14,6 +14,7 @@ full file wins.
 - To pick work, read `docs/BACKLOG_PROGRESS.md` (generated, short), not the backlog itself.
 - Live checks: `scripts/diag.sh /health <log> [kotak] key a.b` (dispatch, wait, print named keys only).
   Full suite: `scripts/suite.sh <log>` (ast.parse + suite, prints failures + 1 summary line).
+  Results docs: `scripts/regen_results_docs.sh` (regenerates both inside pytest; no temp test file).
 - Test output: run pytest with `-q` to a log file and show only the `tail -3`. Focused
   tests while working; the full suite (~20 min) runs once, in the background, before a commit.
 - Edit the backlog and learnings with append, sed or Edit on the exact rows. Never rewrite
