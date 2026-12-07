@@ -30,6 +30,12 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import book789 as B  # noqa: E402  (constants and tag grammar only; the trade logic is called through main)
 
+BOOKSET = os.environ.get("BOOKSET", "789")  # B-1893: "1012" = books 10/11/12 families (book1012.py), same grid
+if BOOKSET == "1012":
+    import book1012 as B  # noqa: E402,F811
+PRE_FN = "book1012_precompute" if BOOKSET == "1012" else "book789_precompute"
+BENCH_FAMS = getattr(B, "BENCH_FAMILIES", ("ltcm_relval",))
+
 IS_FRAC = 0.7
 PERIOD = {"1d": "5y", "4h": "730d", "1h": "730d", "15m": "60d", "5m": "60d"}
 FETCH = {"4h": "1h"}
@@ -141,7 +147,7 @@ def symbol_rows(m, df, interval, bench, agg, cutoff):
     bars = {k: df[k].to_numpy(float) for k in ("Open", "High", "Low", "Close")}
     hold = B.HOLD[interval]
     for fam, var, pname, pv in cells():
-        pre = m.book789_precompute(df, interval, fam, var, pv, bench=bench if fam == "ltcm_relval" else None)
+        pre = getattr(m, PRE_FN)(df, interval, fam, var, pv, bench=bench if fam in BENCH_FAMS else None)
         for k in B.ATR_KS:
             for ex in B.EXITS:
                 for side in (1, -1):
@@ -268,7 +274,7 @@ def run_job(m, job, frames_iter, bench):
             "is_oos_cutoff_utc": str(pd.Timestamp(cutoff, tz="UTC")) if cutoff else None,
             "cost_round_trip_pct": m.ROUND_TRIP_COST_PCT, "synthetic": os.environ.get("SYNTHETIC") == "1",
             "universe_requested": "main._load_nse_universe_from_file()",
-            "functions": ["main.book789_precompute", "main.book789_stop", "main.book789_exit_reason"],
+            "functions": [f"main.{PRE_FN}", "main.book789_stop", "main.book789_exit_reason"],
             "note": "B-1886 books 7/8/9 families; entry next open; one position per symbol per direction",
             "rows": rows}
 
@@ -283,7 +289,7 @@ def main_():
     res["elapsed_s"] = round(time.time() - t0, 1)
     out_dir = os.environ.get("OUT_DIR", os.path.join(ROOT, "docs", "backtest_data"))
     os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, f"book789_main_replay_{job}.json")
+    path = os.path.join(out_dir, f"book{BOOKSET}_main_replay_{job}.json")
     with open(path, "w") as f:
         json.dump(res, f, indent=0, default=str)
     top = sorted((r for r in res["rows"] if r["metrics"]["n"] >= 30), key=lambda x: -(x["metrics"]["pfnet"] or 0))

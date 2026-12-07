@@ -94,6 +94,8 @@ import json
 import corporate_actions  # B-1765
 import book789  # B-1886: books 7/8/9 strategy families (UNWIRED research ports)
 book789_precompute, book789_stop, book789_exit_reason = book789.precompute, book789.stop_price, book789.exit_reason
+import book1012  # B-1893: books 10/11/12 strategy families (UNWIRED research ports)
+book1012_precompute = book1012.precompute
 import logging
 import math
 import os
