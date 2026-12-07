@@ -166559,7 +166559,31 @@
    "prev_state": "live SL at Kotak",
    "new_state": "resting SELL trigger Rs197.56",
    "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs197.56 already covers the position (target stop Rs197.56), adopted, nothing placed"
+  },
+  {
+   "id": 13881,
+   "ts": 1796615271.1049361,
+   "symbol": "ZYDUSLIFE.NS",
+   "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+   "leg": "sl",
+   "event": "kotak_login_failed",
+   "order_id": null,
+   "prev_state": "sent to Kotak",
+   "new_state": "not sent",
+   "detail": "reason: resting SELL stop-loss to protect an open long/swing position; NOT sent to Kotak (Kotak login failed) | login failed: Kotak Neo totp_login failed: too many request received"
+  },
+  {
+   "id": 13882,
+   "ts": 1796615271.115464,
+   "symbol": "ZYDUSLIFE.NS",
+   "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+   "leg": "sl",
+   "event": "failed",
+   "order_id": null,
+   "prev_state": "none (retry)",
+   "new_state": "none (placement failed again)",
+   "detail": "reason: swing stop-loss placement failed (e.g. market closed); retried every 5 minutes | login failed: Kotak Neo totp_login failed: too many request received"
   }
  ],
- "synced_at_utc": "2026-12-07T03:46:41Z"
+ "synced_at_utc": "2026-12-07T03:47:53Z"
 }
