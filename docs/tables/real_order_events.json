@@ -166487,7 +166487,79 @@
    "prev_state": "none",
    "new_state": "resting SELL trigger Rs1152.80",
    "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs1152.80 (target stop Rs1152.80)"
+  },
+  {
+   "id": 13875,
+   "ts": 1796615182.6226397,
+   "symbol": "INDUSTOWER.NS",
+   "kotak_trading_symbol": "INDUSTOWER-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261207000011050",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs349.15",
+   "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs349.15 (target stop Rs349.15)"
+  },
+  {
+   "id": 13876,
+   "ts": 1796615182.6248991,
+   "symbol": "ABCAPITAL.NS",
+   "kotak_trading_symbol": "ABCAPITAL-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261207000011076",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs380.05",
+   "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs380.05 (target stop Rs373.25); strategy stop Rs373.25 is outside the day's price band, so the stop rests at the band floor Rs380.05"
+  },
+  {
+   "id": 13877,
+   "ts": 1796615182.628628,
+   "symbol": "MAHABANK.NS",
+   "kotak_trading_symbol": "MAHABANK-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261207000011108",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs90.26",
+   "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs90.26 (target stop Rs89.91); strategy stop Rs89.91 is outside the day's price band, so the stop rests at the band floor Rs90.26"
+  },
+  {
+   "id": 13878,
+   "ts": 1796615183.7461436,
+   "symbol": "UNIONBANK.NS",
+   "kotak_trading_symbol": "UNIONBANK-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261207000010968",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs197.56",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs197.56 already covers the position (target stop Rs197.56), adopted, nothing placed"
+  },
+  {
+   "id": 13879,
+   "ts": 1796615198.7360725,
+   "symbol": "ZYDUSLIFE.NS",
+   "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261207000011366",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs1152.80",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs1152.80 already covers the position (target stop Rs1152.80), adopted, nothing placed"
+  },
+  {
+   "id": 13880,
+   "ts": 1796615198.769422,
+   "symbol": "UNIONBANK.NS",
+   "kotak_trading_symbol": "UNIONBANK-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261207000010968",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs197.56",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs197.56 already covers the position (target stop Rs197.56), adopted, nothing placed"
   }
  ],
- "synced_at_utc": "2026-12-07T03:46:24Z"
+ "synced_at_utc": "2026-12-07T03:46:41Z"
 }
