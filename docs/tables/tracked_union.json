@@ -136,12 +136,12 @@
    "is_short": 0,
    "kotak_trading_symbol": "NHPC-EQ",
    "opened_at": null,
-   "owner": "untracked",
+   "owner": "swing",
    "qty": 5,
    "sl_trigger_price": null,
    "source": "holding",
-   "stop_loss": null,
-   "strategy": null,
+   "stop_loss": 70.55,
+   "strategy": "holding_atr_stop",
    "symbol": null
   },
   {
@@ -168,12 +168,12 @@
    "is_short": 0,
    "kotak_trading_symbol": "PNB-EQ",
    "opened_at": null,
-   "owner": "untracked",
+   "owner": "swing",
    "qty": 1,
    "sl_trigger_price": null,
    "source": "holding",
-   "stop_loss": null,
-   "strategy": null,
+   "stop_loss": 135.25,
+   "strategy": "holding_atr_stop",
    "symbol": null
   },
   {
