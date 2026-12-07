@@ -131,22 +131,6 @@
   {
    "day": "2026-12-07",
    "entry_order_id": null,
-   "entry_price": 76.282,
-   "first_seen_day": "2026-12-07",
-   "is_short": 0,
-   "kotak_trading_symbol": "NHPC-EQ",
-   "opened_at": 1796615217.53543,
-   "owner": "swing",
-   "qty": 5,
-   "sl_trigger_price": 70.73,
-   "source": "holding",
-   "stop_loss": 70.55,
-   "strategy": "holding_atr_stop",
-   "symbol": "NHPC.NS"
-  },
-  {
-   "day": "2026-12-07",
-   "entry_order_id": null,
    "entry_price": 358.11,
    "first_seen_day": "2026-12-07",
    "is_short": 0,
