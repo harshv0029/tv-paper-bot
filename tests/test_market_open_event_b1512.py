@@ -98,6 +98,7 @@ def test_exchange_1980_epoch_is_normalised():
 def test_sunday_with_tick_evidence_opens_every_nse_gate(monkeypatch):
     monkeypatch.setattr(main, "ist_now", lambda: SUN_1100)
     monkeypatch.setattr(main, "_market_live_open", lambda seg="nse": seg == "nse")
+    monkeypatch.setenv("CONFIRMED_SPECIAL_SESSIONS", "2026-11-15")  # B-1885: off-day ticks open only a confirmed day
     assert main._tick_open_override(None, "nse") is True
     assert main.is_nse_trading_day("2026-11-15") is True  # today (no-arg form is pinned by conftest)
     assert main.is_nse_trading_day("2026-11-14") is False  # another closed day never uses today's ticks

@@ -4232,9 +4232,51 @@ def _nse_regular_trading_day(day) -> bool:
     return day.weekday() < 5 and day.strftime("%Y-%m-%d") not in NSE_HOLIDAYS_2026
 
 
+# B-1885 (user 2026-12-07: "find a event where u can identify that it's mock drill and not real market opening ...
+# besides news section"): exchanges run mock / DR-drill sessions on Saturdays (NSE mock 05-Dec-2026). Their ticks can
+# reach the live feed and would look like a real open under B-1512. Rule: live ticks on a day that is NOT a regular
+# trading day open real trading ONLY when the date is a listed special session (NSE_SPECIAL_SESSIONS, from the
+# exchange circular, e.g. Muhurat or a budget Saturday) or confirmed in env CONFIRMED_SPECIAL_SESSIONS
+# ("YYYY-MM-DD,..."). Any other off-day tick session is classed a MOCK session: no open event, no queued-entry replay,
+# no new real entry; protection, SL sync and reconcile run as on any closed day. Known drills are listed below.
+NSE_MOCK_SESSIONS = {"2026-12-05": "NSE mock session (closing auction + NEAT test), Sat 05-Dec-2026"}
+_MOCK_SESSION_SEEN: dict = {}  # (segment, day) -> evidence dict, logged once per day by _market_open_event_check
+
+
+def _confirmed_special_session_day(day_str: str) -> bool:
+    if day_str in NSE_SPECIAL_SESSIONS:
+        return True
+    env = os.environ.get("CONFIRMED_SPECIAL_SESSIONS", "")
+    return day_str in {x.strip() for x in env.split(",") if x.strip()}
+
+
+def _mock_session_check(segment: str = "nse", now_local=None) -> dict | None:
+    """B-1885: evidence dict when `segment` shows live ticks on an off day that no circular/config lists (a mock or
+    drill session), else None. Off day: weekend or NSE holiday for nse; weekend for mcx. Never raises."""
+    try:
+        n = now_local or ist_now()
+        if getattr(n, "tzinfo", None) is not None:
+            n = n.replace(tzinfo=None)
+        day = n.strftime("%Y-%m-%d")
+        off = (not _nse_regular_trading_day(n)) if segment == "nse" else n.weekday() >= 5
+        if not off or _confirmed_special_session_day(day):
+            return None
+        listed = NSE_MOCK_SESSIONS.get(day)
+        ev = _market_live_evidence(segment)
+        if not ev.get("open") and not listed:
+            return None
+        return {"segment": segment, "day": day, "listed_mock": listed, "ticks_open": bool(ev.get("open")),
+                "tick_reason": ev.get("reason"), "symbols": (ev.get("symbols") or [])[:5],
+                "why": ("listed mock/drill date" if listed else
+                        "live ticks on a weekend/holiday that no exchange circular or config lists as a session")}
+    except Exception:
+        return None
+
+
 def _tick_open_override(now_local=None, segment: str | None = "nse") -> bool:
     """B-1512: live ticks open `segment` now, on a day the calendar does not treat as a regular trading day. Only for
-    a live 'now' (a past/future now_local never uses today's ticks). Never raises."""
+    a live 'now' (a past/future now_local never uses today's ticks). B-1885: only on a listed/confirmed special
+    session day; any other off-day tick session is a mock/drill and never opens real trading. Never raises."""
     if segment is None:
         return False
     try:
@@ -4247,6 +4289,11 @@ def _tick_open_override(now_local=None, segment: str | None = "nse") -> bool:
         if segment == "nse" and _nse_regular_trading_day(n):
             return False
         if segment == "mcx" and n.weekday() < 5:
+            return False
+        if not _confirmed_special_session_day(n.strftime("%Y-%m-%d")):
+            ev = _mock_session_check(segment, n)
+            if ev:
+                _MOCK_SESSION_SEEN.setdefault((segment, ev["day"]), ev)
             return False
         return _market_live_open(segment)
     except Exception:
@@ -41786,6 +41833,28 @@ def _market_open_protect() -> dict:
         return {"ok": False, "error": str(e), "seconds": round(time.time() - t0, 1)}
 
 
+def _log_mock_session_once(conn, seg, day):
+    """B-1885: one durable `mock_session_detected` row per segment per IST day when off-day ticks were classed a mock
+    session (alarm text says no real trading opened). Never raises."""
+    try:
+        ev = _MOCK_SESSION_SEEN.get((seg, day)) or _mock_session_check(seg)
+        if not ev or not ev.get("ticks_open") or ev.get("logged"):
+            return
+        if conn.execute("SELECT 1 FROM real_order_events WHERE symbol = ? AND event = 'mock_session_detected' "
+                        "AND ts >= ?", (f"MARKET:{seg.upper()}", _ist_day_start_epoch(day))).fetchone():
+            ev["logged"] = True
+            return
+        _log_real_order_event(conn, f"MARKET:{seg.upper()}", "market", "mock_session_detected",
+                              prev_state="closed", new_state="closed (mock/drill session, not a real open)",
+                              detail=json.dumps(ev, default=str)[:2000],
+                              reason=f"{seg.upper()} ticks on an off day {day}: {ev.get('why')}; no open event, "
+                                     "no queued-entry replay, no new real entry (B-1885)")
+        ev["logged"] = True
+        _MOCK_SESSION_SEEN[(seg, day)] = ev
+    except Exception as e:  # noqa: BLE001
+        print(f"[B-1885] mock-session log failed (non-fatal): {e}")
+
+
 def _market_open_event_check(conn, protect=None, replay=None) -> list:
     """Fire the market-open event once per segment per IST day on the closed -> open transition; on later ticks keep
     replaying queued triggers (until open + 30 min) and expire finished sessions. Returns the segments fired. A
@@ -41799,6 +41868,7 @@ def _market_open_event_check(conn, protect=None, replay=None) -> list:
         day = ist_now().strftime("%Y-%m-%d")
         for seg in MARKET_OPEN_SEGMENTS:
             st = _MARKET_OPEN_STATE.setdefault(seg, {"open": False, "fired_day": None, "fired_at": None})
+            _log_mock_session_once(conn, seg, day)  # B-1885: a mock/drill tick session is recorded, never opened
             try:
                 is_open = bool(_segment_open_now(seg))
             except Exception:  # noqa: BLE001
