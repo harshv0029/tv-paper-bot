@@ -167483,7 +167483,31 @@
    "prev_state": "short 1",
    "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 13958,
+   "ts": 1796621059.2406929,
+   "symbol": "LTM.NS",
+   "kotak_trading_symbol": "LTM-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261207000079774",
+   "prev_state": "resting @ Rs4605.8",
+   "new_state": "cancelled (position covering)",
+   "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 13959,
+   "ts": 1796621073.6547716,
+   "symbol": "LTM.NS",
+   "kotak_trading_symbol": "LTM-EQ",
+   "leg": "short_cover",
+   "event": "confirmed",
+   "order_id": "261207000209966",
+   "prev_state": "short 1",
+   "new_state": "no position",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-07T05:24:20Z"
+ "synced_at_utc": "2026-12-07T05:24:50Z"
 }
