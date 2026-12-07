@@ -20669,7 +20669,7 @@ def _option_pool_allows(strategy_tag: str | None) -> bool:
 def _real_fo_buy_contract(conn, leg_key: str, fo_underlying: str, contract: dict, strategy_tag, tag_col: str,
                           reason: str, trail_dist: float | None = None, budget_inr: float | None = None,
                           extra_reserved_inr: float = 0.0, risk_pct: float | None = None,
-                          risk_pct_exact: bool = False):
+                          risk_pct_exact: bool = False, limit_mid: bool = False):
     """Shared real BUY of ONE resolved option contract (caps, loss budget,
     margin check, order, row insert, initial trailing SL). Used by the index
     mirror (ATM strike) and the per-strike setup scan (the strike whose own
@@ -20692,6 +20692,7 @@ def _real_fo_buy_contract(conn, leg_key: str, fo_underlying: str, contract: dict
         return
     _spread_cap_pct = min(FO_OPTION_MAX_SPREAD_PCT, _stop_pct * FO_OPTION_MAX_SPREAD_TO_STOP) if _stop_pct else FO_OPTION_MAX_SPREAD_PCT
     _spread_note = "spread unread"
+    _mid = None  # B-1897 (e): bid/ask mid for a limit entry
     try:
         import nse_fo_chain as _nfc
         _liq = _nfc.fetch_option_liquidity(contract)
@@ -20699,6 +20700,7 @@ def _real_fo_buy_contract(conn, leg_key: str, fo_underlying: str, contract: dict
         if _bid and _ask and _bid > 0 and _ask >= _bid:
             _spread_pct = (_ask - _bid) / ((_ask + _bid) / 2.0) * 100.0
             _spread_note = f"spread {_spread_pct:.1f}% (bid {_bid} ask {_ask})"
+            _mid = (_bid + _ask) / 2.0
             if _spread_pct > _spread_cap_pct:
                 _log_real_fo_attempt(conn, leg_key, "B", "skipped_spread_too_wide",
                                      kotak_trading_symbol=contract.get("kotak_trading_symbol"),
@@ -20797,9 +20799,26 @@ def _real_fo_buy_contract(conn, leg_key: str, fo_underlying: str, contract: dict
         )
         return
 
-    result = kotak_real_fo_orders.place_real_fo_entry(
-        contract["kotak_trading_symbol"], contract["exchange_segment"], qty,
-    )
+    if limit_mid and _mid:
+        # B-1897 (e): LIMIT BUY at the bid/ask mid; the unfilled rest is cancelled after FNO_V6_REAL_LIMIT_WAIT_S and
+        # only the filled qty becomes the position (0 filled = no trade, logged)
+        result = kotak_real_fo_orders.place_real_fo_entry_limit_mid(
+            contract["kotak_trading_symbol"], contract["exchange_segment"], qty, _mid, wait_s=FNO_V6_REAL_LIMIT_WAIT_S)
+        if result.get("ok") is False and result.get("unfilled"):
+            _log_real_fo_attempt(conn, leg_key, "B", "skipped_limit_unfilled", kotak_trading_symbol=contract["kotak_trading_symbol"],
+                                 qty=qty, price_est=result.get("limit_price"), order_id=result.get("order_id"),
+                                 detail=f"B-1897 limit BUY at mid {result.get('limit_price')} not filled in "
+                                        f"{FNO_V6_REAL_LIMIT_WAIT_S}s, cancelled ({result.get('detail')}); {_spread_note}")
+            return
+        if result.get("ok"):
+            qty = int(result.get("filled_qty") or qty)
+            if result.get("avg_price"):
+                contract = dict(contract, premium=float(result["avg_price"]))
+            notional_inr = qty * contract["premium"]
+    else:
+        result = kotak_real_fo_orders.place_real_fo_entry(
+            contract["kotak_trading_symbol"], contract["exchange_segment"], qty,
+        )
     if result.get("ok"):
         conn.execute(
             "INSERT INTO real_fo_positions (leg_key, underlying, strategy_tag, kotak_trading_symbol, "
@@ -21166,6 +21185,15 @@ def _sync_real_fo_option_sl(conn, leg_key: str, reason: str = "trailing sync") -
     # user 2026-10-08: 3% initial stop below entry; once the premium is 1% above entry,
     # trail 1% below the highest LTP since entry; the trigger never lowers.
     desired = _fo_option_desired_trigger(row, peak, prev_trigger)
+    if FNO_V6_REAL_CLOSE_TRAIL and str(row["strategy_tag"]).startswith(FNO_V6_REAL_TAG_PREFIX):
+        # B-1897 (a)(b)(c): exit on a completed 5m close under the close trail; the resting SL is the catastrophe stop
+        _ct = _fno_v6_close_trail(conn, row, _fno_v6_variant_for_row(row), ltp)
+        if _ct["breach"]:
+            _close_real_fo_option_leg(conn, row, f"B-1897 close trail: 5m close {_ct['last_close']} at/under trail "
+                                                 f"{_ct['level']} ({_ct['trail']:.1%}); exit at market")
+            _fo_sl_unprotected_since.pop(leg_key, None)
+            return "close_trail_exit"
+        desired = max(prev_trigger, _ct["resting"])
     if row["exchange_segment"] == "nse_fo" and kotak_real_orders_closing_session():
         return "skipped_closing_session"
     # B-1322: pre-check the SELL SL before any cancel/send. A trigger at/above the LTP (premium already at/under
@@ -21919,6 +21947,11 @@ def _fo_option_fast_trail_pass(conn) -> list:
             prev = float(r["sl_trigger_price"] or 0)
             if prev <= 0:
                 continue  # no SL on record: the 30s pass owns placement and healing
+            if FNO_V6_REAL_CLOSE_TRAIL and str(r["strategy_tag"]).startswith(FNO_V6_REAL_TAG_PREFIX):
+                _ct = _fno_v6_close_trail(conn, r, _fno_v6_variant_for_row(r))  # B-1897: no tick trail on View 6 legs
+                if _ct["breach"] or (_ct["resting"] > prev and not _kro.trail_step_too_small(prev, _ct["resting"])):
+                    done.append((r["leg_key"], _sync_real_fo_option_sl(conn, r["leg_key"], reason="fast trail (5s, B-1897 close trail)")))
+                continue
             feed_high = _option_feed_high_since(conn, r)
             peak = max(float(r["peak_price"] or r["entry_price"]), feed_high or 0.0)
             desired = _fo_option_desired_trigger(r, peak, prev)
@@ -46327,6 +46360,77 @@ FNO_V6_REAL_FORCE_EXIT_MIN = 15 * 60 + 10
 # survives a Render restart. Paper entries are not blocked; a blocked mirror is logged skipped_reentry_cooldown.
 FNO_V6_REENTRY_COOLDOWN_S = 900
 _FNO_V6_REAL_ACTIVITY_STATUSES = ("confirmed", "closed_per_kotak")
+# B-1897 (user 2026-12-07 "All Except d"): 15 real View 6 legs (02-07 Dec) all lost (~-Rs1.3k net), each stopped in
+# 10 s-4 min by a tick-level 2-5% trail although the variants were judged on 5m bars. Real leg management now:
+# (a) the trail exit reads COMPLETED 5m candle closes of the real contract (fo_option_candles), not ticks; the resting
+#     Kotak SL is a catastrophe stop FNO_V6_REAL_CATASTROPHE_PCT under that close trail; a paper twin's trailing_sl
+#     exit no longer sells the real leg (its own close trail does; other paper exits, hold/EOD, still do);
+# (b) the trail is never tighter than FNO_V6_REAL_ATR_FLOOR_K x the 1-min premium ATR (5m ATR(14) / sqrt(5));
+# (c) no trail exit in the first FNO_V6_REAL_TRAIL_ARM_S seconds (catastrophe stop only);
+# (e) entry is a LIMIT BUY at the bid/ask mid, the unfilled rest cancelled after FNO_V6_REAL_LIMIT_WAIT_S;
+# (f) at most FNO_V6_REAL_MAX_LOTS lot per real leg until a tick-realistic replay passes B-1794.
+# (d) (skip 0-1 DTE legs) was NOT adopted by the user.
+FNO_V6_REAL_CLOSE_TRAIL = True
+FNO_V6_REAL_CATASTROPHE_PCT = 8.0
+FNO_V6_REAL_ATR_FLOOR_K = 3.0
+FNO_V6_REAL_TRAIL_ARM_S = 120
+FNO_V6_REAL_LIMIT_ENTRY = True
+FNO_V6_REAL_LIMIT_WAIT_S = 10
+FNO_V6_REAL_MAX_LOTS = 1
+_FNO_V6_BAR_S = 300  # fo_option_candles bar size (kotak_fo_candle_feed.CANDLE_INTERVAL_SECONDS)
+
+
+def _fno_v6_variant_for_row(row):
+    tag = str(row["strategy_tag"])[len(FNO_V6_REAL_TAG_PREFIX):]
+    return next((v for v in FNO_MOMO_VARIANTS if v.get("tag") == tag), None)
+
+
+def _fno_v6_option_bars(conn, token: str, since_ts: float, now_ts: float) -> list:
+    """Completed 5m bars (start, high, low, close) of one option contract from since_ts, oldest first."""
+    rows = conn.execute("SELECT bucket_start_ts, MAX(high), MIN(low), close FROM fo_option_candles "
+                        "WHERE instrument_token = ? AND bucket_start_ts >= ? AND bucket_start_ts + ? <= ? "
+                        "GROUP BY bucket_start_ts ORDER BY bucket_start_ts",
+                        (str(token), float(since_ts), _FNO_V6_BAR_S, float(now_ts))).fetchall()
+    return [(float(r[0]), float(r[1]), float(r[2]), float(r[3])) for r in rows if r[3] is not None]
+
+
+def _fno_v6_atr_floor_frac(conn, token: str, ref_price: float, now_ts: float) -> float:
+    """B-1897 (b): FNO_V6_REAL_ATR_FLOOR_K x the 1-min premium ATR as a fraction of ref_price (0.0 when unknown).
+    The 1-min ATR is approximated as the 5m ATR(14) / sqrt(5) (only 5m option bars are stored)."""
+    try:
+        bars = _fno_v6_option_bars(conn, token, now_ts - 16 * _FNO_V6_BAR_S, now_ts)
+        if not bars or ref_price <= 0:
+            return 0.0
+        trs, prev = [], None
+        for _s, h, lo, c in bars:
+            trs.append(h - lo if prev is None else max(h - lo, abs(h - prev), abs(lo - prev)))
+            prev = c
+        atr5 = sum(trs[-14:]) / len(trs[-14:])
+        return max(0.0, FNO_V6_REAL_ATR_FLOOR_K * (atr5 / math.sqrt(5.0)) / float(ref_price))
+    except Exception as e:  # noqa: BLE001
+        print(f"[FNO_MOMO] B-1897 ATR floor unread for {token}: {str(e)[:120]}")
+        return 0.0
+
+
+def _fno_v6_close_trail(conn, row, variant, ltp=None, now_ts=None) -> dict:
+    """B-1897 (a)(b)(c): the real leg's close-based trail. Returns {trail (effective fraction), level (trail level on
+    the peak 5m close since entry, floored at entry), last_close, armed, breach, resting (catastrophe SL trigger)}."""
+    now_ts = float(now_ts) if now_ts is not None else time.time()
+    entry = float(row["entry_price"])
+    opened = float(row["opened_at"])
+    token = str(row["instrument_token"])
+    base = _fno_momo_trail(variant)
+    eff = max(base, _fno_v6_atr_floor_frac(conn, token, entry, now_ts))
+    closes = [c for s, _h, _l, c in _fno_v6_option_bars(conn, token, opened - _FNO_V6_BAR_S, now_ts)
+              if s + _FNO_V6_BAR_S > opened]  # bars that closed after the entry
+    last_close = closes[-1] if closes else None
+    if last_close is None and ltp and now_ts - opened >= 2 * _FNO_V6_BAR_S + 60:
+        last_close = float(ltp)  # candle feed gap: fall back to the polled LTP once two bars should have closed
+    level = round(max([entry] + closes) * (1.0 - eff), 4)
+    armed = now_ts - opened >= FNO_V6_REAL_TRAIL_ARM_S
+    resting = round(level * (1.0 - FNO_V6_REAL_CATASTROPHE_PCT / 100.0), 4)
+    return {"trail": eff, "level": level, "last_close": last_close, "armed": armed, "resting": resting,
+            "breach": bool(armed and last_close is not None and last_close <= level)}
 
 
 def _fno_v6_real_contract(underlying: str, option_type: str, expiry_label, strike):
@@ -46474,12 +46578,20 @@ def _fno_v6_real_entry(conn, tag: str, variant: dict, cand: dict, why: str = "",
                                         f"of free cash Rs{float(free):.2f} (open View 6 legs Rs{open_v6:.2f})")
             return "skipped_money"
         trail = _fno_momo_trail(variant)
+        risk = trail
+        if FNO_V6_REAL_CLOSE_TRAIL:  # B-1897: the real stop is the catastrophe SL under the (ATR-floored) close trail
+            eff = max(trail, _fno_v6_atr_floor_frac(conn, contract["instrument_token"], contract["premium"], now_ts))
+            risk = 1.0 - (1.0 - eff) * (1.0 - FNO_V6_REAL_CATASTROPHE_PCT / 100.0)
+        if FNO_V6_REAL_MAX_LOTS:  # B-1897 (f): one lot per real leg
+            budget = min(budget, lot_cost * FNO_V6_REAL_MAX_LOTS)
         _real_fo_buy_contract(
             conn, leg_key, contract["underlying"], contract, tag, FNO_V6_REAL_TAG_PREFIX + tag,
-            f"View 6 {_fno_v6_name(tag)} paper entry mirrored ({why[:200]}); viability slot {vwhy}; trail {trail:.0%}",
-            trail_dist=round(contract["premium"] * trail, 4), budget_inr=budget,
-            extra_reserved_inr=_fno_v6_real_reserved_inr(conn), risk_pct=trail * 100.0,
-            risk_pct_exact=True)  # B-1879 (user 2026-12-04): risk = the trailing stop only, no SL-limit gap offset
+            f"View 6 {_fno_v6_name(tag)} paper entry mirrored ({why[:200]}); viability slot {vwhy}; trail {trail:.0%}"
+            + (f"; B-1897 real risk {risk:.1%}" if risk != trail else ""),
+            trail_dist=round(contract["premium"] * risk, 4), budget_inr=budget,
+            extra_reserved_inr=_fno_v6_real_reserved_inr(conn), risk_pct=risk * 100.0,
+            risk_pct_exact=True,  # B-1879 (user 2026-12-04): risk = the trailing stop only, no SL-limit gap offset
+            limit_mid=FNO_V6_REAL_LIMIT_ENTRY)  # B-1897 (e)
         conn.commit()
         placed = conn.execute("SELECT 1 FROM real_fo_positions WHERE leg_key = ?", (leg_key,)).fetchone()
         return "placed" if placed else "not_placed"
@@ -46493,6 +46605,13 @@ def _fno_v6_real_exit(conn, row, reason: str):
     try:
         r = conn.execute("SELECT * FROM real_fo_positions WHERE leg_key = ? AND strategy_tag = ?",
                          (FNO_V6_REAL_LEG_PREFIX + str(row["contract"]), FNO_V6_REAL_TAG_PREFIX + str(row["tag"]))).fetchone()
+        if r and FNO_V6_REAL_CLOSE_TRAIL and "paper exit trailing_sl" in str(reason):
+            # B-1897 (a): the paper twin's tick trail no longer sells the real leg; its own 5m close trail does
+            _log_real_fo_attempt(conn, r["leg_key"], "S", "paper_trail_exit_not_mirrored",
+                                 kotak_trading_symbol=r["kotak_trading_symbol"], qty=r["qty"],
+                                 detail=f"reason: {reason}; B-1897 real leg kept on its own 5m close trail")
+            conn.commit()
+            return
         if r:
             _close_real_fo_option_leg(conn, r, reason)
             conn.commit()

@@ -11,10 +11,10 @@ Total rows: 1649 | closed: 1071 | not closed: 578
 | DONE | 660 |
 | CLOSED | 200 |
 | CLOSED-AS-EXPLAINED | 169 |
-| OPEN | 107 |
+| OPEN | 106 |
 | PARTIAL | 104 |
 | BLOCKED | 59 |
-| BUILT | 43 |
+| BUILT | 44 |
 | P1 | 39 |
 | P2 | 38 |
 | UNKNOWN | 29 |
@@ -594,7 +594,7 @@ Total rows: 1649 | closed: 1071 | not closed: 578
 | B-1891 | P1 | BUILT | 2026-12-07 (user: "Based on today's learning from market create permutations and combinations of future str... | needs |
 | B-1893 | P1 | IN | 2026-12-07 21:15 IST user: "Read book 10,11,12 too" (same brief as B-1886/B-1887: find strategies incl |  |
 | B-1896 | P1 | OPEN | 2026-12-07 from B-1886/B-1893: View 4 wiring OWED for every books 7-12 main-replay cell with pooled PFnet >... | owed |
-| B-1897 | P1 | OPEN | 2026-12-07 user "learning from real money single leg option trading": Kotak trade book + journal, 02-07 Dec... |  |
+| B-1897 | P1 | BUILT | 2026-12-07 user "learning from real money single leg option trading": Kotak trade book + journal, 02-07 Dec... | awaiting, waiting |
 | B-513 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | needs |
 | B-514 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | needs |
 | B-515 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | needs |

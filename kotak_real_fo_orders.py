@@ -136,6 +136,76 @@ def place_real_fo_entry(kotak_trading_symbol: str, exchange_segment: str, qty: i
     return {"ok": True, "order_id": str(order_id), "raw_response": resp, "qty": qty}
 
 
+@_records_send("fo_entry", "real F&O LIMIT BUY entry at the bid/ask mid (B-1897)")
+def _send_fo_limit_buy(kotak_trading_symbol: str, exchange_segment: str, qty: int, limit_price: float,
+                       product: str = "NRML") -> dict:
+    try:
+        client = kotak_neo.login()
+    except Exception as e:
+        return {"ok": False, "detail": f"login failed: {e}"}
+    try:
+        resp = client.place_order(
+            exchange_segment=exchange_segment, product=product, price=f"{limit_price:.2f}", order_type="L",
+            quantity=str(qty), validity="DAY", trading_symbol=kotak_trading_symbol, transaction_type="B",
+        )
+    except Exception as e:
+        return {"ok": False, "detail": f"place_order raised: {e}"}
+    order_id = resp.get("nOrdNo") if isinstance(resp, dict) else None
+    if not order_id:
+        return {"ok": False, "detail": f"no order id in response: {resp}", "raw_response": resp}
+    return {"ok": True, "order_id": str(order_id), "raw_response": resp, "qty": qty}
+
+
+def _fo_order_fill(order_id: str):
+    """(filled qty, avg price, status) of one order from Kotak's order book, or None when unreadable."""
+    try:
+        rep = kotak_neo.login().order_report()
+        rows = rep.get("data") if isinstance(rep, dict) else None
+        if not isinstance(rows, list):
+            return None
+        for r in rows:
+            if str(r.get("nOrdNo")) == str(order_id):
+                return (int(_to_float(r.get("fldQty")) or 0), _to_float(r.get("avgPrc")) or 0.0,
+                        str(r.get("ordSt", "")).lower())
+        return None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def place_real_fo_entry_limit_mid(kotak_trading_symbol: str, exchange_segment: str, qty: int, mid: float,
+                                  wait_s: float = 10.0, product: str = "NRML", sleep=time.sleep, clock=time.time) -> dict:
+    """B-1897 (e): LIMIT BUY at the bid/ask mid (tick-rounded), polled each second for wait_s; the unfilled rest is
+    cancelled. Returns ok=True with filled_qty/avg_price when anything filled, else ok=False with unfilled=True.
+    Kotak positions stay the ground truth for the SL qty (the governance pass reads net qty from Kotak)."""
+    import kotak_real_orders as _kro
+    limit_price = _tick_round(float(mid))
+    res = _send_fo_limit_buy(kotak_trading_symbol, exchange_segment, qty, limit_price, product)
+    if not res.get("ok"):
+        return dict(res, limit_price=limit_price)
+    oid = res["order_id"]
+    deadline = clock() + float(wait_s)
+    fill = None
+    while True:
+        fill = _fo_order_fill(oid) or fill
+        if fill and (fill[0] >= qty or fill[2] in _kro._TERMINAL_ORDER_STATUSES):
+            break
+        if clock() >= deadline:
+            _kro.cancel_real_order(oid)
+            for _ in range(3):  # read the final state: a fill can land between the last poll and the cancel
+                sleep(1.0)
+                fill = _fo_order_fill(oid) or fill
+                if fill and fill[2] in _kro._TERMINAL_ORDER_STATUSES:
+                    break
+            break
+        sleep(1.0)
+    filled, avg = (fill[0], fill[1]) if fill else (0, 0.0)
+    if filled <= 0:
+        return {"ok": False, "unfilled": True, "order_id": oid, "limit_price": limit_price,
+                "detail": f"status {fill[2] if fill else 'unread'}", "raw_response": res.get("raw_response")}
+    return {"ok": True, "order_id": oid, "filled_qty": filled, "avg_price": avg or limit_price, "limit_price": limit_price,
+            "raw_response": res.get("raw_response"), "qty": filled}
+
+
 @_records_send("fo_exit", "real F&O market SELL exit")
 def place_real_fo_exit(kotak_trading_symbol: str, exchange_segment: str, qty: int, product: str = "NRML") -> dict:
     """Places a REAL market SELL to close an already-open F&O position.

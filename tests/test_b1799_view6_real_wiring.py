@@ -32,6 +32,10 @@ def db(monkeypatch):
     monkeypatch.setattr(main, "_fno_option_viable", lambda tag: (True, "Top5"))
     monkeypatch.setattr(main, "_fno_v6_real_contract", lambda *a: (dict(CONTRACT), None))
     monkeypatch.setitem(main._real_capital_cache, "value", 20000.0)
+    # B-1897 (user 2026-12-07) replaced the tick trail / paper-trail mirror / multi-lot sizing for real View 6 legs;
+    # this file keeps covering the B-1799 path with those switches off (tests/test_b1897_v6_real_mgmt.py: new path)
+    monkeypatch.setattr(main, "FNO_V6_REAL_CLOSE_TRAIL", False)
+    monkeypatch.setattr(main, "FNO_V6_REAL_MAX_LOTS", 0)
     buys = []
     monkeypatch.setattr(main, "_real_fo_buy_contract", lambda *a, **k: buys.append((a, k)))
     return buys
@@ -149,3 +153,42 @@ def test_kotak_sl_trails_at_the_variant_distance(monkeypatch):
         _leg(c, "V6:a", "single_leg_v6:t", entry=100.0, trail=5.0)  # 5% trail on a Rs100 premium
         assert main._sync_real_fo_option_sl(c, "V6:a") == "placed"
     assert sent == [105.0]  # peak 110 - 5, not the engine's default 1% trail (108.9)
+
+
+def test_b1897_entry_one_lot_limit_mid_catastrophe_risk(db, monkeypatch):
+    monkeypatch.setattr(main, "FNO_V6_REAL_CLOSE_TRAIL", True)
+    monkeypatch.setattr(main, "FNO_V6_REAL_MAX_LOTS", 1)
+    with closing(main.get_db()) as c:
+        main._fno_v6_real_entry(c, TAG, VAR, CAND, "why", now=T_OK)
+    (a, k), = db
+    trail = main._fno_momo_trail(VAR)
+    risk = 1.0 - (1.0 - trail) * (1.0 - main.FNO_V6_REAL_CATASTROPHE_PCT / 100.0)  # no candles: no ATR floor
+    assert k["budget_inr"] == 75 * 100.0 and k["limit_mid"] is True  # (f) one lot, (e) limit at mid
+    assert abs(k["risk_pct"] - risk * 100.0) < 1e-9 and abs(k["trail_dist"] - round(100.0 * risk, 4)) < 1e-9
+
+
+def test_b1897_sync_rests_catastrophe_sl_and_exits_on_5m_close(monkeypatch):
+    import kotak_real_fo_orders as k
+    monkeypatch.setattr(main, "FNO_V6_REAL_CLOSE_TRAIL", True)
+    sent, closed = [], []
+    monkeypatch.setattr(k, "fetch_kotak_option_state", lambda s: {"ok": True, "net_qty": 75, "live_sls": []})
+    monkeypatch.setattr(k, "option_sl_precheck", lambda d, ltp: (True, "", d, None))
+    monkeypatch.setattr(k, "ensure_option_trailing_sl", lambda s, seg, q, d, live: sent.append(round(d, 2)) or
+                        {"ok": True, "order_id": "<id>", "trigger_price": d, "action": "placed"})
+    monkeypatch.setattr(main, "_option_ltp", lambda r: 110.0)  # a tick high no longer moves the real stop
+    monkeypatch.setattr(main, "_option_feed_high_since", lambda c, r: None)
+    monkeypatch.setattr(main, "kotak_real_orders_closing_session", lambda: False)
+    monkeypatch.setattr(main, "_close_real_fo_option_leg", lambda c, r, why: closed.append(why))
+    with closing(main.get_db()) as c:
+        _leg(c, "V6:a", "single_leg_v6:t", entry=100.0, trail=5.0)
+        assert main._sync_real_fo_option_sl(c, "V6:a") == "placed"
+        assert sent == [round(100.0 * (1 - main.FNO_MOMO_TRAIL_PCT) * 0.92, 2)]  # catastrophe SL under the close trail
+        t0 = time.time() - 900
+        c.execute("UPDATE real_fo_positions SET opened_at = ?", (t0,))
+        for i, cl in enumerate((100.2, 100.1, 97.0)):  # third completed 5m close under the 2% trail (98.0)
+            c.execute("INSERT INTO fo_option_candles (instrument_token, kotak_trading_symbol, underlying, kind, "
+                      "bucket_start_ts, open, high, low, close, tick_count) VALUES ('1', 'S', 'NIFTY', 'option', ?, ?, ?, ?, ?, 1)",
+                      (t0 + 300 * i - 1, cl, cl + 0.1, cl - 0.1, cl))
+        c.commit()
+        assert main._sync_real_fo_option_sl(c, "V6:a") == "close_trail_exit"
+    assert closed and "B-1897 close trail" in closed[0]

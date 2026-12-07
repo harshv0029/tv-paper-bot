@@ -33,6 +33,7 @@ def _feed(monkeypatch, high):
 
 
 def test_raise_due_runs_governance_pass(db, monkeypatch):
+    monkeypatch.setattr(main, "FNO_V6_REAL_CLOSE_TRAIL", False)  # B-1897: View 6 legs use the 5m close trail now
     _feed(monkeypatch, 105.0)  # trail 2.0 -> desired 103 > 98
     with closing(main.get_db()) as c:
         out = main._fo_option_fast_trail_pass(c)
