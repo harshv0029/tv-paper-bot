@@ -167279,7 +167279,31 @@
    "prev_state": "none",
    "new_state": "resting BUY trigger Rs2241.80",
    "detail": "reason: resting buy-stop placed so the open short is protected"
+  },
+  {
+   "id": 13941,
+   "ts": 1796616501.6233163,
+   "symbol": "LTM.NS",
+   "kotak_trading_symbol": "LTM-EQ",
+   "leg": "short_entry",
+   "event": "confirmed",
+   "order_id": "261207000079407",
+   "prev_state": "no position",
+   "new_state": "short 1 @ Rs4496.30",
+   "detail": "reason: paper short entry signal from strategy chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2 passed the PFnet gate"
+  },
+  {
+   "id": 13942,
+   "ts": 1796616514.5990698,
+   "symbol": "LTM.NS",
+   "kotak_trading_symbol": "LTM-EQ",
+   "leg": "short_sl",
+   "event": "placed",
+   "order_id": "261207000079774",
+   "prev_state": "none",
+   "new_state": "resting BUY trigger Rs4605.80",
+   "detail": "reason: resting buy-stop placed so the open short is protected"
   }
  ],
- "synced_at_utc": "2026-12-07T04:05:39Z"
+ "synced_at_utc": "2026-12-07T04:08:53Z"
 }
