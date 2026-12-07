@@ -167399,7 +167399,43 @@
    "prev_state": "short 2",
    "new_state": "no position",
    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 13951,
+   "ts": 1796619194.654185,
+   "symbol": "KALYANKJIL.NS",
+   "kotak_trading_symbol": "KALYANKJIL-EQ",
+   "leg": "short_cover",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "short 6",
+   "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+   "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 13952,
+   "ts": 1796619199.0449982,
+   "symbol": "KALYANKJIL.NS",
+   "kotak_trading_symbol": "KALYANKJIL-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261207000111515",
+   "prev_state": "resting @ Rs726.65",
+   "new_state": "cancelled (position covering)",
+   "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 13953,
+   "ts": 1796619215.8478842,
+   "symbol": "KALYANKJIL.NS",
+   "kotak_trading_symbol": "KALYANKJIL-EQ",
+   "leg": "short_cover",
+   "event": "confirmed",
+   "order_id": "261207000168561",
+   "prev_state": "short 6",
+   "new_state": "no position",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-07T04:53:16Z"
+ "synced_at_utc": "2026-12-07T04:53:52Z"
 }
