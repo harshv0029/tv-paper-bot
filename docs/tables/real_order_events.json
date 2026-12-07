@@ -167459,7 +167459,19 @@
    "prev_state": null,
    "new_state": "sl_placed",
    "detail": "reason: initial protective SL right after entry | trailing SL trigger 85.3 (peak 87.05, ltp 85.5)"
+  },
+  {
+   "id": 13956,
+   "ts": 1796619571.2211723,
+   "symbol": "V6:NIFTY 25800 CE 08-Dec-2026",
+   "kotak_trading_symbol": "NIFTY26D0825800CE",
+   "leg": "fo_exit",
+   "event": "closed_per_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "closed_per_kotak",
+   "detail": "reason: Kotak positions show no open qty (trailing SL hit or position closed at Kotak)"
   }
  ],
- "synced_at_utc": "2026-12-07T04:59:08Z"
+ "synced_at_utc": "2026-12-07T04:59:33Z"
 }
