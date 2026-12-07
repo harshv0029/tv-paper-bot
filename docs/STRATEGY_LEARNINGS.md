@@ -2966,3 +2966,8 @@ beats the capped upside.
 - So the 15:30 purge from 07-Dec is slack, not opportunity: every cutoff stays where it is.
 - Index options: no robust effect (n ~29 days, mixed signs by index and direction); do not split cutoffs per cell.
 - Profit-booking / exit takeaway: exit intraday positions by ~15:10 IST; waiting into the close costs money on average.
+
+## 2026-12-07 IST: books 7/8/9 (Alpha Masters, When Genius Failed, Advances in Financial ML) - B-1886/B-1887
+- Strategies: 9 price-testable families ported (book789.py): afml_cusum, afml_sadf, afml_ffd, afml_entropy, afml_bvc, am_capitulation, am_distressed, am_tsmom, ltcm_relval; 468 tags per tf, full-universe main replay pending (results registered pass or fail).
+- Rules of thumb: 50 rules in docs/BOOK_789_THUMB_RULES.md. Strongest lessons: count every variant tried and deflate the best result by it (AFML: the more trials, the higher the bar); LTCM: never widen a stop, correlations go to 1 in a crisis, leverage plus illiquidity kills; Alpha Masters: journal decisions and post-mortem every loss, size by risk not conviction.
+- Profit-booking / exit takeaway: exits are triple-barrier (stop, target, time); a time barrier caps capital lock-up (better return per day), and a hard stop is non-negotiable even on "sure" convergence trades (LTCM).
