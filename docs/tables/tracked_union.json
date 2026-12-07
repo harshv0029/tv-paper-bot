@@ -65,22 +65,6 @@
    "symbol": "GAIL.NS"
   },
   {
-   "day": "2026-12-07",
-   "entry_order_id": null,
-   "entry_price": 83.725,
-   "first_seen_day": "2026-12-07",
-   "is_short": 0,
-   "kotak_trading_symbol": "IDFCFIRSTB-EQ",
-   "opened_at": 1796615217.6292195,
-   "owner": "swing",
-   "qty": 2,
-   "sl_trigger_price": 79.07,
-   "source": "holding",
-   "stop_loss": 79.07,
-   "strategy": "holding_atr_stop",
-   "symbol": "IDFCFIRSTB.NS"
-  },
-  {
    "day": "2026-11-11",
    "entry_order_id": "261111000053915",
    "entry_price": 388.7,
@@ -143,22 +127,6 @@
    "stop_loss": 349.5,
    "strategy": "holding_atr_stop",
    "symbol": "NYKAA.NS"
-  },
-  {
-   "day": "2026-12-07",
-   "entry_order_id": null,
-   "entry_price": 131.89,
-   "first_seen_day": "2026-12-07",
-   "is_short": 0,
-   "kotak_trading_symbol": "PNB-EQ",
-   "opened_at": 1796615217.6233144,
-   "owner": "swing",
-   "qty": 1,
-   "sl_trigger_price": 135.25,
-   "source": "holding",
-   "stop_loss": 135.25,
-   "strategy": "holding_atr_stop",
-   "symbol": "PNB.NS"
   },
   {
    "day": "2026-12-07",
