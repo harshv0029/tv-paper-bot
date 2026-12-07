@@ -167207,7 +167207,19 @@
    "prev_state": "long 4 @ Rs926.20",
    "new_state": "market SELL about to be sent to Kotak",
    "detail": "reason: time_exit_backstop: expected exit 2026-12-07 09:29 IST reached (immediate: no strategy time stop (adopted holding / unknown tag), closed by the time-exit sweep (B-1637))"
+  },
+  {
+   "id": 13935,
+   "ts": 1796615994.655599,
+   "symbol": "TECHM.NS",
+   "kotak_trading_symbol": "TECHM-EQ",
+   "leg": "exit",
+   "event": "confirmed",
+   "order_id": "261207000055099",
+   "prev_state": "long 4 @ Rs926.20",
+   "new_state": "closed",
+   "detail": "reason: time_exit_backstop: expected exit 2026-12-07 09:29 IST reached (immediate: no strategy time stop (adopted holding / unknown tag), closed by the time-exit sweep (B-1637))"
   }
  ],
- "synced_at_utc": "2026-12-07T03:59:53Z"
+ "synced_at_utc": "2026-12-07T04:00:03Z"
 }
