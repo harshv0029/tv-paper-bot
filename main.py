@@ -9628,6 +9628,220 @@ def _oneil_daily_try_entry(conn, symbol, df, capital, risk_pct, today, fx) -> bo
     return False
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# B-1896 (user 2026-12-07): books 7-12 cells (book789.py / book1012.py main replays) wired into View 4. Stage A1 = the
+# 1d LONG cells in the swing engine. Wiring = registry pooled PFnet > 1 (_is_strategy_wired); real entry = View 1
+# viability (_is_strategy_viable_for_real_money, inside _maybe_place_real_swing_entry). Cells are built from the
+# registry (never hand-typed). Replay semantics (scripts/book789_main_replay_job.py walk): signal at the close of bar
+# t, entry at the next open (live price stands in, first session after t only), stop = book789.stop_price(entry,
+# ATR14[t], k) always set and frozen on Kotak, exits = book789.exit_reason bar by bar from the entry bar.
+def _book_parse_tag(tag: str):
+    """tag -> (module, family, variant, direction, tf, pval, k, exit_mode, hold) or None."""
+    try:
+        fam, var, d, tf, params, _v = tag.split("__")
+    except ValueError:
+        return None
+    mod = book789 if fam in book789.FAMILIES else (book1012 if fam in book1012.FAMILIES else None)
+    if mod is None:
+        return None
+    pname = mod.FAMILIES[fam][1]
+    vals = {}
+    for part in params.split("_"):
+        for key in ("atr", "exit", "hold", pname):
+            if part.startswith(key) and key not in vals:
+                vals[key] = part[len(key):]
+                break
+    try:
+        pval = float(vals[pname].replace("d", "."))
+        pval = int(pval) if float(pval).is_integer() and not isinstance(mod.FAMILIES[fam][2][0], float) else pval
+        return (mod, fam, var, d, tf, pval, float(vals["atr"].replace("d", ".")), vals["exit"], int(vals["hold"]))
+    except (KeyError, ValueError):
+        return None
+
+
+def _book_cells_for(tfs, direction: str) -> dict:
+    """{tag: parsed cell} for every registered books 7-12 cell with pooled PFnet > 1 (is_wired) in tfs / direction,
+    ordered by replay return per day (best first). Built from the registry at import; empty on any failure."""
+    try:
+        import strategy_registry as sr
+        import strategy_registry_book789 as _bk
+        rows = []
+        for s in sr.REGISTRY:
+            if getattr(s, "source", "") not in ("book789.py", "book1012.py") or not s.is_wired():
+                continue  # wiring rule: pooled PFnet > 1.00 (strict), at the product cost (B-1700 effective_pfnet)
+            cell = _book_parse_tag(s.name)
+            if cell is None or cell[4] not in tfs or cell[3] != direction:
+                continue
+            rows.append((-float(_bk.RET_PER_DAY.get(s.name, 0.0)), s.name, cell))
+        return {t: c for _r, t, c in sorted(rows)}
+    except Exception as e:
+        print(f"[BOOK] cell build failed (no book cells wired): {e}")
+        return {}
+
+
+BOOK_DAILY_CELLS = _book_cells_for(("1d",), "long")
+BOOK_EXIT_REASON = {"stop": "book_stop_hit", "target": "book_target_hit", "state": "book_state_exit",
+                    "time": "book_max_hold_timeout", "eod": "book_eod_flat"}
+_BOOK_PRE_CACHE: dict = {}  # memo (symbol, last bar, key) -> (sig, eod, atr) scalars at the last bar
+
+
+def _book_daily_frame(df):
+    """Daily bars with a DatetimeIndex (the book families and their bench reindex need one)."""
+    d = df[["Open", "High", "Low", "Close", "Volume"]].copy()
+    d.index = pd.DatetimeIndex(pd.to_datetime(_oneil_daily_dates(df)))
+    return d
+
+
+def _book_daily_bench():
+    s = _ONEIL_DAILY_IDX.get("close")
+    if s is None:
+        return None
+    try:
+        b = pd.Series(s).astype(float)
+        b.index = pd.DatetimeIndex(pd.to_datetime([str(x)[:10] for x in b.index]))
+        return b
+    except Exception:
+        return None
+
+
+def _book_precompute(frame, cell):
+    mod, fam, var, _d, tf, pval = cell[:6]
+    bench = _book_daily_bench() if fam in getattr(mod, "BENCH_FAMILIES", ("ltcm_relval",)) else None
+    return mod.precompute(frame, tf, fam, var, pval, bench=bench)
+
+
+def _book_last_bar(frame, cell, symbol=None):
+    """(sig, eod, atr) at the last bar, memoised per (symbol, last bar, key) for the scan + entry of one pass. Only
+    scalars are kept (B-1896 memory: full arrays x universe x keys would be tens of MB on Render)."""
+    mod, fam, var, _d, _tf, pval = cell[:6]
+    key = (symbol, str(frame.index[-1]), len(frame), mod.__name__, fam, var, pval)
+    hit = _BOOK_PRE_CACHE.get(key) if symbol is not None else None
+    if hit is not None:
+        return hit
+    pre = _book_precompute(frame, cell)
+    out = (int(pre["sig"][-1]), bool(pre["eod"][-1]), float(pre["atr"][-1]))
+    if symbol is not None:
+        if len(_BOOK_PRE_CACHE) > 20000:
+            _BOOK_PRE_CACHE.clear()
+        _BOOK_PRE_CACHE[key] = out
+    return out
+
+
+def book_daily_entry_signal(df, tag: str, live_px=None, today=None, symbol=None) -> dict | None:
+    """Live entry check for one wired 1d book cell. df = completed daily bars (last row = signal bar t); only valid on
+    the first NSE session after t; live_px stands in for the next open (none -> no signal, fail closed)."""
+    cell = BOOK_DAILY_CELLS.get(tag)
+    if cell is None or df is None or len(df) < 160:
+        return None
+    if live_px is None or not float(live_px) > 0:
+        return None
+    sig_day = _oneil_daily_dates(df)[-1]
+    today = str(today or ist_now().strftime("%Y-%m-%d"))[:10]
+    try:
+        if _add_nse_trading_days(sig_day, 1) != today:
+            return None
+    except Exception:
+        return None
+    sig, eod, atr = _book_last_bar(_book_daily_frame(df), cell, symbol)
+    if sig != (1 if cell[3] == "long" else -1) or eod:
+        return None
+    px = float(live_px)
+    stop = cell[0].stop_price(px, atr, cell[6], cell[3])
+    if stop is None or not (0 < stop < px):
+        return None  # no trade without SL
+    return {"entry_price": px, "stop_loss": float(stop), "atr_at_entry": atr, "risk": px - float(stop),
+            "direction": "long", "signal_day": sig_day}
+
+
+def book_daily_exit_reason(df, tag: str, entry_day: str, entry_price: float, initial_stop: float, atr_at_entry: float,
+                           running_max_close, live_px=None):
+    """Replays book789.exit_reason over the completed daily bars dated >= entry_day (entry bar = bar 1), state rebuilt
+    from the stored entry each pass (trail ratchets on closes only). The forming session is checked only for the
+    (trailed) stop and the 2R target against live_px. Returns (reason, new_running_max)."""
+    if df is None or len(df) == 0:
+        return None, running_max_close
+    new_running_max = max(float(running_max_close or 0.0), float(df["Close"].iloc[-1]))
+    cell = BOOK_DAILY_CELLS.get(tag) or _book_parse_tag(tag)
+    if cell is None:
+        return None, new_running_max
+    mod, _f, _v, d, _tf, _p, k, exit_mode, hold = cell
+    frame = _book_daily_frame(df)
+    pre = _book_precompute(frame, cell)
+    ed = str(entry_day)[:10]
+    dates = [str(x)[:10] for x in frame.index]
+    e = next((i for i, x in enumerate(dates) if x >= ed), None)
+    ep, stop0 = float(entry_price), float(initial_stop)
+    st = {"stop": stop0, "risk": abs(ep - stop0), "best": ep, "k_atr": float(k) * float(atr_at_entry or 0.0)}
+    if e is not None:
+        bars = {x: frame[x].to_numpy(float) for x in ("Open", "High", "Low", "Close")}
+        for j in range(e, len(dates)):
+            res = mod.exit_reason(bars, d, e, ep, st, hold, j, pre, exit_mode)
+            if res is not None:
+                return BOOK_EXIT_REASON.get(res[0], "book_" + str(res[0])), new_running_max
+    if live_px is not None and float(live_px) > 0:
+        px = float(live_px)
+        if (px <= st["stop"]) if d == "long" else (px >= st["stop"]):
+            return "book_stop_hit", new_running_max
+        if exit_mode == "tgt2r":
+            tgt = ep + 2 * st["risk"] if d == "long" else ep - 2 * st["risk"]
+            if (px >= tgt) if d == "long" else (px <= tgt):
+                return "book_target_hit", new_running_max
+    return None, new_running_max
+
+
+def _book_daily_exit_adapter(df, entry_day, initial_stop, atr_at_entry, running_max_close, tag=None, entry_price=None,
+                             symbol=None):
+    return book_daily_exit_reason(df, tag, entry_day, entry_price, initial_stop, atr_at_entry, running_max_close,
+                                  live_px=_SWING_LIVE_PX.get(symbol) if symbol else None)
+
+
+def _book_daily_scan_signal(df, tag, symbol=None):
+    """Scan-only trigger evaluation; never an order."""
+    return book_daily_entry_signal(df, tag, live_px=_SWING_LIVE_PX.get(symbol) if symbol else None, symbol=symbol)
+
+
+def _book_daily_try_entry(conn, symbol, df, capital, risk_pct, today, fx) -> bool:
+    """Opens at most one 1d book position per symbol: the first wired cell that fires, in return-per-day order. Same
+    paper row / trades row / real mirror pattern as _oneil_daily_try_entry (real gate inside the mirror)."""
+    for tag in BOOK_DAILY_CELLS:
+        _record_strategy_scan(tag)
+        sig = book_daily_entry_signal(df, tag, live_px=_SWING_LIVE_PX.get(symbol), today=today, symbol=symbol)
+        if not sig:
+            continue
+        if not _is_strategy_wired(tag):
+            _record_blocked_trigger(tag)
+            continue
+        if conn.execute("SELECT 1 FROM trades WHERE symbol = ? AND action = 'buy' AND raw_payload LIKE ? AND raw_payload LIKE ?",
+                        (symbol, '%"book_cell": 1%', f'%"signal_day": "{sig["signal_day"]}"%')).fetchone():
+            return False  # never re-buy the same signal bar (any sibling book cell)
+        entry_price, stop_loss = sig["entry_price"], sig["stop_loss"]
+        qty = _swing_position_size(conn, capital, risk_pct, entry_price, stop_loss)
+        if qty <= 0:
+            return False
+        conn.execute(
+            "INSERT INTO signal_state_swing (symbol, strategy, entry_day, entry_price, "
+            "initial_stop_loss, gap_low, qty, entry_ts, fx_to_inr, atr_at_entry, running_max_close) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (symbol, tag, today, entry_price, stop_loss, None, qty, time.time(), fx, sig["atr_at_entry"], entry_price),
+        )
+        apply_paper_trade(conn, symbol, "buy", qty, entry_price)
+        conn.execute(
+            "INSERT INTO trades (ts, symbol, action, qty, price, fx_to_inr, strategy, raw_payload) "
+            "VALUES (?, ?, 'buy', ?, ?, ?, ?, ?)",
+            (time.time(), symbol, qty, entry_price, fx, SWING_STRATEGY_TAG,
+             json.dumps({"entry_reason": tag, "stop_loss": stop_loss, "atr_at_entry": sig["atr_at_entry"],
+                         "signal_day": sig["signal_day"], "book_cell": 1})),
+        )
+        conn.commit()
+        print(f"[SWING] entry {symbol} ({tag}) qty={qty} @ {entry_price:.2f} stop={stop_loss:.2f}")
+        try:
+            _maybe_place_real_swing_entry(conn, symbol, qty, entry_price, stop_loss, tag)
+        except Exception as e:
+            print(f"[REAL SWING] entry mirror failed for {symbol} (non-fatal, paper entry already recorded): {e}")
+        return True
+    return False
+
+
 def _fvg3c_scan_short(o, h, l, c, atr, variant: str, p: dict, sess=None):
     n = len(c)
     sig = np.zeros(n, dtype=bool)
@@ -28479,6 +28693,7 @@ def _scan_only_swing_long_cells(df, rs_percentile=None, count: bool = True, eval
     cells += [(t, lambda t=t: gapfade_long_entry_signal(df, t)) for t in GAPFADE_TAGS]
     cells += [(t, lambda t=t: _oneil_scan_signal(df, t, symbol)) for t in ONEIL_SWING_CELLS]
     cells += [(t, lambda t=t: _oneil_daily_scan_signal(df, t, symbol)) for t in ONEIL_DAILY_CELLS]
+    cells += [(t, lambda t=t: _book_daily_scan_signal(df, t, symbol)) for t in BOOK_DAILY_CELLS]  # B-1896
     for tag, fn in cells:
         _scan_cell(tag, fn if evaluate else None, count=count, blocked=evaluate)
 
@@ -30282,6 +30497,14 @@ def _run_swing_scan_pass(conn):
                     conn.execute("UPDATE signal_state_swing SET running_max_close = ? WHERE symbol = ?",
                                  (new_running_max, symbol))
                     conn.commit()
+            elif pos["strategy"] in BOOK_DAILY_CELLS:
+                reason, new_running_max = _book_daily_exit_adapter(
+                    df, pos["entry_day"], pos["initial_stop_loss"], pos["atr_at_entry"], pos["running_max_close"],
+                    tag=pos["strategy"], entry_price=pos["entry_price"], symbol=symbol)
+                if not reason:
+                    conn.execute("UPDATE signal_state_swing SET running_max_close = ? WHERE symbol = ?",
+                                 (new_running_max, symbol))
+                    conn.commit()
             elif pos["strategy"] in GAPFADE_TAGS:
                 reason, new_running_max = _gapfade_exit_adapter(
                     df, pos["entry_day"], pos["initial_stop_loss"], pos["atr_at_entry"], pos["running_max_close"])
@@ -30666,6 +30889,11 @@ def _run_swing_scan_pass(conn):
                             _oneil_daily_try_entry(conn, symbol, df, capital, risk_pct, today, fx)
                     except Exception as e:
                         print(f"[SWING] oneil 1d entry eval failed for {symbol} (non-fatal): {e}")
+                    try:  # B-1896 books 7-12 1d LONG cells (return-per-day order), after O'Neil 1d, i.e. LAST of all
+                        if not conn.execute("SELECT 1 FROM signal_state_swing WHERE symbol = ?", (symbol,)).fetchone():
+                            _book_daily_try_entry(conn, symbol, df, capital, risk_pct, today, fx)
+                    except Exception as e:
+                        print(f"[SWING] book 1d entry eval failed for {symbol} (non-fatal): {e}")
             continue
         # WIRE-NEXT: swingminrr VCP-based long tags (registry-viable ones only) take the VCP signal first; if none
         # is viable/sized the existing minervini_vcp_be3r path below runs exactly as before.
@@ -30878,6 +31106,8 @@ for _t in ONEIL_SWING_CELLS:
     _STRATEGY_TAG_TO_REGISTRY_NAME.setdefault(_t, _t)  # 1:1, each cell its own registry row; main.py replay run 38517583883
 for _t in ONEIL_DAILY_CELLS:
     _STRATEGY_TAG_TO_REGISTRY_NAME.setdefault(_t, _t)  # B-1463: 1:1, main.py replay run 41847222200 (never merged)
+for _t in BOOK_DAILY_CELLS:
+    _STRATEGY_TAG_TO_REGISTRY_NAME.setdefault(_t, _t)  # B-1896: 1:1, books 7-12 main replay rows (never merged)
 for _t in SHORT_SWING_TAGS:
     _STRATEGY_TAG_TO_REGISTRY_NAME.setdefault(_t, _t)  # 1:1, each cell its own registry row (never merged)
 for _t in BRK20_LONG_SWING_TAGS:
@@ -37812,6 +38042,8 @@ _SWING_SL_RULES = {
        for _t in ONEIL_SWING_CELLS},
     **{_t: f"entry - {_c[1]:g}xATR14(simple mean), frozen (exit at the close of daily bar {_c[2]}, entry bar = 1)"
        for _t, _c in ONEIL_DAILY_CELLS.items()},
+    **{_t: (f"entry - {_c[6]:g}xATR14(Wilder), {'trails ' + format(_c[6], 'g') + 'xATR below the best close' if _c[7] == 'trail' else ('frozen, 2R target' if _c[7] == 'tgt2r' else 'frozen')} "
+            f"(exit also on the family state flip, close of daily bar {_c[8]})") for _t, _c in BOOK_DAILY_CELLS.items()},
     **{_t: f"entry - {_a:g}xATR(Wilder), frozen (exit also on close<EMA13 falling, 30-bar max hold)"
        for _t, _a, _r in BRK20_LONG_SWING_CELLS},
     **{_t: f"entry - {_ISLAND_ATR_OF_TAG.get(_t, ISLAND_ATR_MULT):g}xATR(Wilder), frozen (exit also on close<EMA13 falling, 30-bar max hold)"
@@ -37950,6 +38182,8 @@ def _strategy_hold_spec(tag):
         return SECTOR_ROT_HOLD_DAYS, "1d"
     if tag in ONEIL_DAILY_CELLS:
         return int(ONEIL_DAILY_CELLS[tag][2]), tf
+    if tag in BOOK_DAILY_CELLS:
+        return int(BOOK_DAILY_CELLS[tag][8]), tf
     if tag in GAPFADE_TAGS:
         return GAPFADE_MAX_HOLD_BARS, tf
     if tag in SWINGMINRR_TAGS:

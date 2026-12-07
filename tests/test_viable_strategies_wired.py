@@ -92,7 +92,8 @@ for _r in _json.load(open(_B1472))["rows"]:
         OWED_B1483.add(_r["tag"])
 # B-1886 / B-1893 (user 2026-12-07 "append to our set of strategies in view 4"): books 7-12 main-replay cells. View 4
 # wiring of every PFnet > 1.00 cell is OWED (backlog B-1886 / B-1896); listed here so the gap stays visible, not hidden.
-OWED_B1886 = {_s.name for _s in sr.REGISTRY if getattr(_s, "source", "") in ("book789.py", "book1012.py")}
+OWED_B1886 = ({_s.name for _s in sr.REGISTRY if getattr(_s, "source", "") in ("book789.py", "book1012.py")}
+              - set(main.BOOK_DAILY_CELLS))  # B-1896 A1: 1d long cells wired (swing engine)
 for _s in sr.REGISTRY:
     if _s.source.startswith("scripts/exit_family_research.py"):
         VARIANT_OF_WIRED.setdefault(_s.name, _EF_SIBLING[_s.name.split("__")[0] if not _s.name.startswith("gg__") else "gap_and_go"])

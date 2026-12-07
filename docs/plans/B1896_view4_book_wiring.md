@@ -41,3 +41,18 @@ Status: PLAN (2026-12-07). Decides real entries, so it is shown to the user befo
 1. Multi-day short cells (417): paper only, or real on stock futures where the stock has F&O?
 2. Roll-out: wire all 1,178 cells to paper at once (recommended: one deploy, paper P&L visible on /trade-view4),
    real money only after 5 trading days of paper with no memory alarm?
+
+## User decisions (2026-12-07)
+1. Multi-day short cells: REAL on stock futures where the stock has F&O (owned by the futures engine, Kotak SL-M
+   with the entry, lot sizing under the existing futures risk caps). Stocks without F&O: paper only, logged
+   `skipped_no_fno` when a viable cell fires.
+2. No paper waiting period: "if they qualify pfnet > 1 then wiring must be done and if they qualify for viability
+   condition then they must be doing real money order placing too." Every PFnet > 1 cell is wired; a cell that
+   passes View 1 viability places real orders from the first deploy. `stage_rss` is still watched by render-watch.
+
+## Correction (2026-12-07, from book789.INTRADAY)
+- The replay's eod flatten applies to 5m AND 15m (`book789.INTRADAY = ("5m","15m")`), so 15m cells are intraday
+  (exit by 15:10 IST), not swing. Multi-day short cells = 1h 111 + 4h 80 + 1d 33 = 224 (not 417).
+  1h cells are SWING in the registry (was mislabelled BUY).
+- Stages: A1 = 1d long (210 cells, swing engine) DONE; A3 = 1h/4h long (372) on the 1h swing pass;
+  A2 = 5m/15m long + short intraday (372); B-1901 = 224 multi-day shorts on stock futures.

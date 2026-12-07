@@ -8,6 +8,7 @@ import json
 import os
 import re
 
+import book789
 import strategy_registry as sr
 
 _DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "backtest_data")
@@ -44,6 +45,15 @@ def _pool(parts):
     return n, w("pfnet"), w("pfgross"), w("win_pct"), w("avg_net_pct"), w("avg_held_bars"), w("avg_held_hours")
 
 
+RET_PER_DAY: dict = {}  # B-1896: tag -> pooled (n-weighted) replay ret_per_day_pct, the live ordering key; filled by build()
+
+
+def _pool_rpd(parts):
+    parts = [p for p in parts if int(p.get("n") or 0) > 0 and p.get("ret_per_day_pct") is not None]
+    n = sum(int(p["n"]) for p in parts)
+    return sum(float(p["ret_per_day_pct"]) * int(p["n"]) for p in parts) / n if n else 0.0
+
+
 def build():
     out, seen = [], {s.name for s in sr.REGISTRY}
     for tag, c in sorted(_load().items()):
@@ -52,9 +62,10 @@ def build():
         try:
             r = c["row"]
             tf, short = r["tf"], r["direction"] == "short"
-            intraday = tf in ("1h", "15m", "5m")
+            intraday = tf in book789.INTRADAY  # B-1896: only 5m / 15m flatten at the session end; 1h+ holds overnight
             cat = sr.TradeCategory.SHORT_SELL if short else (sr.TradeCategory.BUY if intraday else sr.TradeCategory.SWING)
             n, pf, pg, win, avg, bars, _hrs = _pool(c["parts"])
+            RET_PER_DAY[tag] = _pool_rpd(c["parts"])
             pfs = [p.get("pfnet") for p in c["parts"] if int(p.get("n") or 0) > 0]
             undefined = n == 0 or any(x is None or x >= 99 for x in pfs)  # no losing trade: fail closed (B-1232 rule)
             if undefined:

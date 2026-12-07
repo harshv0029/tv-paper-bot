@@ -2996,3 +2996,15 @@ Full NSE universe, real main.py functions, both directions, ATR/param sweep, 0.8
 - Most robust: ein_hype_break abs (long on 4h/1h, short on 1h/15m). The edge disappears below 15m: costs swamp the move.
 - dp_absorb (1d) passes pooled but 0 OOS: it still meets the wiring rule (pooled PFnet > 1); flag it for the earliest retest and watch its paper P&L first.
 - Profit-booking / exit takeaway: these families earn on 15m-and-slower holds with 2R targets; on 5m the 0.8% round-trip cost exceeds the average gross move, so no exit tweak rescues 5m. Keep exits at the validated candle size, never port a 1h exit to 5m.
+
+### B-1896 A1 (2026-12-07): books 7-12 1d long cells wired into the swing engine
+- 210 cells (pooled PFnet > 1 via `is_wired()`, built from the registry at import, never hand-typed) enter through the swing
+  try-entry chain; real money is gated by View 1 viability per cell, ordered by pooled ret_per_day.
+- Live signal and exit replay the same `precompute` / `exit_reason` the full-universe replay used; parity tests vs the replay
+  walk pass on 40 synthetic fat-tailed seeds per family. Precompute cache keeps last-bar scalars only (memory).
+- Lesson: the replay flattens 5m AND 15m at session end, so a hold of 40 x 15m bars is still intraday; category comes from
+  the replay's exit logic, not from hold length arithmetic. 1h cells were mislabelled BUY and are SWING.
+- Profit-booking / exit takeaway: the live exit must replay exit_reason from the entry bar with the frozen entry ATR stop
+  (trail and 2R target included) plus a live-price stop check, so a live trade books profit exactly where the backtest did.
+- Coverage: swing (long) wired; buy / short (5m, 15m) next stage A2; swing-short (1h/4h/1d) on stock futures B-1901;
+  options / options_multi / commodity / currency n/a (equity-only cells).
