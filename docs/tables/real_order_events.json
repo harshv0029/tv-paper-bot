@@ -167543,7 +167543,19 @@
    "prev_state": null,
    "new_state": "closed_per_kotak",
    "detail": "reason: View 6 paper exit trailing_sl @ 395.0 | Kotak positions and order book show no open qty, no exit order sent (B-1817)"
+  },
+  {
+   "id": 13963,
+   "ts": 1796634801.9225638,
+   "symbol": "ZYDUSLIFE.NS",
+   "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+   "leg": "sl",
+   "event": "trailed",
+   "order_id": "261207000011366",
+   "prev_state": "resting SELL trigger Rs1152.80",
+   "new_state": "resting SELL trigger Rs1156.80",
+   "detail": "reason: minervini_vcp_livermore trail rule raised the stop from Rs1152.80 to Rs1156.80 | daily minervini_vcp_livermore stop ratchet (modified; Kotak order book scanned first)"
   }
  ],
- "synced_at_utc": "2026-12-07T08:01:29Z"
+ "synced_at_utc": "2026-12-07T09:14:19Z"
 }
