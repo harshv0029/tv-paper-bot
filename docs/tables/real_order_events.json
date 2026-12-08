@@ -168839,7 +168839,43 @@
    "prev_state": "resting SELL trigger Rs1158.20",
    "new_state": "resting SELL trigger Rs1158.20",
    "detail": "reason: minervini_vcp_livermore trail rule raised the stop from Rs1158.20 to Rs1158.20 | daily minervini_vcp_livermore stop ratchet (adopted_small_step; Kotak order book scanned first)"
+  },
+  {
+   "id": 14071,
+   "ts": 1796704436.4160457,
+   "symbol": "BANKINDIA.NS",
+   "kotak_trading_symbol": "BANKINDIA-EQ",
+   "leg": "short_cover",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "short 35",
+   "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+   "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 14072,
+   "ts": 1796704441.5220199,
+   "symbol": "BANKINDIA.NS",
+   "kotak_trading_symbol": "BANKINDIA-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261208000122775",
+   "prev_state": "resting @ Rs186.86",
+   "new_state": "cancelled (position covering)",
+   "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 14073,
+   "ts": 1796704449.845846,
+   "symbol": "BANKINDIA.NS",
+   "kotak_trading_symbol": "BANKINDIA-EQ",
+   "leg": "short_cover",
+   "event": "confirmed",
+   "order_id": "261208000173626",
+   "prev_state": "short 35",
+   "new_state": "no position",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-08T04:33:56Z"
+ "synced_at_utc": "2026-12-08T04:34:28Z"
 }
