@@ -37,3 +37,4 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 | B-1868 B-1869 (user "Deploy both", market hours) | ef728d666 1b3f7609a | 47271727980 | 2026-12-04 10:42:19 IST boot (main a3fa0ffcd); verified 10:55 IST: View 6 last_scan live, by-index ok=true with Kotak day % |
 | B-1923 B-1916 B-1917 B-1920 B-1922 (user "deploy ...", market hours) | 99866673a 0c1ad79ab | 48024434243 | 2026-12-08 14:31:41 IST boot (main 192726aec), upstash_ok true |
 | B-1924 (user "deploy B-1924", market hours) | 406a34905 | 48030054483 | 2026-12-08 15:04:32 IST boot (main b50c3b21d), ancestor verified, upstash_ok true |
+| B-1925 (user "Deploy B-1925 now", after close) | 371367f18 | 48040064200 | 2026-12-08 16:01 IST gate merge (main fa0194efa), 3be9401c6 ancestor verified |

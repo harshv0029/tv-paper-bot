@@ -24612,6 +24612,14 @@ def _news_var_grid() -> tuple:
                 trs = f"{tr:.1f}".replace(".", "p")
                 out.append({"tag": f"news_event__confirmed_{f}__{d}__1d__s{_news_var_num(st)}_t{trs}_h{h}d__v1",
                             "direction": d, "filter": f, "stop_pct": st, "trail_pct": tr, "hold_days": h})
+    # B-1926 (user 2026-12-08 stage 4): "solo" = ONE trusted publisher's hard event + a confident score (the base needs
+    #   >= 2 publishers). No confirmed news fired 03..08-Dec, so the B-1867 grid has no rows; solo collects the evidence
+    #   on whether single-source events move enough to pay 0.8%. Paper only, no real-order path.
+    for d in ("long", "short"):
+        for st, tr, h in ((2.0, 1.0, 2), (5.0, 1.5, 3), (3.0, 0.5, 7)):
+            trs = f"{tr:.1f}".replace(".", "p")
+            out.append({"tag": f"news_event__confident_solo__{d}__1d__s{_news_var_num(st)}_t{trs}_h{h}d__v1",
+                        "direction": d, "filter": "solo", "stop_pct": st, "trail_pct": tr, "hold_days": h})
     return tuple(out)
 
 
@@ -24648,7 +24656,9 @@ def _news_variants_step(conn, symbol: str, stock: dict, now_ts: float, ltp: floa
                 row = conn.execute("SELECT * FROM news_paper_variants WHERE tag = ? AND symbol = ? AND status = 'open'",
                                    (v["tag"], symbol)).fetchone()
                 if row is None:
-                    if favour["actionable"] and _news_var_entry_ok(v, favour, symbol, ltp, stock, react_cache):
+                    gate = (favour["confident"] and len(favour["publishers"]) >= 1 if v["filter"] == "solo"
+                            else favour["actionable"])  # B-1926 solo: one trusted publisher is enough
+                    if gate and _news_var_entry_ok(v, favour, symbol, ltp, stock, react_cache):
                         stop = round(ltp * (1 - sign * v["stop_pct"] / 100.0), 2)
                         conn.execute(
                             "INSERT INTO news_paper_variants (symbol, direction, tag, opened_ts, entry_price, stop_price, "
@@ -27006,7 +27016,10 @@ def _generic_hydrate_table(conn, table: str) -> bool:
         _generic_mirror_last_hash[(table, "legacy")] = int(meta.get("chunks", 0))  # B-1572: old c<i> keys to delete
     cols = _generic_mirror_table_columns(conn, table)
     if merge:
-        return _generic_merge_log_table(conn, table, rows, cols)
+        ok = _generic_merge_log_table(conn, table, rows, cols)
+        if table == "fno_momo_paper_trades":
+            _momo_paper_dedupe(conn)  # B-1926
+        return ok
     restored = 0
     for row in rows:
         keep = {k: v for k, v in row.items() if k in cols}
@@ -27017,6 +27030,8 @@ def _generic_hydrate_table(conn, table: str) -> bool:
         conn.execute(f"INSERT OR REPLACE INTO {table} ({names}) VALUES ({marks})", tuple(keep.values()))
         restored += 1
     conn.commit()
+    if table == "fno_momo_paper_trades":
+        _momo_paper_dedupe(conn)  # B-1926
     if restored:
         print(f"[table_mirror] restored {restored} row(s) into {table} from Upstash")
     return True
@@ -41916,6 +41931,32 @@ def _momo_paper_rank(r: dict) -> tuple:
             float(r.get("last_ts") or 0), len(str(r.get("price_path") or "")))
 
 
+def _momo_paper_dedupe(conn) -> int:
+    """B-1926: View 6 paper rows held 2-3 copies of the same trade (1,652 of 3,080 rows in the 07-Dec git archive, ids
+    1 / 773 / 1653 ...: whole-table re-inserts from restores before 04-Dec). Every copy counted in the per-tag totals
+    and in the View 6 viability sample, so n and the paper P&L read ~2-3x. Keeps one row per (tag, opened_ts, contract):
+    the most advanced (closed over open, later close / last tick), lowest id on a tie. Returns rows deleted."""
+    best, drop = {}, []
+    for r in conn.execute("SELECT * FROM fno_momo_paper_trades ORDER BY id").fetchall():
+        r = dict(r)
+        k = _momo_paper_key(r)
+        o = best.get(k)
+        if o is None:
+            best[k] = r
+        elif _momo_paper_rank(r) > _momo_paper_rank(o):
+            drop.append(o["id"])
+            best[k] = r
+        else:
+            drop.append(r["id"])
+    for i in range(0, len(drop), 500):
+        chunk = drop[i:i + 500]
+        conn.execute(f"DELETE FROM fno_momo_paper_trades WHERE id IN ({','.join('?' for _ in chunk)})", tuple(chunk))
+    if drop:
+        conn.commit()
+        print(f"[table_mirror] B-1926: removed {len(drop)} duplicate fno_momo_paper_trades row(s)")
+    return len(drop)
+
+
 def _momo_paper_merge_rows(remote: list, local: list) -> list:
     """B-1770: union on (tag, opened_ts, contract); for a key both hold the more advanced row wins (closed over open, then
     the later close/last tick). ids are dropped (they restart after a wipe). Never drops a remote row."""
@@ -41965,6 +42006,7 @@ def _momo_paper_git_restore(repo: str) -> bool:
                     continue
                 n += 1
             conn.commit()
+            _momo_paper_dedupe(conn)  # B-1926
     if n:
         print(f"[table_mirror] B-1770: merged {n} fno_momo_paper_trades row(s) from the git copies")
     _git_tier_hydrated.add("fno_momo_paper_trades")
@@ -46596,6 +46638,67 @@ FNO_MOMO_B1891_GRID = tuple(_b1866_variant(b, fc, fkw, ec, tr, hs) for b in _B18
 FNO_MOMO_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_B1891_GRID
 FNO_MOMO_ALL_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_RETIRED_VARIANTS
 FNO_V6_PARKED_MARKERS = FNO_V6_PARKED_MARKERS + ("_c3_",)
+# B-1926 (user 2026-12-08 "based on today's trading ... make newer strategies so that more permutations n combinations
+#   come into picture using ur market research and back tests ... add in view 5,6,7 for trading tomorrow onwards"):
+#   stage 4. Method: every DISTINCT View 6 paper entry 30-Nov..07-Dec (520 entries after collapsing the tags that share
+#   one entry and the B-1926 duplicate rows), replayed on its recorded premium path (fills at the observed price, so
+#   no stop-price optimism) over 2,127 exits (trail 2-15% x hold 15-120 min x fixed stop x target x trail arm) x 17
+#   entry filters x 6 families. Kept only cells with PFnet > 1, >= 20 entries, profitable with their BEST DAY REMOVED
+#   (07-Dec alone carried most of the family's paper P&L: one NIFTY 25800 CE +96% leg counted by 16 tags) and green on
+#   all but <= 2 days. Survivors, net of the 0.8% cost:
+#     mom5m15m_idxdir + |index day move| >= 0.3% + 20% target, trail 2-3%: n=68, +1.7%/entry, PF 1.57, 4/5 days green;
+#     any momentum family, NIFTY legs only, trail 3% hold 15: n=115, +1.2%/entry, PF 1.33, 6/6 days green;
+#     fast5m + 15-min premium rise >= 3%, trail 2% hold 15: n=40, +1.1%/entry, PF 1.66, 4/5 days green;
+#     fast5m + OI long build-up / short covering, trail 2% hold 15: n=71, +0.6%/entry, PF 1.38.
+#   The filters are applied to the CHOSEN candidate (post-pick, as in the replay), so each variant is its base with
+#   fewer entries, not a different pick. Every tag carries "_c4" and "_c4_" is a parked marker: PAPER ONLY until the
+#   user approves real use and the View 6 viability rule passes on its own deduplicated paper record.
+def _b1926_variant(base, fcode, fkw, ecode, trail, hold_s, target=None):
+    fam_, sig, d_, tf_ = base["tag"].split("__")[:4]
+    v = {k: x for k, x in base.items() if k not in ("target",)}
+    v.update(fkw, trail=trail, max_hold_s=hold_s, hold_any_gate=True, tag=f"{fam_}__{sig}_{fcode}__{d_}__{tf_}__{ecode}__v1")
+    if target:
+        v["target"] = target
+    return v
+
+
+_B1926_MOM = _B1866_BASES  # (lev40, plain) mom5m15m_idxdir_delta_ivatm, the same bases as stages 1-3
+_B1926_BASE = {t: next(v for v in FNO_MOMO_VARIANTS if v["tag"] == t) for t in (
+    "fno_atmchain_momo__atm10_mom5m15m_idxconfirm_delta_ivrel__long_opt__5m__trail2_hold15__v1",
+    "fno_mostactive_momo__fast5m_idxconfirm_delta_ivrel_alldte__long_opt__5m__trail2_hold15__v1",
+    "fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1")}
+_B1926_FAST = _B1926_BASE["fno_mostactive_momo__fast5m_idxconfirm_delta_ivrel_alldte__long_opt__5m__trail2_hold15__v1"]
+FNO_MOMO_B1926_GRID = tuple(
+    [_b1926_variant(b, "c4_idxstrong", {"c4_min_index_abs_pct": 0.3}, ec, tr, hs, 0.20) for b in _B1926_MOM
+     for ec, tr, hs in (("trail2_tgt20_hold30", 0.02, 1800), ("trail3_tgt20_hold45", 0.03, 2700))]
+    + [_b1926_variant(b, "c4_niftypost", {"c4_underlyings": ("NIFTY",)}, ec, tr, hs)
+       for b in (_B1926_MOM[1],) + tuple(_B1926_BASE.values())
+       for ec, tr, hs in (("trail3_hold15", 0.03, 900), ("trail5_hold45", 0.05, 2700))]
+    + [_b1926_variant(_B1926_FAST, "c4_chg15ge3", {"c4_min_chg15_pct": 3.0}, ec, tr, hs)
+       for ec, tr, hs in (("trail2_hold15", 0.02, 900), ("trail3_hold15", 0.03, 900))]
+    + [_b1926_variant(_B1926_FAST, "c4_oibuild", {"c4_oi_builds": ("long_buildup", "short_covering")},
+                      "trail2_hold15", 0.02, 900)])
+FNO_MOMO_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_B1926_GRID
+FNO_MOMO_ALL_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_RETIRED_VARIANTS
+FNO_V6_PARKED_MARKERS = FNO_V6_PARKED_MARKERS + ("_c4_",)
+
+
+def _fno_c4_skip(variant, metrics, index_pct, underlying):
+    """B-1926: the stage-4 filters on the CHOSEN candidate (None = enter). No knob = None (every earlier variant)."""
+    v = variant or {}
+    und = v.get("c4_underlyings")
+    if und and underlying not in und:
+        return "skipped_c4_index"
+    mi = v.get("c4_min_index_abs_pct")
+    if mi is not None and (index_pct is None or abs(float(index_pct)) < float(mi)):
+        return "skipped_c4_index_move_small"
+    mc = v.get("c4_min_chg15_pct")
+    if mc is not None and ((metrics or {}).get("chg15_pct") is None or float(metrics["chg15_pct"]) < float(mc)):
+        return "skipped_c4_chg15_small"
+    ob = v.get("c4_oi_builds")
+    if ob and (metrics or {}).get("oi_build") not in ob:
+        return "skipped_c4_oi_build"
+    return None
 
 
 def _fno_v6_parked(tag) -> bool:
@@ -47635,7 +47738,7 @@ def _fno_momo_step(conn, now=None, snapshot=None, now_ts=None, variant=None, quo
             reason, fill = "target_hit", round(row["entry_price"] * (1.0 + target), 4)
         elif _fno_quote_stale(held_path, price, now_ts):
             reason = FNO_STALE_EXIT_REASON  # B-1750: frozen quote; the row is left out of the View 6 stats
-        elif (variant["gate"] in ("fast_v3", "pullback_v4", FNO_ATMC_GATE)
+        elif ((variant["gate"] in ("fast_v3", "pullback_v4", FNO_ATMC_GATE) or variant.get("hold_any_gate"))  # B-1926
               and now_ts - (row["opened_ts"] or now_ts) >= variant.get("max_hold_s", FNO_V3_MAX_HOLD_S)):
             reason = ("time_exit_15min" if variant.get("max_hold_s", FNO_V3_MAX_HOLD_S) == FNO_V3_MAX_HOLD_S
                       else f"time_exit_{int(variant['max_hold_s'] // 60)}min")  # B-1715 15 min; B-1772 per-variant hold
@@ -47726,6 +47829,10 @@ def _fno_momo_step(conn, now=None, snapshot=None, now_ts=None, variant=None, quo
                 if atr_stop is None:
                     senti, oig_skip = False, atr_d
                     print(f"[FNO_MOMO] {tag} {atr_d} {cand.get('contract')} (no entry)")
+            if senti is True:  # B-1926 stage-4 filters on the chosen candidate (None for every earlier variant)
+                _c4 = _fno_c4_skip(variant, om, pct.get(cand["underlying"]), cand["underlying"])
+                if _c4:
+                    senti, oig_skip = False, _c4
             if senti is not True:
                 scan["skip"] = oig_skip or ("skipped_sentiment_unknown" if senti is None else "skipped_sentiment_disagrees")
             else:

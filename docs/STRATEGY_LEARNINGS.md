@@ -3061,3 +3061,16 @@ Profit-booking / exit takeaway: exits that look spectacular in pooled stats (hug
 - Rolls 62/63/71/87/88 (B-1866 `_cmb_` paper twins) took 0 trades; the parent family took 1 (vs 8-20 on 07-Dec). Five market-hours deploys each wiped the memory-only ATM-leg samples, so 5/15-min momentum had no base for ~15 min per boot (~90 min lost). NIFTY expiry day was also a flat round trip (25885 -> 26142 -> ~25935).
 - The per-variant 5-min scan clock means twins on the same signal do not see the same entries; the one 13:52 entry (-42%) was missed by the lev40 cmb twins. Compare twins over weeks, not one day.
 - Profit-booking / exit takeaway: no exit lesson today; the lone entry lost 42% to the trailing SL in 18 min on an expiry-day ₹39 premium, so the roomier-exit twins were not tested. Keep state that feeds entry signals in Upstash, and batch deploys outside market hours so restarts don't cost entries.
+
+## 2026-12-08 - B-1926 stage 4 (Views 5/6/7): count distinct entries, not tags
+- The View 6 paper archive held 2-3 copies of 1,652 trades (restore re-inserts). Per-tag sums were ~3x reality; the top
+  tag's PF fell 3.62 -> 2.26 after dedup. Always dedupe on (tag, opened_ts, contract) before any paper statistic.
+- Grid tags share entries: one 07-Dec NIFTY 25800 CE +96% leg was counted by 16 tags, and 07-Dec alone held 349 of 497
+  rows of the best family. Rank combinations on DISTINCT entries and require them to stay green with the best day removed.
+- Paper fills at the stop price flatter results: with observed-price fills the mostactive family goes +28% -> -642% and
+  atmchain +51% -> -150%; only the mom5m15m_idxdir family stays clearly positive (+1,854% over 497 dedup rows).
+- Survivors of the distinct-entry replay: strong index days (|index| >= 0.3%) + 20% target (+1.7%/entry), NIFTY legs
+  only across every momentum family (+1.2%/entry, green 6/6 days), 15-min premium rise >= 3% on fast5m (+1.1%).
+- View 7: every spread/strangle cell negative; a 2% trail on a spread's value is whipsawed by its own bid/ask noise.
+- Profit-booking / exit takeaway: on index options a fixed 20% target with a tight 2-3% trail beat roomy trails on
+  strong-index days once fills are taken at the observed price; spreads need a target or a wide (8%) trail, never 2%.

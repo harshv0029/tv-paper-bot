@@ -220,6 +220,7 @@ def build():
     out += _b1866_grid()  # B-1866
     out += _b1891_grid()  # B-1891
     out += _b1867_news_grid()  # B-1867
+    out += _b1926_grid()  # B-1926
     out = [dataclasses.replace(d, notes=REACTIVATED_X + d.notes) if "RETIRED" in (d.notes or "") else d
            for d in out]  # B-1778
     for knob, desc in ATMCL_GRID:  # B-1772 exit grid on the lev40 twin
@@ -427,4 +428,51 @@ def _b1835_b1836():
             notes=(f"ACTIVE paper plan. Same entry as roll 7; initial stop = entry - {k} x index 5-min ATR x |delta| "
                    "(skipped_atr_stop_unavailable without index ATR or delta), then the 2% trail once it locks "
                    "break-even; 15-min hold. Net of 0.8% cost. PAPER ONLY.")))
+    return out
+
+
+B1926_EVIDENCE = ("B-1926 replay: 520 DISTINCT View 6 paper entries 30-Nov..07-Dec on their recorded premium paths, "
+                  "observed-price fills, 2,127 exits x 17 filters; kept only PFnet > 1, n >= 20, profitable with the best "
+                  "day removed. ")
+
+
+def _b1926_grid():
+    """B-1926 (user 2026-12-08): stage 4 PAPER grid in View 6 (parked marker _c4_) + View 5 solo-source news."""
+    mom = ("fno_atm10top5_momo", ("mom5m15m_idxdir_delta_ivatm_lev40", "mom5m15m_idxdir_delta_ivatm"))
+    cells = [(mom[0], sig, "c4_idxstrong", ex, "|index day move| >= 0.3% on the chosen leg's index, 20% target",
+              "n=68, +1.7%/entry, PF 1.57, 4/5 days green") for sig in mom[1]
+             for ex in ("trail2_tgt20_hold30", "trail3_tgt20_hold45")]
+    for fam, sig in (("fno_atm10top5_momo", "mom5m15m_idxdir_delta_ivatm"),
+                     ("fno_atmchain_momo", "atm10_mom5m15m_idxconfirm_delta_ivrel"),
+                     ("fno_mostactive_momo", "fast5m_idxconfirm_delta_ivrel_alldte"),
+                     ("fno_mostactive_momo", "top3_max_gain")):
+        cells += [(fam, sig, "c4_niftypost", ex, "chosen leg is a NIFTY leg",
+                   "any momentum family, NIFTY legs: n=115, +1.2%/entry, PF 1.33, 6/6 days green")
+                  for ex in ("trail3_hold15", "trail5_hold45")]
+    fsig = "fast5m_idxconfirm_delta_ivrel_alldte"
+    cells += [("fno_mostactive_momo", fsig, "c4_chg15ge3", ex, "leg premium up >= 3% over 15 min",
+               "n=40, +1.1%/entry, PF 1.66, 4/5 days green") for ex in ("trail2_hold15", "trail3_hold15")]
+    cells.append(("fno_mostactive_momo", fsig, "c4_oibuild", "trail2_hold15", "OI long build-up or short covering",
+                  "n=71, +0.6%/entry, PF 1.38"))
+    out = []
+    for fam, sig, f, ex, fdesc, ev in cells:
+        out.append(sr.StrategyDef(
+            name=f"{fam}__{sig}_{f}__long_opt__5m__{ex}__v1", asset_class=sr.AssetClass.OPTIONS,
+            categories=(sr.TradeCategory.OPTIONS,), timeframe="5m", status=sr.StrategyStatus.RESEARCH,
+            entry_fn=None, metrics=None, source="main.py FNO_MOMO_B1926_GRID (B-1926)", evidence=B1926_EVIDENCE + ev,
+            notes=("ACTIVE paper plan. Base " + sig + ". Filter on the chosen candidate: " + fdesc + ". Exit: " + ex +
+                   ", sentiment flip, stale quote, 15:15 forced. Net of 0.8% cost. PAPER ONLY (parked _c4_).")))
+    for d in ("long", "short"):
+        for st, tr, h in ((2, 1.0, 2), (5, 1.5, 3), (3, 0.5, 7)):
+            out.append(sr.StrategyDef(
+                name=f"news_event__confident_solo__{d}__1d__s{st}_t{tr:.1f}_h{h}d__v1".replace(".", "p"),
+                asset_class=sr.AssetClass.EQUITY_SWING if d == "long" else sr.AssetClass.EQUITY_INTRADAY,
+                categories=(sr.TradeCategory.SWING if d == "long" else sr.TradeCategory.SHORT_SELL,),
+                timeframe="1d", status=sr.StrategyStatus.RESEARCH, entry_fn=None, metrics=None,
+                source="main.py NEWS_VARIANTS filter solo / _news_variants_step (B-1926)",
+                evidence=("No confirmed (2-publisher) news fired 03..08-Dec, so the B-1867 grid has no rows. "
+                          "Hypothesis: one trusted publisher's hard event + a confident score. Paper evidence only."),
+                notes=(f"ACTIVE paper plan. Gate: confident score + 1 trusted publisher hard event. Exit: {st}% stop, "
+                       f"trail {tr}%, max hold {h} days, sentiment weak / news reversed"
+                       + (" / 14:50 IST flatten" if d == "short" else "") + ". Net of 0.8% cost. PAPER ONLY.")))
     return out
