@@ -23852,8 +23852,8 @@
    "entry_price": 126.15,
    "peak_price": 130.3,
    "stop_price": 127.694,
-   "last_price": 130.3,
-   "last_ts": 1796714493.0625587,
+   "last_price": 128.75,
+   "last_ts": 1796714524.9637706,
    "entry_pchange": 80.34,
    "open_reason": "SENSEX ATM +-10 leg (best None% 5-min rise of the passing legs), 174124 contracts, index 0.46% / NIFTY 0.43%, gate basic on atm10_top5; OI flat, IV 17.97%, delta 0.197, theta -79.1269/day (62.7% of premium)",
    "close_ts": null,
@@ -23866,7 +23866,7 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 11535.0, \"oi_change\": 0.0, \"oi_build\": \"flat\", \"oi_change_basis\": \"since 12:47 IST\", \"iv_pct\": 17.97, \"delta\": 0.197, \"gamma\": 0.000239, \"theta_per_day\": -79.1269, \"vega_per_vol_pt\": 17.9056, \"theta_frac\": 0.6272, \"days_to_expiry\": 2.11}, \"index_pct\": 0.46, \"nifty_pct\": 0.43, \"rank\": 41, \"gate\": \"basic\"}",
    "trough_price": 125.45,
-   "price_path": "[[1796714344.1,126.15],[1796714384.5,125.45],[1796714422.2,125.45],[1796714446.1,130.3],[1796714493.1,130.3]]"
+   "price_path": "[[1796714344.1,126.15],[1796714384.5,125.45],[1796714422.2,125.45],[1796714446.1,130.3],[1796714493.1,130.3],[1796714507.1,128.75],[1796714525.0,128.75]]"
   },
   {
    "tag": "fno_mostactive_momo__top3_max_gain_strictsenti__long_opt__5m__trail2__v1",
@@ -23879,8 +23879,8 @@
    "entry_price": 126.15,
    "peak_price": 130.3,
    "stop_price": 127.694,
-   "last_price": 130.3,
-   "last_ts": 1796714493.0766196,
+   "last_price": 128.75,
+   "last_ts": 1796714524.9677825,
    "entry_pchange": 80.34,
    "open_reason": "SENSEX ATM +-10 leg (best None% 5-min rise of the passing legs), 174124 contracts, index 0.46% / NIFTY 0.43%, gate strict on atm10_top5; OI flat, IV 17.97%, delta 0.197, theta -79.1269/day (62.7% of premium)",
    "close_ts": null,
@@ -23893,8 +23893,8 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 11535.0, \"oi_change\": 0.0, \"oi_build\": \"flat\", \"oi_change_basis\": \"since 12:47 IST\", \"iv_pct\": 17.97, \"delta\": 0.197, \"gamma\": 0.000239, \"theta_per_day\": -79.1269, \"vega_per_vol_pt\": 17.9055, \"theta_frac\": 0.6272, \"days_to_expiry\": 2.11}, \"index_pct\": 0.46, \"nifty_pct\": 0.43, \"rank\": 41, \"gate\": \"strict\"}",
    "trough_price": 125.45,
-   "price_path": "[[1796714344.3,126.15],[1796714385.6,125.45],[1796714422.2,125.45],[1796714446.9,130.3],[1796714493.1,130.3]]"
+   "price_path": "[[1796714344.3,126.15],[1796714385.6,125.45],[1796714422.2,125.45],[1796714446.9,130.3],[1796714493.1,130.3],[1796714508.1,128.75],[1796714525.0,128.75]]"
   }
  ],
- "synced_at_utc": "2026-12-08T07:21:47Z"
+ "synced_at_utc": "2026-12-08T07:22:15Z"
 }
