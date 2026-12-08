@@ -137,3 +137,26 @@ def test_fno_lot_for_one_scan_per_rows_list(monkeypatch):
         assert main._fno_lot_for("sensex", "28-Jan-2027") == 25
     assert Rows.scans == 1
     assert main._fno_lot_for("SENSEX", "31-Mar-2027") == 99 and main._fno_lot_for("SENSEX") == 99
+
+
+def test_view6_snapshot_cached_and_spot_cache_untouched(monkeypatch):
+    """B-1914: the Kotak spot loops shadowed `c`, so the View 6 snapshot never cached (every page waited up to 20 s)
+    and the last spot entry's ts was reset on every pass (its quote never refreshed)."""
+    row = {"contract": "NIFTY 30-Dec-2026 26000 CE", "lastPrice": 10, "pChange": 1}
+    spot = {"SENSEX": {"ts": 1.0, "last": 80000.0, "open": 79900.0, "pct": 0.5}}
+    monkeypatch.setattr(main, "_FNO_BY_INDEX_CACHE", {"ts": 0.0, "data": None})
+    monkeypatch.setattr(main, "_FNO_KOTAK_SPOT_CACHE", spot)
+    monkeypatch.setattr(main, "_fno_most_active_fetch", lambda *a, **k: {"lists": {"index_calls": [row]}})
+    monkeypatch.setattr(main, "_fno_group_by_index", lambda rows, n: {"NIFTY": list(rows)})
+    monkeypatch.setattr(main, "_FNO_INDEX_UNDERLYINGS", ("NIFTY",))
+    monkeypatch.setattr(main, "FNO_VIEW6_MIN_ROWS", 0)
+    monkeypatch.setattr(main, "_fno_index_day_changes", lambda: {"NIFTY": 0.3})
+    monkeypatch.setattr(main, "_fno_kotak_spot", lambda u: None)
+    monkeypatch.setattr(main, "_fno_detail_with_kotak_breadth", lambda d, e: d)
+    for f in ("_fno_idx_hist_note", "_fno_hist_record", "_fno_tape_record"):
+        monkeypatch.setattr(main, f, lambda *a, **k: None)
+    snap = main._fno_by_index_snapshot()
+    assert snap["ok"] and main._FNO_BY_INDEX_CACHE["data"] is not None
+    assert spot["SENSEX"] == {"ts": 1.0, "last": 80000.0, "open": 79900.0, "pct": 0.5}
+    assert snap["index_pct"]["SENSEX"] == 0.5 and snap["index_detail"]["SENSEX"]["open"] == 79900.0
+    assert main._fno_by_index_snapshot()["cached"] is True

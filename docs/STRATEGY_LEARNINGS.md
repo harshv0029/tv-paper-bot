@@ -3047,3 +3047,12 @@ Full NSE universe, real main.py functions, both directions, ATR/param sweep, 0.8
 ## 2026-12-08 B-1910 clean book grid re-run (bad-print filter)
 Re-running books 7-12 with keep_frame rejecting any bar whose open/high/low/close moves > 40% from the prior close (and lows <= 0) cut pooled PFnet > 1 cells from 1d 1083 -> 597, 4h 1002 -> 551, 1h 1236 -> 424; 15m rose 28 -> 56 and 5m shows 46. The earlier counts were inflated by Yahoo bad prints (IITL.NS alone carried the dp_flash_fade 4h cells, +4800% net). Lesson: always run per-symbol attribution (PFnet without the top 1/3/5 symbols) before trusting a pooled PFnet; one bad series can create hundreds of "edges".
 Profit-booking / exit takeaway: exits that look spectacular in pooled stats (huge avg_net on few trades) are usually data, not edge; trust cells whose PFnet survives dropping the top 5 symbols.
+
+### 2026-12-08 B-1914: a shadowed loop variable froze one index's Kotak spot and disabled the View 6 cache
+- `for u, c in _FNO_KOTAK_SPOT_CACHE.items()` reused `c` (the snapshot cache), so the snapshot was stored inside a spot
+  entry. The View 6 cache never filled (pages waited up to 20 s), and that spot's TTL was reset each pass, freezing its
+  day % / open / last at the first fetch of the day. Lesson: never reuse a short name for a cache handle inside the same
+  function; a test that asserts the cache is filled AND neighbouring caches are untouched catches it.
+- Profit-booking / exit takeaway: stale index day % or open/last feeds the View 6 sentiment gate; entries (and the real
+  single-leg mirror) on that index may have been decided on a frozen sentiment, so re-check View 6 entry/exit stats per
+  index after the deploy before tuning any option exit off recent results.
