@@ -46061,6 +46061,67 @@ def _fno_quote_stale(samples, price, now_ts: float) -> bool:
 # check, not only the most-active rows in _FNO_PX_HIST.
 _FNO_ATMC_CACHE = {"ts": 0.0, "chains": {}}
 _FNO_ATMC_HIST = {}  # contract -> [(ts, price)], oldest first, FNO_HIST_KEEP_S; <= 6 indices x 42 legs
+# B-1925 (user 2026-12-08 "No trade today in view 6 strategy 62 63 71 87 88 Investigate"): the ATM-leg and index samples
+# were memory-only, so each of today's 5 market-hours restarts blanked the 5/15-min momentum of every ATM-chain variant
+# for ~15 min (skipped_momentum_warming_up), ~90 min of the session in all. Mirrored like B-1684: one Upstash key,
+# compact (whole-second ts offset from a base, 2-dp price), saved at most every FNO_ATMC_HIST_SAVE_S, restored once.
+# Budget (B-1902): ~250 legs x ~17 samples (tape once a minute) ~= 50 KB per save, every 120 s over 375 min x 22 days
+# ~= 0.2 GB/month of Render egress / Upstash bandwidth and ~4k Upstash commands/month.
+FNO_ATMC_HIST_UPSTASH_KEY = "fno_atmc_hist_v1"
+FNO_ATMC_HIST_SAVE_S = 120
+_FNO_ATMC_HIST_SYNC = {"restored": False, "last_save_ts": 0.0, "error": None, "loaded": 0}
+
+
+def _fno_atmc_hist_pack(now_ts: float) -> str:
+    base = int(now_ts) - FNO_HIST_KEEP_S
+    pk = lambda h: [[int(t) - base, round(float(p), 2)] for t, p in h if t >= base]  # noqa: E731
+    return json.dumps({"b": base, "atmc": {k: pk(h) for k, h in _FNO_ATMC_HIST.items() if h},
+                       "idx": {k: pk(h) for k, h in _FNO_IDX_HIST.items() if h}}, separators=(",", ":"))
+
+
+def _fno_atmc_hist_unpack(raw, now_ts: float) -> int:
+    """Merges a packed payload into _FNO_ATMC_HIST / _FNO_IDX_HIST (samples older than FNO_HIST_KEEP_S dropped)."""
+    d = json.loads(raw) if raw else {}
+    base, n = float((d or {}).get("b") or 0), 0
+    for name, tgt in (("atmc", _FNO_ATMC_HIST), ("idx", _FNO_IDX_HIST)):
+        for k, h in ((d or {}).get(name) or {}).items():
+            keep = [(base + float(t), float(p)) for t, p in h if now_ts - (base + float(t)) <= FNO_HIST_KEEP_S]
+            if keep:
+                tgt[k] = sorted(set(keep) | set(tgt.get(k, [])))
+                n += 1
+    return n
+
+
+def _fno_atmc_hist_restore(now_ts: float) -> int:
+    if _FNO_ATMC_HIST_SYNC["restored"] or not (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN):
+        _FNO_ATMC_HIST_SYNC["restored"] = True
+        return 0
+    try:
+        raw = _upstash_get(FNO_ATMC_HIST_UPSTASH_KEY)
+    except Exception as e:  # noqa: BLE001
+        _FNO_ATMC_HIST_SYNC["error"] = f"restore: {str(e)[:120]}"
+        return 0  # retried on the next sample
+    _FNO_ATMC_HIST_SYNC["restored"] = True
+    try:
+        _FNO_ATMC_HIST_SYNC["loaded"] = _fno_atmc_hist_unpack(raw, now_ts)
+    except (ValueError, TypeError, AttributeError) as e:
+        _FNO_ATMC_HIST_SYNC["error"] = f"unpack: {str(e)[:120]}"
+    return _FNO_ATMC_HIST_SYNC["loaded"]
+
+
+def _fno_atmc_hist_save(now_ts: float) -> bool:
+    if not (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN) or not _FNO_ATMC_HIST_SYNC["restored"]:
+        return False  # never overwrite the remote copy before it was read
+    if now_ts - _FNO_ATMC_HIST_SYNC["last_save_ts"] < FNO_ATMC_HIST_SAVE_S:
+        return False
+    _FNO_ATMC_HIST_SYNC["last_save_ts"] = now_ts
+    try:
+        _upstash_set(FNO_ATMC_HIST_UPSTASH_KEY, _fno_atmc_hist_pack(now_ts))
+        _FNO_ATMC_HIST_SYNC["error"] = None
+        return True
+    except Exception as e:  # noqa: BLE001
+        _FNO_ATMC_HIST_SYNC["error"] = f"save: {str(e)[:120]}"
+        return False
 
 
 def _fno_atmc_note(chains: dict, now_ts: float) -> None:
@@ -46069,6 +46130,7 @@ def _fno_atmc_note(chains: dict, now_ts: float) -> None:
         if not chains:
             return
         _FNO_ATMC_CACHE.update(ts=now_ts, chains=dict(chains))
+        _fno_atmc_hist_restore(now_ts)  # B-1925: once per boot, before the first new sample
         for w, _atm in chains.values():
             for r in w or []:
                 px = _fno_num(r.get("lastPrice"))
@@ -46082,6 +46144,7 @@ def _fno_atmc_note(chains: dict, now_ts: float) -> None:
                 _FNO_ATMC_HIST[k] = h
             else:
                 del _FNO_ATMC_HIST[k]
+        _fno_atmc_hist_save(now_ts)  # B-1925
     except Exception as e:  # noqa: BLE001
         _FNO_TAPE_STATE["last_error"] = f"atmc note: {str(e)[:120]}"
 

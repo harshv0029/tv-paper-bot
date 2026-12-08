@@ -3056,3 +3056,8 @@ Profit-booking / exit takeaway: exits that look spectacular in pooled stats (hug
 - Profit-booking / exit takeaway: stale index day % or open/last feeds the View 6 sentiment gate; entries (and the real
   single-leg mirror) on that index may have been decided on a frozen sentiment, so re-check View 6 entry/exit stats per
   index after the deploy before tuning any option exit off recent results.
+
+### 2026-12-08 B-1925: View 6 ATM-chain variants idle on a restart-heavy expiry day
+- Rolls 62/63/71/87/88 (B-1866 `_cmb_` paper twins) took 0 trades; the parent family took 1 (vs 8-20 on 07-Dec). Five market-hours deploys each wiped the memory-only ATM-leg samples, so 5/15-min momentum had no base for ~15 min per boot (~90 min lost). NIFTY expiry day was also a flat round trip (25885 -> 26142 -> ~25935).
+- The per-variant 5-min scan clock means twins on the same signal do not see the same entries; the one 13:52 entry (-42%) was missed by the lev40 cmb twins. Compare twins over weeks, not one day.
+- Profit-booking / exit takeaway: no exit lesson today; the lone entry lost 42% to the trailing SL in 18 min on an expiry-day ₹39 premium, so the roomier-exit twins were not tested. Keep state that feeds entry signals in Upstash, and batch deploys outside market hours so restarts don't cost entries.

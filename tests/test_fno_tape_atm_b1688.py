@@ -97,7 +97,7 @@ def test_record_stores_chain_compresses_upstash_and_restores(env):
     chains = {u: main._fno_atm_window(_chain(u)) for u in ("NIFTY", "BANKNIFTY")}
     assert main._fno_tape_record(GROUPS, {"INDIAVIX": -1.5}, now=MON, chains=chains,
                                  index_detail={"INDIAVIX": {"last": 15.0}})
-    (key, val), = env.kv.items()
+    (key, val), = ((k, v) for k, v in env.kv.items() if k != main.FNO_ATMC_HIST_UPSTASH_KEY)  # B-1925 mirror aside
     assert key == "fno_tape_v2:2026-11-23:1000" and val.startswith("z:")
     assert main._FNO_TAPE_STATE["atm_indices"] == ["BANKNIFTY", "NIFTY"]
     os.remove(main.DB_PATH)  # Render wipe
