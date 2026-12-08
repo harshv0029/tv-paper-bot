@@ -168707,7 +168707,43 @@
    "prev_state": "none",
    "new_state": "resting BUY trigger Rs2016.80",
    "detail": "reason: resting buy-stop placed so the open short is protected"
+  },
+  {
+   "id": 14062,
+   "ts": 1796703715.7670434,
+   "symbol": "BHARATFORG.NS",
+   "kotak_trading_symbol": "BHARATFORG-EQ",
+   "leg": "short_cover",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "short 2",
+   "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+   "detail": "reason: news_exit: confirmed news against a short: 'upper circuit' reported by moneycontrol, ndtvprofit; stock news score 0.329 - Data Patterns hits 10% upper circuit, Bharat Forge, BEML rally on Rs 15,000-crore fighter aircraft project win"
+  },
+  {
+   "id": 14063,
+   "ts": 1796703720.5571208,
+   "symbol": "BHARATFORG.NS",
+   "kotak_trading_symbol": "BHARATFORG-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261208000126694",
+   "prev_state": "resting @ Rs2016.8",
+   "new_state": "cancelled (position covering)",
+   "detail": "reason: news_exit: confirmed news against a short: 'upper circuit' reported by moneycontrol, ndtvprofit; stock news score 0.329 - Data Patterns hits 10% upper circuit, Bharat Forge, BEML rally on Rs 15,000-crore fighter aircraft project win"
+  },
+  {
+   "id": 14064,
+   "ts": 1796703728.2754424,
+   "symbol": "BHARATFORG.NS",
+   "kotak_trading_symbol": "BHARATFORG-EQ",
+   "leg": "short_cover",
+   "event": "confirmed",
+   "order_id": "261208000146052",
+   "prev_state": "short 2",
+   "new_state": "no position",
+   "detail": "reason: news_exit: confirmed news against a short: 'upper circuit' reported by moneycontrol, ndtvprofit; stock news score 0.329 - Data Patterns hits 10% upper circuit, Bharat Forge, BEML rally on Rs 15,000-crore fighter aircraft project win"
   }
  ],
- "synced_at_utc": "2026-12-08T04:15:05Z"
+ "synced_at_utc": "2026-12-08T04:22:20Z"
 }
