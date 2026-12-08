@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Trade View 9 - Futures + option hedge</title>
+<style>
+  :root{--bg:#080b0f;--panel:#12181f;--panel-2:#161e27;--border:#232d3a;--text:#e7ecf2;--muted:#7c8a9c;--up:#22c55e;--down:#ef4444;--accent:#3b82f6;--warn:#f59e0b;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,-apple-system,sans-serif;padding:16px;}
+  .mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;}
+  h1{font-size:16px;font-weight:700;margin:0 0 3px;}
+  h2{font-size:13px;font-weight:700;margin:18px 0 6px;}
+  .sub{color:var(--muted);font-size:11px;margin-bottom:10px;line-height:1.5;}
+  .mode{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;background:rgba(245,158,11,.14);color:var(--warn);}
+  .wrap{background:var(--panel);border:1px solid var(--border);border-radius:10px;overflow:auto;}
+  table{border-collapse:collapse;width:100%;font-size:11.5px;}
+  th{background:var(--panel-2);color:var(--muted);text-align:left;font-weight:600;padding:6px 8px;white-space:nowrap;}
+  td{padding:5px 8px;border-top:1px solid var(--border);white-space:nowrap;}
+  .up{color:var(--up);} .down{color:var(--down);} .muted{color:var(--muted);}
+</style>
+</head>
+<body>
+<h1>View 9 · Futures + option hedge <span class="mode">PAPER</span></h1>
+<div class="sub" id="rule">loading…</div>
+<h2>Strategies (closed trades, net of F&amp;O costs)</h2>
+<div class="wrap"><table id="var"><thead><tr><th>Strategy</th><th>Trades</th><th>Win %</th><th>PF net</th><th>Net Rs</th><th>Avg % on capital</th></tr></thead><tbody></tbody></table></div>
+<h2>Open</h2>
+<div class="wrap"><table id="open"><thead><tr><th>Opened</th><th>Symbol</th><th>Dir</th><th>Source</th><th>Future</th><th>Entry</th><th>Last</th><th>Hedge</th><th>Hedge in → last</th><th>MTM Rs</th></tr></thead><tbody></tbody></table></div>
+<h2>Closed</h2>
+<div class="wrap"><table id="closed"><thead><tr><th>Opened</th><th>Closed</th><th>Symbol</th><th>Dir</th><th>Source</th><th>Fut in → out</th><th>Hedge in → out</th><th>Net Rs</th><th>% cap</th><th>Why</th></tr></thead><tbody></tbody></table></div>
+<h2>Skipped paper entries (recent)</h2>
+<div class="wrap"><table id="skips"><thead><tr><th>Time</th><th>Engine</th><th>Symbol</th><th>Reason</th><th>Detail</th></tr></thead><tbody></tbody></table></div>
+<script>
+const V=9, HEDGE=V===9;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num=(x,d=2)=>x==null?'–':Number(x).toFixed(d);
+const pc=x=>x==null?'':(x>0?'up':(x<0?'down':''));
+function rowsTo(id,html){document.querySelector('#'+id+' tbody').innerHTML=html||'<tr><td class="muted" colspan="12">none yet</td></tr>';}
+async function load(){
+  try{
+    const r=await fetch('/fno-fut-paper?view='+V,{cache:'no-store'}); const d=await r.json();
+    document.getElementById('rule').textContent='Rule: '+d.rule+'. Mirrors paper entries since '+(d.since_ist||'')+'. No real orders.';
+    rowsTo('var',d.variants.map(v=>`<tr><td class="mono">${esc(v.tag)}</td><td>${v.trades||0}</td><td>${num(v.win_pct,1)}</td><td>${num(v.pf_net)}</td><td class="${pc(v.net_inr)}">${num(v.net_inr)}</td><td class="${pc(v.avg_pct)}">${num(v.avg_pct,3)}</td></tr>`).join(''));
+    rowsTo('open',d.open.map(o=>{const m=o.open_mtm||{};return `<tr><td>${esc(o.opened_ist)}</td><td>${esc(o.symbol)}</td><td>${esc(o.direction)}</td><td>${esc(o.src_engine)} · ${esc(o.src_strategy)}</td><td class="mono">${esc(o.fut_symbol)} ×${o.lot_size}</td><td>${num(o.fut_entry)}</td><td>${num(o.fut_last)}</td>${HEDGE?`<td class="mono">${esc(o.opt_symbol)}</td><td>${num(o.opt_entry)} → ${num(o.opt_last)}</td>`:''}<td class="${pc(m.net_inr)}">${num(m.net_inr)}</td></tr>`}).join(''));
+    rowsTo('closed',d.closed.map(o=>`<tr><td>${esc(o.opened_ist)}</td><td>${esc(o.closed_ist)}</td><td>${esc(o.symbol)}</td><td>${esc(o.direction)}</td><td>${esc(o.src_engine)} · ${esc(o.src_strategy)}</td><td>${num(o.fut_entry)} → ${num(o.fut_exit)}</td>${HEDGE?`<td>${esc(o.opt_symbol)} ${num(o.opt_entry)} → ${num(o.opt_exit)}</td>`:''}<td class="${pc(o.net_inr)}">${num(o.net_inr)}</td><td class="${pc(o.net_pct)}">${num(o.net_pct,3)}</td><td>${esc(o.close_reason)}</td></tr>`).join(''));
+    rowsTo('skips',d.skips.map(s=>`<tr><td>${esc(s.ist)}</td><td>${esc(s.engine)}</td><td>${esc(s.symbol)}</td><td>${esc(s.reason)}</td><td>${esc(s.detail)}</td></tr>`).join(''));
+  }catch(e){document.getElementById('rule').textContent='load failed: '+e;}
+}
+load(); setInterval(load,10000);
+</script>
+</body>
+</html>

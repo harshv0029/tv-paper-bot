@@ -120,6 +120,9 @@ full file wins.
   `docs/view6_rolls.json`; run `scripts/view6_rolls.py` after adding a variant. Tags stay immutable.
 - View 7 multi-leg options (B-1801, user 2026-12-01): PAPER ONLY, `fno_multileg.py` + `_fno_ml_*`, /trade-view7, own
   viability rule (definition only), names `<roll>_MULTI_<tag>` (`docs/view7_rolls.json`, `scripts/view7_rolls.py`).
+- Views 8/9 (B-1930, user 2026-12-08): PAPER ONLY, `fno_futhedge.py` + `_fno_fut_*`. A View 1-viable buy/short/swing/
+  swing-short paper entry on an F&O stock opens 1 lot of its future (View 8) and future + bought put/call hedge (View 9);
+  closes when that paper trade closes. /trade-view8, /trade-view9, /fno-fut-paper.
 - `docs/STRATEGY_LEARNINGS.md`: add an entry for every strategy, result or exit discussion.
   End each entry with a "Profit-booking / exit takeaway" line.
 

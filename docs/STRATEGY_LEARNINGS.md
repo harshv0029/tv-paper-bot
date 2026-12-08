@@ -3083,3 +3083,13 @@ Profit-booking / exit takeaway: exits that look spectacular in pooled stats (hug
   open replay and hides how many real setups there were.
 - Profit-booking / exit takeaway: a news exit should only fire on the stock's own event; a state exit at breakeven on
   a small position loses the 0.8% round-trip cost, so the exit rule needs a cost-aware minimum move (research only).
+
+## 2026-12-08 B-1930 Views 8/9: equity paper triggers mirrored into stock futures (paper)
+- Idea: the equity engines already decide WHEN (View 1-viable strategy fires) and WHEN TO LEAVE (paper exit). A stock
+  future carries the same direction at about 5x leverage on margin with far lower costs than 0.8% equity round trips
+  (Kotak F&O: about 0.06% of notional), and it can stay short overnight, which cash equity cannot.
+- View 9 tests whether a bought put/call (ATM vs 2 strikes OTM) pays for itself on these trades: it caps the gap risk
+  of overnight swing legs but costs premium and theta every day held.
+- Results start 09-Dec; judge per source engine and per hedge variant on net INR and return on capital, n >= 20.
+- Profit-booking / exit takeaway: the future exits exactly when the equity paper trade exits, so any exit improvement
+  found for the equity strategy transfers; the hedge's own value at exit is part of the result, never sold separately.

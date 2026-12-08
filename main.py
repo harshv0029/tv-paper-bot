@@ -1229,6 +1229,22 @@ def init_db():
         )
         conn.execute("CREATE TABLE IF NOT EXISTS fno_ml_viability (id INTEGER PRIMARY KEY AUTOINCREMENT, "
                      "slots TEXT NOT NULL, saved_at REAL NOT NULL, saved_by TEXT)")
+        # B-1930: Views 8/9 stock futures (+ protective option) PAPER trades that follow the equity paper engines.
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS fno_fut_paper_trades (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, view INTEGER NOT NULL, tag TEXT NOT NULL, day TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'open', src_engine TEXT NOT NULL, src_strategy TEXT, symbol TEXT NOT NULL,
+                direction TEXT NOT NULL, src_entry_ts REAL NOT NULL, src_entry_price REAL, opened_ts REAL NOT NULL,
+                lot_size REAL NOT NULL, fut_symbol TEXT, fut_token TEXT, fut_expiry TEXT, fut_entry REAL NOT NULL,
+                fut_last REAL, opt_symbol TEXT, opt_token TEXT, opt_right TEXT, opt_strike REAL, opt_entry REAL,
+                opt_last REAL, last_ts REAL, open_reason TEXT, close_ts REAL, close_reason TEXT, fut_exit REAL,
+                opt_exit REAL, gross_inr REAL, cost_inr REAL, net_inr REAL, capital_inr REAL, net_pct REAL
+            )
+            """
+        )
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_fno_fut_paper ON fno_fut_paper_trades "
+                     "(tag, src_engine, symbol, src_entry_ts)")
         # B-1794 (user 2026-12-01): View 6's own viability definition for single-leg options (slots, OR). Newest row
         # is the live one; older rows are history. Upstash generic mirror + restore-on-wipe (no state on Render's disk).
         conn.execute(
@@ -26212,6 +26228,7 @@ _GENERIC_MIRROR_TABLES = (
     "fno_option_viability",  # B-1794: View 6 single-leg option viability slots
     "fno_ml_paper_trades",  # B-1801 View 7 (paper only)
     "fno_ml_viability",  # B-1801 View 7 slots
+    "fno_fut_paper_trades",  # B-1930 Views 8/9 (paper only)
     "corporate_action_applied",  # B-1765: once-only bonus/split re-base journal (a re-apply would halve stops twice)
 )
 _GENERIC_MIRROR_ALWAYS_RESTORE = ("trading_control", "real_trading_control")
@@ -47975,6 +47992,7 @@ def _fno_momo_tick_hook() -> None:
             with closing(get_db()) as conn:
                 _fno_momo_eod_sweep(conn)
                 _fno_ml_tick(conn, due=False)  # B-1801
+                _fno_fut_tick(conn, due=False)  # B-1930 Views 8/9 (paper; closes and marks only)
             if _fno_tape_window():  # B-1687 (b): 09:15-09:30 and 15:20-15:30 keep the tape flowing
                 try:
                     _fno_by_index_snapshot()
@@ -47999,6 +48017,7 @@ def _fno_momo_tick_hook() -> None:
                     print(f"[FNO_MOMO] paper pass {v['gate']} failed (non-fatal): {str(e)[:200]}")
             _idxopt_tick(conn)  # B-1746 index ATM option paper engine (never raises)
             _fno_ml_tick(conn, snap=snap)  # B-1801 View 7 multi-leg paper (never raises)
+            _fno_fut_tick(conn)  # B-1930 Views 8/9 futures (+ option hedge) paper (never raises)
         _scan_sla_record("view6_view7_fno_pass", time.time() - _FNO_MOMO_HEALTH["pass_started_ts"],  # B-1875
                          combos=len(FNO_MOMO_VARIANTS) * len(_FNO_INDEX_UNDERLYINGS) + len(_fml.VARIANTS))
     except Exception as e:  # noqa: BLE001
@@ -48291,6 +48310,228 @@ def _fno_ml_tick(conn, snap=None, due=True) -> None:
         print(f"[FNO_ML] paper pass failed (non-fatal): {str(e)[:200]}")
     finally:
         _FNO_ML_HEALTH["pass_done_ts"] = time.time()
+
+# ---------------------------------------------------------------------------------------------------------------
+# B-1930 (user 2026-12-08: "use swing trade entries as trigger for entry into the future of those symbols ... once the
+# exit condition met for that strategy in paper mode, same time exit the future ... View 9 futures and hedging with
+# option legs ... only those for which futures and options both enabled and View 1 viability trigger fires ... for both
+# View 8 and 9"). PAPER ONLY: no Kotak order call in this block. Logic in fno_futhedge.py.
+import fno_futhedge as _ffh
+import nse_fo_chain
+
+_FNO_FUT_TABLE = "fno_fut_paper_trades"
+FNO_FUT_SINCE_TS = 1796754600.0  # 2026-12-09 00:00 IST: older open paper trades (e.g. held swing longs) are not mirrored
+FNO_FUT_OPEN_START_MIN = 9 * 60 + 20
+FNO_FUT_OPEN_END_MIN = 15 * 60
+FNO_FUT_EXPIRY_CLOSE_MIN = 15 * 60 + 15
+FNO_FUT_INTRADAY_EOD_MIN = 15 * 60 + 20
+_FNO_FUT_HEALTH: dict = {"pass_started_ts": None, "pass_done_ts": None, "opened": 0, "closed": 0, "last_error": None,
+                         "skipped_unhydrated": 0}
+_FNO_FUT_DECIDED: dict = {}  # source key -> reason (opened / skipped_*), so each paper entry is judged once
+_FNO_FUT_SKIPS: list = []    # recent skip records (never silent), newest last, capped
+
+
+def _fno_fut_table_ready() -> bool:
+    if not (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN) or _FNO_FUT_TABLE in _generic_mirror_hydrated:
+        return True
+    try:
+        hydrate_generic_tables_from_external(only={_FNO_FUT_TABLE})
+    except Exception as e:  # noqa: BLE001
+        print(f"[FNO_FUT] table restore retry failed (non-fatal): {str(e)[:160]}")
+    return _FNO_FUT_TABLE in _generic_mirror_hydrated
+
+
+def _fno_fut_legs() -> dict:
+    """underlying -> {"future": desc+token, "call": {strike: desc}, "put": {strike: desc}} from the live F&O feed."""
+    import kotak_fo_candle_feed as _kfc
+    out: dict = {}
+    for (_seg, tok), d in _kfc.get_cached_fo_universe().items():
+        u = d.get("underlying")
+        if not u:
+            continue
+        e = out.setdefault(u, {"future": None, "call": {}, "put": {}})
+        x = dict(d, token=str(tok))
+        if d.get("kind") == "future":
+            e["future"] = x
+        elif d.get("kind") == "option" and d.get("right") in ("call", "put") and d.get("strike"):
+            e[d["right"]][float(d["strike"])] = x
+    return out
+
+
+def _fno_fut_price(token, now_ts: float, fresh_s: float = _ffh.PRICE_FRESH_S):
+    """Latest feed price for a contract token, or None when no tick in `fresh_s` seconds."""
+    try:
+        import kotak_fo_candle_feed as _kfc
+        c = _kfc._in_progress_candles.get(str(token))
+        if c and float(c.get("close") or 0) > 0 and now_ts - float(c["bucket_start_ts"]) <= fresh_s + 300:
+            return float(c["close"])
+    except Exception:
+        pass
+    return None
+
+
+def _fno_fut_sources(conn) -> dict:
+    """(engine, symbol, int(entry_ts)) -> {strategy, direction, entry_price} for every OPEN equity paper trade."""
+    out = {}
+    for engine, table, direction, where in _ffh.SOURCES:
+        try:
+            rows = conn.execute(f"SELECT symbol, strategy, entry_ts, entry_price FROM {table} WHERE {where}").fetchall()
+        except Exception:
+            continue
+        for r in rows:
+            if r["entry_ts"] is None:
+                continue
+            out[(engine, r["symbol"], int(float(r["entry_ts"])))] = {
+                "strategy": r["strategy"], "direction": direction, "entry_price": r["entry_price"]}
+    return out
+
+
+def _fno_fut_skip(key, why: str, detail: str = "") -> None:
+    _FNO_FUT_DECIDED[key] = why
+    _FNO_FUT_SKIPS.append({"ts": time.time(), "engine": key[0], "symbol": key[1], "src_entry_ts": key[2],
+                           "reason": why, "detail": detail[:160]})
+    del _FNO_FUT_SKIPS[:-300]
+
+
+def _fno_fut_open(conn, key, src: dict, legs_by_u: dict, now, now_ts: float) -> int:
+    engine, symbol, src_ts = key
+    if src_ts < FNO_FUT_SINCE_TS:
+        _fno_fut_skip(key, "skipped_before_view89_start")
+        return 0
+    u = symbol.split(".")[0]
+    if u not in nse_fo_chain.STOCK_FO_UNDERLYINGS:
+        _fno_fut_skip(key, "skipped_no_fno", f"{u} has no stock futures + options")
+        return 0
+    if not _is_strategy_viable_for_real_money(src.get("strategy"), check_switch=False):
+        _fno_fut_skip(key, "skipped_strategy_not_viable", f"{src.get('strategy')} fails the View 1 viability rule")
+        return 0
+    lg = legs_by_u.get(u) or {}
+    fut = lg.get("future")
+    if not fut or not (lg.get("call") and lg.get("put")):
+        _fno_fut_skip(key, "skipped_fno_legs_not_in_feed", f"{u}: future/options not resolved in the F&O feed")
+        return 0
+    try:
+        dte = (dt.date.fromisoformat(str(fut["expiry"])[:10]) - now.date()).days
+    except Exception:
+        dte = None
+    if dte is None or dte < _ffh.MIN_DTE_TO_OPEN:
+        _fno_fut_skip(key, "skipped_near_expiry", f"{fut.get('kotak_trading_symbol')} dte={dte}")
+        return 0
+    fpx = _fno_fut_price(fut["token"], now_ts)
+    if not fpx:
+        return 0  # no fresh tick yet: judged again next pass (not decided)
+    direction = src["direction"]
+    lot = float(fut.get("lot_size") or 0)
+    if lot <= 0:
+        _fno_fut_skip(key, "skipped_lot_size_missing", u)
+        return 0
+    opened = 0
+    day = now.strftime("%Y-%m-%d")
+    for v in _ffh.VARIANTS:
+        opt, opx = None, None
+        if v["hedge"] is not None:
+            right = _ffh.hedge_right(direction)
+            k = _ffh.pick_hedge_strike(lg[right].keys(), fpx, direction, v["hedge"])
+            opt = lg[right].get(k) if k is not None else None
+            opx = _fno_fut_price(opt["token"], now_ts) if opt else None
+            if not opt or not opx:
+                _FNO_FUT_SKIPS.append({"ts": now_ts, "engine": engine, "symbol": symbol, "src_entry_ts": src_ts,
+                                       "reason": "skipped_no_hedge_strike" if not opt else "skipped_hedge_no_price",
+                                       "detail": v["tag"]})
+                continue
+        cur = conn.execute(
+            f"INSERT OR IGNORE INTO {_FNO_FUT_TABLE} (view, tag, day, status, src_engine, src_strategy, symbol, direction,"
+            " src_entry_ts, src_entry_price, opened_ts, lot_size, fut_symbol, fut_token, fut_expiry, fut_entry, fut_last,"
+            " opt_symbol, opt_token, opt_right, opt_strike, opt_entry, opt_last, last_ts, open_reason)"
+            " VALUES (?,?,?,'open',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (v["view"], v["tag"], day, engine, src.get("strategy"), symbol, direction, src_ts, src.get("entry_price"),
+             now_ts, lot, fut.get("kotak_trading_symbol"), fut["token"], str(fut.get("expiry"))[:10], fpx, fpx,
+             opt.get("kotak_trading_symbol") if opt else None, opt["token"] if opt else None,
+             opt.get("right") if opt else None, opt.get("strike") if opt else None, opx, opx, now_ts,
+             f"{engine} paper entry {symbol} by {src.get('strategy')} (View 1 viable)"))
+        opened += cur.rowcount or 0
+    _FNO_FUT_DECIDED[key] = "opened"
+    return opened
+
+
+def _fno_fut_close(conn, row, reason: str, now_ts: float, fut_px: float, opt_px) -> None:
+    res = _ffh.trade_result(row["direction"], float(row["lot_size"]), float(row["fut_entry"]), fut_px,
+                            row["opt_entry"], opt_px if row["opt_entry"] is not None else None)
+    conn.execute(f"UPDATE {_FNO_FUT_TABLE} SET status = 'closed', close_ts = ?, close_reason = ?, fut_exit = ?, "
+                 "opt_exit = ?, fut_last = ?, opt_last = ?, last_ts = ?, gross_inr = ?, cost_inr = ?, net_inr = ?, "
+                 "capital_inr = ?, net_pct = ? WHERE id = ?",
+                 (now_ts, reason, fut_px, opt_px, fut_px, opt_px, now_ts, res["gross_inr"], res["cost_inr"],
+                  res["net_inr"], res["capital_inr"], res["net_pct"], row["id"]))
+    _FNO_FUT_HEALTH["closed"] += 1
+
+
+def _fno_fut_step(conn, now=None, now_ts=None, allow_open: bool = True) -> dict:
+    """One pass: mark open rows, close those whose paper source closed (or intraday EOD / expiry day), open new ones."""
+    now = now or ist_now()
+    now_ts = now_ts or time.time()
+    mins = now.hour * 60 + now.minute
+    srcs = _fno_fut_sources(conn)
+    out = {"opened": 0, "closed": 0, "marked": 0}
+    for row in conn.execute(f"SELECT * FROM {_FNO_FUT_TABLE} WHERE status = 'open'").fetchall():
+        fpx = _fno_fut_price(row["fut_token"], now_ts)
+        opx = _fno_fut_price(row["opt_token"], now_ts) if row["opt_token"] else None
+        if fpx:
+            conn.execute(f"UPDATE {_FNO_FUT_TABLE} SET fut_last = ?, opt_last = COALESCE(?, opt_last), last_ts = ? "
+                         "WHERE id = ?", (fpx, opx, now_ts, row["id"]))
+            out["marked"] += 1
+        key = (row["src_engine"], row["symbol"], int(float(row["src_entry_ts"])))
+        reason = None
+        if key not in srcs:
+            reason = "source_paper_exit"
+        elif row["src_engine"] in _ffh.INTRADAY_ENGINES and mins >= FNO_FUT_INTRADAY_EOD_MIN:
+            reason = "intraday_eod"
+        elif row["fut_expiry"] == now.strftime("%Y-%m-%d") and mins >= FNO_FUT_EXPIRY_CLOSE_MIN:
+            reason = "expiry_day_close"
+        if not reason:
+            continue
+        if fpx and (opx or not row["opt_token"]):
+            _fno_fut_close(conn, row, reason, now_ts, fpx, opx)
+            out["closed"] += 1
+        elif now_ts - float(row["last_ts"] or row["opened_ts"]) >= _ffh.CLOSE_PRICE_GRACE_S:
+            _fno_fut_close(conn, row, reason + "_last_mark", now_ts, fpx or float(row["fut_last"]),
+                           opx or (float(row["opt_last"]) if row["opt_last"] is not None else None))
+            out["closed"] += 1
+    if allow_open and FNO_FUT_OPEN_START_MIN <= mins <= FNO_FUT_OPEN_END_MIN:
+        legs = None
+        for key, src in srcs.items():
+            if key in _FNO_FUT_DECIDED:
+                continue
+            if conn.execute(f"SELECT 1 FROM {_FNO_FUT_TABLE} WHERE src_engine = ? AND symbol = ? AND "
+                            "CAST(src_entry_ts AS INTEGER) = ? LIMIT 1", key).fetchone():
+                _FNO_FUT_DECIDED[key] = "opened"
+                continue
+            if legs is None:
+                legs = _fno_fut_legs()
+            out["opened"] += _fno_fut_open(conn, key, src, legs, now, now_ts)
+    conn.commit()
+    _FNO_FUT_HEALTH["opened"] += out["opened"]
+    return out
+
+
+def _fno_fut_tick(conn, due: bool = True) -> None:
+    """B-1930 scheduler hook (inside _fno_momo_tick_hook). Never raises. Outside 09:30-15:20 it still closes and
+    marks during the NSE session (opens need the window)."""
+    _FNO_FUT_HEALTH["pass_started_ts"] = time.time()
+    try:
+        if not _fno_fut_table_ready():
+            _FNO_FUT_HEALTH["skipped_unhydrated"] += 1
+            return
+        now = ist_now()
+        mins = now.hour * 60 + now.minute
+        if not (_nse_regular_trading_day(now) and 9 * 60 + 15 <= mins <= 15 * 60 + 30):
+            return
+        _fno_fut_step(conn, now=now, allow_open=due)
+    except Exception as e:  # noqa: BLE001
+        _FNO_FUT_HEALTH["last_error"] = str(e)[:200]
+        print(f"[FNO_FUT] paper pass failed (non-fatal): {str(e)[:200]}")
+    finally:
+        _FNO_FUT_HEALTH["pass_done_ts"] = time.time()
+
 
 # ---------------------------------------------------------------------------------------------------------------
 # B-1746 (user 2026-11-27 "C"): index ATM single-leg option PAPER engine, two triggers x two volume treatments run
@@ -49851,4 +50092,55 @@ async def fno_ml_viability_set(request: Request):
 def trade_view7_page():
     """B-1801: View 7 multi-leg index options (PAPER)."""
     return FileResponse("static/trade-view7.html", headers={"Cache-Control": "no-store, max-age=0"})
+
+
+@app.get("/trade-view8")
+def trade_view8_page():
+    """B-1930: View 8 stock futures that follow the equity paper trades (PAPER)."""
+    return FileResponse("static/trade-view8.html", headers={"Cache-Control": "no-store, max-age=0"})
+
+
+@app.get("/trade-view9")
+def trade_view9_page():
+    """B-1930: View 9 stock futures + protective option leg (PAPER)."""
+    return FileResponse("static/trade-view9.html", headers={"Cache-Control": "no-store, max-age=0"})
+
+
+@app.get("/fno-fut-paper")
+def fno_fut_paper(view: int = 8, limit: int = 200):
+    """B-1930 Views 8/9 PAPER state: per-tag totals (net of the F&O cost model), open legs with live marks, recent
+    closed trades and the recent skip reasons. One small table read; IST times."""
+    view = 9 if view == 9 else 8
+    limit = max(1, min(int(limit or 200), 500))
+    with closing(get_db()) as conn:
+        try:
+            rows = [dict(r) for r in conn.execute(
+                "SELECT * FROM fno_fut_paper_trades WHERE view = ? ORDER BY opened_ts DESC LIMIT ?", (view, limit))]
+            allc = [dict(r) for r in conn.execute(
+                "SELECT tag, status, net_inr, net_pct FROM fno_fut_paper_trades WHERE view = ? AND status = 'closed'",
+                (view,))]
+        except Exception:
+            rows, allc = [], []
+    def _ist(ts):
+        return (dt.datetime.utcfromtimestamp(float(ts)) + dt.timedelta(minutes=IST_OFFSET_MIN)).strftime(
+            "%d-%b %H:%M:%S IST") if ts else None
+    for r in rows:
+        r["opened_ist"], r["closed_ist"], r["src_entry_ist"] = _ist(r["opened_ts"]), _ist(r["close_ts"]), _ist(r["src_entry_ts"])
+        if r["status"] == "open" and r.get("fut_last"):
+            r["open_mtm"] = _ffh.trade_result(r["direction"], float(r["lot_size"]), float(r["fut_entry"]),
+                                              float(r["fut_last"]), r["opt_entry"],
+                                              r["opt_last"] if r["opt_entry"] is not None else None)
+        for k in ("fut_token", "opt_token"):
+            r.pop(k, None)
+    tags = [v["tag"] for v in _ffh.VARIANTS if v["view"] == view]
+    summ = _ffh.summarize(allc)
+    return {"view": view, "paper_only": True, "since_ist": _ist(FNO_FUT_SINCE_TS),
+            "rule": "opens when a buy / short / swing / swing-short PAPER entry passes the View 1 viability rule on a "
+                    "symbol with stock futures + options; closes when that paper trade closes"
+                    + ("; View 9 adds a bought put (long) or call (short) hedge" if view == 9 else ""),
+            "variants": [dict(tag=t, **summ.get(t, {"trades": 0})) for t in tags],
+            "open": [r for r in rows if r["status"] == "open"],
+            "closed": [r for r in rows if r["status"] == "closed"][:100],
+            "skips": [dict(x, ist=_ist(x["ts"])) for x in _FNO_FUT_SKIPS[-50:]][::-1],
+            "health": {k: (_ist(v) if k.endswith("_ts") else v) for k, v in _FNO_FUT_HEALTH.items()}}
 
