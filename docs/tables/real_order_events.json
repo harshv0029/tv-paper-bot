@@ -168599,7 +168599,31 @@
    "prev_state": "queued at open",
    "new_state": "dropped",
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_price_out_of_tolerance | swing sector_rotation__momentum_n200_main1p__long__1d__atr6d0_flclose_h20_l3_n5__v1: skipped_price_out_of_tolerance: live price Rs912.05 is 6.0% away from the signal's entry_price Rs860.50 (tolerance 2.0%) - not chasing"
+  },
+  {
+   "id": 14053,
+   "ts": 1796701563.2897022,
+   "symbol": "SBILIFE.NS",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "queued_trigger_dropped",
+   "order_id": null,
+   "prev_state": "queued at open",
+   "new_state": "dropped",
+   "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_dp_min_notional | swing macddiv__hist_any__long__1h__atr3_w5__nonovl__v2: skipped_dp_min_notional: position Rs1831.70 < Rs4,720 minimum: DP charge Rs23.60 would be 1.29% (max 0.5%)"
+  },
+  {
+   "id": 14054,
+   "ts": 1796701563.291427,
+   "symbol": "MARKET:NSE",
+   "kotak_trading_symbol": null,
+   "leg": "market",
+   "event": "market_open_event",
+   "order_id": null,
+   "prev_state": "closed",
+   "new_state": "open",
+   "detail": "reason: NSE market opened (calendar session window): protection pass, then queued-entry replay | {\"segment\": \"nse\", \"calendar_open\": true, \"ticks\": {\"open\": true, \"reason\": \"11 nse symbols printed new trades today within 120s\", \"symbols\": [\"LAURUSLABS.NS\", \"LT.NS\", \"M&MFIN.NS\", \"MAXHEALTH.NS\", \"NATIONALUM.NS\", \"NAUKRI.NS\", \"NHPC.NS\", \"NTPC.NS\", \"ONGC.NS\", \"PNB.NS\"], \"count\": 11, \"segment\": \"nse\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 13.1}, \"replay\": {\"placed\": 0, \"dropped\": 72, \"requeued\": 0, \"considered\": 72}}"
   }
  ],
- "synced_at_utc": "2026-12-08T03:46:14Z"
+ "synced_at_utc": "2026-12-08T03:46:52Z"
 }
