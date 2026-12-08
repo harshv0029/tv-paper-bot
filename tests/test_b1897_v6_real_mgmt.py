@@ -20,9 +20,9 @@ ROW = {"entry_price": 100.0, "opened_at": 10_000.0, "instrument_token": "T1"}
 
 
 def test_constants_adopted_and_d_not():
-    # held OFF until "deploy B-1897" (replay + arm-delay sweep first); off = legacy B-1799 behaviour
-    assert main.FNO_V6_REAL_B1897 is False
-    assert not main.FNO_V6_REAL_CLOSE_TRAIL and not main.FNO_V6_REAL_LIMIT_ENTRY and main.FNO_V6_REAL_MAX_LOTS == 0
+    # ON since the user's "deploy B-1897" (2026-12-08 09:40 IST)
+    assert main.FNO_V6_REAL_B1897 is True
+    assert main.FNO_V6_REAL_CLOSE_TRAIL and main.FNO_V6_REAL_LIMIT_ENTRY and main.FNO_V6_REAL_MAX_LOTS == 1
     assert main.FNO_V6_REAL_TRAIL_ARM_S == 120
     assert main.FNO_V6_REAL_CATASTROPHE_PCT == 8.0 and main.FNO_V6_REAL_ATR_FLOOR_K == 3.0
     assert not hasattr(main, "FNO_V6_REAL_SKIP_DTE")  # (d) skip 0-1 DTE legs: not adopted

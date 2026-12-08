@@ -47040,7 +47040,8 @@ _FNO_V6_REAL_ACTIVITY_STATUSES = ("confirmed", "closed_per_kotak")
 # (d) (skip 0-1 DTE legs) was NOT adopted by the user.
 # Master switch: OFF until the user's "deploy B-1897" after the B-1849 replay + arm-delay sweep (user 2026-12-07
 # "OK to run the replay and sweep before deploy B-1897": yes). Off = the B-1799/B-1879/B-1880 behaviour, unchanged.
-FNO_V6_REAL_B1897 = False
+# ON 2026-12-08 09:40 IST: user "deploy B-1897" (before the B-1899 replay finished; user call).
+FNO_V6_REAL_B1897 = True
 FNO_V6_REAL_CLOSE_TRAIL = FNO_V6_REAL_B1897
 FNO_V6_REAL_CATASTROPHE_PCT = 8.0
 FNO_V6_REAL_ATR_FLOOR_K = 3.0

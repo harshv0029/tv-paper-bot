@@ -6,7 +6,8 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
-| NOT B-1897: ships dark (FNO_V6_REAL_B1897=False) until the B-1899 replay + "deploy B-1897" | | | |
+| B-1909 (multi-day ghost-delete guard) | 0e22fa4b8 | 2026-12-08 09:4x IST user "deploy B-1909" (market hours: deploy now) | governance only, no entry/exit rule |
+| B-1897 (master switch ON: View 6 real leg 5m close trail + 8% catastrophe SL, limit-at-mid entry, 1 lot) | this commit | 2026-12-08 09:4x IST user "deploy B-1897" (B-1899 replay not yet run) | yes: real View 6 entry + exit |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
