@@ -57,7 +57,7 @@
       "source": "holding",
       "entry_price": 244.24,
       "stop_loss": 191.91143144880022,
-      "sl_trigger_price": 242.55,
+      "sl_trigger_price": 241.5,
       "strategy": "sector_rotation__momentum_n200__long__1d__atr6d0_h20_l1_n5__v1",
       "entry_order_id": "261111000159207",
       "opened_at": 1794410846.9747767,
@@ -97,5 +97,5 @@
       "first_seen_day": "2026-11-09"
     }
   ],
-  "synced_at_utc": "2026-12-07T12:21:00Z"
+  "synced_at_utc": "2026-12-08T13:47:29Z"
 }
