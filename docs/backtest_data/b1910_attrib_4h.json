@@ -1,0 +1,1281 @@
+{
+ "tf": "4h",
+ "bookset": "1012",
+ "symbols_seen": 2804,
+ "symbols_kept": 1535,
+ "cost_round_trip_pct": 0.8,
+ "functions": [
+  "main.book1012_precompute",
+  "main.book789_exit_reason"
+ ],
+ "tags": {
+  "dp_flash_fade__rev__long__4h__atr0d5_exitfixed_hold30_k3d0__v1": {
+   "n": 768,
+   "pfnet": 3.438,
+   "avg_net_pct": 5.191,
+   "top_symbols": [
+    {
+     "symbol": "IITL.NS",
+     "n": 2,
+     "sum_net_pct": 4795.75,
+     "max_bar_move_pct": 18.2
+    },
+    {
+     "symbol": "KEEPLEARN.NS",
+     "n": 3,
+     "sum_net_pct": 48.55,
+     "max_bar_move_pct": 33.88
+    },
+    {
+     "symbol": "CENTUM.NS",
+     "n": 1,
+     "sum_net_pct": 43.06,
+     "max_bar_move_pct": 17.7
+    },
+    {
+     "symbol": "SCPL.NS",
+     "n": 1,
+     "sum_net_pct": 38.74,
+     "max_bar_move_pct": 20.0
+    },
+    {
+     "symbol": "PRAENG.NS",
+     "n": 1,
+     "sum_net_pct": 34.05,
+     "max_bar_move_pct": 19.97
+    },
+    {
+     "symbol": "DHAMPURSUG.NS",
+     "n": 1,
+     "sum_net_pct": 32.75,
+     "max_bar_move_pct": 12.71
+    },
+    {
+     "symbol": "CELEBRITY.NS",
+     "n": 1,
+     "sum_net_pct": 27.99,
+     "max_bar_move_pct": 19.25
+    },
+    {
+     "symbol": "CCCL.NS",
+     "n": 1,
+     "sum_net_pct": 24.3,
+     "max_bar_move_pct": 20.0
+    },
+    {
+     "symbol": "EMKAY.NS",
+     "n": 2,
+     "sum_net_pct": 22.75,
+     "max_bar_move_pct": 20.0
+    },
+    {
+     "symbol": "DATAMATICS.NS",
+     "n": 1,
+     "sum_net_pct": 22.74,
+     "max_bar_move_pct": 13.52
+    },
+    {
+     "symbol": "GAYAPROJ.NS",
+     "n": 2,
+     "sum_net_pct": 22.56,
+     "max_bar_move_pct": 10.17
+    },
+    {
+     "symbol": "MUNJALSHOW.NS",
+     "n": 1,
+     "sum_net_pct": 21.86,
+     "max_bar_move_pct": 11.93
+    },
+    {
+     "symbol": "JINDALPHOT.NS",
+     "n": 2,
+     "sum_net_pct": 20.13,
+     "max_bar_move_pct": 20.0
+    },
+    {
+     "symbol": "ACE.NS",
+     "n": 2,
+     "sum_net_pct": 18.68,
+     "max_bar_move_pct": 15.99
+    },
+    {
+     "symbol": "BLS.NS",
+     "n": 2,
+     "sum_net_pct": 17.91,
+     "max_bar_move_pct": 17.8
+    }
+   ],
+   "pfnet_without_top": {
+    "1": 0.5041,
+    "3": 0.4459,
+    "5": 0.4012,
+    "10": 0.3201
+   },
+   "trades_abs_net_gt_25pct": [
+    {
+     "symbol": "IITL.NS",
+     "entry": "2024-09-16 12:15:00+05:30",
+     "exit": "2024-10-08 09:15:00+05:30",
+     "net_pct": 4799.53,
+     "reason": "time"
+    },
+    {
+     "symbol": "KEEPLEARN.NS",
+     "entry": "2024-09-09 12:15:00+05:30",
+     "exit": "2024-09-30 09:15:00+05:30",
+     "net_pct": 54.48,
+     "reason": "time"
+    },
+    {
+     "symbol": "CENTUM.NS",
+     "entry": "2024-11-26 12:15:00+05:30",
+     "exit": "2024-12-17 09:15:00+05:30",
+     "net_pct": 43.06,
+     "reason": "time"
+    },
+    {
+     "symbol": "SCPL.NS",
+     "entry": "2025-12-10 09:15:00+05:30",
+     "exit": "2025-12-31 12:15:00+05:30",
+     "net_pct": 38.74,
+     "reason": "time"
+    },
+    {
+     "symbol": "PRAENG.NS",
+     "entry": "2024-06-03 12:15:00+05:30",
+     "exit": "2024-06-25 09:15:00+05:30",
+     "net_pct": 34.05,
+     "reason": "time"
+    },
+    {
+     "symbol": "DHAMPURSUG.NS",
+     "entry": "2026-08-03 09:15:00+05:30",
+     "exit": "2026-08-21 12:15:00+05:30",
+     "net_pct": 32.75,
+     "reason": "time"
+    },
+    {
+     "symbol": "CELEBRITY.NS",
+     "entry": "2025-04-01 09:15:00+05:30",
+     "exit": "2025-04-24 12:15:00+05:30",
+     "net_pct": 27.99,
+     "reason": "time"
+    }
+   ]
+  },
+  "dp_flash_fade__rev__long__4h__atr0d5_exittrail_hold30_k3d0__v1": {
+   "n": 772,
+   "pfnet": 3.6554,
+   "avg_net_pct": 4.3477,
+   "top_symbols": [
+    {
+     "symbol": "IITL.NS",
+     "n": 2,
+     "sum_net_pct": 4144.59,
+     "max_bar_move_pct": 18.2
+    },
+    {
+     "symbol": "CCCL.NS",
+     "n": 1,
+     "sum_net_pct": 43.45,
+     "max_bar_move_pct": 20.0
+    },
+    {
+     "symbol": "KERNEX.NS",
+     "n": 2,
+     "sum_net_pct": 20.61,
+     "max_bar_move_pct": 12.5
+    },
+    {
+     "symbol": "SCPL.NS",
+     "n": 1,
+     "sum_net_pct": 13.46,
+     "max_bar_move_pct": 20.0
+    },
+    {
+     "symbol": "CELEBRITY.NS",
+     "n": 1,
+     "sum_net_pct": 13.04,
+     "max_bar_move_pct": 19.25
+    },
+    {
+     "symbol": "VARDMNPOLY.NS",
+     "n": 1,
+     "sum_net_pct": 12.66,
+     "max_bar_move_pct": 20.83
+    },
+    {
+     "symbol": "BLS.NS",
+     "n": 2,
+     "sum_net_pct": 12.58,
+     "max_bar_move_pct": 17.8
+    },
+    {
+     "symbol": "EMKAY.NS",
+     "n": 2,
+     "sum_net_pct": 12.48,
+     "max_bar_move_pct": 20.0
+    },
+    {
+     "symbol": "KALAMANDIR.NS",
+     "n": 1,
+     "sum_net_pct": 10.23,
+     "max_bar_move_pct": 16.05
+    },
+    {
+     "symbol": "LAMBODHARA.NS",
+     "n": 1,
+     "sum_net_pct": 9.57,
+     "max_bar_move_pct": 19.99
+    },
+    {
+     "symbol": "KEEPLEARN.NS",
+     "n": 3,
+     "sum_net_pct": 9.55,
+     "max_bar_move_pct": 33.88
+    },
+    {
+     "symbol": "INDOWIND.NS",
+     "n": 2,
+     "sum_net_pct": 7.74,
+     "max_bar_move_pct": 18.79
+    },
+    {
+     "symbol": "PRAENG.NS",
+     "n": 1,
+     "sum_net_pct": 7.45,
+     "max_bar_move_pct": 19.97
+    },
+    {
+     "symbol": "SAILIFE.NS",
+     "n": 1,
+     "sum_net_pct": 7.26,
+     "max_bar_move_pct": 13.28
+    },
+    {
+     "symbol": "MIDSELIETF.NS",
+     "n": 1,
+     "sum_net_pct": 7.09,
+     "max_bar_move_pct": 7.23
+    }
+   ],
+   "pfnet_without_top": {
+    "1": 0.3746,
+    "3": 0.3233,
+    "5": 0.3023,
+    "10": 0.254
+   },
+   "trades_abs_net_gt_25pct": [
+    {
+     "symbol": "IITL.NS",
+     "entry": "2024-09-16 12:15:00+05:30",
+     "exit": "2024-09-19 12:15:00+05:30",
+     "net_pct": 4148.37,
+     "reason": "stop"
+    },
+    {
+     "symbol": "CCCL.NS",
+     "entry": "2024-09-17 12:15:00+05:30",
+     "exit": "2024-09-27 09:15:00+05:30",
+     "net_pct": 43.45,
+     "reason": "stop"
+    }
+   ]
+  },
+  "dp_flash_fade__rev__long__4h__atr0d5_exitbe05r_hold30_k3d0__v1": {
+   "n": 772,
+   "pfnet": 4.165,
+   "avg_net_pct": 5.2266,
+   "top_symbols": [
+    {
+     "symbol": "IITL.NS",
+     "n": 2,
+     "sum_net_pct": 4795.75,
+     "max_bar_move_pct": 18.2
+    },
+    {
+     "symbol": "KEEPLEARN.NS",
+     "n": 3,
+     "sum_net_pct": 51.94,
+     "max_bar_move_pct": 33.88
+    },
+    {
+     "symbol": "SCPL.NS",
+     "n": 1,
+     "sum_net_pct": 38.74,
+     "max_bar_move_pct": 20.0
+    },
+    {
+     "symbol": "DHAMPURSUG.NS",
+     "n": 1,
+     "sum_net_pct": 32.75,
+     "max_bar_move_pct": 12.71
+    },
+    {
+     "symbol": "CELEBRITY.NS",
+     "n": 1,
+     "sum_net_pct": 27.99,
+     "max_bar_move_pct": 19.25
+    },
+    {
+     "symbol": "CCCL.NS",
+     "n": 1,
+     "sum_net_pct": 24.3,
+     "max_bar_move_pct": 20.0
+    },
+    {
+     "symbol": "EMKAY.NS",
+     "n": 2,
+     "sum_net_pct": 22.75,
+     "max_bar_move_pct": 20.0
+    },
+    {
+     "symbol": "DATAMATICS.NS",
+     "n": 1,
+     "sum_net_pct": 22.74,
+     "max_bar_move_pct": 13.52
+    },
+    {
+     "symbol": "GAYAPROJ.NS",
+     "n": 2,
+     "sum_net_pct": 22.56,
+     "max_bar_move_pct": 10.17
+    },
+    {
+     "symbol": "BLS.NS",
+     "n": 2,
+     "sum_net_pct": 17.91,
+     "max_bar_move_pct": 17.8
+    },
+    {
+     "symbol": "KALAMANDIR.NS",
+     "n": 1,
+     "sum_net_pct": 16.83,
+     "max_bar_move_pct": 16.05
+    },
+    {
+     "symbol": "SAILIFE.NS",
+     "n": 1,
+     "sum_net_pct": 14.66,
+     "max_bar_move_pct": 13.28
+    },
+    {
+     "symbol": "LTFOODS.NS",
+     "n": 3,
+     "sum_net_pct": 13.64,
+     "max_bar_move_pct": 14.22
+    },
+    {
+     "symbol": "GODREJCP.NS",
+     "n": 2,
+     "sum_net_pct": 12.37,
+     "max_bar_move_pct": 10.43
+    },
+    {
+     "symbol": "MALUPAPER.NS",
+     "n": 1,
+     "sum_net_pct": 10.07,
+     "max_bar_move_pct": 20.34
+    }
+   ],
+   "pfnet_without_top": {
+    "1": 0.4015,
+    "3": 0.3288,
+    "5": 0.2809,
+    "10": 0.1902
+   },
+   "trades_abs_net_gt_25pct": [
+    {
+     "symbol": "IITL.NS",
+     "entry": "2024-09-16 12:15:00+05:30",
+     "exit": "2024-10-08 09:15:00+05:30",
+     "net_pct": 4799.53,
+     "reason": "time"
+    },
+    {
+     "symbol": "KEEPLEARN.NS",
+     "entry": "2024-09-09 12:15:00+05:30",
+     "exit": "2024-09-30 09:15:00+05:30",
+     "net_pct": 54.48,
+     "reason": "time"
+    },
+    {
+     "symbol": "SCPL.NS",
+     "entry": "2025-12-10 09:15:00+05:30",
+     "exit": "2025-12-31 12:15:00+05:30",
+     "net_pct": 38.74,
+     "reason": "time"
+    },
+    {
+     "symbol": "DHAMPURSUG.NS",
+     "entry": "2026-08-03 09:15:00+05:30",
+     "exit": "2026-08-21 12:15:00+05:30",
+     "net_pct": 32.75,
+     "reason": "time"
+    },
+    {
+     "symbol": "CELEBRITY.NS",
+     "entry": "2025-04-01 09:15:00+05:30",
+     "exit": "2025-04-24 12:15:00+05:30",
+     "net_pct": 27.99,
+     "reason": "time"
+    }
+   ]
+  },
+  "dp_flash_fade__rev__long__4h__atr0d5_exitbe1r_hold30_k3d0__v1": {
+   "n": 771,
+   "pfnet": 3.9686,
+   "avg_net_pct": 5.165,
+   "top_symbols": [
+    {
+     "symbol": "IITL.NS",
+     "n": 2,
+     "sum_net_pct": 4795.75,
+     "max_bar_move_pct": 18.2
+    },
+    {
+     "symbol": "KEEPLEARN.NS",
+     "n": 3,
+     "sum_net_pct": 48.55,
+     "max_bar_move_pct": 33.88
+    },
+    {
+     "symbol": "SCPL.NS",
+     "n": 1,
+     "sum_net_pct": 38.74,
+     "max_bar_move_pct": 20.0
+    },
+    {
+     "symbol": "DHAMPURSUG.NS",
+     "n": 1,
+     "sum_net_pct": 32.75,
+     "max_bar_move_pct": 12.71
+    },
+    {
+     "symbol": "CELEBRITY.NS",
+     "n": 1,
+     "sum_net_pct": 27.99,
+     "max_bar_move_pct": 19.25
+    },
+    {
+     "symbol": "CCCL.NS",
+     "n": 1,
+     "sum_net_pct": 24.3,
+     "max_bar_move_pct": 20.0
+    },
+    {
+     "symbol": "EMKAY.NS",
+     "n": 2,
+     "sum_net_pct": 22.75,
+     "max_bar_move_pct": 20.0
+    },
+    {
+     "symbol": "DATAMATICS.NS",
+     "n": 1,
+     "sum_net_pct": 22.74,
+     "max_bar_move_pct": 13.52
+    },
+    {
+     "symbol": "GAYAPROJ.NS",
+     "n": 2,
+     "sum_net_pct": 22.56,
+     "max_bar_move_pct": 10.17
+    },
+    {
+     "symbol": "BLS.NS",
+     "n": 2,
+     "sum_net_pct": 17.91,
+     "max_bar_move_pct": 17.8
+    },
+    {
+     "symbol": "KALAMANDIR.NS",
+     "n": 1,
+     "sum_net_pct": 16.83,
+     "max_bar_move_pct": 16.05
+    },
+    {
+     "symbol": "SAILIFE.NS",
+     "n": 1,
+     "sum_net_pct": 14.66,
+     "max_bar_move_pct": 13.28
+    },
+    {
+     "symbol": "LTFOODS.NS",
+     "n": 3,
+     "sum_net_pct": 13.64,
+     "max_bar_move_pct": 14.22
+    },
+    {
+     "symbol": "GODREJCP.NS",
+     "n": 2,
+     "sum_net_pct": 12.37,
+     "max_bar_move_pct": 10.43
+    },
+    {
+     "symbol": "MALUPAPER.NS",
+     "n": 1,
+     "sum_net_pct": 10.07,
+     "max_bar_move_pct": 20.34
+    }
+   ],
+   "pfnet_without_top": {
+    "1": 0.3919,
+    "3": 0.3236,
+    "5": 0.278,
+    "10": 0.1916
+   },
+   "trades_abs_net_gt_25pct": [
+    {
+     "symbol": "IITL.NS",
+     "entry": "2024-09-16 12:15:00+05:30",
+     "exit": "2024-10-08 09:15:00+05:30",
+     "net_pct": 4799.53,
+     "reason": "time"
+    },
+    {
+     "symbol": "KEEPLEARN.NS",
+     "entry": "2024-09-09 12:15:00+05:30",
+     "exit": "2024-09-30 09:15:00+05:30",
+     "net_pct": 54.48,
+     "reason": "time"
+    },
+    {
+     "symbol": "SCPL.NS",
+     "entry": "2025-12-10 09:15:00+05:30",
+     "exit": "2025-12-31 12:15:00+05:30",
+     "net_pct": 38.74,
+     "reason": "time"
+    },
+    {
+     "symbol": "DHAMPURSUG.NS",
+     "entry": "2026-08-03 09:15:00+05:30",
+     "exit": "2026-08-21 12:15:00+05:30",
+     "net_pct": 32.75,
+     "reason": "time"
+    },
+    {
+     "symbol": "CELEBRITY.NS",
+     "entry": "2025-04-01 09:15:00+05:30",
+     "exit": "2025-04-24 12:15:00+05:30",
+     "net_pct": 27.99,
+     "reason": "time"
+    }
+   ]
+  },
+  "dp_flash_fade__rev__long__4h__atr0d5_exittrail1r_hold30_k3d0__v1": {
+   "n": 771,
+   "pfnet": 3.534,
+   "avg_net_pct": 4.3315,
+   "top_symbols": [
+    {
+     "symbol": "IITL.NS",
+     "n": 2,
+     "sum_net_pct": 4144.59,
+     "max_bar_move_pct": 18.2
+    },
+    {
+     "symbol": "CCCL.NS",
+     "n": 1,
+     "sum_net_pct": 43.45,
+     "max_bar_move_pct": 20.0
+    },
+    {
+     "symbol": "KERNEX.NS",
+     "n": 2,
+     "sum_net_pct": 20.61,
+     "max_bar_move_pct": 12.5
+    },
+    {
+     "symbol": "SCPL.NS",
+     "n": 1,
+     "sum_net_pct": 13.46,
+     "max_bar_move_pct": 20.0
+    },
+    {
+     "symbol": "CELEBRITY.NS",
+     "n": 1,
+     "sum_net_pct": 13.04,
+     "max_bar_move_pct": 19.25
+    },
+    {
+     "symbol": "VARDMNPOLY.NS",
+     "n": 1,
+     "sum_net_pct": 12.66,
+     "max_bar_move_pct": 20.83
+    },
+    {
+     "symbol": "BLS.NS",
+     "n": 2,
+     "sum_net_pct": 12.58,
+     "max_bar_move_pct": 17.8
+    },
+    {
+     "symbol": "EMKAY.NS",
+     "n": 2,
+     "sum_net_pct": 12.48,
+     "max_bar_move_pct": 20.0
+    },
+    {
+     "symbol": "AVG.NS",
+     "n": 1,
+     "sum_net_pct": 10.88,
+     "max_bar_move_pct": 19.58
+    },
+    {
+     "symbol": "KALAMANDIR.NS",
+     "n": 1,
+     "sum_net_pct": 10.23,
+     "max_bar_move_pct": 16.05
+    },
+    {
+     "symbol": "LAMBODHARA.NS",
+     "n": 1,
+     "sum_net_pct": 9.57,
+     "max_bar_move_pct": 19.99
+    },
+    {
+     "symbol": "KEEPLEARN.NS",
+     "n": 3,
+     "sum_net_pct": 8.04,
+     "max_bar_move_pct": 33.88
+    },
+    {
+     "symbol": "INDOWIND.NS",
+     "n": 2,
+     "sum_net_pct": 7.74,
+     "max_bar_move_pct": 18.79
+    },
+    {
+     "symbol": "PRAENG.NS",
+     "n": 1,
+     "sum_net_pct": 7.45,
+     "max_bar_move_pct": 19.97
+    },
+    {
+     "symbol": "AARTIIND.NS",
+     "n": 1,
+     "sum_net_pct": 7.31,
+     "max_bar_move_pct": 15.04
+    }
+   ],
+   "pfnet_without_top": {
+    "1": 0.3874,
+    "3": 0.3383,
+    "5": 0.3181,
+    "10": 0.2709
+   },
+   "trades_abs_net_gt_25pct": [
+    {
+     "symbol": "IITL.NS",
+     "entry": "2024-09-16 12:15:00+05:30",
+     "exit": "2024-09-19 12:15:00+05:30",
+     "net_pct": 4148.37,
+     "reason": "stop"
+    },
+    {
+     "symbol": "CCCL.NS",
+     "entry": "2024-09-17 12:15:00+05:30",
+     "exit": "2024-09-27 09:15:00+05:30",
+     "net_pct": 43.45,
+     "reason": "stop"
+    }
+   ]
+  },
+  "dp_flash_fade__rev__long__4h__atr0d5_exittrail2pct_hold30_k3d0__v1": {
+   "n": 771,
+   "pfnet": 3.5596,
+   "avg_net_pct": 4.3895,
+   "top_symbols": [
+    {
+     "symbol": "IITL.NS",
+     "n": 2,
+     "sum_net_pct": 4144.59,
+     "max_bar_move_pct": 18.2
+    },
+    {
+     "symbol": "CCCL.NS",
+     "n": 1,
+     "sum_net_pct": 43.45,
+     "max_bar_move_pct": 20.0
+    },
+    {
+     "symbol": "KERNEX.NS",
+     "n": 2,
+     "sum_net_pct": 25.57,
+     "max_bar_move_pct": 12.5
+    },
+    {
+     "symbol": "ETHOSLTD.NS",
+     "n": 1,
+     "sum_net_pct": 14.5,
+     "max_bar_move_pct": 12.98
+    },
+    {
+     "symbol": "CELEBRITY.NS",
+     "n": 1,
+     "sum_net_pct": 14.25,
+     "max_bar_move_pct": 19.25
+    },
+    {
+     "symbol": "SCPL.NS",
+     "n": 1,
+     "sum_net_pct": 13.43,
+     "max_bar_move_pct": 20.0
+    },
+    {
+     "symbol": "KALAMANDIR.NS",
+     "n": 1,
+     "sum_net_pct": 13.35,
+     "max_bar_move_pct": 16.05
+    },
+    {
+     "symbol": "E2E.NS",
+     "n": 2,
+     "sum_net_pct": 12.75,
+     "max_bar_move_pct": 20.74
+    },
+    {
+     "symbol": "BLS.NS",
+     "n": 2,
+     "sum_net_pct": 12.58,
+     "max_bar_move_pct": 17.8
+    },
+    {
+     "symbol": "VARDMNPOLY.NS",
+     "n": 1,
+     "sum_net_pct": 12.5,
+     "max_bar_move_pct": 20.83
+    },
+    {
+     "symbol": "EMKAY.NS",
+     "n": 2,
+     "sum_net_pct": 10.87,
+     "max_bar_move_pct": 20.0
+    },
+    {
+     "symbol": "INDOWIND.NS",
+     "n": 2,
+     "sum_net_pct": 10.4,
+     "max_bar_move_pct": 18.79
+    },
+    {
+     "symbol": "LAMBODHARA.NS",
+     "n": 1,
+     "sum_net_pct": 9.92,
+     "max_bar_move_pct": 19.99
+    },
+    {
+     "symbol": "MUNJALSHOW.NS",
+     "n": 1,
+     "sum_net_pct": 9.71,
+     "max_bar_move_pct": 11.93
+    },
+    {
+     "symbol": "MIDSELIETF.NS",
+     "n": 1,
+     "sum_net_pct": 9.56,
+     "max_bar_move_pct": 7.23
+    }
+   ],
+   "pfnet_without_top": {
+    "1": 0.4233,
+    "3": 0.371,
+    "5": 0.3492,
+    "10": 0.2987
+   },
+   "trades_abs_net_gt_25pct": [
+    {
+     "symbol": "IITL.NS",
+     "entry": "2024-09-16 12:15:00+05:30",
+     "exit": "2024-09-19 12:15:00+05:30",
+     "net_pct": 4148.37,
+     "reason": "stop"
+    },
+    {
+     "symbol": "CCCL.NS",
+     "entry": "2024-09-17 12:15:00+05:30",
+     "exit": "2024-09-27 09:15:00+05:30",
+     "net_pct": 43.45,
+     "reason": "stop"
+    }
+   ]
+  },
+  "dp_flash_fade__rev__long__4h__atr0d5_exittrail5pct_hold30_k3d0__v1": {
+   "n": 768,
+   "pfnet": 3.7052,
+   "avg_net_pct": 5.3152,
+   "top_symbols": [
+    {
+     "symbol": "IITL.NS",
+     "n": 2,
+     "sum_net_pct": 4787.45,
+     "max_bar_move_pct": 18.2
+    },
+    {
+     "symbol": "CENTUM.NS",
+     "n": 1,
+     "sum_net_pct": 42.94,
+     "max_bar_move_pct": 17.7
+    },
+    {
+     "symbol": "CCCL.NS",
+     "n": 1,
+     "sum_net_pct": 37.65,
+     "max_bar_move_pct": 20.0
+    },
+    {
+     "symbol": "GAYAPROJ.NS",
+     "n": 2,
+     "sum_net_pct": 37.08,
+     "max_bar_move_pct": 10.17
+    },
+    {
+     "symbol": "DHAMPURSUG.NS",
+     "n": 1,
+     "sum_net_pct": 28.43,
+     "max_bar_move_pct": 12.71
+    },
+    {
+     "symbol": "MUNJALSHOW.NS",
+     "n": 1,
+     "sum_net_pct": 21.86,
+     "max_bar_move_pct": 11.93
+    },
+    {
+     "symbol": "JINDALPHOT.NS",
+     "n": 2,
+     "sum_net_pct": 20.13,
+     "max_bar_move_pct": 20.0
+    },
+    {
+     "symbol": "ACE.NS",
+     "n": 2,
+     "sum_net_pct": 18.68,
+     "max_bar_move_pct": 15.99
+    },
+    {
+     "symbol": "KERNEX.NS",
+     "n": 2,
+     "sum_net_pct": 18.61,
+     "max_bar_move_pct": 12.5
+    },
+    {
+     "symbol": "CELEBRITY.NS",
+     "n": 1,
+     "sum_net_pct": 17.35,
+     "max_bar_move_pct": 19.25
+    },
+    {
+     "symbol": "KALAMANDIR.NS",
+     "n": 1,
+     "sum_net_pct": 16.83,
+     "max_bar_move_pct": 16.05
+    },
+    {
+     "symbol": "INDUSTOWER.NS",
+     "n": 1,
+     "sum_net_pct": 15.15,
+     "max_bar_move_pct": 18.35
+    },
+    {
+     "symbol": "CREDITACC.NS",
+     "n": 3,
+     "sum_net_pct": 14.83,
+     "max_bar_move_pct": 11.05
+    },
+    {
+     "symbol": "LTFOODS.NS",
+     "n": 3,
+     "sum_net_pct": 14.17,
+     "max_bar_move_pct": 14.22
+    },
+    {
+     "symbol": "BLS.NS",
+     "n": 2,
+     "sum_net_pct": 13.6,
+     "max_bar_move_pct": 17.8
+    }
+   ],
+   "pfnet_without_top": {
+    "1": 0.5314,
+    "3": 0.4778,
+    "5": 0.4338,
+    "10": 0.3679
+   },
+   "trades_abs_net_gt_25pct": [
+    {
+     "symbol": "IITL.NS",
+     "entry": "2024-09-16 12:15:00+05:30",
+     "exit": "2024-10-07 09:15:00+05:30",
+     "net_pct": 4791.23,
+     "reason": "stop"
+    },
+    {
+     "symbol": "CENTUM.NS",
+     "entry": "2024-11-26 12:15:00+05:30",
+     "exit": "2024-12-17 09:15:00+05:30",
+     "net_pct": 42.94,
+     "reason": "stop"
+    },
+    {
+     "symbol": "GAYAPROJ.NS",
+     "entry": "2026-04-06 09:15:00+05:30",
+     "exit": "2026-04-27 09:15:00+05:30",
+     "net_pct": 38.51,
+     "reason": "stop"
+    },
+    {
+     "symbol": "CCCL.NS",
+     "entry": "2024-09-17 12:15:00+05:30",
+     "exit": "2024-10-01 09:15:00+05:30",
+     "net_pct": 37.65,
+     "reason": "stop"
+    },
+    {
+     "symbol": "DHAMPURSUG.NS",
+     "entry": "2026-08-03 09:15:00+05:30",
+     "exit": "2026-08-21 09:15:00+05:30",
+     "net_pct": 28.43,
+     "reason": "stop"
+    }
+   ]
+  },
+  "dp_absorb__brk__long__4h__atr0d5_exittrail_hold30_m2d5__v1": {
+   "n": 2861,
+   "pfnet": 2.1759,
+   "avg_net_pct": 1.5689,
+   "top_symbols": [
+    {
+     "symbol": "IITL.NS",
+     "n": 13,
+     "sum_net_pct": 4159.32,
+     "max_bar_move_pct": 18.2
+    },
+    {
+     "symbol": "BLUECOAST.NS",
+     "n": 10,
+     "sum_net_pct": 305.24,
+     "max_bar_move_pct": 13.28
+    },
+    {
+     "symbol": "DIACABS.NS",
+     "n": 11,
+     "sum_net_pct": 179.27,
+     "max_bar_move_pct": 10.33
+    },
+    {
+     "symbol": "GAYAHWS.NS",
+     "n": 14,
+     "sum_net_pct": 171.05,
+     "max_bar_move_pct": 19.75
+    },
+    {
+     "symbol": "LCCINFOTEC.NS",
+     "n": 11,
+     "sum_net_pct": 163.46,
+     "max_bar_move_pct": 9.97
+    },
+    {
+     "symbol": "DOLPHIN.NS",
+     "n": 11,
+     "sum_net_pct": 123.59,
+     "max_bar_move_pct": 19.83
+    },
+    {
+     "symbol": "CURAA.NS",
+     "n": 7,
+     "sum_net_pct": 122.46,
+     "max_bar_move_pct": 10.41
+    },
+    {
+     "symbol": "CALSOFT.NS",
+     "n": 6,
+     "sum_net_pct": 68.96,
+     "max_bar_move_pct": 39.31
+    },
+    {
+     "symbol": "NORBTEAEXP.NS",
+     "n": 19,
+     "sum_net_pct": 62.12,
+     "max_bar_move_pct": 11.97
+    },
+    {
+     "symbol": "NITCO.NS",
+     "n": 10,
+     "sum_net_pct": 61.77,
+     "max_bar_move_pct": 13.7
+    },
+    {
+     "symbol": "KEEPLEARN.NS",
+     "n": 9,
+     "sum_net_pct": 51.31,
+     "max_bar_move_pct": 33.88
+    },
+    {
+     "symbol": "MANAKCOAT.NS",
+     "n": 4,
+     "sum_net_pct": 50.03,
+     "max_bar_move_pct": 11.12
+    },
+    {
+     "symbol": "PRAXIS.NS",
+     "n": 3,
+     "sum_net_pct": 48.95,
+     "max_bar_move_pct": 11.85
+    },
+    {
+     "symbol": "SUPREMEINF.NS",
+     "n": 14,
+     "sum_net_pct": 48.91,
+     "max_bar_move_pct": 12.12
+    },
+    {
+     "symbol": "GLFL.NS",
+     "n": 17,
+     "sum_net_pct": 45.59,
+     "max_bar_move_pct": 11.65
+    }
+   ],
+   "pfnet_without_top": {
+    "1": 1.0866,
+    "3": 0.959,
+    "5": 0.8697,
+    "10": 0.7494
+   },
+   "trades_abs_net_gt_25pct": [
+    {
+     "symbol": "IITL.NS",
+     "entry": "2024-09-16 12:15:00+05:30",
+     "exit": "2024-09-19 12:15:00+05:30",
+     "net_pct": 4148.37,
+     "reason": "stop"
+    },
+    {
+     "symbol": "BLUECOAST.NS",
+     "entry": "2024-12-18 12:15:00+05:30",
+     "exit": "2025-01-23 09:15:00+05:30",
+     "net_pct": 123.9,
+     "reason": "time"
+    },
+    {
+     "symbol": "GAYAHWS.NS",
+     "entry": "2025-09-11 12:15:00+05:30",
+     "exit": "2025-10-03 09:15:00+05:30",
+     "net_pct": 103.45,
+     "reason": "time"
+    },
+    {
+     "symbol": "ELGIRUBCO.NS",
+     "entry": "2024-09-16 09:15:00+05:30",
+     "exit": "2024-09-16 12:15:00+05:30",
+     "net_pct": -98.2,
+     "reason": "stop"
+    },
+    {
+     "symbol": "BLUECOAST.NS",
+     "entry": "2025-07-08 09:15:00+05:30",
+     "exit": "2025-07-31 12:15:00+05:30",
+     "net_pct": 76.92,
+     "reason": "time"
+    },
+    {
+     "symbol": "DOLPHIN.NS",
+     "entry": "2024-05-08 12:15:00+05:30",
+     "exit": "2024-05-22 09:15:00+05:30",
+     "net_pct": 53.16,
+     "reason": "stop"
+    },
+    {
+     "symbol": "CALSOFT.NS",
+     "entry": "2026-05-04 12:15:00+05:30",
+     "exit": "2026-05-13 09:15:00+05:30",
+     "net_pct": 51.14,
+     "reason": "stop"
+    },
+    {
+     "symbol": "MANAKCOAT.NS",
+     "entry": "2024-11-25 12:15:00+05:30",
+     "exit": "2024-12-10 09:15:00+05:30",
+     "net_pct": 49.38,
+     "reason": "stop"
+    },
+    {
+     "symbol": "CURAA.NS",
+     "entry": "2025-05-06 12:15:00+05:30",
+     "exit": "2025-06-05 12:15:00+05:30",
+     "net_pct": 47.64,
+     "reason": "time"
+    },
+    {
+     "symbol": "MANGALAM.NS",
+     "entry": "2026-01-07 12:15:00+05:30",
+     "exit": "2026-01-21 09:15:00+05:30",
+     "net_pct": 45.66,
+     "reason": "stop"
+    },
+    {
+     "symbol": "PRAXIS.NS",
+     "entry": "2024-08-27 09:15:00+05:30",
+     "exit": "2024-09-12 12:15:00+05:30",
+     "net_pct": 42.41,
+     "reason": "stop"
+    },
+    {
+     "symbol": "BLUECOAST.NS",
+     "entry": "2025-01-29 09:15:00+05:30",
+     "exit": "2025-02-21 12:15:00+05:30",
+     "net_pct": 41.7,
+     "reason": "time"
+    },
+    {
+     "symbol": "SUPREMEINF.NS",
+     "entry": "2024-05-14 09:15:00+05:30",
+     "exit": "2024-05-28 09:15:00+05:30",
+     "net_pct": 40.98,
+     "reason": "stop"
+    },
+    {
+     "symbol": "GLOBALVECT.NS",
+     "entry": "2024-07-19 12:15:00+05:30",
+     "exit": "2024-07-30 12:15:00+05:30",
+     "net_pct": 39.24,
+     "reason": "stop"
+    },
+    {
+     "symbol": "LCCINFOTEC.NS",
+     "entry": "2024-07-03 12:15:00+05:30",
+     "exit": "2024-07-29 09:15:00+05:30",
+     "net_pct": 36.91,
+     "reason": "time"
+    },
+    {
+     "symbol": "DOLPHIN.NS",
+     "entry": "2024-01-17 12:15:00+05:30",
+     "exit": "2024-02-12 12:15:00+05:30",
+     "net_pct": 36.31,
+     "reason": "time"
+    },
+    {
+     "symbol": "DIACABS.NS",
+     "entry": "2024-01-12 12:15:00+05:30",
+     "exit": "2024-02-06 09:15:00+05:30",
+     "net_pct": 36.21,
+     "reason": "time"
+    },
+    {
+     "symbol": "NITCO.NS",
+     "entry": "2024-01-16 12:15:00+05:30",
+     "exit": "2024-02-08 09:15:00+05:30",
+     "net_pct": 35.24,
+     "reason": "time"
+    },
+    {
+     "symbol": "CURAA.NS",
+     "entry": "2026-03-09 09:15:00+05:30",
+     "exit": "2026-03-18 09:15:00+05:30",
+     "net_pct": 34.73,
+     "reason": "stop"
+    },
+    {
+     "symbol": "DIACABS.NS",
+     "entry": "2024-02-09 12:15:00+05:30",
+     "exit": "2024-03-01 09:15:00+05:30",
+     "net_pct": 33.63,
+     "reason": "time"
+    },
+    {
+     "symbol": "DIACABS.NS",
+     "entry": "2024-03-07 12:15:00+05:30",
+     "exit": "2024-04-02 09:15:00+05:30",
+     "net_pct": 33.55,
+     "reason": "time"
+    },
+    {
+     "symbol": "DIACABS.NS",
+     "entry": "2024-04-09 12:15:00+05:30",
+     "exit": "2024-05-03 09:15:00+05:30",
+     "net_pct": 33.34,
+     "reason": "time"
+    },
+    {
+     "symbol": "ATLASCYCLE.NS",
+     "entry": "2025-01-13 12:15:00+05:30",
+     "exit": "2025-01-23 09:15:00+05:30",
+     "net_pct": 33.13,
+     "reason": "stop"
+    },
+    {
+     "symbol": "LCCINFOTEC.NS",
+     "entry": "2024-08-07 12:15:00+05:30",
+     "exit": "2024-08-29 09:15:00+05:30",
+     "net_pct": 32.33,
+     "reason": "time"
+    },
+    {
+     "symbol": "GAYAHWS.NS",
+     "entry": "2025-03-19 12:15:00+05:30",
+     "exit": "2025-04-11 09:15:00+05:30",
+     "net_pct": 30.98,
+     "reason": "time"
+    },
+    {
+     "symbol": "LCCINFOTEC.NS",
+     "entry": "2024-10-01 12:15:00+05:30",
+     "exit": "2024-10-23 09:15:00+05:30",
+     "net_pct": 30.53,
+     "reason": "time"
+    },
+    {
+     "symbol": "GLFL.NS",
+     "entry": "2025-06-12 12:15:00+05:30",
+     "exit": "2025-06-25 12:15:00+05:30",
+     "net_pct": 30.12,
+     "reason": "stop"
+    },
+    {
+     "symbol": "POCL.NS",
+     "entry": "2025-04-11 12:15:00+05:30",
+     "exit": "2025-04-21 09:15:00+05:30",
+     "net_pct": 29.51,
+     "reason": "stop"
+    },
+    {
+     "symbol": "LCCINFOTEC.NS",
+     "entry": "2024-06-05 09:15:00+05:30",
+     "exit": "2024-06-26 12:15:00+05:30",
+     "net_pct": 28.51,
+     "reason": "time"
+    },
+    {
+     "symbol": "DIACABS.NS",
+     "entry": "2024-05-06 12:15:00+05:30",
+     "exit": "2024-05-24 09:15:00+05:30",
+     "net_pct": 25.93,
+     "reason": "stop"
+    },
+    {
+     "symbol": "SUPREMEINF.NS",
+     "entry": "2024-09-16 12:15:00+05:30",
+     "exit": "2024-10-07 09:15:00+05:30",
+     "net_pct": 25.82,
+     "reason": "stop"
+    },
+    {
+     "symbol": "BLUECOAST.NS",
+     "entry": "2025-06-03 12:15:00+05:30",
+     "exit": "2025-06-11 09:15:00+05:30",
+     "net_pct": 25.63,
+     "reason": "stop"
+    },
+    {
+     "symbol": "ELECTHERM.NS",
+     "entry": "2025-03-20 09:15:00+05:30",
+     "exit": "2025-04-07 09:15:00+05:30",
+     "net_pct": 25.17,
+     "reason": "stop"
+    }
+   ]
+  }
+ },
+ "elapsed_s": 154.0
+}
