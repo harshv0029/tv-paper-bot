@@ -30,9 +30,9 @@ jobs:
           DAY="${{ github.event.inputs.date }}"
           [ -n "$DAY" ] || DAY=$(TZ=Asia/Kolkata date +%F)
           echo "DAY=$DAY" >> "$GITHUB_ENV"
-          curl -sS -m 60 "https://tv-paper-bot-gdan.onrender.com/health" > /dev/null || true
+          curl --compressed -sS -m 60 "https://tv-paper-bot-gdan.onrender.com/health" > /dev/null || true
           for i in 1 2 3; do
-            curl -sS -m 180 -f "https://tv-paper-bot-gdan.onrender.com/fno-tape?date=$DAY&fill=1" -o /tmp/tape.json && break
+            curl --compressed -sS -m 180 -f "https://tv-paper-bot-gdan.onrender.com/fno-tape?date=$DAY&fill=1" -o /tmp/tape.json && break
             sleep $((i * 30))
           done
           jq '{day, minutes, local, filled_from_upstash, fill_error, expected_minutes}' /tmp/tape.json

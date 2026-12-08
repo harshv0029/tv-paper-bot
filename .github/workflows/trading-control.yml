@@ -24,7 +24,7 @@ jobs:
     steps:
       - name: Call POST /trading-control
         run: |
-          curl -sS -m 30 "https://tv-paper-bot-gdan.onrender.com/health" || true
+          curl --compressed -sS -m 30 "https://tv-paper-bot-gdan.onrender.com/health" || true
           echo
           ACTION="${{ github.event.inputs.action }}"
           REASON="${{ github.event.inputs.reason }}"
@@ -32,8 +32,8 @@ jobs:
           if [ -n "$REASON" ]; then
             URL="${URL}&reason=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1]))" "$REASON")"
           fi
-          curl -sS -m 60 -X POST "$URL"
+          curl --compressed -sS -m 60 -X POST "$URL"
           echo
           echo "### current status"
-          curl -sS -m 30 "https://tv-paper-bot-gdan.onrender.com/trading-control"
+          curl --compressed -sS -m 30 "https://tv-paper-bot-gdan.onrender.com/trading-control"
           echo

@@ -26,11 +26,11 @@ jobs:
           DIAG_SYMBOLS: ${{ inputs.symbols }}
         run: |
           B=https://tv-paper-bot-gdan.onrender.com
-          curl -sS -m 90 "$B/health" || true; echo
-          curl -sS --retry 3 --retry-delay 10 -m 90 "$B/kotak-neo/order-report?token=${KOTAK_NEO_API_TOKEN}" -o /tmp/o.json || true
-          curl -sS --retry 3 --retry-delay 10 -m 90 "$B/real-order-log?days=2" -o /tmp/l.json || true
-          curl -sS --retry 3 --retry-delay 10 -m 90 "$B/kotak-neo/holdings?token=${KOTAK_NEO_API_TOKEN}" -o /tmp/h.json || true
-          curl -sS --retry 3 --retry-delay 10 -m 90 "$B/kotak-neo/positions?token=${KOTAK_NEO_API_TOKEN}" -o /tmp/p.json || true
+          curl --compressed -sS -m 90 "$B/health" || true; echo
+          curl --compressed -sS --retry 3 --retry-delay 10 -m 90 "$B/kotak-neo/order-report?token=${KOTAK_NEO_API_TOKEN}" -o /tmp/o.json || true
+          curl --compressed -sS --retry 3 --retry-delay 10 -m 90 "$B/real-order-log?days=2" -o /tmp/l.json || true
+          curl --compressed -sS --retry 3 --retry-delay 10 -m 90 "$B/kotak-neo/holdings?token=${KOTAK_NEO_API_TOKEN}" -o /tmp/h.json || true
+          curl --compressed -sS --retry 3 --retry-delay 10 -m 90 "$B/kotak-neo/positions?token=${KOTAK_NEO_API_TOKEN}" -o /tmp/p.json || true
           python3 - <<'PY'
           import json, datetime
           IST = datetime.timezone(datetime.timedelta(hours=5, minutes=30))

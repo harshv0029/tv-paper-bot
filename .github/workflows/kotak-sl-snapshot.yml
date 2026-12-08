@@ -25,7 +25,7 @@ jobs:
           KOTAK_NEO_API_TOKEN: ${{ secrets.KOTAK_NEO_API_TOKEN }}
         run: |
           B=https://tv-paper-bot-gdan.onrender.com
-          curl -sS -m 60 "$B/health" || true; echo
+          curl --compressed -sS -m 60 "$B/health" || true; echo
           python3 scripts/kotak_sl_snapshot.py "$B" "$KOTAK_NEO_API_TOKEN"
       - name: Commit snapshot
         run: |

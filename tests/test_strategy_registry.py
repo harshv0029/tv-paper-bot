@@ -180,6 +180,7 @@ def test_gap_and_go_swing_and_power_play_are_the_only_viable_strategies_in_the_r
     # B-1426 (run 40990174070): same loader, second band_cap run.
     _b1417 = {x.name for x in sr.REGISTRY if x.metrics and ('40952500265' in x.metrics.run_ref or '40990174070' in x.metrics.run_ref or '41978699531' in x.metrics.run_ref or '42025478119' in x.metrics.run_ref or '42232093739' in x.metrics.run_ref or '41013761661' in x.metrics.run_ref or 'oneil-replay.yml run 41958449455' in x.metrics.run_ref)}  # + B-1427, B-1472 b O'Neil cup replay
     viable = [n for n in viable if n not in _b1417]
+    viable = [n for n in viable if not n.startswith(("afml_", "am_", "ltcm_", "dp_", "ein_", "chan2_"))]  # B-1886/B-1893 OWED
     assert set(viable) == {
         "gap_and_go_swing", "power_play_high_tight_flag",
         "minervini_vcp_breakeven_2r", "minervini_vcp_breakeven_3r",

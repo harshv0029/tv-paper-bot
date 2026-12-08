@@ -63,7 +63,7 @@ jobs:
         run: |
           URL="https://tv-paper-bot-gdan.onrender.com${PATH_INPUT}"
           echo "Fetching: $URL"
-          curl -sS --retry 3 --retry-delay 5 --retry-connrefused -m 60 "$URL" -o /tmp/diagnostic-result.json
+          curl --compressed -sS --retry 3 --retry-delay 5 --retry-connrefused -m 60 "$URL" -o /tmp/diagnostic-result.json
           echo
           FILTER="${JQ_FILTER:-.}"
           if command -v jq >/dev/null 2>&1 && jq empty /tmp/diagnostic-result.json 2>/dev/null; then

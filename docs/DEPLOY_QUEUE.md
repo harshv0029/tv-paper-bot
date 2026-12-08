@@ -6,10 +6,20 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
+| B-1879 (View 6 trail-only risk + real-skip visibility) | 432da3d00 | 2026-12-07 22:5x (user "All yes") | Yes: View 6 real sizing/risk |
+| B-1880 (View 6 trail seeded from the Kotak fill) | 25aa85827 | 2026-12-07 22:5x (user "All yes") | Yes: View 6 real exit (SL level) |
+| B-1881 (gzip + curl --compressed) | 25aa85827 | 2026-12-07 22:5x (user "All yes") | No |
+| B-1882 (mock-drill news feeds) | 25aa85827 | 2026-12-07 22:5x (user "All yes") | No |
+| B-1885 (mock-session guard on off-day ticks) | 0781e6852 | 2026-12-07 22:5x (user "All yes") | Yes: blocks real entries on unlisted off-day sessions |
+| B-1884 (swing heal keeps the real tag; no instant sweep exit) | ea33b0880 | 2026-12-07 22:5x (user "go") | Yes: swing real exit |
+| B-1899 export endpoint (read-only research GET, no order code; rides along) | fd2f1a16d | 2026-12-07 23:xx (part of user "OK to run the replay") | No |
+| B-1896 A1 + A3 (books 7-12 long cells: 1d on the swing pass, 1h/4h on the 1h swing pass; View 1 viable cells place real orders with SL) | 2732c7841 77eb54fb5 | 2026-12-08 07:48 (user "deploy B-1896") | Yes: real swing entries + exits |
+| NOT B-1897: ships dark (FNO_V6_REAL_B1897=False) until the B-1899 replay + "deploy B-1897" | | | |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
 |---|---|---|---|
+| B-1891 (View 6 + View 7 stage-3 PAPER grid; user 2026-12-07 "make them live for trade in view 5,6,7") | 02e9cabad | 2026-12-07 ~20:45 | No (paper only, parked _c3_) |
 | B-1828 | 90830adb2 | 46871033264 | 2026-12-02 16:58:02 |
 | B-1829 B-1830 B-1834 B-1838 | 46cd55f08 73343ec41 | 46877991054 | 2026-12-02 17:40:46 |
 | B-1839 | 1c4d065de | 46881087221 | 2026-12-02 17:59:24 |

@@ -24,10 +24,10 @@ jobs:
       - name: Export git-tier tables
         run: |
           mkdir -p docs/tables
-          curl -sS -m 60 "https://tv-paper-bot-gdan.onrender.com/health" || true
+          curl --compressed -sS -m 60 "https://tv-paper-bot-gdan.onrender.com/health" || true
           echo
           for t in swing_scan_log signal_shadow_log strategy_scan_counts short_trades_closed strategy_viable_stack real_order_events fno_momo_scan_log idxopt_futvol; do
-            if ! curl -sS --retry 4 --retry-delay 5 --retry-connrefused -m 45 \
+            if ! curl --compressed -sS --retry 4 --retry-delay 5 --retry-connrefused -m 45 \
                  "https://tv-paper-bot-gdan.onrender.com/table-export/$t" -o /tmp/$t.json \
                || ! jq -e '.rows' /tmp/$t.json > /dev/null; then
               echo "skip $t (fetch failed)"; continue
@@ -46,7 +46,7 @@ jobs:
           # Upstash stays the restore source; this is the permanent copy. Rows only grow, so a server answer
           # with fewer rows than git (a partial table after a restart) never replaces the archive.
           f=docs/tables/fno_momo_paper_trades.json
-          if curl -sS --retry 4 --retry-delay 5 --retry-connrefused -m 45 \
+          if curl --compressed -sS --retry 4 --retry-delay 5 --retry-connrefused -m 45 \
                "https://tv-paper-bot-gdan.onrender.com/fno-momo-paper-export" -o /tmp/fmp.json \
              && jq -e '.rows' /tmp/fmp.json > /dev/null; then
             n=$(jq '.rows|length' /tmp/fmp.json); g=0
@@ -58,7 +58,7 @@ jobs:
       - name: Archive View 7 multi-leg paper trades (B-1801)
         run: |
           f=docs/tables/fno_ml_paper_trades.json
-          if curl -sS --retry 4 --retry-delay 5 --retry-connrefused -m 45 \
+          if curl --compressed -sS --retry 4 --retry-delay 5 --retry-connrefused -m 45 \
                "https://tv-paper-bot-gdan.onrender.com/fno-ml-paper-export" -o /tmp/fml.json \
              && jq -e '.rows' /tmp/fml.json > /dev/null; then
             n=$(jq '.rows|length' /tmp/fml.json); g=0

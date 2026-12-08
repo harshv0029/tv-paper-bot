@@ -14,6 +14,7 @@ full file wins.
 - To pick work, read `docs/BACKLOG_PROGRESS.md` (generated, short), not the backlog itself.
 - Live checks: `scripts/diag.sh /health <log> [kotak] key a.b` (dispatch, wait, print named keys only).
   Full suite: `scripts/suite.sh <log>` (ast.parse + suite, prints failures + 1 summary line).
+  Results docs: `scripts/regen_results_docs.sh` (regenerates both inside pytest; no temp test file).
 - Test output: run pytest with `-q` to a log file and show only the `tail -3`. Focused
   tests while working; the full suite (~20 min) runs once, in the background, before a commit.
 - Edit the backlog and learnings with append, sed or Edit on the exact rows. Never rewrite
@@ -67,6 +68,8 @@ full file wins.
 - Every real order or cancel is logged with `reason=`, mirrored to Upstash, and journaled
   in git.
 - Upstash sleeps outside market hours (09:00-15:45 IST trading days), every month (user 2026-12-03, B-1865); ask before any off-hours use.
+- Usage limits (user 2026-12-07, B-1902): Render bandwidth <= 25 GB a month; Upstash within its monthly quota. Every change that adds
+  Render egress or Upstash traffic states its expected monthly size against both budgets before it ships.
 - No state lives only on Render's disk. A new table or state needs an Upstash mirror plus
   a restore-on-wipe test. A new real-position table also needs the 5-min governance backfill.
 - Ask before adding any new kill switch. There are three: equity, F&O and swing. Share one

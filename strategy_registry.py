@@ -3270,6 +3270,11 @@ def _extend_with_sweeps():
     except Exception:
         pass
     try:
+        import strategy_registry_book789 as _bk789  # B-1886 / B-1893 books 7-12 main replays (every cell, pass or fail)
+        REGISTRY.extend(_bk789.build())
+    except Exception:
+        pass
+    try:
         import strategy_registry_b1485 as _b1485  # B-1485 band_cap=trail replays of wired swing cells
         REGISTRY.extend(_b1485.build())
     except Exception:

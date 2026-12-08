@@ -360,7 +360,8 @@
       const f = o.reject_flags || {};
       t.f += o.fired || 0; t.p += o.placed || 0; t.v += f.viability || 0; t.m += f.money || 0; t.o += f.other || 0;
       const strat = Object.entries(o.strategies || {}).map(([n, s]) =>
-        `${X(n)} ×${s.fired || 0}${s.viable === false ? ` ✗ <span class="dim">${X((s.factors || []).join("/"))}</span>` : s.viable ? " ✓" : ""}`).join("<br>") || "-";
+        `${X(n)} ×${s.fired || 0}${s.viable === false ? ` ✗ <span class="dim">${X((s.factors || []).join("/"))}</span>` : s.viable ? " ✓" : ""}` +
+        (s.last_skip ? ` <span class="dim" title="${X(s.last_skip.detail || "")}">→ not sent to Kotak ×${s.real_skips || 1}: ${X(s.last_skip.reason)}${s.last_skip.ist ? " " + X(s.last_skip.ist.slice(11, 16)) : ""}${s.last_skip.detail ? " (" + X(s.last_skip.detail.slice(0, 80)) + ")" : ""}</span>` : "")).join("<br>") || "-";  // B-1879
       const red = o.fired > 0 && !(o.placed > 0);
       return `<tr><td>${X(u)}</td><td>${o.fired || 0}</td><td>${o.placed || 0}</td><td>${f.viability || 0}</td><td>${f.money || 0}</td>` +
         `<td>${f.other || 0}</td><td class="dim">${kv(o.skip_reasons)}</td><td class="dim">${kv(o.viability_factors)}</td>` +

@@ -27,11 +27,11 @@ jobs:
           IN_SYMBOLS: ${{ inputs.symbols }}
           IN_REASON: ${{ inputs.reason }}
         run: |
-          curl -sS -m 60 "https://tv-paper-bot-gdan.onrender.com/health" -o /dev/null || true
+          curl --compressed -sS -m 60 "https://tv-paper-bot-gdan.onrender.com/health" -o /dev/null || true
           SYMS=$(python3 -c "import urllib.parse,os; print(urllib.parse.quote(os.environ['IN_SYMBOLS']))")
           REASON=$(python3 -c "import urllib.parse,os; print(urllib.parse.quote(os.environ['IN_REASON']))")
           URL="https://tv-paper-bot-gdan.onrender.com/kotak-neo/exit-swing-holding?token=${KOTAK_NEO_API_TOKEN}&symbols=${SYMS}&reason=${REASON}"
-          curl -sS -m 170 -X POST "$URL" -o /tmp/exit.json
+          curl --compressed -sS -m 170 -X POST "$URL" -o /tmp/exit.json
           cat /tmp/exit.json; echo
           OK=$(jq -r '.ok' /tmp/exit.json)
           if [[ "$OK" != "true" ]]; then

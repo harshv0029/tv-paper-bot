@@ -17,9 +17,9 @@ jobs:
         env:
           KOTAK_NEO_API_TOKEN: ${{ secrets.KOTAK_NEO_API_TOKEN }}
         run: |
-          curl -sS -m 60 "https://tv-paper-bot-gdan.onrender.com/health" || true
+          curl --compressed -sS -m 60 "https://tv-paper-bot-gdan.onrender.com/health" || true
           echo
-          curl -sS -m 90 -X POST \
+          curl --compressed -sS -m 90 -X POST \
             "https://tv-paper-bot-gdan.onrender.com/kotak-neo/heal-swing-holding-sl?token=${KOTAK_NEO_API_TOKEN}&kotak_trading_symbol=NYKAA-EQ" \
             -o /tmp/heal.json
           cat /tmp/heal.json; echo

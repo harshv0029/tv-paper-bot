@@ -49,9 +49,9 @@ jobs:
           mkdir -p docs
           # Render free tier can be cold - wake it first (same pattern as
           # journal-sync.yml), then retry the real fetch with backoff.
-          curl -sS -m 60 "https://tv-paper-bot-gdan.onrender.com/health" || true
+          curl --compressed -sS -m 60 "https://tv-paper-bot-gdan.onrender.com/health" || true
           echo
-          curl -sS --retry 3 --retry-delay 10 --retry-connrefused -m 60 \
+          curl --compressed -sS --retry 3 --retry-delay 10 --retry-connrefused -m 60 \
             "https://tv-paper-bot-gdan.onrender.com/kotak-neo/nse-universe?token=${KOTAK_NEO_API_TOKEN}" \
             -o /tmp/nse-universe.json
 

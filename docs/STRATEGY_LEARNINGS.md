@@ -2966,3 +2966,61 @@ beats the capped upside.
 - So the 15:30 purge from 07-Dec is slack, not opportunity: every cutoff stays where it is.
 - Index options: no robust effect (n ~29 days, mixed signs by index and direction); do not split cutoffs per cell.
 - Profit-booking / exit takeaway: exit intraday positions by ~15:10 IST; waiting into the close costs money on average.
+
+## 2026-12-07 IST: books 7/8/9 (Alpha Masters, When Genius Failed, Advances in Financial ML) - B-1886/B-1887
+- Strategies: 9 price-testable families ported (book789.py): afml_cusum, afml_sadf, afml_ffd, afml_entropy, afml_bvc, am_capitulation, am_distressed, am_tsmom, ltcm_relval; 468 tags per tf, full-universe main replay pending (results registered pass or fail).
+- Rules of thumb: 50 rules in docs/BOOK_789_THUMB_RULES.md. Strongest lessons: count every variant tried and deflate the best result by it (AFML: the more trials, the higher the bar); LTCM: never widen a stop, correlations go to 1 in a crisis, leverage plus illiquidity kills; Alpha Masters: journal decisions and post-mortem every loss, size by risk not conviction.
+- Profit-booking / exit takeaway: exits are triple-barrier (stop, target, time); a time barrier caps capital lock-up (better return per day), and a hard stop is non-negotiable even on "sure" convergence trades (LTCM).
+
+## 2026-12-07 IST: View 6 single-leg options, what today taught (B-1891)
+- 07-Dec was a NIFTY afternoon rally: CE legs +4.5%/trade, PE -7.1%; entries from 14:00 IST +22.5% while every earlier hour lost. On 02-Dec the reverse held (12:xx won, 14:xx lost), so time-of-day is a regime effect, not an edge: not tuned.
+- Robust across 30-Nov..07-Dec: legs expiring within a day (gamma) beat longer ones by ~5 points per trade; NIFTY beats the other indices; time exits and wide trails beat tight trailing stops (the 2% trail cut most winners at +2.8%).
+- Profit-booking / exit takeaway: in single-leg index options, give winners room (5-10% trail, 60-120 min hold, still flat by 15:15); tight trails and fixed 12% targets cap the right tail that pays for the 70% losers.
+
+## 2026-12-07: real-money single-leg options (View 6), first 15 legs (B-1897)
+- 02-07 Dec, Kotak trade book: ~15 real legs on SENSEX/NIFTY weekly options, 0 winners, about -Rs1,300 net. Holds 10 s-4 min.
+- Every exit was the tick-level trailing SL. The variants were judged viable on 5m bars / polled prices, where a 2-5% trail
+  is not touched by intra-minute bid/ask noise; live, the trail starts from the first tick high and entry slippage (~1.5%)
+  already eats most of a 2% trail. The paper result is not evidence for the real execution path.
+- Expiry-week (0-1 DTE) premiums swing 3-5% inside a minute; costs (~Rs50 per round trip) need > 2.5 pts on a 20-qty SENSEX leg.
+- Profit-booking / exit takeaway: trail at the same resolution the strategy was validated on (1-min/5-min closes) with a
+  wider resting catastrophe SL; never a tick trail tighter than ~3x the 1-min premium ATR; validate tick-realistic before sizing up.
+
+## 2026-12-07 Books 10-12 main replay (B-1893): passes per family per candle size
+Full NSE universe, real main.py functions, both directions, ATR/param sweep, 0.8% cost. Pass = pooled PFnet > 1.00 and n >= 30; OOS = the later-data split also PFnet > 1.
+- 1d: 63 pass / 18 OOS. dp_index_lead lag long 12/11; dp_sweep_reclaim ign long 16/4; dp_absorb brk long 16/0; dp_absorb rev long 12/0.
+- 4h: 64 / 50. ein_hype_break abs long 14/14, rs long 10/10; dp_sweep_reclaim ign short 17/10; dp_flash_fade rev short 11/10; dp_index_lead lag long 5/5.
+- 1h: 44 / 34. ein_hype_break rs long 14/5, abs long 12/11, abs short 9/9, rs short 9/9.
+- 15m: 7 / 7. ein_hype_break abs short 6/6, rs short 1/1.
+- 5m (2 shards, 1,224 cells): 0 pass. Every cell with n >= 30 is PFnet <= 0.34; the PFnet > 2 rows have n = 4-5 (noise).
+- Most robust: ein_hype_break abs (long on 4h/1h, short on 1h/15m). The edge disappears below 15m: costs swamp the move.
+- dp_absorb (1d) passes pooled but 0 OOS: it still meets the wiring rule (pooled PFnet > 1); flag it for the earliest retest and watch its paper P&L first.
+- Profit-booking / exit takeaway: these families earn on 15m-and-slower holds with 2R targets; on 5m the 0.8% round-trip cost exceeds the average gross move, so no exit tweak rescues 5m. Keep exits at the validated candle size, never port a 1h exit to 5m.
+
+### B-1896 A1 (2026-12-07): books 7-12 1d long cells wired into the swing engine
+- 210 cells (pooled PFnet > 1 via `is_wired()`, built from the registry at import, never hand-typed) enter through the swing
+  try-entry chain; real money is gated by View 1 viability per cell, ordered by pooled ret_per_day.
+- Live signal and exit replay the same `precompute` / `exit_reason` the full-universe replay used; parity tests vs the replay
+  walk pass on 40 synthetic fat-tailed seeds per family. Precompute cache keeps last-bar scalars only (memory).
+- Lesson: the replay flattens 5m AND 15m at session end, so a hold of 40 x 15m bars is still intraday; category comes from
+  the replay's exit logic, not from hold length arithmetic. 1h cells were mislabelled BUY and are SWING.
+- Profit-booking / exit takeaway: the live exit must replay exit_reason from the entry bar with the frozen entry ATR stop
+  (trail and 2R target included) plus a live-price stop check, so a live trade books profit exactly where the backtest did.
+- Coverage: swing (long) wired; buy / short (5m, 15m) next stage A2; swing-short (1h/4h/1d) on stock futures B-1901;
+  options / options_multi / commodity / currency n/a (equity-only cells).
+
+### B-1896 A3 (2026-12-07): books 7-12 1h / 4h long cells on the long swing 1h leg
+- 1h/4h long cells (registry-built, pooled PFnet > 1) ride `_run_long_swing_1h_pass` LAST in the entry chain; 4h bars use the
+  replay's own bins (09:15-12:15, 12:15-15:30, completed bins only), not the island 13:15 binning, so live = backtest bars.
+- Entry only while the bar after the signal bar is current (the replay's next-open entry); a last-bar signal enters in the
+  next session's first bar. Data: one 150d 1h fetch per symbol (4h needs >= 160 bins like the replay's MIN_BARS).
+- Profit-booking / exit takeaway: exits replay exit_reason from the stored ENTRY bar; a restored orphan row recovers
+  ATR-at-entry exactly from the frozen stop (stop = entry - k x ATR) so the trail distance is never zero.
+- Coverage: swing (long 1h/4h) wired; buy/short 5m/15m = A2; swing-short 1h/4h/1d on stock futures = B-1901;
+  options / options_multi / commodity / currency n/a.
+
+### 2026-12-08 Weekly context review (B-1903)
+- Repeated ad-hoc steps cost tokens each time; the results-doc regeneration now runs as one script that prints one line.
+- The biggest remaining always-loaded cost is the deferred tool list of unused connectors (Apollo.io); only the user can disconnect it.
+- Profit-booking / exit takeaway: none; process change only.
+- Coverage: tooling only, no category affected.

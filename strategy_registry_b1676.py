@@ -218,6 +218,7 @@ def build():
     out += _b1798_grid()  # B-1798
     out += _b1835_b1836()  # B-1835 / B-1836
     out += _b1866_grid()  # B-1866
+    out += _b1891_grid()  # B-1891
     out += _b1867_news_grid()  # B-1867
     out = [dataclasses.replace(d, notes=REACTIVATED_X + d.notes) if "RETIRED" in (d.notes or "") else d
            for d in out]  # B-1778
@@ -344,6 +345,30 @@ def _b1866_grid():
                     evidence=("View 6 paper 30-Nov..03-Dec, family n=219: trail5_hold30 +7.7%/trade, trail2_hold15 "
                               "+6.2%, 12% target +0.6% (cuts winners); NIFTY +12.0%, SENSEX +3.0%, BANKNIFTY -2.5%; "
                               "median peak +2.9%, p75 +9.5%. Hypotheses to paper-test, not tuned."),
+                    notes=("ACTIVE paper plan. Base " + sig + " (atmchain_v1). Filter: " + fdesc + ". Exit: " + edesc +
+                           ", sentiment flip, stale quote, 15:15 forced. Net of 0.8% cost. PAPER ONLY (parked).")))
+    return out
+
+
+B1891_EXITS = (("trail5_hold90", "5% trail, 90-min hold"), ("trail8_hold90", "8% trail, 90-min hold"),
+               ("trail8_hold120", "8% trail, 120-min hold"), ("trail10_hold120", "10% trail, 120-min hold"))
+B1891_FILTERS = (("c3_all", "all indices"), ("c3_niftyonly", "NIFTY legs only"),
+                 ("c3_dte1", "legs <= 1 day to expiry"), ("c3_niftyonly_dte1", "NIFTY legs <= 1 day to expiry"))
+
+
+def _b1891_grid():
+    """B-1891 (user 2026-12-07): stage 3 grid on the best View 6 family, PAPER ONLY (parked marker _c3_)."""
+    out = []
+    for sig in ("mom5m15m_idxdir_delta_ivatm_lev40", "mom5m15m_idxdir_delta_ivatm"):
+        for f, fdesc in B1891_FILTERS:
+            for ex, edesc in B1891_EXITS:
+                out.append(sr.StrategyDef(
+                    name=f"fno_atm10top5_momo__{sig}_{f}__long_opt__5m__{ex}__v1", asset_class=sr.AssetClass.OPTIONS,
+                    categories=(sr.TradeCategory.OPTIONS,), timeframe="5m", status=sr.StrategyStatus.RESEARCH,
+                    entry_fn=None, metrics=None, source="main.py FNO_MOMO_B1891_GRID universe atm10_top5 (B-1891)",
+                    evidence=("View 6 paper 30-Nov..07-Dec, family n=497: legs <= 1 day to expiry +4.6..+6.7%/trade vs "
+                              "+0.2% (1.5-7 d), -0.4% (>= 7 d); trail5_hold60 +8.0%, trail8_hold60 +7.1%, "
+                              "trail2_hold15 +1.4%. Time of day not tuned (flips by regime). Hypotheses, not tuned."),
                     notes=("ACTIVE paper plan. Base " + sig + " (atmchain_v1). Filter: " + fdesc + ". Exit: " + edesc +
                            ", sentiment flip, stale quote, 15:15 forced. Net of 0.8% cost. PAPER ONLY (parked).")))
     return out

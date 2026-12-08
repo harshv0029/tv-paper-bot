@@ -17,7 +17,7 @@ jobs:
       - name: Read today's Upstash usage and flag it
         run: |
           set -u
-          BODY=$(curl -sS --max-time 90 --retry 3 --retry-delay 20 https://tv-paper-bot-gdan.onrender.com/upstash-usage) || { echo "::error::endpoint unreachable"; exit 1; }
+          BODY=$(curl --compressed -sS --max-time 90 --retry 3 --retry-delay 20 https://tv-paper-bot-gdan.onrender.com/upstash-usage) || { echo "::error::endpoint unreachable"; exit 1; }
           echo "$BODY" > usage.json
           cat > flag.py <<'PY'
           import json, sys

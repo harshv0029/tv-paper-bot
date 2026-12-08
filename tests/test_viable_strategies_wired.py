@@ -90,6 +90,10 @@ for _r in _json.load(open(_B1472))["rows"]:
         VARIANT_OF_WIRED.setdefault(_r["tag"], _B1472_WIRED[_fam])
     else:
         OWED_B1483.add(_r["tag"])
+# B-1886 / B-1893 (user 2026-12-07 "append to our set of strategies in view 4"): books 7-12 main-replay cells. View 4
+# wiring of every PFnet > 1.00 cell is OWED (backlog B-1886 / B-1896); listed here so the gap stays visible, not hidden.
+OWED_B1886 = ({_s.name for _s in sr.REGISTRY if getattr(_s, "source", "") in ("book789.py", "book1012.py")}
+              - set(main.BOOK_DAILY_CELLS) - set(main.BOOK_BARS_CELLS))  # B-1896 A1: 1d long cells wired (swing engine)
 for _s in sr.REGISTRY:
     if _s.source.startswith("scripts/exit_family_research.py"):
         VARIANT_OF_WIRED.setdefault(_s.name, _EF_SIBLING[_s.name.split("__")[0] if not _s.name.startswith("gg__") else "gap_and_go"])
@@ -105,7 +109,7 @@ def test_every_viable_strategy_is_wired_or_explained():
     mapped = set(main._STRATEGY_TAG_TO_REGISTRY_NAME.values())
     reg = sr.REGISTRY.values() if isinstance(sr.REGISTRY, dict) else sr.REGISTRY
     missing = [s.name for s in reg
-               if s.is_viable() and s.name not in mapped and s.name not in VARIANT_OF_WIRED and s.name not in OWED_B1483
+               if s.is_viable() and s.name not in mapped and s.name not in VARIANT_OF_WIRED and s.name not in OWED_B1483 and s.name not in OWED_B1886
                and not s.name.startswith('sector_rotation__') and s.metrics.universe != 'mcx_proxy_single_symbol'
                and getattr(s, 'source', '') not in ('scripts/tri_desc_main_replay.py (B-1598 4h)', 'scripts/portfolio_overlay_research.py', 'scripts/portfolio_overlay_oos.py', 'scripts/index_option_trigger_research (run 38218867644)', 'scripts/breakeven_research.py', 'scripts/slippage_stress_replay.py', 'scripts/douglas_trade_mgmt_research.py', 'scripts/elder_batch3_research.py', 'main.minervini_vcp_entry_signal (real) + exits ported from scripts/minervini_lab.py', 'scripts/pattern_lab.py', 'scripts/chan_research.py', 'scripts/island_validation.py', 'scripts/lunar_sweep.py', 'scripts/intraday_gap_and_go_research.py', 'scripts/macd_divergence_research.py', 'scripts/brk20_replay.py', 'scripts/intraday_flatten_rerun.py', 'scripts/elder_indicators_research.py', 'scripts/oneil_research.py', 'scripts/elder_macd_dirgap_research.py', 'scripts/elder_trend_context_research.py', 'scripts/elder_indicators_research_ext.py', 'scripts/oneil_ext_research.py', 'scripts/chan_ext_research.py', 'scripts/elder_patterns_research.py', 'scripts/minervini_sweep_lab.py', 'scripts/minervini_lab.py', 'scripts/breadth_lab.py', 'scripts/combo_lab.py', 'scripts/intermarket_lab.py', 'scripts/elder_dirsys13_research (B-588)', 'scripts/elder_ge11_validate.py', 'scripts/oneil_nonoverlap_research (B-831)', 'scripts/oneil_nonoverlap_research (B-833)', 'scripts/oneil_nonoverlap_research (B-1463)', 'scripts/oneil_nonoverlap_research (B-1468)', 'scripts/oneil_nonoverlap_research (B-1485)', 'scripts/sector_rotation_main_replay.py', 'scripts/chan_kalman_main_replay_job.py', 'scripts/minervini_lab_main_replay_job.py', 'scripts/swing_min_rr_research (B-842)', 'scripts/island_main_replay.py', 'scripts/swing_short_main_replay.py', 'scripts/island_tf_dir_sweep_replay.py', 'scripts/chan_gap_tf_sweep.py', 'scripts/pl1d_tf_dir_sweep_replay.py', 'scripts/combo_lab.py + scripts/combo_validate.py')]  # B-1472 2026-11-16: 3,348 combo _pool twins (pooled PFnet > 1) held from pattern_live_cells.json until the user OKs wiring them (211 -> 1780 cells)  # B-1600: wiring decision shown to the user first; pl1d 4h cells owed by B-1605  # B-336/B-343 research cells: live engine owed
     assert not missing, f"viable but not wired to a scan counter/engine: {missing}"

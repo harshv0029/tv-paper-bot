@@ -19,7 +19,7 @@ jobs:
           KOTAK_NEO_API_TOKEN: ${{ secrets.KOTAK_NEO_API_TOKEN }}
           TARGET: ${{ inputs.target }}
         run: |
-          curl -sS --retry 3 --retry-delay 10 --retry-connrefused -m 60 \
+          curl --compressed -sS --retry 3 --retry-delay 10 --retry-connrefused -m 60 \
             "https://tv-paper-bot-gdan.onrender.com/kotak-neo/limits?token=${KOTAK_NEO_API_TOKEN}" -o /tmp/l.json
           python3 - <<'PY'
           import json, os

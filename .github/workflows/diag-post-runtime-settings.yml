@@ -21,5 +21,5 @@ jobs:
       - name: POST runtime-settings (daily_loss_reset_epoch = now)
         run: |
           URL="https://tv-paper-bot-gdan.onrender.com/runtime-settings?key=daily_loss_reset_epoch&value=$(date +%s)"
-          curl -sSL -m 30 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36" \
+          curl --compressed -sSL -m 30 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36" \
             -X POST -w "\nHTTP_STATUS:%{http_code}\n" "$URL"

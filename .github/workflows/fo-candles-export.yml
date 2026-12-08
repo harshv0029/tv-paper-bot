@@ -1,0 +1,49 @@
+name: F&O option candles export (B-1899, research)
+# READ-ONLY: pulls one or more IST days of 5m option bars from /fo-option-candles-export into
+# docs/backtest_data/fo_option_candles/<day>.json.gz for the B-1897 replay + arm-delay sweep. No Kotak call.
+# Run 09:00-15:45 IST on a trading day for days not in Render's local DB (Upstash sleeps off-hours, B-1865).
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "space-separated IST days, e.g. 2026-12-02 2026-12-03"
+        required: true
+permissions:
+  contents: write
+concurrency:
+  group: fo-candles-export
+  cancel-in-progress: false
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Export days
+        env:
+          DAYS: ${{ inputs.days }}
+        run: |
+          mkdir -p docs/backtest_data/fo_option_candles
+          for d in $DAYS; do
+            echo "$d" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' || { echo "bad day $d"; exit 1; }
+            if curl --compressed -sS --retry 4 --retry-delay 5 --retry-connrefused -m 120 \
+                 "https://tv-paper-bot-gdan.onrender.com/fo-option-candles-export?day=$d" -o /tmp/c.json; then
+              n=$(python3 -c "import json;print(json.load(open('/tmp/c.json')).get('count',0))" 2>/dev/null || echo 0)
+              src=$(python3 -c "import json;print(json.load(open('/tmp/c.json')).get('source',''))" 2>/dev/null || echo "")
+              echo "$d: $n rows from $src"
+              if [ "$n" -gt 0 ]; then gzip -9 -c /tmp/c.json > docs/backtest_data/fo_option_candles/$d.json.gz; fi
+            else
+              echo "$d: request failed"
+            fi
+          done
+      - name: Commit
+        run: |
+          git config user.name "tv-paper-bot journal sync"
+          git config user.email "actions@users.noreply.github.com"
+          git add docs/backtest_data/fo_option_candles
+          if git diff --cached --quiet; then echo "nothing to commit"; else
+            git commit -m "F&O option candles export ($DAYS) [skip render]"
+            for i in 1 2 3 4; do git pull --rebase -q origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && break; sleep $((i*5)); done
+          fi
+        env:
+          DAYS: ${{ inputs.days }}
