@@ -47906,6 +47906,15 @@ def _fno_ml_manage(conn, row, now, now_ts: float, chains: dict) -> list:
     var = _fml.BY_TAG.get(row["tag"])
     legs = json.loads(row["legs"])
     mins = now.hour * 60 + now.minute
+    if var is not None and row["day"] != now.strftime("%Y-%m-%d"):
+        # B-1922 (user 2026-12-08 "might have next day exit ... keep it as profit on exit date"): a position carried
+        # into a later session is closed at TODAY's live leg prices (every leg must reprice) and counted, stamped on
+        # the exit date. No fresh price for a leg (expired / not in today's chain) -> the old stale close, excluded.
+        px = {r.get("contract"): _fno_num(r.get("lastPrice"))
+              for r in ((chains.get(row["underlying"]) or ([], None))[0] or [])}
+        if legs and all((px.get(lg["contract"]) or 0) > 0 for lg in legs):
+            legs = _fno_ml_reprice(legs, ((chains.get(row["underlying"]) or ([], None))[0]))
+            return [_fno_ml_close(conn, row, var, legs, _fml.mark(legs), "next_day_exit", now_ts)]
     if var is None or row["day"] != now.strftime("%Y-%m-%d"):  # retired tag or left open by a down bot
         return [_fno_ml_close(conn, row, var or {"structure": row["structure"], "k": 0}, legs, row["last_value"],
                               "stale_prev_day_close", now_ts)]
@@ -49371,10 +49380,12 @@ def _fno_ml_ist(ts):
 def _fno_ml_variants(conn) -> dict:
     out = {}
     for v in _fml.VARIANTS:
-        rows = conn.execute("SELECT status, day, net_pct, net_pts, capital_pts, close_reason, underlying, legs FROM "
-                            "fno_ml_paper_trades WHERE tag = ?", (v["tag"],)).fetchall()
+        rows = conn.execute("SELECT status, day, net_pct, net_pts, capital_pts, close_reason, underlying, legs, close_ts "
+                            "FROM fno_ml_paper_trades WHERE tag = ?", (v["tag"],)).fetchall()
         nets, daily, caps, pnl, cap_used = [], {}, [], 0.0, 0.0
-        for st, day, npct, npts, cap, why, u, legs_js in rows:
+        for st, day, npct, npts, cap, why, u, legs_js, cts in rows:
+            if cts:  # B-1922 (user 2026-12-08 "stamp the trade against exit date only"): daily P&L by IST exit date
+                day = (dt.datetime.utcfromtimestamp(float(cts)) + dt.timedelta(minutes=IST_OFFSET_MIN)).strftime("%Y-%m-%d")
             lot = _fno_lot_for(u, legs_js)  # B-1876: lot of the legs' expiry (first dd-Mon-YYYY in the legs JSON)
             if lot and cap:
                 caps.append(round(cap * lot, 2))
