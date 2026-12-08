@@ -380,7 +380,7 @@ Total rows: 1663 | closed: 1076 | not closed: 587
 | B-1901 | P1 | OPEN | 2026-12-07 from B-1896 user decision ("trade them on stock futures where the stock has F&O"): real stock-fu... | needs |
 | B-1902 | P1 | OPEN | 2026-12-07 user: "Keep render usage limit within 25gb / And upstash usage within monthly quota too" (standi... |  |
 | B-1906 | P1 | OPEN | Books 7-12 signals on single-leg index options (View 6 path) |  |
-| B-1911 | P1 | OPEN | 2026-12-08 11:40 IST user "Check speed of all views load on render": scripts/view_speed.py via view-speed.y... |  |
+| B-1911 | P1 | OPEN | 2026-12-08 11:40 IST user "Check speed of all views load on render": scripts/view_speed.py via view-speed.y... | needs |
 | B-1912 | P1 | OPEN | 2026-12-08 render-watch 11:20 IST (AMBER): (1) Upstash month already over pace: Upstash's own month-to-date... |  |
 | B-311 | P2 | PARKED | User deferred 'later' | blocked, owner |
 | B-834 | P2 | PARKED | Sub-250-n O'Neil cells >=1.1 (flagprice 1d/1w n=28-226, hft 1d n=119-126 and 1w n=124-127; 20 cells) are an... |  |

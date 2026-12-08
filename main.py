@@ -116,7 +116,7 @@ import yfinance as yf
 
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 # 2026-09-04 structure split (docs/PROJECT_STRUCTURE_PLAN.md Phase 1) - pure
@@ -218,6 +218,53 @@ class _AccountRedactMiddleware:
 
 
 app.add_middleware(_AccountRedactMiddleware)
+
+
+# B-1911 (2026-12-08 view-speed check: static view pages 5-12 s, a 0.3 KB JSON 20 s): time every HTTP request inside
+# the app (threadpool wait + handler + body) so a slow page can be split into "the server was slow" vs "it queued
+# before reaching the app". Requests over 2 s are kept (last 40) for /health; every response gets Server-Timing.
+_SLOW_REQUESTS: list = []
+_SLOW_REQ_SEC = 2.0
+
+
+def _slow_requests_summary() -> dict:
+    by = {}
+    for r in _SLOW_REQUESTS:
+        e = by.setdefault(r["path"], {"n": 0, "max_s": 0.0})
+        e["n"] += 1
+        e["max_s"] = max(e["max_s"], r["s"])
+    return {"threshold_s": _SLOW_REQ_SEC, "last": _SLOW_REQUESTS[-10:], "by_path": by}
+
+
+class _RequestTimingMiddleware:
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") != "http":
+            return await self.app(scope, receive, send)
+        t0 = time.time()
+
+        async def _send(msg):
+            if msg.get("type") == "http.response.start":
+                msg = dict(msg)
+                msg["headers"] = list(msg.get("headers") or []) + [
+                    (b"server-timing", f"app;dur={round((time.time() - t0) * 1000)}".encode())]
+            elif msg.get("type") == "http.response.body" and not msg.get("more_body"):
+                took = time.time() - t0
+                if took >= _SLOW_REQ_SEC:
+                    try:
+                        _SLOW_REQUESTS.append({"path": scope.get("path", ""), "s": round(took, 2),
+                                               "ist": (dt.datetime.utcfromtimestamp(t0) + dt.timedelta(hours=5, minutes=30)).strftime("%H:%M:%S")})
+                        del _SLOW_REQUESTS[:-40]
+                    except Exception:  # noqa: BLE001 - timing must never break a response
+                        pass
+            return await send(msg)
+
+        return await self.app(scope, receive, _send)
+
+
+app.add_middleware(_RequestTimingMiddleware)
 # B-1881 (user 2026-12-07: Render billed 67 GB over the 25 GB bandwidth plan in Nov at $0.15/GB): gzip every response
 # over 1 KB. JSON shrinks ~85-90%; the ~5-minute Actions syncs pull multi-MB exports (table-export, viable stack, F&O
 # paper export) all day. Added after the redact middleware, so it is OUTERMOST: redaction still sees the plain JSON.
@@ -26208,6 +26255,61 @@ def _generic_mirror_row_chunks(rows: list) -> list:
     return [json.dumps(rows[i:i + n], default=str) for i in range(0, len(rows), n)]
 
 
+# B-1911 (2026-12-08): append-only tables skip re-reading their unchanged full chunks. real_fo_trades holds ~62k rows
+# (~24 MB JSON): every 5-min push re-read and re-encoded all of it to send ~1 new chunk (push:real_fo_trades 135-557 s
+# a tick on 2026-12-08, starving page requests of CPU). Rows in these tables are only ever INSERTed. The rows before
+# the last partial chunk are re-verified each pass (count + max rowid); any mismatch, and every Nth pass, rebuilds in
+# full. Output (chunks, hashes, digest) is byte-identical to the full build.
+_GENERIC_MIRROR_APPEND_ONLY = frozenset({"real_fo_trades"})
+_GENERIC_MIRROR_FULL_EVERY = 12
+_generic_mirror_tail: dict = {}
+
+
+def _generic_mirror_build_append_only(conn, table: str, force_full: bool = False):
+    """Returns (n_rows, texts {chunk index: JSON}, hashes, digest) for an append-only table; texts holds only the
+    chunks rebuilt this pass (the unchanged prefix keeps its hashes from the last pass)."""
+    per = _GENERIC_MIRROR_ROWS_PER_CHUNK
+    st = None if force_full else _generic_mirror_tail.get(table)
+    if st is not None and st["passes"] < _GENERIC_MIRROR_FULL_EVERY:
+        n_now = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+        c, mx = conn.execute(f"SELECT COUNT(*), MAX(rowid) FROM {table} WHERE rowid < ?", (st["start"],)).fetchone()
+        if not (n_now >= st["n"] and c == st["k"] * per and mx == st["pmax"]):
+            st = None
+    else:
+        st = None
+    if st is not None:
+        base_k, h, hashes, passes = st["k"], st["h"].copy(), list(st["hashes"]), st["passes"] + 1
+        pmax = st["pmax"]
+        cur = conn.execute(f"SELECT rowid AS _mirror_rid_, * FROM {table} WHERE rowid >= ? ORDER BY rowid",
+                           (st["start"],))
+    else:
+        base_k, h, hashes, passes, pmax = 0, hashlib.sha256(), [], 0, None
+        cur = conn.execute(f"SELECT rowid AS _mirror_rid_, * FROM {table} ORDER BY rowid")
+    rows = [dict(r) for r in cur.fetchall()]
+    rids = [r.pop("_mirror_rid_") for r in rows]
+    n = base_k * per + len(rows)
+    full = n // per
+    new_st = None
+    texts = {}
+    for j in range(0, len(rows) + per, per):
+        i = base_k + j // per
+        if i == full and new_st is None:  # boundary of the last partial chunk: save the state the next pass resumes
+            new_st = {"k": full, "h": h.copy(), "hashes": list(hashes), "n": n, "passes": passes,
+                      "start": rids[j] if j < len(rows) else ((rids[-1] + 1) if rids else (st or {}).get("start", -2 ** 63)),
+                      "pmax": rids[j - 1] if j > 0 else pmax}
+        if j >= len(rows):
+            break
+        t = json.dumps(rows[j:j + per], default=str)
+        texts[i] = t
+        hashes.append(hashlib.sha256(t.encode("utf-8")).hexdigest())
+        if i > 0:
+            h.update(b"\x1e")
+        h.update(t.encode("utf-8"))
+    if new_st is not None:
+        _generic_mirror_tail[table] = new_st
+    return n, texts, hashes, h.hexdigest()
+
+
 def _generic_mirror_decode(meta: dict, parts: list) -> list:
     """Rows from a remote copy: B-1568 row-chunk format (one JSON array per chunk) or the older single JSON string
     split at fixed character offsets."""
@@ -27095,20 +27197,30 @@ def sync_generic_tables_external(only=None) -> int:
         _t_p = time.time()  # B-1810: per-table push seconds ("push:<table>" in phase_max_today)
         try:
             with closing(get_db()) as conn:
-                rows = [dict(r) for r in conn.execute(f"SELECT * FROM {table} ORDER BY rowid").fetchall()]
-            chunks = _generic_mirror_row_chunks(rows)
-            digest = hashlib.sha256("\x1e".join(chunks).encode("utf-8")).hexdigest()
-            if _generic_mirror_last_hash.get(table) == digest:
-                continue
-            # B-1568: send only the row-chunks whose content changed (was: the WHOLE table on any change, which blew
-            # the 10 GB/month Upstash bandwidth on 2026-11-13: trades 182 MB, news_signal_events, real_fo_trades)
-            prev = _generic_mirror_last_hash.get((table, "chunks")) or []
-            hashes = [hashlib.sha256(c.encode("utf-8")).hexdigest() for c in chunks]
-            for i, chunk in enumerate(chunks):
-                if i >= len(prev) or prev[i] != hashes[i]:
-                    _upstash_set(_generic_mirror_key(table, f"r{i}"), chunk)  # own keys: an old-format meta never points here
+                if table in _GENERIC_MIRROR_APPEND_ONLY:  # B-1911: rebuild only the tail chunks
+                    n_rows, texts, hashes, digest = _generic_mirror_build_append_only(conn, table)
+                else:
+                    rows = [dict(r) for r in conn.execute(f"SELECT * FROM {table} ORDER BY rowid").fetchall()]
+                    chunks = _generic_mirror_row_chunks(rows)
+                    n_rows, texts, hashes = len(rows), dict(enumerate(chunks)), None
+                    digest = hashlib.sha256("\x1e".join(chunks).encode("utf-8")).hexdigest()
+                    del rows
+                if _generic_mirror_last_hash.get(table) == digest:
+                    continue
+                # B-1568: send only the row-chunks whose content changed (was: the WHOLE table on any change, which blew
+                # the 10 GB/month Upstash bandwidth on 2026-11-13: trades 182 MB, news_signal_events, real_fo_trades)
+                prev = _generic_mirror_last_hash.get((table, "chunks")) or []
+                if hashes is None:
+                    hashes = [hashlib.sha256(c.encode("utf-8")).hexdigest() for c in chunks]
+                need = [i for i in range(len(hashes)) if i >= len(prev) or prev[i] != hashes[i]]
+                if any(i not in texts for i in need):  # B-1911: remote differs inside the skipped prefix -> full build
+                    n_rows, texts, hashes, digest = _generic_mirror_build_append_only(conn, table, force_full=True)
+                    need = [i for i in range(len(hashes)) if i >= len(prev) or prev[i] != hashes[i]]
+            for i in need:
+                _upstash_set(_generic_mirror_key(table, f"r{i}"), texts[i])  # own keys: an old-format meta never points here
+            chunks = hashes  # only its length is used below
             _upstash_set(_generic_mirror_key(table, "meta"),
-                         json.dumps({"format": "rowchunks", "chunks": len(chunks), "rows": len(rows),
+                         json.dumps({"format": "rowchunks", "chunks": len(hashes), "rows": n_rows,
                                      "synced_at": time.time()}))
             _generic_mirror_last_hash[(table, "chunks")] = hashes
             # B-1572: free storage the new meta no longer points at (old-format c<i> keys after the migration, and
@@ -39048,6 +39160,35 @@ def _strategy_scan_activity_compute(include_unwired: bool = False):
 
 
 _MATRIX_CACHE: list = [0.0, None]
+_MATRIX_JSON: list = [None, b""]
+# B-1911 (2026-12-08 view-speed check: /strategy-symbol-matrix 24-28 s, /strategy-symbol-cross 13-16 s): the 30 s TTL
+# made most View 2/3 loads recompute it. Now stale-while-revalidate: a cached copy is served at once and, once older
+# than _MATRIX_FRESH_SEC, one background thread rebuilds it. Display data only (no account data, no gate reads it).
+_MATRIX_FRESH_SEC = 120
+_matrix_refreshing = threading.Event()
+
+
+def _matrix_refresh_bg() -> None:
+    try:
+        _MATRIX_CACHE[1] = _strategy_symbol_matrix_compute()
+        _MATRIX_CACHE[0] = time.time()
+    except Exception as e:  # noqa: BLE001
+        print(f"[matrix] background refresh failed (stale copy kept): {e}")
+    finally:
+        _matrix_refreshing.clear()
+
+
+def _matrix_base() -> dict:
+    age = time.time() - _MATRIX_CACHE[0]
+    if _MATRIX_CACHE[1] is None or (os.environ.get("PYTEST_CURRENT_TEST") and age > 30):
+        _MATRIX_CACHE[1] = _strategy_symbol_matrix_compute()
+        _MATRIX_CACHE[0] = time.time()
+        age = 0.0
+    cur = _MATRIX_CACHE[1]
+    if age > _MATRIX_FRESH_SEC and not _matrix_refreshing.is_set() and not os.environ.get("PYTEST_CURRENT_TEST"):
+        _matrix_refreshing.set()
+        threading.Thread(target=_matrix_refresh_bg, name="matrix-refresh", daemon=True).start()
+    return cur
 
 
 def _matrix_outcomes():
@@ -39196,10 +39337,7 @@ def _pfnet_doc_and_backtest(registry_name):
 def _strategy_symbol_cross(q="", cat="", wired=None, offset=0, limit=200, order="symbol"):
     """Full M x N cross (every symbol x every PFnet>=floor strategy row), paged server-side.
     Reuses the by_strategy rows for N and the by_symbol rows for the measured cells; cells with no data show zeros."""
-    if _MATRIX_CACHE[1] is None or time.time() - _MATRIX_CACHE[0] > 30:
-        _MATRIX_CACHE[1] = _strategy_symbol_matrix_compute()
-        _MATRIX_CACHE[0] = time.time()
-    base = _MATRIX_CACHE[1]
+    base = _matrix_base()
     strat = base["by_strategy"]
     measured = {(r["strategy"], r["category"], r["symbol"]): r for r in base["by_symbol"]}
     syms = _matrix_symbol_universe(extra={r["symbol"] for r in base["by_symbol"]})
@@ -39242,10 +39380,12 @@ def strategy_symbol_cross(q: str = "", cat: str = "", wired: int = -1, offset: i
 @app.get("/strategy-symbol-matrix")
 def strategy_symbol_matrix():
     """Read-only data for /trade-view2 (by_strategy) and /trade-view3 (by_symbol). Cached ~30s; no account data."""
-    if _MATRIX_CACHE[1] is None or time.time() - _MATRIX_CACHE[0] > 30:
-        _MATRIX_CACHE[1] = _strategy_symbol_matrix_compute()
-        _MATRIX_CACHE[0] = time.time()
-    return _MATRIX_CACHE[1]
+    base = _matrix_base()
+    if os.environ.get("PYTEST_CURRENT_TEST"):
+        return base
+    if _MATRIX_JSON[0] is not base:  # B-1911: serialise once per compute, not per request (1 MB dict)
+        _MATRIX_JSON[0], _MATRIX_JSON[1] = base, json.dumps(base, default=str).encode("utf-8")
+    return Response(content=_MATRIX_JSON[1], media_type="application/json")
 
 
 @app.get("/strategy-info")
@@ -39980,6 +40120,7 @@ async def health():
             "uptime_min": round((time.time() - _BOOT_TS) / 60, 1), "commit": _render_commit(), **_rss_headroom(), **_threadpool_status(),
             **_memory_pressure_check(trim=False), **_git_tier_push_status(),
             "loop_lag_s": round(time.time() - _loop_heartbeat_ts, 1), "watchdog_alarms": _WATCHDOG_STATE["alarms"],
+            "slow_requests": _slow_requests_summary(),  # B-1911: requests > 2 s (wall incl. queueing), newest last
             "watchdog_alarms_today": _watchdog_alarms_today(),
             "watchdog_alarm_events_today": _watchdog_alarm_events_today(),
             # B-1361: Render logs are not readable from the dev container, so /health carries the alarm stacks itself
