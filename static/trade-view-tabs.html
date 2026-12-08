@@ -67,6 +67,7 @@
       const on = f.id === v;
       if (on && !f.src) f.src = f.dataset.src + location.search;
       f.classList.toggle("on", on);
+      if (on && f.src && f.contentWindow) { try { f.contentWindow.postMessage("tabshown", location.origin); } catch (e) {} }  // B-1931
     });
     document.querySelectorAll("#tabs button").forEach(b => {
       b.classList.toggle("on", b.dataset.v === v);
