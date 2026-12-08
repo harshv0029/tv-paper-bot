@@ -107,3 +107,5 @@ before anything else. New points the user adds go to the end of this list.
 - One backlog row per finding/fix (never fold), learnings entry where a lesson exists, regenerate backlog progress.
 - Update `docs/daily_review_state.json` `last_check_utc` to this run's start ONLY after the report is committed.
 - Commit + push. Final message: short summary + the 6-item footer from CLAUDE.md.
+- Telegram (B-1933): dispatch telegram-notify.yml (ref main, `inputs[text]`) with "4 PM review DD-Mon": the agenda answers,
+  the day's real P&L, top findings and what was fixed, each on one line (no account ids, no order ids).

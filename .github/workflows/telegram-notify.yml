@@ -1,0 +1,33 @@
+name: Telegram notify (B-1933)
+
+# Sends one short text to the user's Telegram bot. Used by the :20 market-hours watchdog and the 16:00 IST daily review
+# sessions to post their verdict (the live app sends its own trade cards and status). Secrets TELEGRAM_BOT_TOKEN and
+# TELEGRAM_CHAT_ID are repo secrets set by the user; never printed. The repo is public: the text must never hold an
+# account id, client code, PAN or order id.
+on:
+  workflow_dispatch:
+    inputs:
+      text:
+        description: "Message text (no account identifiers)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Send
+        env:
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TEXT: ${{ inputs.text }}
+        run: |
+          if [ -z "$TG_TOKEN" ] || [ -z "$TG_CHAT" ]; then echo "Telegram secrets not set; nothing sent"; exit 0; fi
+          code=$(curl -s -o /tmp/r.json -w '%{http_code}' -X POST "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TG_CHAT}" --data-urlencode "text=${TEXT:0:3900}" \
+            --data-urlencode "disable_web_page_preview=true")
+          echo "telegram http ${code}"
+          [ "$code" = "200" ]

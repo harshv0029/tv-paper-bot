@@ -1245,6 +1245,9 @@ def init_db():
         )
         conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_fno_fut_paper ON fno_fut_paper_trades "
                      "(tag, src_engine, symbol, src_entry_ts)")
+        # B-1933: last Telegram trade card sent per real trade (so a restart never re-sends and a change is diffed).
+        conn.execute("CREATE TABLE IF NOT EXISTS telegram_cards (key TEXT PRIMARY KEY, card_json TEXT NOT NULL, "
+                     "sent_ts REAL NOT NULL, closed INTEGER NOT NULL DEFAULT 0)")
         # B-1794 (user 2026-12-01): View 6's own viability definition for single-leg options (slots, OR). Newest row
         # is the live one; older rows are history. Upstash generic mirror + restore-on-wipe (no state on Render's disk).
         conn.execute(
@@ -26229,6 +26232,7 @@ _GENERIC_MIRROR_TABLES = (
     "fno_ml_paper_trades",  # B-1801 View 7 (paper only)
     "fno_ml_viability",  # B-1801 View 7 slots
     "fno_fut_paper_trades",  # B-1930 Views 8/9 (paper only)
+    "telegram_cards",  # B-1933 last Telegram trade card per real trade
     "corporate_action_applied",  # B-1765: once-only bonus/split re-base journal (a re-apply would halve stops twice)
 )
 _GENERIC_MIRROR_ALWAYS_RESTORE = ("trading_control", "real_trading_control")
@@ -48025,6 +48029,7 @@ def _fno_momo_tick_hook() -> None:
         print(f"[FNO_MOMO] paper pass failed (non-fatal): {str(e)[:200]}")
     finally:
         _FNO_MOMO_HEALTH["pass_done_ts"] = time.time()
+        _tg_tick()  # B-1933 Telegram trade cards + :20 / 16:00 status (never raises)
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -50144,3 +50149,336 @@ def fno_fut_paper(view: int = 8, limit: int = 200):
             "skips": [dict(x, ist=_ist(x["ts"])) for x in _FNO_FUT_SKIPS[-50:]][::-1],
             "health": {k: (_ist(v) if k.endswith("_ts") else v) for k, v in _FNO_FUT_HEALTH.items()}}
 
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# B-1933 (user 2026-12-08): Telegram bot. One trade card per real entry attempt that PASSED the View 1 viability gate
+# (every real attempt except the *_not_viable skips), re-sent with a "Changed:" line whenever a field changes; plus
+# the :20 market-hours status and the 16:00 IST day status. Read-only: no order code. telegram_notify.py has the logic.
+import telegram_notify as _tgn
+
+_TG_TABLE = "telegram_cards"
+_TG_EVERY_S = 60.0
+_TG_STATE = {"last_pass_ts": 0.0, "status_sent": set(), "boot_sent": False, "last_error": None, "cards_sent": 0}
+_TG_POS_TABLES = (("real_positions", "buy"), ("real_positions_short", "short_sell"),
+                  ("real_positions_swing", "swing"), ("real_positions_swing_short", "swing_short"))
+_TG_REG_CATS: dict = {}
+
+
+def _tg_table_ready() -> bool:
+    if not (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN) or _TG_TABLE in _generic_mirror_hydrated:
+        return True
+    try:
+        hydrate_generic_tables_from_external(only={_TG_TABLE})
+    except Exception as e:  # noqa: BLE001
+        print(f"[TELEGRAM] table restore retry failed (non-fatal): {str(e)[:160]}")
+    return _TG_TABLE in _generic_mirror_hydrated
+
+
+def _tg_category(tag, side, pos_cat=None) -> str:
+    if pos_cat:
+        return pos_cat
+    t = str(tag or "")
+    if "news" in t.lower():
+        return "news"
+    if not _TG_REG_CATS:
+        try:
+            import strategy_registry as sr
+            _TG_REG_CATS.update({s.name: [c.value for c in s.categories] for s in sr.REGISTRY})
+        except Exception:  # noqa: BLE001
+            _TG_REG_CATS["_"] = []
+    cats = _TG_REG_CATS.get(t) or []
+    if "swing" in cats or t.startswith("swing"):
+        return "swing_short" if side == "S" else "swing"
+    if cats:
+        return cats[0]
+    return "short_sell" if side == "S" else "buy"
+
+
+def _tg_sl_type(conn, category, tag, symbol) -> str:
+    try:
+        kind = _sl_kind(category, tag, symbol)
+    except Exception:  # noqa: BLE001
+        kind = "Fixed"
+    if kind != "Trail":
+        return "Fixed (does not move)"
+    try:
+        rule = _position_sl_rule(conn, category, tag, symbol)
+    except Exception:  # noqa: BLE001
+        rule = None
+    if not rule:
+        rule = ("ratchets with the engine's staged trail ladder (SL synced to Kotak each tick)"
+                if category in ("buy", "short_sell") else "trails per the strategy's own rule")
+    return f"Trailing: {rule}"
+
+
+def _tg_reason(status, detail) -> str:
+    d = str(detail or "")
+    if d.startswith(REAL_EXIT_ROW_MARK):
+        d = d[len(REAL_EXIT_ROW_MARK):]
+    d = re.sub(r"\s+", " ", _redact_account_ids(d)).strip()
+    return f"{status}" + (f" ({d[:220]})" if d else "")
+
+
+def _tg_exit_row(conn, symbol, after_ts, fo=False):
+    if fo:
+        return conn.execute("SELECT ts, price_est, status FROM real_fo_trades WHERE leg_key = ? AND side = 'S' "
+                            "AND ts > ? ORDER BY ts LIMIT 1", (symbol, after_ts)).fetchone()
+    return conn.execute("SELECT ts, price_est, status FROM real_trades WHERE symbol = ? AND detail LIKE ? AND ts > ? "
+                        "ORDER BY ts LIMIT 1", (symbol, REAL_EXIT_ROW_MARK + "%", after_ts)).fetchone()
+
+
+def _tg_build_cards(conn, now_ts) -> dict:
+    """key -> card for every real trade to report now: today's viability-passed equity + F&O entry attempts, every open
+    real position, and every earlier card not yet closed (to catch its exit)."""
+    cards: dict = {}
+    since = now_ts - 86400
+    pos = {}
+    for table, cat in _TG_POS_TABLES:
+        try:
+            for r in conn.execute(f"SELECT * FROM {table}").fetchall():
+                pos[r["symbol"]] = (dict(r), cat)
+        except Exception:  # noqa: BLE001
+            pass
+    fo_pos = {}
+    try:
+        fo_pos = {r["leg_key"]: dict(r) for r in conn.execute("SELECT * FROM real_fo_positions").fetchall()}
+    except Exception:  # noqa: BLE001
+        pass
+
+    def _eq_card(key, symbol, strategy, side, ts, status, detail, price, day):
+        p = pos.get(symbol)
+        prow, pcat = (p if p and (not strategy or not p[0].get("strategy") or p[0].get("strategy") == strategy)
+                      else (None, None))
+        cat = _tg_category(strategy, side, pcat)
+        executed = _is_placed_entry_status(status)
+        card = {"key": key, "strategy": strategy or "(no tag)", "symbol": symbol,
+                "category": _tgn.CATEGORY_LABELS.get(cat, cat), "entry": price, "exit": None, "sl": None,
+                "sl_type": _tg_sl_type(conn, cat, strategy, symbol), "executed": executed,
+                "reason": None if executed else _tg_reason(status, detail), "ts": ts, "day": day}
+        if executed:
+            if prow:
+                card["entry"] = prow.get("entry_price") or price
+                card["sl"] = prow.get("sl_trigger_price") if prow.get("sl_order_id") else None
+                if card["sl"] is None:
+                    card["sl"] = prow.get("stop_loss")
+            else:
+                ex = _tg_exit_row(conn, symbol, ts)
+                if ex:
+                    card["exit"] = ex["price_est"]
+                    card["closed"] = True
+        return card
+
+    try:
+        rows = conn.execute(
+            "SELECT ts, day, symbol, side, status, detail, price_est, strategy FROM real_trades WHERE ts >= ? "
+            "AND (detail IS NULL OR detail NOT LIKE ?) AND status NOT LIKE '%not_viable%' ORDER BY ts",
+            (since, REAL_EXIT_ROW_MARK + "%")).fetchall()
+    except Exception:  # noqa: BLE001
+        rows = []
+    for r in rows:
+        key = f"eq|{r['day']}|{r['symbol']}|{r['strategy'] or ''}"
+        prev = cards.get(key)
+        if prev and prev["executed"] and not _is_placed_entry_status(r["status"]):
+            continue  # a placed entry is never overwritten by a later skip of the same trade
+        cards[key] = _eq_card(key, r["symbol"], r["strategy"], r["side"], r["ts"], r["status"], r["detail"],
+                              r["price_est"], r["day"])
+    for sym, (prow, cat) in pos.items():
+        key = f"eq|{prow.get('day')}|{sym}|{prow.get('strategy') or ''}"
+        if key not in cards:
+            side = "S" if cat in ("short_sell", "swing_short") else "B"
+            cards[key] = _eq_card(key, sym, prow.get("strategy"), side, prow.get("opened_at") or now_ts, "confirmed",
+                                  None, prow.get("entry_price"), prow.get("day"))
+
+    def _fo_card(key, leg_key, ts, status, detail, price, day, tsym):
+        p = fo_pos.get(leg_key)
+        executed = _is_placed_entry_status(status)
+        tag = (p or {}).get("strategy_tag") or (re.search(r"tag=(\S+)", str(detail or "")) or [None, None])[1]
+        card = {"key": key, "strategy": tag or leg_key, "symbol": tsym or (p or {}).get("kotak_trading_symbol") or leg_key,
+                "category": _tgn.CATEGORY_LABELS["options"], "entry": price, "exit": None, "sl": None,
+                "sl_type": "Trailing", "executed": executed,
+                "reason": None if executed else _tg_reason(status, detail), "ts": ts, "day": day}
+        if p:
+            card["entry"] = p.get("entry_price") or price
+            card["sl"] = p.get("sl_trigger_price")
+            if p.get("trail_dist"):
+                card["sl_type"] = (f"Trailing: Rs{float(p['trail_dist']):.2f} below the best price"
+                                   + (f" (best Rs{float(p['peak_price']):.2f})" if p.get("peak_price") else ""))
+        elif executed:
+            ex = _tg_exit_row(conn, leg_key, ts, fo=True)
+            if ex:
+                card["exit"] = ex["price_est"]
+                card["closed"] = True
+        return card
+
+    try:
+        frows = conn.execute(
+            "SELECT ts, day, leg_key, kotak_trading_symbol, status, detail, price_est FROM real_fo_trades WHERE ts >= ? "
+            "AND side = 'B' AND status NOT LIKE '%not_viable%' ORDER BY ts", (since,)).fetchall()
+    except Exception:  # noqa: BLE001
+        frows = []
+    for r in frows:
+        key = f"fo|{r['day']}|{r['leg_key']}"
+        prev = cards.get(key)
+        if prev and prev["executed"] and not _is_placed_entry_status(r["status"]):
+            continue
+        cards[key] = _fo_card(key, r["leg_key"], r["ts"], r["status"], r["detail"], r["price_est"], r["day"],
+                              r["kotak_trading_symbol"])
+    for lk, p in fo_pos.items():
+        key = f"fo|{p.get('day')}|{lk}"
+        if key not in cards:
+            cards[key] = _fo_card(key, lk, p.get("opened_at") or now_ts, "confirmed", None, p.get("entry_price"),
+                                  p.get("day"), p.get("kotak_trading_symbol"))
+
+    # Earlier open cards no longer in today's set (a swing exit days later; a position that just left its table).
+    try:
+        for r in conn.execute(f"SELECT key, card_json FROM {_TG_TABLE} WHERE closed = 0").fetchall():
+            if r["key"] in cards:
+                continue
+            old = json.loads(r["card_json"])
+            if old.get("executed") != "YES":
+                continue
+            raw = old.get("_raw") or {}
+            fo = r["key"].startswith("fo|")
+            ident = r["key"].split("|", 2)[2] if fo else r["key"].split("|")[2]
+            ex = _tg_exit_row(conn, ident, float(raw.get("ts") or 0), fo=fo)
+            if ex:
+                card = dict(raw, key=r["key"], exit=ex["price_est"], closed=True)
+                card["sl"] = raw.get("sl")
+                cards[r["key"]] = card
+    except Exception as e:  # noqa: BLE001
+        _TG_STATE["last_error"] = f"open cards: {str(e)[:120]}"
+    return cards
+
+
+def _tg_cards_pass(conn, now_ts) -> int:
+    """Send new / changed cards. Returns how many were queued."""
+    sent = 0
+    when = (dt.datetime.fromtimestamp(now_ts, dt.timezone.utc) + dt.timedelta(minutes=IST_OFFSET_MIN)).strftime("%H:%M")
+    for key, card in _tg_build_cards(conn, now_ts).items():
+        n = _tgn.norm(card)
+        row = conn.execute(f"SELECT card_json, sent_ts, closed FROM {_TG_TABLE} WHERE key = ?", (key,)).fetchone()
+        old = json.loads(row["card_json"]) if row else None
+        oldn = {k: (old or {}).get(k) for k, _ in _tgn.FIELDS} if old else None
+        changes = _tgn.diff(oldn, n)
+        if old is not None and not changes:
+            continue
+        if old is not None and _tgn.sl_only(changes) and now_ts - float(row["sent_ts"]) < _tgn.SL_ONLY_MIN_GAP_S:
+            continue  # a trailing SL coalesces: the next send carries the latest SL
+        raw = {k: card.get(k) for k in ("strategy", "symbol", "category", "entry", "exit", "sl", "sl_type",
+                                        "executed", "reason", "ts", "day")}
+        if not _tgn.send(_tgn.card_text(dict(card, when_ist=when), changes, is_new=old is None)):
+            continue
+        conn.execute(f"INSERT INTO {_TG_TABLE} (key, card_json, sent_ts, closed) VALUES (?,?,?,?) "
+                     "ON CONFLICT(key) DO UPDATE SET card_json = excluded.card_json, sent_ts = excluded.sent_ts, "
+                     "closed = excluded.closed", (key, json.dumps(dict(n, _raw=raw)), now_ts, 1 if card.get("closed") else 0))
+        sent += 1
+    conn.execute(f"DELETE FROM {_TG_TABLE} WHERE closed = 1 AND sent_ts < ?", (now_ts - 7 * 86400,))
+    conn.commit()
+    _TG_STATE["cards_sent"] += sent
+    return sent
+
+
+def _tg_status_text(kind: str, now) -> str:
+    """kind ':20' (market-hours check) or '16:00' (day status). Cheap in-process reads only (no Kotak, no Upstash)."""
+    sections = []
+    try:
+        prot = real_protection_status()
+        unp = prot.get("unprotected_positions") or []
+        line = [f"unprotected positions: {len(unp)}" + (" " + ", ".join(str(u.get('symbol') if isinstance(u, dict) else u)[:20] for u in unp[:8])
+                                                        if unp else ""),
+                f"last Kotak check: {_ist_str(prot['checked_at']) if prot.get('checked_at') else 'never'}"
+                + (" (STALE)" if prot.get("stale") else "")]
+        if prot.get("broker_outage") and (prot["broker_outage"] or {}).get("active"):
+            line.append("BROKER OUTAGE active")
+        sections.append(("Protection", line))
+    except Exception as e:  # noqa: BLE001
+        sections.append(("Protection", [f"read failed: {type(e).__name__}"]))
+    try:
+        mem = _rss_headroom()
+        sections.append(("Render", [
+            f"boot {_ist_str(_BOOT_TS)} IST, up {round((time.time() - _BOOT_TS) / 60)} min, commit {str(_render_commit())[:9]}",
+            f"memory {mem.get('rss_pct')}% ({mem.get('rss_mb')} MB), loop lag {round(time.time() - _loop_heartbeat_ts, 1)} s",
+            f"watchdog alarms today: {_watchdog_alarms_today()}",
+            f"Upstash ok: {_UPSTASH_PROBE['ok']}, mirror auth alarm: {_GENERIC_MIRROR_AUTH_ALARM['active']}"]))
+    except Exception as e:  # noqa: BLE001
+        sections.append(("Render", [f"read failed: {type(e).__name__}"]))
+    try:
+        ss = scheduler_status()
+        sections.append(("Scheduler", [f"last tick {ss.get('last_tick_ago_seconds')} s ago",
+                                       f"last error: {str(ss.get('last_error') or 'none')[:160]}"]))
+    except Exception as e:  # noqa: BLE001
+        sections.append(("Scheduler", [f"read failed: {type(e).__name__}"]))
+    try:
+        day = now.strftime("%Y-%m-%d")
+        with closing(get_db()) as c:
+            rows = c.execute("SELECT status, COUNT(*) n FROM real_trades WHERE day = ? AND (detail IS NULL OR detail "
+                             "NOT LIKE ?) GROUP BY status", (day, REAL_EXIT_ROW_MARK + "%")).fetchall()
+            exits = c.execute("SELECT COUNT(*) FROM real_trades WHERE day = ? AND detail LIKE ?",
+                              (day, REAL_EXIT_ROW_MARK + "%")).fetchone()[0]
+            frows = c.execute("SELECT status, COUNT(*) n FROM real_fo_trades WHERE day = ? AND side = 'B' "
+                              "GROUP BY status", (day,)).fetchall()
+            n_open = sum(c.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t, _ in _TG_POS_TABLES)
+            n_open += c.execute("SELECT COUNT(*) FROM real_fo_positions").fetchone()[0]
+        placed = sum(r["n"] for r in list(rows) + list(frows) if _is_placed_entry_status(r["status"]))
+        skips = {}
+        for r in list(rows) + list(frows):
+            if not _is_placed_entry_status(r["status"]):
+                skips[r["status"]] = skips.get(r["status"], 0) + r["n"]
+        top = sorted(skips.items(), key=lambda x: -x[1])[:8]
+        sections.append(("Trades today", [f"real entries placed: {placed}", f"real exits: {exits}",
+                                          f"open real positions now: {n_open}"]
+                         + [f"not executed - {k}: {v}" for k, v in top]))
+    except Exception as e:  # noqa: BLE001
+        sections.append(("Trades today", [f"read failed: {type(e).__name__}"]))
+    tg = _tgn.status()
+    sections.append(("Telegram", [f"cards sent since boot: {_TG_STATE['cards_sent']}, send failures: {tg['failed']}"]))
+    title = (f"{'Market-hours check' if kind == ':20' else '16:00 day status'} {now.strftime('%d-%b %H:%M')} IST")
+    return _tgn.status_text(title, sections)
+
+
+def _tg_tick() -> None:
+    """Scheduler hook, every tick; does its work at most once a minute. Never raises."""
+    try:
+        if not _tgn.enabled():
+            return
+        now_ts = time.time()
+        if now_ts - _TG_STATE["last_pass_ts"] < _TG_EVERY_S:
+            return
+        _TG_STATE["last_pass_ts"] = now_ts
+        now = ist_now()
+        if not _TG_STATE["boot_sent"]:
+            _TG_STATE["boot_sent"] = True
+            _tgn.send(f"Bot started {_ist_str(_BOOT_TS)} IST (commit {str(_render_commit())[:9]}). "
+                      "Trade cards and :20 / 16:00 status are on.")
+        if not _tg_table_ready():
+            return
+        with closing(get_db()) as conn:
+            _tg_cards_pass(conn, now_ts)
+        if is_nse_trading_day(now.date()):
+            hm = now.hour * 60 + now.minute
+            slot = None
+            if 9 <= now.hour <= 15 and 20 <= now.minute < 30 and 9 * 60 + 20 <= hm <= 15 * 60 + 29:
+                slot = (now.strftime("%Y-%m-%d"), now.hour, ":20")
+            elif now.hour == 16 and now.minute < 10:
+                slot = (now.strftime("%Y-%m-%d"), 16, "16:00")
+            if slot and slot not in _TG_STATE["status_sent"]:
+                _TG_STATE["status_sent"].add(slot)
+                _tgn.send(_tg_status_text(slot[2], now))
+    except Exception as e:  # noqa: BLE001
+        _TG_STATE["last_error"] = f"{type(e).__name__}: {str(e)[:160]}"
+        print(f"[TELEGRAM] tick failed (non-fatal): {str(e)[:160]}")
+
+
+@app.get("/telegram-status")
+def telegram_status():
+    """B-1933: is the Telegram bot on, how many cards went out, the last error. No token: no secrets, no account data."""
+    try:
+        with closing(get_db()) as c:
+            n = c.execute(f"SELECT COUNT(*), SUM(closed) FROM {_TG_TABLE}").fetchone()
+        cards = {"tracked": n[0], "closed": n[1] or 0}
+    except Exception:  # noqa: BLE001
+        cards = None
+    return {**_tgn.status(), "cards": cards, "last_error": _TG_STATE["last_error"],
+            "status_sent_today": sorted(f"{h:02d}{k}" for d, h, k in _TG_STATE["status_sent"]
+                                        if d == ist_now().strftime("%Y-%m-%d"))}
