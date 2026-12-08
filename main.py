@@ -46092,13 +46092,15 @@ def _fno_by_index_snapshot() -> dict:
                 _fno_kotak_spot(u)
             except Exception as e:  # noqa: BLE001
                 raw.setdefault("errors", {})["kotak_spot_" + u] = str(e)[:120]
-    for u, c in _FNO_KOTAK_SPOT_CACHE.items():  # B-1712: SENSEX day % from Kotak (NSE allIndices never lists it)
-        if index_pct.get(u) is None and c.get("pct") is not None:
-            index_pct[u] = c["pct"]
+    # B-1914: loop names are `sc`, never `c` (c is _FNO_BY_INDEX_CACHE below; the shadowing stored every snapshot
+    #   in a Kotak spot entry, so the View 6 cache never filled and that spot's 60 s TTL was reset on every pass).
+    for u, sc in _FNO_KOTAK_SPOT_CACHE.items():  # B-1712: SENSEX day % from Kotak (NSE allIndices never lists it)
+        if index_pct.get(u) is None and sc.get("pct") is not None:
+            index_pct[u] = sc["pct"]
     index_detail = dict(_FNO_INDEX_DETAIL_CACHE.get("data") or {})
-    for u, c in _FNO_KOTAK_SPOT_CACHE.items():  # B-1714: SENSEX open/last for the strict sentiment gate
-        if u not in index_detail and c.get("last") and c.get("open"):
-            index_detail[u] = {"last": c["last"], "open": c["open"]}
+    for u, sc in _FNO_KOTAK_SPOT_CACHE.items():  # B-1714: SENSEX open/last for the strict sentiment gate
+        if u not in index_detail and sc.get("last") and sc.get("open"):
+            index_detail[u] = {"last": sc["last"], "open": sc["open"]}
     index_detail = _fno_detail_with_kotak_breadth(index_detail, raw.setdefault("errors", {}))  # B-1871
     _fno_idx_hist_note(index_detail, now)  # B-1715
     data = {"groups": groups, "sources": sources, "index_pct": index_pct,
