@@ -11,7 +11,7 @@ Total rows: 1661 | closed: 1076 | not closed: 585
 | DONE | 665 |
 | CLOSED | 200 |
 | CLOSED-AS-EXPLAINED | 169 |
-| OPEN | 109 |
+| OPEN | 107 |
 | PARTIAL | 104 |
 | BLOCKED | 59 |
 | BUILT | 45 |
@@ -22,12 +22,12 @@ Total rows: 1661 | closed: 1076 | not closed: 585
 | DONE-MERGED | 22 |
 | SUPERSEDED | 19 |
 | DONE-PENDING-VERIFY | 16 |
-| PARKED | 11 |
+| PARKED | 12 |
 | P3 | 9 |
 | RESEARCH | 9 |
 | HARNESS-BUILT-RUN-PENDING | 7 |
+| IN | 7 |
 | OPEN-PARKED | 6 |
-| IN | 6 |
 | FROM | 5 |
 | DAILY | 5 |
 | PENDING | 4 |
@@ -376,7 +376,7 @@ Total rows: 1661 | closed: 1076 | not closed: 585
 | B-1881 | P1 | UNKNOWN | P1 |  |
 | B-1882 | P1 | UNKNOWN | P1 |  |
 | B-1883 | P1 | UNKNOWN | P1 | owed, verify |
-| B-1892 | P1 | OPEN | 2026-12-07 from B-1891: View 5 (news) stage 3 permutations need the B-1867 paper variant record (news_varia... |  |
+| B-1892 | P1 | PARKED | 2026-12-07 from B-1891: View 5 (news) stage 3 permutations need the B-1867 paper variant record (news_varia... |  |
 | B-1901 | P1 | OPEN | 2026-12-07 from B-1896 user decision ("trade them on stock futures where the stock has F&O"): real stock-fu... | needs |
 | B-1902 | P1 | OPEN | 2026-12-07 user: "Keep render usage limit within 25gb / And upstash usage within monthly quota too" (standi... |  |
 | B-1906 | P1 | OPEN | Books 7-12 signals on single-leg index options (View 6 path) |  |
@@ -600,7 +600,7 @@ Total rows: 1661 | closed: 1076 | not closed: 585
 | B-1897 | P1 | BUILT | 2026-12-07 user "learning from real money single leg option trading": Kotak trade book + journal, 02-07 Dec... |  |
 | B-1899 | P1 | IN | 2026-12-07 (user "120 second one - research in market and let me know what the internet and backtested resu... |  |
 | B-1905 | P1 | IN | Books 7-12: 1m candles + extended stop/exit sweep | remaining |
-| B-1910 | P1 | OPEN | 2026-12-08 from B-1905 grid results: (a) validate the 4h tight-stop cells (dp_flash_fade atr0.5 trail 5.03 ... |  |
+| B-1910 | P1 | IN | 2026-12-08 from B-1905 grid results: (a) validate the 4h tight-stop cells (dp_flash_fade atr0.5 trail 5.03 ... |  |
 | B-513 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | needs |
 | B-514 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | needs |
 | B-515 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | needs |
