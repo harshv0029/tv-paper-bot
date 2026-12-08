@@ -23907,7 +23907,7 @@
    "peak_price": 124.75,
    "stop_price": 122.255,
    "last_price": 124.75,
-   "last_ts": 1796714723.6332214,
+   "last_ts": 1796714760.0662248,
    "entry_pchange": 77.7,
    "open_reason": "SENSEX ATM +-10 leg (best None% 5-min rise of the passing legs), 175727 contracts, index 0.47% / NIFTY 0.42%, gate basic on atm10_top5; OI short_covering, IV 17.74%, delta 0.1968, theta -78.1711/day (62.9% of premium)",
    "close_ts": null,
@@ -23920,7 +23920,7 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 11466.0, \"oi_change\": -69.0, \"oi_build\": \"short_covering\", \"oi_change_basis\": \"since 12:47 IST\", \"iv_pct\": 17.74, \"delta\": 0.1968, \"gamma\": 0.000242, \"theta_per_day\": -78.1711, \"vega_per_vol_pt\": 17.8835, \"theta_frac\": 0.6289, \"days_to_expiry\": 2.11}, \"index_pct\": 0.47, \"nifty_pct\": 0.42, \"rank\": 41, \"gate\": \"basic\"}",
    "trough_price": 124.3,
-   "price_path": "[[1796714641.4,124.3],[1796714703.9,124.75],[1796714723.6,124.75]]"
+   "price_path": "[[1796714641.4,124.3],[1796714703.9,124.75],[1796714723.6,124.75],[1796714760.1,124.75]]"
   },
   {
    "tag": "fno_mostactive_momo__top3_max_gain_strictsenti__long_opt__5m__trail2__v1",
@@ -23934,7 +23934,7 @@
    "peak_price": 124.75,
    "stop_price": 122.255,
    "last_price": 124.75,
-   "last_ts": 1796714723.6348813,
+   "last_ts": 1796714760.0750167,
    "entry_pchange": 77.7,
    "open_reason": "SENSEX ATM +-10 leg (best None% 5-min rise of the passing legs), 175727 contracts, index 0.47% / NIFTY 0.42%, gate strict on atm10_top5; OI short_covering, IV 17.74%, delta 0.1968, theta -78.172/day (62.9% of premium)",
    "close_ts": null,
@@ -23947,8 +23947,8 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 11466.0, \"oi_change\": -69.0, \"oi_build\": \"short_covering\", \"oi_change_basis\": \"since 12:47 IST\", \"iv_pct\": 17.74, \"delta\": 0.1968, \"gamma\": 0.000242, \"theta_per_day\": -78.172, \"vega_per_vol_pt\": 17.8834, \"theta_frac\": 0.6289, \"days_to_expiry\": 2.11}, \"index_pct\": 0.47, \"nifty_pct\": 0.42, \"rank\": 41, \"gate\": \"strict\"}",
    "trough_price": 124.3,
-   "price_path": "[[1796714643.5,124.3],[1796714704.1,124.75],[1796714723.6,124.75]]"
+   "price_path": "[[1796714643.5,124.3],[1796714704.1,124.75],[1796714723.6,124.75],[1796714760.1,124.75]]"
   }
  ],
- "synced_at_utc": "2026-12-08T07:25:38Z"
+ "synced_at_utc": "2026-12-08T07:26:10Z"
 }
