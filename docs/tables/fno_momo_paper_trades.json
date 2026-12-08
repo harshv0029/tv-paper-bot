@@ -23961,7 +23961,7 @@
    "peak_price": 120.1,
    "stop_price": 117.698,
    "last_price": 120.1,
-   "last_ts": 1796714965.5783358,
+   "last_ts": 1796715060.5856352,
    "entry_pchange": 71.69,
    "open_reason": "SENSEX ATM +-10 leg (best None% 5-min rise of the passing legs), 177182 contracts, index 0.48% / NIFTY 0.43%, gate basic on atm10_top5; OI long_buildup, IV 17.46%, delta 0.194, theta -76.3949/day (63.6% of premium)",
    "close_ts": null,
@@ -23974,7 +23974,7 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 11716.0, \"oi_change\": 181.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 12:47 IST\", \"iv_pct\": 17.46, \"delta\": 0.194, \"gamma\": 0.000244, \"theta_per_day\": -76.3949, \"vega_per_vol_pt\": 17.7173, \"theta_frac\": 0.6361, \"days_to_expiry\": 2.1}, \"index_pct\": 0.48, \"nifty_pct\": 0.43, \"rank\": 41, \"gate\": \"basic\"}",
    "trough_price": 120.1,
-   "price_path": "[[1796714965.6, 120.1]]"
+   "price_path": "[[1796714965.6,120.1],[1796715011.1,120.1],[1796715030.4,120.1],[1796715060.6,120.1]]"
   },
   {
    "tag": "fno_mostactive_momo__top3_max_gain_strictsenti__long_opt__5m__trail2__v1",
@@ -23988,7 +23988,7 @@
    "peak_price": 120.1,
    "stop_price": 117.698,
    "last_price": 120.1,
-   "last_ts": 1796714968.617916,
+   "last_ts": 1796715060.5891395,
    "entry_pchange": 71.69,
    "open_reason": "SENSEX ATM +-10 leg (best None% 5-min rise of the passing legs), 177182 contracts, index 0.48% / NIFTY 0.43%, gate strict on atm10_top5; OI long_buildup, IV 17.46%, delta 0.194, theta -76.3962/day (63.6% of premium)",
    "close_ts": null,
@@ -24001,8 +24001,8 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 11716.0, \"oi_change\": 181.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 12:47 IST\", \"iv_pct\": 17.46, \"delta\": 0.194, \"gamma\": 0.000244, \"theta_per_day\": -76.3962, \"vega_per_vol_pt\": 17.7172, \"theta_frac\": 0.6361, \"days_to_expiry\": 2.1}, \"index_pct\": 0.48, \"nifty_pct\": 0.43, \"rank\": 41, \"gate\": \"strict\"}",
    "trough_price": 120.1,
-   "price_path": "[[1796714968.6, 120.1]]"
+   "price_path": "[[1796714968.6,120.1],[1796715011.5,120.1],[1796715030.4,120.1],[1796715060.6,120.1]]"
   }
  ],
- "synced_at_utc": "2026-12-08T07:29:39Z"
+ "synced_at_utc": "2026-12-08T07:31:27Z"
 }
