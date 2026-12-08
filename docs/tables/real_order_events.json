@@ -168983,7 +168983,19 @@
    "prev_state": "resting SELL trigger Rs1158.20",
    "new_state": "resting SELL trigger Rs1158.20",
    "detail": "reason: minervini_vcp_livermore trail rule raised the stop from Rs1158.20 to Rs1158.20 | daily minervini_vcp_livermore stop ratchet (adopted_small_step; Kotak order book scanned first)"
+  },
+  {
+   "id": 14083,
+   "ts": 1796705371.0172043,
+   "symbol": "BEL.NS",
+   "kotak_trading_symbol": "BEL-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 18 @ Rs405.65",
+   "new_state": "cancel resting SL/target, then market SELL to be sent to Kotak",
+   "detail": "reason: intraday paper exit: exited_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-08T04:41:30Z"
+ "synced_at_utc": "2026-12-08T04:49:53Z"
 }
