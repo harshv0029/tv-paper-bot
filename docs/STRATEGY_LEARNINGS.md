@@ -3036,3 +3036,10 @@ Full NSE universe, real main.py functions, both directions, ATR/param sweep, 0.8
 - Lesson: one broker answer that says "gone" is not proof of a sale. Deleting tracking state needs sell evidence (fills / positions sells) or a confirmed absence over time, and only in a real session; every delete must journal what it deleted so it can be restored.
 - Profit-booking / exit takeaway: an exit must come from the strategy's own rule or the SL; a lost tag must never turn into a forced market exit, so the tag is now journaled on delete and recovered before any sweep.
 - Coverage: swing long, swing short, tracked_union; intraday buy/short unchanged; futures/options/options_multi/commodity/currency n/a.
+
+### 2026-12-08 Books 7-12 extended grid results (B-1905, run 47976279992)
+- 123,360 cells (1m/5m/15m/1h/4h/1d x 5 ATR stops x 11 exits, both books sets). PFnet > 1 with n >= 30: 1m 0, 5m 0, 15m 28, 1h 1236, 4h 1002, 1d 1083.
+- Best return/day: 4h dp_flash_fade rev long atr0.5 trail (PFnet 4.81, n 570, 5.03 %/day: suspiciously high for a 0.5 ATR stop on 4h bars; intrabar stop/fill order must be re-checked before trusting, B-1910); 1h am_distressed reclaim short trail2pct (PFnet 7.93 but n 31); 1d afml_sadf rev long atr0.5 trail2pct (PFnet 1.77, n 256, 0.66 %/day).
+- Exits among passers: trail armed at 1R 429, 3R target 369, breakeven at 1R 362, 5% trail 333, 2% trail 281, plain ATR trail 234, fixed 222, 2R target 177: the new exits beat the old three.
+- Profit-booking / exit takeaway: letting winners run past 1R before trailing (trail1r) and the 3R target were the most frequent PFnet > 1 exits; 1m and 5m have no edge after the 0.8% cost with any exit.
+- Coverage: buy, short, swing (equity); futures shorts need B-1901; options via B-1906; options_multi, commodity, currency n/a.
