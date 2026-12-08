@@ -600,7 +600,7 @@ Total rows: 1661 | closed: 1076 | not closed: 585
 | B-1897 | P1 | BUILT | 2026-12-07 user "learning from real money single leg option trading": Kotak trade book + journal, 02-07 Dec... |  |
 | B-1899 | P1 | IN | 2026-12-07 (user "120 second one - research in market and let me know what the internet and backtested resu... |  |
 | B-1905 | P1 | IN | Books 7-12: 1m candles + extended stop/exit sweep | remaining |
-| B-1910 | P1 | IN | 2026-12-08 from B-1905 grid results: (a) validate the 4h tight-stop cells (dp_flash_fade atr0.5 trail 5.03 ... |  |
+| B-1910 | P1 | IN | 2026-12-08 from B-1905 grid results: (a) validate the 4h tight-stop cells (dp_flash_fade atr0.5 trail 5.03 ... | follow-up |
 | B-513 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | needs |
 | B-514 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | needs |
 | B-515 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | needs |

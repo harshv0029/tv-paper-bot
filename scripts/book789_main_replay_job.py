@@ -171,7 +171,14 @@ def keep_frame(df):
     if len(df) < MIN_BARS:
         return False
     o, c = df["Open"].to_numpy(float), df["Close"].to_numpy(float)
-    return not ((o <= 0).any() or (np.abs(c[1:] / c[:-1] - 1) > 0.4).any())
+    h, lo = df["High"].to_numpy(float), df["Low"].to_numpy(float)
+    if (o <= 0).any() or (lo <= 0).any() or (np.abs(c[1:] / c[:-1] - 1) > 0.4).any():
+        return False
+    # B-1910: no NSE bar trades > 40% from the prior close (circuit bands <= 20%), so an open, high or low that far
+    # away is a bad print (Yahoo 1h IITL.NS Sep-2024: a mis-scaled bar gave one +4800% trade that alone carried 4h
+    # dp_flash_fade from PFnet ~0.4 to ~4). Same bound as the close check above; drops the frame, never a tuning knob.
+    pc = c[:-1]
+    return not any((np.abs(x[1:] / pc - 1) > 0.4).any() for x in (o, h, lo))
 
 
 def cell_metrics(agg, key, bar_hours):
