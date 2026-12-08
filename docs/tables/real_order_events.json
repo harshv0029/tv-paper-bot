@@ -169091,7 +169091,19 @@
    "prev_state": "resting SELL trigger Rs1174.00",
    "new_state": "resting SELL trigger Rs1174.00",
    "detail": "reason: minervini_vcp_livermore trail rule raised the stop from Rs1174.00 to Rs1174.00 | daily minervini_vcp_livermore stop ratchet (adopted_small_step; Kotak order book scanned first)"
+  },
+  {
+   "id": 14092,
+   "ts": 1796714348.2739005,
+   "symbol": "ZYDUSLIFE.NS",
+   "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+   "leg": "sl",
+   "event": "trailed",
+   "order_id": "261208000011775",
+   "prev_state": "resting SELL trigger Rs1174.00",
+   "new_state": "resting SELL trigger Rs1174.00",
+   "detail": "reason: minervini_vcp_livermore trail rule raised the stop from Rs1174.00 to Rs1174.00 | daily minervini_vcp_livermore stop ratchet (adopted_small_step; Kotak order book scanned first)"
   }
  ],
- "synced_at_utc": "2026-12-08T07:18:41Z"
+ "synced_at_utc": "2026-12-08T07:19:11Z"
 }
