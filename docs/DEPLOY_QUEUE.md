@@ -7,6 +7,8 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
 | B-1905 wiring (clean grid, run 47994981266) + B-1899 + B-1911 + B-1913 outage fix | 766876753 (deploy run 48008519233, 12:41 IST, outage: 80/80 workers stuck) | 2026-12-08 ~11:45 IST user "deploy B-1905 wiring + B-1899 after the clean results" (market hours: deploy as soon as the clean results are committed) | Yes: new wired cells can enter real orders (View 1 viability gate + SL); B-1899 is a read-only GET |
+| B-1926 stage-4 PAPER permutations (Views 5/6/7) + View 6 duplicate-row cleanup | ec73027c8 | 2026-12-08 ~16:45 IST user "Yes" to "deploy B-1926" (08:30 IST queue) | No: paper only (parked markers); dedupe touches paper rows only |
+| B-1928 news clause attribution (multi-company headline) | (this commit) | 2026-12-08 ~16:45 IST user "Yes" to the fix; shown to the user before deploy | Yes: changes which headlines can trigger a real news exit / entry (fewer false hard events) |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |

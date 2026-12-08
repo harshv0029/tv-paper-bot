@@ -11,10 +11,10 @@ Total rows: 1679 | closed: 1083 | not closed: 596
 | DONE | 672 |
 | CLOSED | 200 |
 | CLOSED-AS-EXPLAINED | 169 |
-| OPEN | 114 |
+| OPEN | 113 |
 | PARTIAL | 104 |
 | BLOCKED | 59 |
-| BUILT | 45 |
+| BUILT | 46 |
 | P1 | 39 |
 | P2 | 38 |
 | UNKNOWN | 31 |
@@ -388,7 +388,7 @@ Total rows: 1679 | closed: 1083 | not closed: 596
 | B-1919 | P1 | OPEN | View 7 (paper) barely trades and its exits go stale: 26 trades since 2 Dec, all 14 trades of 3-4 Dec closed... |  |
 | B-1926 | P1 | UNKNOWN | index | needs |
 | B-1927 | P1 | OPEN | 2026-12-08: table-git-sync never archived View 6/7 paper rows for 08-Dec (last copy 07-Dec 17:49 IST): the ... |  |
-| B-1928 | P1 | OPEN | 2026-12-08 09:51 IST: the real BHARATFORG short was covered by news_exit on "'upper circuit' reported by mo... |  |
+| B-1928 | P1 | BUILT | 2026-12-08 09:51 IST: the real BHARATFORG short was covered by news_exit on "'upper circuit' reported by mo... |  |
 | B-311 | P2 | PARKED | User deferred 'later' | blocked, owner |
 | B-834 | P2 | PARKED | Sub-250-n O'Neil cells >=1.1 (flagprice 1d/1w n=28-226, hft 1d n=119-126 and 1w n=124-127; 20 cells) are an... |  |
 | B-842 | P2 | OPEN | Bidirectional follow-up from the trade-management run: the short brk20_min_rr mirror (atr3_rr4 2.468) beats... | needs, follow-up |
