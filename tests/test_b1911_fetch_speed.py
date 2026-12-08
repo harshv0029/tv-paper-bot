@@ -160,3 +160,26 @@ def test_view6_snapshot_cached_and_spot_cache_untouched(monkeypatch):
     assert spot["SENSEX"] == {"ts": 1.0, "last": 80000.0, "open": 79900.0, "pct": 0.5}
     assert snap["index_pct"]["SENSEX"] == 0.5 and snap["index_detail"]["SENSEX"]["open"] == 79900.0
     assert main._fno_by_index_snapshot()["cached"] is True
+
+
+def test_fno_per_var_single_flight(monkeypatch):
+    """B-1923: concurrent callers on an expired cache compute once, the rest reuse the fresh result."""
+    import threading
+    calls = []
+
+    def slow(conn):
+        calls.append(1)
+        time.sleep(0.3)
+        return {"v": len(calls)}
+
+    def cached(conn):  # stands in for the real body: compute only if nothing cached yet
+        return main._FNO_PER_VAR_CACHE.setdefault("per_var_test", None) or main._FNO_PER_VAR_CACHE.update(
+            per_var_test=slow(conn)) or main._FNO_PER_VAR_CACHE["per_var_test"]
+
+    monkeypatch.setattr(main, "_FNO_PER_VAR_CACHE", {})
+    monkeypatch.setattr(main, "_fno_momo_per_var_locked", cached)
+    out = []
+    ts = [threading.Thread(target=lambda: out.append(main._fno_momo_per_var(None))) for _ in range(5)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    assert calls == [1] and out == [{"v": 1}] * 5

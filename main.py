@@ -48530,7 +48530,19 @@ _FNO_PER_VAR_CACHE: dict = {"key": None, "ts": 0.0, "per_var": None}
 _FNO_PER_VAR_TTL_S = 60.0
 
 
+_FNO_PER_VAR_LOCK = threading.Lock()
+
+
 def _fno_momo_per_var(conn) -> dict:
+    """B-1923 (2026-12-08 14:08 IST: /fno-option-rejects 111 s, /fno-momo-paper 107 s, View 6 115 s): single-flight.
+    When the cache expired, every concurrent View 6 call (rejects, viability, paper, real-entry check) recomputed it
+    at once and they starved each other on the GIL. One thread computes; the others wait for it and reuse its fresh
+    result (never a stale one, so the real-entry viability check still sees a closed trade at once)."""
+    with _FNO_PER_VAR_LOCK:
+        return _fno_momo_per_var_locked(conn)
+
+
+def _fno_momo_per_var_locked(conn) -> dict:
     """B-1846 (user 2026-12-03 "Fix the View 6 page slowness"): per-variant totals for View 6, its viability rule and
     the real mirror. Was 3 full scans of fno_momo_paper_trades (wide rows: price_path JSON) per variant, x60 variants,
     on every page load AND every real-entry viability check (>30 s live under write contention). Now one narrow
