@@ -169607,7 +169607,19 @@
    "prev_state": "closed",
    "new_state": "open",
    "detail": "reason: NSE market opened (calendar session window): protection pass, then queued-entry replay | {\"segment\": \"nse\", \"calendar_open\": true, \"ticks\": {\"open\": false, \"reason\": \"only 0 nse symbols with a new trade in 120s (need 2; snapshots never count)\", \"symbols\": [], \"count\": 0, \"segment\": \"nse\"}, \"protection\": {\"ok\": true, \"ran\": \"joined the in-flight 5-min reconcile\", \"seconds\": 10.8}, \"replay\": {\"placed\": 0, \"dropped\": 0, \"requeued\": 0, \"considered\": 0}}"
+  },
+  {
+   "id": 14135,
+   "ts": 1796724002.4189496,
+   "symbol": "ZYDUSLIFE.NS",
+   "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+   "leg": "sl",
+   "event": "trail_failed",
+   "order_id": null,
+   "prev_state": "resting SELL trigger Rs1174.00",
+   "new_state": "unchanged/unknown",
+   "detail": "reason: minervini_vcp_livermore trail wanted Rs1174.90 but the replace failed | no SL replace after 15:15 IST"
   }
  ],
- "synced_at_utc": "2026-12-08T09:36:26Z"
+ "synced_at_utc": "2026-12-08T10:00:13Z"
 }
