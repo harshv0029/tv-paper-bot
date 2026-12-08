@@ -39963,7 +39963,7 @@
   {
    "tag": "fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1",
    "day": "2026-12-08",
-   "status": "open",
+   "status": "closed",
    "contract": "MIDCPNIFTY 14475 CE 29-Dec-2026",
    "underlying": "MIDCPNIFTY",
    "option_type": "CE",
@@ -39972,21 +39972,21 @@
    "peak_price": 355.6,
    "stop_price": 348.488,
    "last_price": 355.6,
-   "last_ts": 1796722931.8832695,
+   "last_ts": 1796722985.3486164,
    "entry_pchange": 30.78,
    "open_reason": "MIDCPNIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 118 contracts, index 0.43% / NIFTY 0.05%, gate basic on atm10_top5; OI flat, IV 21.12%, delta 0.5739, theta -8.2961/day (2.3% of premium)",
-   "close_ts": null,
-   "close_price": null,
-   "close_reason": null,
-   "gross_pct": null,
-   "net_pct": null,
-   "stop_at_exit": null,
-   "observed_exit_price": null,
-   "observed_net_pct": null,
+   "close_ts": 1796722985.3486164,
+   "close_price": 355.6,
+   "close_reason": "stale_quote_exit",
+   "gross_pct": 0.0,
+   "net_pct": -0.8,
+   "stop_at_exit": 348.488,
+   "observed_exit_price": 355.6,
+   "observed_net_pct": -0.8,
    "entry_meta": "{\"metrics\": {\"oi\": 141.0, \"oi_change\": 0.0, \"oi_build\": \"flat\", \"oi_change_basis\": \"since 15:06 IST\", \"iv_pct\": 21.12, \"delta\": 0.5739, \"gamma\": 0.000532, \"theta_per_day\": -8.2961, \"vega_per_vol_pt\": 13.6781, \"theta_frac\": 0.0233, \"days_to_expiry\": 21.02}, \"index_pct\": 0.43, \"nifty_pct\": 0.05, \"rank\": 15, \"gate\": \"basic\"}",
    "trough_price": 355.6,
-   "price_path": "[[1796722680.9,355.6],[1796722709.1,355.6],[1796722739.4,355.6],[1796722762.4,355.6],[1796722768.9,355.6],[1796722775.4,355.6],[1796722799.0,355.6],[1796722807.0,355.6],[1796722850.5,355.6],[1796722859.1,355.6],[1796722867.8,355.6],[1796722908.1,355.6],[1796722919.7,355.6],[1796722931.9,355.6]]"
+   "price_path": "[[1796722680.9,355.6],[1796722709.1,355.6],[1796722739.4,355.6],[1796722762.4,355.6],[1796722768.9,355.6],[1796722775.4,355.6],[1796722799.0,355.6],[1796722807.0,355.6],[1796722850.5,355.6],[1796722859.1,355.6],[1796722867.8,355.6],[1796722908.1,355.6],[1796722919.7,355.6],[1796722931.9,355.6],[1796722974.0,355.6],[1796722985.3,355.6]]"
   }
  ],
- "synced_at_utc": "2026-12-08T09:42:50Z"
+ "synced_at_utc": "2026-12-08T09:44:09Z"
 }
