@@ -48428,14 +48428,39 @@ def _fno_lot_for(underlying, contract_or_expiry=None):
     m = re.search(r"(\d{1,2})-([A-Za-z]{3})-(\d{4})", str(contract_or_expiry or ""))
     if m:
         try:
-            exp = dt.datetime.strptime("-".join(m.groups()), "%d-%b-%Y").date()
-            rows = (_FNO_KOTAK_CONTRACTS.get(str(underlying or "").upper()) or {}).get("rows") or []
-            lots = [int(r[4]) for r in rows if len(r) > 4 and r[0] == exp and int(r[4] or 0) > 1]
-            if lots:
-                return max(set(lots), key=lots.count)
+            u = str(underlying or "").upper()
+            rows = (_FNO_KOTAK_CONTRACTS.get(u) or {}).get("rows") or []
+            # B-1913 (2026-12-08 12:20 IST outage: all 80 workers inside this scan): one pass over the day's Kotak
+            # rows per (underlying, rows list) builds {expiry: lot}; was a full scan of every row PER paper trade on
+            # every /fno-momo-paper call, minutes of CPU per View 6/7 poll.
+            ck = (u, id(rows), len(rows))
+            lot_by_exp = _FNO_LOT_BY_EXP.get(ck)
+            if lot_by_exp is None:
+                acc = {}
+                for r in rows:
+                    try:
+                        if len(r) > 4 and int(r[4] or 0) > 1:
+                            acc.setdefault(r[0], []).append(int(r[4]))
+                    except (TypeError, ValueError):
+                        continue
+                lot_by_exp = {e: max(set(v), key=v.count) for e, v in acc.items()}
+                for k in [k for k in _FNO_LOT_BY_EXP if k[0] == u]:
+                    _FNO_LOT_BY_EXP.pop(k, None)
+                _FNO_LOT_BY_EXP[ck] = lot_by_exp
+            exp = _fno_lot_exp_parse("-".join(m.groups()))
+            if exp in lot_by_exp:
+                return lot_by_exp[exp]
         except Exception:  # noqa: BLE001
             pass
     return _fno_lot_size_cached(underlying)
+
+
+_FNO_LOT_BY_EXP: dict = {}
+
+
+@functools.lru_cache(maxsize=512)
+def _fno_lot_exp_parse(s: str):
+    return dt.datetime.strptime(s, "%d-%b-%Y").date()
 
 
 def _fno_min_capital_inr(entry_price, lot_size):

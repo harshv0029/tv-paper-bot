@@ -3043,3 +3043,7 @@ Full NSE universe, real main.py functions, both directions, ATR/param sweep, 0.8
 - Exits among passers: trail armed at 1R 429, 3R target 369, breakeven at 1R 362, 5% trail 333, 2% trail 281, plain ATR trail 234, fixed 222, 2R target 177: the new exits beat the old three.
 - Profit-booking / exit takeaway: letting winners run past 1R before trailing (trail1r) and the 3R target were the most frequent PFnet > 1 exits; 1m and 5m have no edge after the 0.8% cost with any exit.
 - Coverage: buy, short, swing (equity); futures shorts need B-1901; options via B-1906; options_multi, commodity, currency n/a.
+
+## 2026-12-08 B-1910 clean book grid re-run (bad-print filter)
+Re-running books 7-12 with keep_frame rejecting any bar whose open/high/low/close moves > 40% from the prior close (and lows <= 0) cut pooled PFnet > 1 cells from 1d 1083 -> 597, 4h 1002 -> 551, 1h 1236 -> 424; 15m rose 28 -> 56 and 5m shows 46. The earlier counts were inflated by Yahoo bad prints (IITL.NS alone carried the dp_flash_fade 4h cells, +4800% net). Lesson: always run per-symbol attribution (PFnet without the top 1/3/5 symbols) before trusting a pooled PFnet; one bad series can create hundreds of "edges".
+Profit-booking / exit takeaway: exits that look spectacular in pooled stats (huge avg_net on few trades) are usually data, not edge; trust cells whose PFnet survives dropping the top 5 symbols.

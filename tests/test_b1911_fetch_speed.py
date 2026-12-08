@@ -114,3 +114,26 @@ def test_request_timing_header_and_slow_log(monkeypatch):
     assert r.headers.get("server-timing", "").startswith("app;dur=")
     s = main._slow_requests_summary()
     assert s["last"][-1]["path"] == "/trade-view6" and s["by_path"]["/trade-view6"]["n"] == 1
+
+
+def test_fno_lot_for_one_scan_per_rows_list(monkeypatch):
+    """B-1913: the per-expiry lot map is built once per Kotak rows list, not once per paper trade."""
+    import datetime as dt
+    d1, d2 = dt.date(2026, 12, 24), dt.date(2027, 1, 28)
+
+    class Rows(list):
+        scans = 0
+
+        def __iter__(self):
+            Rows.scans += 1
+            return super().__iter__()
+
+    rows = Rows([(d1, "a", "b", "c", 20)] * 3 + [(d2, "a", "b", "c", 25)] * 2 + [(d2, "a", "b", "c", 0)])
+    monkeypatch.setattr(main, "_FNO_KOTAK_CONTRACTS", {"SENSEX": {"rows": rows}})
+    monkeypatch.setattr(main, "_FNO_LOT_BY_EXP", {})
+    monkeypatch.setattr(main, "_fno_lot_size_cached", lambda u: 99)
+    for _ in range(50):
+        assert main._fno_lot_for("SENSEX", "SENSEX 24-Dec-2026 80000 CE") == 20
+        assert main._fno_lot_for("sensex", "28-Jan-2027") == 25
+    assert Rows.scans == 1
+    assert main._fno_lot_for("SENSEX", "31-Mar-2027") == 99 and main._fno_lot_for("SENSEX") == 99
