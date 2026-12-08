@@ -18412,7 +18412,7 @@ def _maybe_place_real_short_entry(conn, symbol: str):
     if ltp <= 0:
         _log_real_attempt(conn, symbol, "S", "skipped_no_live_tick", kotak_trading_symbol=kotak_symbol)
         return
-    if _kotak_bought_today(kotak_symbol):
+    if not ALLOW_SAME_DAY_REENTRY and _kotak_bought_today(kotak_symbol):
         _log_real_attempt(conn, symbol, "S", "skipped_same_day_cooldown", kotak_trading_symbol=kotak_symbol,
                           price_est=ltp, detail="Kotak shows a completed BUY (cover/stop-out) on this symbol today - no same-day short re-entry")
         return
@@ -18803,7 +18803,7 @@ def _maybe_place_real_entry(conn, symbol: str):
     if ltp <= 0:
         _log_real_attempt(conn, symbol, "B", "skipped_no_live_tick", kotak_trading_symbol=kotak_symbol)
         return
-    if _kotak_sold_today(kotak_symbol):
+    if not ALLOW_SAME_DAY_REENTRY and _kotak_sold_today(kotak_symbol):
         _log_real_attempt(conn, symbol, "B", "skipped_same_day_cooldown", kotak_trading_symbol=kotak_symbol,
                           price_est=ltp, detail="Kotak shows a completed SELL on this symbol today - no same-day re-entry")
         return
@@ -29569,6 +29569,10 @@ def _kotak_bought_today(kotak_symbol):
     return _kotak_sold_today(kotak_symbol, side="B")
 
 
+# B-1920 (user 2026-12-08 "3 were blocked by the same-day cooldown. Allow this now onwards"): a symbol exited today may be
+# re-entered the same day by a new signal, every category (buy, short, swing, swing-short). False restores the cooldown.
+ALLOW_SAME_DAY_REENTRY = True
+
 def _kotak_sold_today(kotak_symbol, side="S"):
     """Same-day cooldown (user 2026-10-08, DABUR stopped out 14:00 then re-bought 14:30): True when
     Kotak's own order book shows a COMPLETED SELL on this symbol today. Kotak is the source, so it
@@ -29878,7 +29882,7 @@ def _maybe_place_real_swing_entry(conn, symbol, paper_qty, paper_entry_price, pa
         _log_real_attempt(conn, symbol, "B", "skipped_no_live_tick", kotak_trading_symbol=kotak_symbol, strategy=strategy)
         return
 
-    if _kotak_sold_today(kotak_symbol):
+    if not ALLOW_SAME_DAY_REENTRY and _kotak_sold_today(kotak_symbol):
         _log_real_attempt(conn, symbol, "B", "skipped_same_day_cooldown", kotak_trading_symbol=kotak_symbol,
                           price_est=ltp, strategy=strategy,
                           detail="Kotak shows a completed SELL on this symbol today (stop-out or exit) - no same-day re-entry")
@@ -33209,7 +33213,7 @@ def _maybe_place_real_swing_short_entry(conn, symbol, paper_qty, paper_entry_pri
     if ltp <= 0:
         _log_real_attempt(conn, symbol, "S", "skipped_no_live_tick", kotak_trading_symbol=kotak_symbol, strategy=strategy)
         return
-    if _kotak_bought_today(kotak_symbol):
+    if not ALLOW_SAME_DAY_REENTRY and _kotak_bought_today(kotak_symbol):
         _log_real_attempt(conn, symbol, "S", "skipped_same_day_cooldown", kotak_trading_symbol=kotak_symbol,
                           price_est=ltp, strategy=strategy, detail="Kotak shows a completed BUY today - no same-day short re-entry")
         return
