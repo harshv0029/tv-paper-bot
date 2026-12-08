@@ -167675,7 +167675,19 @@
    "prev_state": "closed",
    "new_state": "open",
    "detail": "reason: MCX market opened (live ticks: 2 mcx symbols printed new trades today within 120s): protection pass, then queued-entry replay | {\"segment\": \"mcx\", \"calendar_open\": false, \"ticks\": {\"open\": true, \"reason\": \"2 mcx symbols printed new trades today within 120s\", \"symbols\": [\"CL=F\", \"SI=F\"], \"count\": 2, \"segment\": \"mcx\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 3.8}, \"replay\": {\"note\": \"no queued-entry engine for mcx\"}}"
+  },
+  {
+   "id": 13976,
+   "ts": 1796701512.2581882,
+   "symbol": "MAHABANK.NS",
+   "kotak_trading_symbol": "MAHABANK-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261208000011787",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs89.51",
+   "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs89.51 (target stop Rs89.51)"
   }
  ],
- "synced_at_utc": "2026-12-08T03:30:13Z"
+ "synced_at_utc": "2026-12-08T03:45:16Z"
 }
