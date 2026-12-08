@@ -169043,7 +169043,19 @@
    "prev_state": "resting SELL trigger Rs1158.20",
    "new_state": "resting SELL trigger Rs1174.00",
    "detail": "reason: minervini_vcp_livermore trail rule raised the stop from Rs1158.20 to Rs1174.00 | daily minervini_vcp_livermore stop ratchet (modified; Kotak order book scanned first)"
+  },
+  {
+   "id": 14088,
+   "ts": 1796709866.2706776,
+   "symbol": "BHARATFORG.NS",
+   "kotak_trading_symbol": null,
+   "leg": "short_cover",
+   "event": "skipped_no_real_row",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "no real short row in this app; no order sent",
+   "detail": "reason: short paper exit: exited_short_stop_hit"
   }
  ],
- "synced_at_utc": "2026-12-08T05:04:38Z"
+ "synced_at_utc": "2026-12-08T06:04:40Z"
 }
