@@ -18,22 +18,6 @@
   },
   {
    "day": "2026-12-08",
-   "entry_order_id": "261208000122014",
-   "entry_price": 182.52,
-   "first_seen_day": "2026-12-08",
-   "is_short": 1,
-   "kotak_trading_symbol": "BANKINDIA-EQ",
-   "opened_at": 1796703196.4840662,
-   "owner": "short",
-   "qty": 35,
-   "sl_trigger_price": 186.86,
-   "source": "position",
-   "stop_loss": null,
-   "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2",
-   "symbol": "BANKINDIA.NS"
-  },
-  {
-   "day": "2026-12-08",
    "entry_order_id": "261208000123804",
    "entry_price": 405.65,
    "first_seen_day": "2026-12-08",
