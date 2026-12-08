@@ -1,0 +1,24 @@
+name: View load speed (read-only)
+on:  # push of the request file (a new workflow cannot be dispatched until it is on main)
+  push:
+    branches: [claude/confident-fermi-mlqbka]
+    paths: [docs/view_speed_request.json]
+permissions:
+  contents: write
+concurrency:
+  group: view-speed
+jobs:
+  speed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: claude/confident-fermi-mlqbka
+      - run: python3 scripts/view_speed.py
+      - name: Commit
+        run: |
+          git config user.name "github-actions"; git config user.email "actions@users.noreply.github.com"
+          git add docs/view_speed.json
+          git commit -q -m "View load speed (research data) [skip render]" || exit 0
+          for i in 1 2 3 4; do git pull --rebase -q origin claude/confident-fermi-mlqbka && git push -q origin HEAD:claude/confident-fermi-mlqbka && break; sleep $((i*5)); done
