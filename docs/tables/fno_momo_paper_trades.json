@@ -38555,7 +38555,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 368.0, \"oi_change\": 19.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:20 IST\", \"iv_pct\": 18.49, \"delta\": 0.4839, \"gamma\": 0.000607, \"theta_per_day\": -7.1443, \"vega_per_vol_pt\": 14.1474, \"theta_frac\": 0.0295, \"days_to_expiry\": 22.01, \"chg15_pct\": 2.5, \"chg5_pct\": 2.11, \"chg60_pct\": null}, \"index_pct\": 0.51, \"nifty_pct\": 0.54, \"rank\": 29, \"gate\": \"fast_v3\", \"atr_stop\": {\"k\": 1.5, \"atr5m\": 8.3125, \"delta\": 0.4839, \"stop\": 235.9664}}",
    "trough_price": 235.55,
    "price_path": "[[1796636432.8,242.0],[1796636488.1,242.0],[1796636525.9,242.0],[1796636561.8,242.0],[1796636585.4,242.0],[1796636610.2,242.0],[1796636620.8,242.0],[1796636652.4,242.0],[1796636673.3,242.0],[1796636690.4,242.0],[1796636797.9,235.55]]"
+  },
+  {
+   "tag": "fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1",
+   "day": "2026-12-08",
+   "status": "open",
+   "contract": "FINNIFTY 29400 CE 29-Dec-2026",
+   "underlying": "FINNIFTY",
+   "option_type": "CE",
+   "opened_ts": 1796702234.3154883,
+   "entry_price": 373.5,
+   "peak_price": 373.5,
+   "stop_price": 366.03,
+   "last_price": 373.5,
+   "last_ts": 1796702234.3154883,
+   "entry_pchange": 38.08,
+   "open_reason": "FINNIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 7 contracts, index 0.48% / NIFTY 0.02%, gate basic on atm10_top5; OI flat, IV 18.85%, delta 0.4059, theta -14.0392/day (3.8% of premium)",
+   "close_ts": null,
+   "close_price": null,
+   "close_reason": null,
+   "gross_pct": null,
+   "net_pct": null,
+   "stop_at_exit": null,
+   "observed_exit_price": null,
+   "observed_net_pct": null,
+   "entry_meta": "{\"metrics\": {\"oi\": 44.0, \"oi_change\": 0.0, \"oi_build\": \"flat\", \"oi_change_basis\": \"since 09:26 IST\", \"iv_pct\": 18.85, \"delta\": 0.4059, \"gamma\": 0.000295, \"theta_per_day\": -14.0392, \"vega_per_vol_pt\": 27.0832, \"theta_frac\": 0.0376, \"days_to_expiry\": 21.25}, \"index_pct\": 0.48, \"nifty_pct\": 0.02, \"rank\": 27, \"gate\": \"basic\"}",
+   "trough_price": 373.5,
+   "price_path": "[[1796702234.3, 373.5]]"
   }
  ],
- "synced_at_utc": "2026-12-08T03:31:23Z"
+ "synced_at_utc": "2026-12-08T03:59:04Z"
 }
