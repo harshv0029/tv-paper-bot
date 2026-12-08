@@ -168659,7 +168659,31 @@
    "prev_state": "none",
    "new_state": "resting BUY trigger Rs186.86",
    "detail": "reason: resting buy-stop placed so the open short is protected"
+  },
+  {
+   "id": 14058,
+   "ts": 1796703236.1304345,
+   "symbol": "BEL.NS",
+   "kotak_trading_symbol": "BEL-EQ",
+   "leg": "entry",
+   "event": "confirmed",
+   "order_id": "261208000123804",
+   "prev_state": "no position",
+   "new_state": "long 18 @ Rs405.65",
+   "detail": "reason: paper long entry signal from strategy chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve1d0e4_z2d0__v1 passed the PFnet gate"
+  },
+  {
+   "id": 14059,
+   "ts": 1796703249.9565153,
+   "symbol": "BEL.NS",
+   "kotak_trading_symbol": "BEL-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261208000125078",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs397.45",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
   }
  ],
- "synced_at_utc": "2026-12-08T04:13:46Z"
+ "synced_at_utc": "2026-12-08T04:14:13Z"
 }
