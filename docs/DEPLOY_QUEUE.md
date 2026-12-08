@@ -11,6 +11,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
 |---|---|---|---|
+| B-1914 (View 6 snapshot cache shadowed loop var; frozen Kotak spot) | 45c664018 | 2026-12-08 ~13:18 IST user "Yes" to deploy B-1914 (market hours: deploy now) | run 48013968110 (13:22 IST) | 13:23:25 (live c04e04bf6a7e) |
 | B-1909 (multi-day ghost-delete guard) | 0e22fa4b8 | 2026-12-08 09:4x IST user "deploy B-1909" (market hours: deploy now) | run 47986221008 (2026-12-08 09:53 IST, market-hours deploy) | 09:56:49 (live 7d96d169c) |
 | B-1897 (master switch ON: View 6 real leg 5m close trail + 8% catastrophe SL, limit-at-mid entry, 1 lot) | 20cfd1287 | 2026-12-08 09:4x IST user "deploy B-1897" (B-1899 replay not yet run) | run 47986221008 (2026-12-08 09:53 IST, market-hours deploy) | 09:56:49 (live 7d96d169c) |
 | B-1879 (View 6 trail-only risk + real-skip visibility) | 432da3d00 | 47975542348 (2026-12-08 08:31 IST, by user "Run the production movement immediately") | 08:34:57 (live 28cd245e4) |
