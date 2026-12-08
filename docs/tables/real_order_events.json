@@ -169019,7 +169019,19 @@
    "prev_state": "long 18 @ Rs405.65",
    "new_state": "closed, 18 @ Rs405.70",
    "detail": "reason: intraday paper exit: exited_state_exit"
+  },
+  {
+   "id": 14086,
+   "ts": 1796705615.6118636,
+   "symbol": "BEL.NS",
+   "kotak_trading_symbol": "BEL-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve1d0e4_z2d0__v1\", \"opened_at\": 1796703236.107361, \"day\": \"2026-12-08\", \"entry_price\": 405.65, \"stop_loss\": null, \"qty\": 18}}"
   }
  ],
- "synced_at_utc": "2026-12-08T04:51:48Z"
+ "synced_at_utc": "2026-12-08T04:55:48Z"
 }
