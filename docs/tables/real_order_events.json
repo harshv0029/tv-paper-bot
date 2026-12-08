@@ -168623,7 +168623,19 @@
    "prev_state": "closed",
    "new_state": "open",
    "detail": "reason: NSE market opened (calendar session window): protection pass, then queued-entry replay | {\"segment\": \"nse\", \"calendar_open\": true, \"ticks\": {\"open\": true, \"reason\": \"11 nse symbols printed new trades today within 120s\", \"symbols\": [\"LAURUSLABS.NS\", \"LT.NS\", \"M&MFIN.NS\", \"MAXHEALTH.NS\", \"NATIONALUM.NS\", \"NAUKRI.NS\", \"NHPC.NS\", \"NTPC.NS\", \"ONGC.NS\", \"PNB.NS\"], \"count\": 11, \"segment\": \"nse\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 13.1}, \"replay\": {\"placed\": 0, \"dropped\": 72, \"requeued\": 0, \"considered\": 72}}"
+  },
+  {
+   "id": 14055,
+   "ts": 1796702161.7060945,
+   "symbol": "ZYDUSLIFE.NS",
+   "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+   "leg": "sl",
+   "event": "trailed",
+   "order_id": "261208000011775",
+   "prev_state": "resting SELL trigger Rs1158.20",
+   "new_state": "resting SELL trigger Rs1158.20",
+   "detail": "reason: minervini_vcp_livermore trail rule raised the stop from Rs1158.20 to Rs1158.20 | daily minervini_vcp_livermore stop ratchet (adopted_small_step; Kotak order book scanned first)"
   }
  ],
- "synced_at_utc": "2026-12-08T03:46:52Z"
+ "synced_at_utc": "2026-12-08T03:57:38Z"
 }
