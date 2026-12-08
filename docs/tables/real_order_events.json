@@ -168743,7 +168743,19 @@
    "prev_state": "short 2",
    "new_state": "no position",
    "detail": "reason: news_exit: confirmed news against a short: 'upper circuit' reported by moneycontrol, ndtvprofit; stock news score 0.329 - Data Patterns hits 10% upper circuit, Bharat Forge, BEML rally on Rs 15,000-crore fighter aircraft project win"
+  },
+  {
+   "id": 14063,
+   "ts": 1796704066.3784475,
+   "symbol": "ZYDUSLIFE.NS",
+   "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+   "leg": "sl",
+   "event": "trailed",
+   "order_id": "261208000011775",
+   "prev_state": "resting SELL trigger Rs1158.20",
+   "new_state": "resting SELL trigger Rs1158.20",
+   "detail": "reason: minervini_vcp_livermore trail rule raised the stop from Rs1158.20 to Rs1158.20 | daily minervini_vcp_livermore stop ratchet (adopted_small_step; Kotak order book scanned first)"
   }
  ],
- "synced_at_utc": "2026-12-08T04:27:36Z"
+ "synced_at_utc": "2026-12-08T04:28:43Z"
 }
