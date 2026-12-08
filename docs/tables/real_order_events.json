@@ -167665,7 +167665,7 @@
    "detail": "reason: no real entry confirmed today in any category | buy: no scans recorded yet (viability 0, money 0, other 0); short_sell: no scans recorded yet (viability 0, money 0, other 0); swing: no scans recorded yet (viability 0, money 0, other 0); bidirectional: no viable strategy in this category (nothing may open a real entry) (viability 0, money 0, other 0); futures: no viable strategy in this category (nothing may open a real entry) (viability 0, money 0, other 0); options: no viable strategy in this category (nothing may open a real entry) (viability 0, money 0, other 0); options_multi: no viable strategy in this category (nothing may open a real entry) (viability 0, money 0, other 0); commodity: no scans recorded yet (viability 0, money 0, other 0); currency: no viable strategy in this category (nothing may open a real entry) (viability 0, money 0, other 0)"
   },
   {
-   "id": 13975,
+   "id": 13973,
    "ts": 1796700610.553088,
    "symbol": "MARKET:MCX",
    "kotak_trading_symbol": null,
@@ -167677,7 +167677,7 @@
    "detail": "reason: MCX market opened (live ticks: 2 mcx symbols printed new trades today within 120s): protection pass, then queued-entry replay | {\"segment\": \"mcx\", \"calendar_open\": false, \"ticks\": {\"open\": true, \"reason\": \"2 mcx symbols printed new trades today within 120s\", \"symbols\": [\"CL=F\", \"SI=F\"], \"count\": 2, \"segment\": \"mcx\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 3.8}, \"replay\": {\"note\": \"no queued-entry engine for mcx\"}}"
   },
   {
-   "id": 13976,
+   "id": 13974,
    "ts": 1796701512.2581882,
    "symbol": "MAHABANK.NS",
    "kotak_trading_symbol": "MAHABANK-EQ",
@@ -167689,7 +167689,7 @@
    "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs89.51 (target stop Rs89.51)"
   },
   {
-   "id": 13977,
+   "id": 13975,
    "ts": 1796701512.2667825,
    "symbol": "UNIONBANK.NS",
    "kotak_trading_symbol": "UNIONBANK-EQ",
@@ -167701,7 +167701,7 @@
    "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs197.56 (target stop Rs197.56)"
   },
   {
-   "id": 13978,
+   "id": 13976,
    "ts": 1796701512.2685082,
    "symbol": "ABCAPITAL.NS",
    "kotak_trading_symbol": "ABCAPITAL-EQ",
@@ -167713,7 +167713,7 @@
    "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs373.25 (target stop Rs373.25)"
   },
   {
-   "id": 13979,
+   "id": 13977,
    "ts": 1796701512.2705033,
    "symbol": "ZYDUSLIFE.NS",
    "kotak_trading_symbol": "ZYDUSLIFE-EQ",
@@ -167725,7 +167725,7 @@
    "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs1158.20 (target stop Rs1158.20)"
   },
   {
-   "id": 13980,
+   "id": 13978,
    "ts": 1796701512.2721863,
    "symbol": "INDUSTOWER.NS",
    "kotak_trading_symbol": "INDUSTOWER-EQ",
@@ -167737,7 +167737,7 @@
    "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs349.15 (target stop Rs349.15)"
   },
   {
-   "id": 13981,
+   "id": 13979,
    "ts": 1796701512.2784834,
    "symbol": "MEESHO.NS",
    "kotak_trading_symbol": "MEESHO-EQ",
@@ -167749,7 +167749,7 @@
    "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs241.50 (target stop Rs214.03); strategy stop Rs214.05 is outside the day's price band, so the stop rests at the band floor Rs241.50"
   },
   {
-   "id": 13982,
+   "id": 13980,
    "ts": 1796701513.448734,
    "symbol": "360ONE.NS",
    "kotak_trading_symbol": null,
@@ -167761,7 +167761,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing order_block_delta__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'order_block_delta__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 13983,
+   "id": 13981,
    "ts": 1796701514.9811125,
    "symbol": "ABB.NS",
    "kotak_trading_symbol": null,
@@ -167773,7 +167773,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing oneil_rsscreen__top__long__1w__atr3_h26_rs90_rsn200_srcmain__nonovl__v2: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs7431.50 - capped to 0 by remaining daily cap Rs30617.40 (max 4) and/or real capital Rs30617.40 (max 4)"
   },
   {
-   "id": 13984,
+   "id": 13982,
    "ts": 1796701515.1947463,
    "symbol": "APLAPOLLO.NS",
    "kotak_trading_symbol": null,
@@ -167785,7 +167785,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing oneil_volpct__surge__long__1w__atr3_h26_pv3_srcmain__nonovl__v2: skipped_strategy_not_viable: strategy 'oneil_volpct__surge__long__1w__atr3_h26_pv3_srcmain__nonovl__v2' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py; B-1500 exit variants tried: [('live', 'below_floor'), ('live_tr3', 'below_floor')] viability_reason=below_floor"
   },
   {
-   "id": 13985,
+   "id": 13983,
    "ts": 1796701515.4098592,
    "symbol": "ASHOKLEY.NS",
    "kotak_trading_symbol": null,
@@ -167797,7 +167797,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing order_block_delta__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'order_block_delta__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 13986,
+   "id": 13984,
    "ts": 1796701516.7451975,
    "symbol": "AUROPHARMA.NS",
    "kotak_trading_symbol": null,
@@ -167809,7 +167809,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing oneil_tightarea__breakout__long__1w__atr3_h26_pr2_srcmain__nonovl__v2: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs1904.00 - capped to 0 by remaining daily cap Rs30617.40 (max 16) and/or real capital Rs30617.40 (max 16)"
   },
   {
-   "id": 13987,
+   "id": 13985,
    "ts": 1796701516.9686484,
    "symbol": "BAJAJFINSV.NS",
    "kotak_trading_symbol": null,
@@ -167821,7 +167821,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 13988,
+   "id": 13986,
    "ts": 1796701517.0804281,
    "symbol": "BAJAJHLDNG.NS",
    "kotak_trading_symbol": null,
@@ -167833,7 +167833,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing minervini_vcp_be3r: skipped_strategy_not_viable: strategy 'minervini_vcp_be3r' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 13989,
+   "id": 13987,
    "ts": 1796701519.1938727,
    "symbol": "BANKINDIA.NS",
    "kotak_trading_symbol": null,
@@ -167845,7 +167845,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_dp_min_notional | swing primary_base: skipped_dp_min_notional: position Rs178.00 < Rs4,720 minimum: DP charge Rs23.60 would be 13.26% (max 0.5%)"
   },
   {
-   "id": 13990,
+   "id": 13988,
    "ts": 1796701520.0862088,
    "symbol": "BDL.NS",
    "kotak_trading_symbol": null,
@@ -167857,7 +167857,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing oneil_trendline__break__long__1w__atr3_h26_srcmain__nonovl__v2: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs1130.20 - capped to 0 by remaining daily cap Rs30617.40 (max 27) and/or real capital Rs30617.40 (max 27)"
   },
   {
-   "id": 13991,
+   "id": 13989,
    "ts": 1796701521.0887141,
    "symbol": "BEL.NS",
    "kotak_trading_symbol": null,
@@ -167869,7 +167869,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_price_out_of_tolerance | swing oneil_tightarea__breakout__long__1w__atr3_h26_pr3_srcmain__nonovl__v2: skipped_price_out_of_tolerance: live price Rs409.30 is 2.8% away from the signal's entry_price Rs420.90 (tolerance 2.0%) - not chasing"
   },
   {
-   "id": 13992,
+   "id": 13990,
    "ts": 1796701521.6142063,
    "symbol": "BHARATFORG.NS",
    "kotak_trading_symbol": null,
@@ -167881,7 +167881,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_price_out_of_tolerance | swing oneil_trendline__break__long__1w__atr3_h26_srcmain__nonovl__v2: skipped_price_out_of_tolerance: live price Rs1984.70 is 7.7% away from the signal's entry_price Rs1842.00 (tolerance 2.0%) - not chasing"
   },
   {
-   "id": 13993,
+   "id": 13991,
    "ts": 1796701523.2937224,
    "symbol": "BHEL.NS",
    "kotak_trading_symbol": null,
@@ -167893,7 +167893,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing oneil_trendline__break__long__1w__atr3_h26_srcmain__nonovl__v2: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs433.95 - capped to 0 by remaining daily cap Rs30617.40 (max 70) and/or real capital Rs30617.40 (max 70)"
   },
   {
-   "id": 13994,
+   "id": 13992,
    "ts": 1796701523.5908382,
    "symbol": "BIOCON.NS",
    "kotak_trading_symbol": null,
@@ -167905,7 +167905,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing order_block_delta__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'order_block_delta__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 13995,
+   "id": 13993,
    "ts": 1796701524.8065991,
    "symbol": "BLUESTARCO.NS",
    "kotak_trading_symbol": null,
@@ -167917,7 +167917,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing gaps__common_fade__long__1d__atr3_nb5__v1: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs1781.50 - capped to 0 by remaining daily cap Rs30617.40 (max 17) and/or real capital Rs30617.40 (max 17)"
   },
   {
-   "id": 13996,
+   "id": 13994,
    "ts": 1796701526.980521,
    "symbol": "BOSCHLTD.NS",
    "kotak_trading_symbol": null,
@@ -167929,7 +167929,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_low_balance | swing oneil_tightarea__breakout__long__1w__atr3_h26_pr2_srcmain__nonovl__v2: skipped_low_balance: paper qty 1, real risk qty 0, 1 share = Rs56905.00 - capped to 0 by remaining daily cap Rs30617.40 (max 0) and/or real capital Rs30617.40 (max 0)"
   },
   {
-   "id": 13997,
+   "id": 13995,
    "ts": 1796701527.1875553,
    "symbol": "BRITANNIA.NS",
    "kotak_trading_symbol": null,
@@ -167941,7 +167941,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 13998,
+   "id": 13996,
    "ts": 1796701528.210798,
    "symbol": "BSE.NS",
    "kotak_trading_symbol": null,
@@ -167953,7 +167953,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing oneil_rsscreen__top__long__1w__atr3_h26_rs90_rsn200_srcmain__nonovl__v2: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs4064.90 - capped to 0 by remaining daily cap Rs30617.40 (max 7) and/or real capital Rs30617.40 (max 7)"
   },
   {
-   "id": 13999,
+   "id": 13997,
    "ts": 1796701529.2835627,
    "symbol": "COFORGE.NS",
    "kotak_trading_symbol": null,
@@ -167965,7 +167965,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing oneil_newhigh__first__long__1w__atr3_h26_rsnone__v2: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs2231.60 - capped to 0 by remaining daily cap Rs30617.40 (max 13) and/or real capital Rs30617.40 (max 13)"
   },
   {
-   "id": 14000,
+   "id": 13998,
    "ts": 1796701530.4049969,
    "symbol": "DIVISLAB.NS",
    "kotak_trading_symbol": null,
@@ -167977,7 +167977,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing minervini_vcp_livermore: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs12835.00 - capped to 0 by remaining daily cap Rs30617.40 (max 2) and/or real capital Rs30617.40 (max 2)"
   },
   {
-   "id": 14001,
+   "id": 13999,
    "ts": 1796701530.9255724,
    "symbol": "ENRIN.NS",
    "kotak_trading_symbol": null,
@@ -167989,7 +167989,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing oneil_trendline__break__long__1w__atr3_h26_srcmain__nonovl__v2: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs3279.10 - capped to 0 by remaining daily cap Rs30617.40 (max 9) and/or real capital Rs30617.40 (max 9)"
   },
   {
-   "id": 14002,
+   "id": 14000,
    "ts": 1796701530.974409,
    "symbol": "FEDERALBNK.NS",
    "kotak_trading_symbol": null,
@@ -168001,7 +168001,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14003,
+   "id": 14001,
    "ts": 1796701532.0758812,
    "symbol": "GAIL.NS",
    "kotak_trading_symbol": null,
@@ -168013,7 +168013,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_dp_min_notional | swing oneil_newhigh__first__long__1w__atr3_h26_rsnone__v2: skipped_dp_min_notional: position Rs592.50 < Rs4,720 minimum: DP charge Rs23.60 would be 3.98% (max 0.5%)"
   },
   {
-   "id": 14004,
+   "id": 14002,
    "ts": 1796701532.1454837,
    "symbol": "GODFRYPHLP.NS",
    "kotak_trading_symbol": null,
@@ -168025,7 +168025,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14005,
+   "id": 14003,
    "ts": 1796701532.7699444,
    "symbol": "GROWW.NS",
    "kotak_trading_symbol": null,
@@ -168037,7 +168037,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_dp_min_notional | swing oneil_tightarea__breakout__long__1w__atr3_h26_pr2_srcmain__nonovl__v2: skipped_dp_min_notional: position Rs235.48 < Rs4,720 minimum: DP charge Rs23.60 would be 10.02% (max 0.5%)"
   },
   {
-   "id": 14006,
+   "id": 14004,
    "ts": 1796701535.0290964,
    "symbol": "HAL.NS",
    "kotak_trading_symbol": null,
@@ -168049,7 +168049,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing oneil_newhigh__first__long__1w__atr3_h26_rsnone__v2: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs5468.00 - capped to 0 by remaining daily cap Rs30617.40 (max 5) and/or real capital Rs30617.40 (max 5)"
   },
   {
-   "id": 14007,
+   "id": 14005,
    "ts": 1796701535.106415,
    "symbol": "HDFCLIFE.NS",
    "kotak_trading_symbol": null,
@@ -168061,7 +168061,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing order_block_delta__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'order_block_delta__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14008,
+   "id": 14006,
    "ts": 1796701535.368743,
    "symbol": "HEROMOTOCO.NS",
    "kotak_trading_symbol": null,
@@ -168073,7 +168073,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14009,
+   "id": 14007,
    "ts": 1796701535.5809693,
    "symbol": "HINDALCO.NS",
    "kotak_trading_symbol": null,
@@ -168085,7 +168085,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14010,
+   "id": 14008,
    "ts": 1796701535.772694,
    "symbol": "HINDCOPPER.NS",
    "kotak_trading_symbol": null,
@@ -168097,7 +168097,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14011,
+   "id": 14009,
    "ts": 1796701536.8579755,
    "symbol": "HINDPETRO.NS",
    "kotak_trading_symbol": null,
@@ -168109,7 +168109,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_price_out_of_tolerance | swing gaps__common_fade__long__1d__atr3_nb3__v1: skipped_price_out_of_tolerance: live price Rs389.55 is 2.1% away from the signal's entry_price Rs381.50 (tolerance 2.0%) - not chasing"
   },
   {
-   "id": 14012,
+   "id": 14010,
    "ts": 1796701538.1593943,
    "symbol": "HINDUNILVR.NS",
    "kotak_trading_symbol": null,
@@ -168121,7 +168121,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing oneil_pivot__breakout__long__1w__atr3_chase10_h26_rsnone__v2: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs2240.90 - capped to 0 by remaining daily cap Rs30617.40 (max 13) and/or real capital Rs30617.40 (max 13)"
   },
   {
-   "id": 14013,
+   "id": 14011,
    "ts": 1796701538.3707292,
    "symbol": "INDIANB.NS",
    "kotak_trading_symbol": null,
@@ -168133,7 +168133,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14014,
+   "id": 14012,
    "ts": 1796701538.972982,
    "symbol": "INDUSINDBK.NS",
    "kotak_trading_symbol": null,
@@ -168145,7 +168145,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14015,
+   "id": 14013,
    "ts": 1796701539.2971377,
    "symbol": "INDUSTOWER.NS",
    "kotak_trading_symbol": null,
@@ -168157,7 +168157,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_already_open | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_already_open: "
   },
   {
-   "id": 14016,
+   "id": 14014,
    "ts": 1796701540.5744958,
    "symbol": "IOC.NS",
    "kotak_trading_symbol": null,
@@ -168169,7 +168169,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_dp_min_notional | swing gaps__common_fade__long__1d__atr3_nb3__v1: skipped_dp_min_notional: position Rs882.60 < Rs4,720 minimum: DP charge Rs23.60 would be 2.67% (max 0.5%)"
   },
   {
-   "id": 14017,
+   "id": 14015,
    "ts": 1796701540.7710505,
    "symbol": "IRFC.NS",
    "kotak_trading_symbol": null,
@@ -168181,7 +168181,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14018,
+   "id": 14016,
    "ts": 1796701541.181385,
    "symbol": "JIOFIN.NS",
    "kotak_trading_symbol": null,
@@ -168193,7 +168193,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing order_block_delta__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'order_block_delta__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14019,
+   "id": 14017,
    "ts": 1796701544.0798335,
    "symbol": "KALYANKJIL.NS",
    "kotak_trading_symbol": null,
@@ -168205,7 +168205,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_dp_min_notional | swing oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2: skipped_dp_min_notional: position Rs692.70 < Rs4,720 minimum: DP charge Rs23.60 would be 3.41% (max 0.5%)"
   },
   {
-   "id": 14020,
+   "id": 14018,
    "ts": 1796701544.300416,
    "symbol": "LICI.NS",
    "kotak_trading_symbol": null,
@@ -168217,7 +168217,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14021,
+   "id": 14019,
    "ts": 1796701544.701043,
    "symbol": "LT.NS",
    "kotak_trading_symbol": null,
@@ -168229,7 +168229,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14022,
+   "id": 14020,
    "ts": 1796701545.5589094,
    "symbol": "LTM.NS",
    "kotak_trading_symbol": null,
@@ -168241,7 +168241,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14023,
+   "id": 14021,
    "ts": 1796701545.743357,
    "symbol": "M&M.NS",
    "kotak_trading_symbol": null,
@@ -168253,7 +168253,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing order_block_delta__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'order_block_delta__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14024,
+   "id": 14022,
    "ts": 1796701545.9133468,
    "symbol": "MAZDOCK.NS",
    "kotak_trading_symbol": null,
@@ -168265,7 +168265,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14025,
+   "id": 14023,
    "ts": 1796701546.2456245,
    "symbol": "MEESHO.NS",
    "kotak_trading_symbol": null,
@@ -168277,7 +168277,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_already_open | swing oneil_tightarea__breakout__long__1w__atr3_h26_pr2_srcmain__nonovl__v2: skipped_already_open: "
   },
   {
-   "id": 14026,
+   "id": 14024,
    "ts": 1796701546.4829233,
    "symbol": "MFSL.NS",
    "kotak_trading_symbol": null,
@@ -168289,7 +168289,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14027,
+   "id": 14025,
    "ts": 1796701546.7775605,
    "symbol": "MOTHERSON.NS",
    "kotak_trading_symbol": null,
@@ -168301,7 +168301,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14028,
+   "id": 14026,
    "ts": 1796701548.1431787,
    "symbol": "MOTILALOFS.NS",
    "kotak_trading_symbol": null,
@@ -168313,7 +168313,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing oneil_rsscreen__top__long__1w__atr3_h26_rs90_rsn200_srcmain__nonovl__v2: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs1224.10 - capped to 0 by remaining daily cap Rs30617.40 (max 25) and/or real capital Rs30617.40 (max 25)"
   },
   {
-   "id": 14029,
+   "id": 14027,
    "ts": 1796701548.3855824,
    "symbol": "NATIONALUM.NS",
    "kotak_trading_symbol": null,
@@ -168325,7 +168325,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14030,
+   "id": 14028,
    "ts": 1796701548.6908298,
    "symbol": "NMDC.NS",
    "kotak_trading_symbol": null,
@@ -168337,7 +168337,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14031,
+   "id": 14029,
    "ts": 1796701549.1106334,
    "symbol": "NTPC.NS",
    "kotak_trading_symbol": null,
@@ -168349,7 +168349,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14032,
+   "id": 14030,
    "ts": 1796701549.454669,
    "symbol": "OBEROIRLTY.NS",
    "kotak_trading_symbol": null,
@@ -168361,7 +168361,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing order_block_delta__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'order_block_delta__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14033,
+   "id": 14031,
    "ts": 1796701549.70893,
    "symbol": "PAGEIND.NS",
    "kotak_trading_symbol": null,
@@ -168373,7 +168373,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14034,
+   "id": 14032,
    "ts": 1796701549.881132,
    "symbol": "PERSISTENT.NS",
    "kotak_trading_symbol": null,
@@ -168385,7 +168385,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing minervini_vcp_be3r: skipped_strategy_not_viable: strategy 'minervini_vcp_be3r' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14035,
+   "id": 14033,
    "ts": 1796701550.0636916,
    "symbol": "PFC.NS",
    "kotak_trading_symbol": null,
@@ -168397,7 +168397,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14036,
+   "id": 14034,
    "ts": 1796701550.2553904,
    "symbol": "PIIND.NS",
    "kotak_trading_symbol": null,
@@ -168409,7 +168409,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14037,
+   "id": 14035,
    "ts": 1796701551.1186032,
    "symbol": "POWERGRID.NS",
    "kotak_trading_symbol": null,
@@ -168421,7 +168421,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14038,
+   "id": 14036,
    "ts": 1796701552.2610652,
    "symbol": "POWERINDIA.NS",
    "kotak_trading_symbol": null,
@@ -168433,7 +168433,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_low_balance | swing oneil_trendline__break__long__1w__atr3_h26_srcmain__nonovl__v2: skipped_low_balance: paper qty 1, real risk qty 0, 1 share = Rs31365.00 - capped to 0 by remaining daily cap Rs30617.40 (max 0) and/or real capital Rs30617.40 (max 0)"
   },
   {
-   "id": 14039,
+   "id": 14037,
    "ts": 1796701552.4698496,
    "symbol": "RECLTD.NS",
    "kotak_trading_symbol": null,
@@ -168445,7 +168445,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14040,
+   "id": 14038,
    "ts": 1796701552.6663215,
    "symbol": "SUNPHARMA.NS",
    "kotak_trading_symbol": null,
@@ -168457,7 +168457,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14041,
+   "id": 14039,
    "ts": 1796701552.7974403,
    "symbol": "TATASTEEL.NS",
    "kotak_trading_symbol": null,
@@ -168469,7 +168469,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14042,
+   "id": 14040,
    "ts": 1796701553.9253623,
    "symbol": "TECHM.NS",
    "kotak_trading_symbol": null,
@@ -168481,7 +168481,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_price_out_of_tolerance | swing oneil_pullback__buy__long__1w__atr3_h26_srcmain__nonovl__v2: skipped_price_out_of_tolerance: live price Rs942.45 is 2.1% away from the signal's entry_price Rs963.05 (tolerance 2.0%) - not chasing"
   },
   {
-   "id": 14043,
+   "id": 14041,
    "ts": 1796701554.0555992,
    "symbol": "TMPV.NS",
    "kotak_trading_symbol": null,
@@ -168493,7 +168493,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14044,
+   "id": 14042,
    "ts": 1796701554.107587,
    "symbol": "VBL.NS",
    "kotak_trading_symbol": null,
@@ -168505,7 +168505,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14045,
+   "id": 14043,
    "ts": 1796701555.2020648,
    "symbol": "VEDL.NS",
    "kotak_trading_symbol": null,
@@ -168517,7 +168517,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_dp_min_notional | swing gaps__common_fade__long__1d__atr3_nb3__v1: skipped_dp_min_notional: position Rs977.48 < Rs4,720 minimum: DP charge Rs23.60 would be 2.41% (max 0.5%)"
   },
   {
-   "id": 14046,
+   "id": 14044,
    "ts": 1796701556.3471603,
    "symbol": "HCLTECH.NS",
    "kotak_trading_symbol": null,
@@ -168529,7 +168529,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing sector_rotation__momentum_n200_main1p__long__1d__atr6d0_flclose_h20_l1_n3__v1: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs1491.10 - capped to 0 by remaining daily cap Rs30617.40 (max 20) and/or real capital Rs30617.40 (max 20)"
   },
   {
-   "id": 14047,
+   "id": 14045,
    "ts": 1796701556.509139,
    "symbol": "TCS.NS",
    "kotak_trading_symbol": null,
@@ -168541,7 +168541,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing sector_rotation__momentum_n200__long__1d__atr6d0_h20_l1_n5__v1: skipped_strategy_not_viable: strategy 'sector_rotation__momentum_n200__long__1d__atr6d0_h20_l1_n5__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-   "id": 14048,
+   "id": 14046,
    "ts": 1796701557.6112525,
    "symbol": "LAURUSLABS.NS",
    "kotak_trading_symbol": null,
@@ -168553,7 +168553,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing sector_rotation__momentum_n200_main1p__long__1d__atr6d0_flclose_h20_l5_n5__v1: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs2727.70 - capped to 0 by remaining daily cap Rs30617.40 (max 11) and/or real capital Rs30617.40 (max 11)"
   },
   {
-   "id": 14049,
+   "id": 14047,
    "ts": 1796701558.5556571,
    "symbol": "GLENMARK.NS",
    "kotak_trading_symbol": null,
@@ -168565,7 +168565,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing sector_rotation__momentum_n200_main1p__long__1d__atr6d0_flclose_h20_l5_n5__v1: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs2985.20 - capped to 0 by remaining daily cap Rs30617.40 (max 10) and/or real capital Rs30617.40 (max 10)"
   },
   {
-   "id": 14050,
+   "id": 14048,
    "ts": 1796701559.4486194,
    "symbol": "DRREDDY.NS",
    "kotak_trading_symbol": null,
@@ -168577,7 +168577,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing sector_rotation__momentum_n200_main1p__long__1d__atr6d0_flclose_h20_l5_n5__v1: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs1431.20 - capped to 0 by remaining daily cap Rs30617.40 (max 21) and/or real capital Rs30617.40 (max 21)"
   },
   {
-   "id": 14051,
+   "id": 14049,
    "ts": 1796701560.7602024,
    "symbol": "MAXHEALTH.NS",
    "kotak_trading_symbol": null,
@@ -168589,7 +168589,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing sector_rotation__momentum_n200_main1p__long__1d__atr6d0_flclose_h20_l3_n5__v1: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs1079.60 - capped to 0 by remaining daily cap Rs30617.40 (max 28) and/or real capital Rs30617.40 (max 28)"
   },
   {
-   "id": 14052,
+   "id": 14050,
    "ts": 1796701561.9914868,
    "symbol": "FORTIS.NS",
    "kotak_trading_symbol": null,
@@ -168601,7 +168601,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_price_out_of_tolerance | swing sector_rotation__momentum_n200_main1p__long__1d__atr6d0_flclose_h20_l3_n5__v1: skipped_price_out_of_tolerance: live price Rs912.05 is 6.0% away from the signal's entry_price Rs860.50 (tolerance 2.0%) - not chasing"
   },
   {
-   "id": 14053,
+   "id": 14051,
    "ts": 1796701563.2897022,
    "symbol": "SBILIFE.NS",
    "kotak_trading_symbol": null,
@@ -168613,7 +168613,7 @@
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_dp_min_notional | swing macddiv__hist_any__long__1h__atr3_w5__nonovl__v2: skipped_dp_min_notional: position Rs1831.70 < Rs4,720 minimum: DP charge Rs23.60 would be 1.29% (max 0.5%)"
   },
   {
-   "id": 14054,
+   "id": 14052,
    "ts": 1796701563.291427,
    "symbol": "MARKET:NSE",
    "kotak_trading_symbol": null,
@@ -168625,7 +168625,7 @@
    "detail": "reason: NSE market opened (calendar session window): protection pass, then queued-entry replay | {\"segment\": \"nse\", \"calendar_open\": true, \"ticks\": {\"open\": true, \"reason\": \"11 nse symbols printed new trades today within 120s\", \"symbols\": [\"LAURUSLABS.NS\", \"LT.NS\", \"M&MFIN.NS\", \"MAXHEALTH.NS\", \"NATIONALUM.NS\", \"NAUKRI.NS\", \"NHPC.NS\", \"NTPC.NS\", \"ONGC.NS\", \"PNB.NS\"], \"count\": 11, \"segment\": \"nse\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 13.1}, \"replay\": {\"placed\": 0, \"dropped\": 72, \"requeued\": 0, \"considered\": 72}}"
   },
   {
-   "id": 14055,
+   "id": 14053,
    "ts": 1796702161.7060945,
    "symbol": "ZYDUSLIFE.NS",
    "kotak_trading_symbol": "ZYDUSLIFE-EQ",
@@ -168637,7 +168637,7 @@
    "detail": "reason: minervini_vcp_livermore trail rule raised the stop from Rs1158.20 to Rs1158.20 | daily minervini_vcp_livermore stop ratchet (adopted_small_step; Kotak order book scanned first)"
   },
   {
-   "id": 14056,
+   "id": 14054,
    "ts": 1796703197.654008,
    "symbol": "BANKINDIA.NS",
    "kotak_trading_symbol": "BANKINDIA-EQ",
@@ -168649,7 +168649,7 @@
    "detail": "reason: paper short entry signal from strategy chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2 passed the PFnet gate"
   },
   {
-   "id": 14057,
+   "id": 14055,
    "ts": 1796703213.9239557,
    "symbol": "BANKINDIA.NS",
    "kotak_trading_symbol": "BANKINDIA-EQ",
@@ -168661,7 +168661,7 @@
    "detail": "reason: resting buy-stop placed so the open short is protected"
   },
   {
-   "id": 14058,
+   "id": 14056,
    "ts": 1796703236.1304345,
    "symbol": "BEL.NS",
    "kotak_trading_symbol": "BEL-EQ",
@@ -168673,7 +168673,7 @@
    "detail": "reason: paper long entry signal from strategy chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve1d0e4_z2d0__v1 passed the PFnet gate"
   },
   {
-   "id": 14059,
+   "id": 14057,
    "ts": 1796703249.9565153,
    "symbol": "BEL.NS",
    "kotak_trading_symbol": "BEL-EQ",
@@ -168685,7 +168685,7 @@
    "detail": "reason: resting stop-loss placed so the open position is protected"
   },
   {
-   "id": 14060,
+   "id": 14058,
    "ts": 1796703263.610755,
    "symbol": "BHARATFORG.NS",
    "kotak_trading_symbol": "BHARATFORG-EQ",
@@ -168697,7 +168697,7 @@
    "detail": "reason: paper short entry signal from strategy chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2 passed the PFnet gate"
   },
   {
-   "id": 14061,
+   "id": 14059,
    "ts": 1796703277.5493484,
    "symbol": "BHARATFORG.NS",
    "kotak_trading_symbol": "BHARATFORG-EQ",
@@ -168709,7 +168709,7 @@
    "detail": "reason: resting buy-stop placed so the open short is protected"
   },
   {
-   "id": 14062,
+   "id": 14060,
    "ts": 1796703715.7670434,
    "symbol": "BHARATFORG.NS",
    "kotak_trading_symbol": "BHARATFORG-EQ",
@@ -168721,7 +168721,7 @@
    "detail": "reason: news_exit: confirmed news against a short: 'upper circuit' reported by moneycontrol, ndtvprofit; stock news score 0.329 - Data Patterns hits 10% upper circuit, Bharat Forge, BEML rally on Rs 15,000-crore fighter aircraft project win"
   },
   {
-   "id": 14063,
+   "id": 14061,
    "ts": 1796703720.5571208,
    "symbol": "BHARATFORG.NS",
    "kotak_trading_symbol": "BHARATFORG-EQ",
@@ -168733,7 +168733,7 @@
    "detail": "reason: news_exit: confirmed news against a short: 'upper circuit' reported by moneycontrol, ndtvprofit; stock news score 0.329 - Data Patterns hits 10% upper circuit, Bharat Forge, BEML rally on Rs 15,000-crore fighter aircraft project win"
   },
   {
-   "id": 14064,
+   "id": 14062,
    "ts": 1796703728.2754424,
    "symbol": "BHARATFORG.NS",
    "kotak_trading_symbol": "BHARATFORG-EQ",
@@ -168745,5 +168745,5 @@
    "detail": "reason: news_exit: confirmed news against a short: 'upper circuit' reported by moneycontrol, ndtvprofit; stock news score 0.329 - Data Patterns hits 10% upper circuit, Bharat Forge, BEML rally on Rs 15,000-crore fighter aircraft project win"
   }
  ],
- "synced_at_utc": "2026-12-08T04:22:20Z"
+ "synced_at_utc": "2026-12-08T04:27:36Z"
 }
