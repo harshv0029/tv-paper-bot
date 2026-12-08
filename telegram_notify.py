@@ -42,8 +42,21 @@ CATEGORY_LABELS = {
 }
 
 
+# Render env var names, first set one wins (user 2026-12-08 set the _omni0029 names on Render).
+TOKEN_ENV = ("TELEGRAM_BOT_TOKEN_omni0029", "TELEGRAM_BOT_TOKEN")
+CHAT_ENV = ("TELEGRAM_CHAT_ID_omni0029", "TELEGRAM_CHAT_ID_0029", "TELEGRAM_CHAT_ID")
+
+
+def _env(names) -> str:
+    for n in names:
+        v = (os.environ.get(n) or "").strip()
+        if v:
+            return v
+    return ""
+
+
 def enabled() -> bool:
-    return bool(os.environ.get("TELEGRAM_BOT_TOKEN") and os.environ.get("TELEGRAM_CHAT_ID"))
+    return bool(_env(TOKEN_ENV) and _env(CHAT_ENV))
 
 
 def fmt_price(v) -> str | None:
@@ -114,7 +127,7 @@ _LOCK = threading.Lock()
 
 
 def _post(text: str) -> None:
-    token, chat = os.environ.get("TELEGRAM_BOT_TOKEN", ""), os.environ.get("TELEGRAM_CHAT_ID", "")
+    token, chat = _env(TOKEN_ENV), _env(CHAT_ENV)
     data = urllib.parse.urlencode({"chat_id": chat, "text": text, "disable_web_page_preview": "true"}).encode()
     req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=data, method="POST")
     with urllib.request.urlopen(req, timeout=15) as r:

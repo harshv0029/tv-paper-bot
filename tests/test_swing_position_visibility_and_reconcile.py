@@ -166,7 +166,8 @@ def test_swing_position_with_a_sign_mismatch_is_treated_as_a_ghost():
         {"exSeg": "nse_cm", "trdSym": "RELIANCE-EQ", "flBuyQty": "0", "flSellQty": "2"},
     ]}), \
          patch("kotak_neo.limits", return_value={"Net": "1000"}), \
-         patch("kotak_neo.order_report", return_value={"data": []}):
+         patch("kotak_neo.order_report", return_value={"data": []}), \
+         patch.object(main, "_ghost_session_ok", return_value=True):  # B-1909 guard is clock-bound (fails before 09:15 IST)
         result = main._reconcile_real_positions_core(adopt=None)
     assert result["removed_ghost_count"] == 1
     with closing(main.get_db()) as conn:

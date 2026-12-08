@@ -27,10 +27,14 @@ def test_card_diff_and_text():
     assert "Executed: NO" in tg.card_text({"symbol": "Y", "executed": False, "reason": "skipped_no_cash"}, is_new=True)
 
 
-def test_disabled_without_env(monkeypatch):
-    monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
-    monkeypatch.delenv("TELEGRAM_CHAT_ID", raising=False)
+def test_disabled_without_env_and_reads_render_names(monkeypatch):
+    for n in tg.TOKEN_ENV + tg.CHAT_ENV:
+        monkeypatch.delenv(n, raising=False)
     assert tg.enabled() is False and tg.send("x") is False
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN_omni0029", "dummy")
+    assert tg.enabled() is False
+    monkeypatch.setenv("TELEGRAM_CHAT_ID_omni0029", "1")
+    assert tg.enabled() is True
 
 
 def test_cards_viability_filter_skip_reason_sl_update_and_exit(tmp_path, monkeypatch):
