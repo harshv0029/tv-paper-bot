@@ -168635,7 +168635,19 @@
    "prev_state": "resting SELL trigger Rs1158.20",
    "new_state": "resting SELL trigger Rs1158.20",
    "detail": "reason: minervini_vcp_livermore trail rule raised the stop from Rs1158.20 to Rs1158.20 | daily minervini_vcp_livermore stop ratchet (adopted_small_step; Kotak order book scanned first)"
+  },
+  {
+   "id": 14056,
+   "ts": 1796703197.654008,
+   "symbol": "BANKINDIA.NS",
+   "kotak_trading_symbol": "BANKINDIA-EQ",
+   "leg": "short_entry",
+   "event": "confirmed",
+   "order_id": "261208000122014",
+   "prev_state": "no position",
+   "new_state": "short 35 @ Rs182.52",
+   "detail": "reason: paper short entry signal from strategy chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2 passed the PFnet gate"
   }
  ],
- "synced_at_utc": "2026-12-08T03:57:38Z"
+ "synced_at_utc": "2026-12-08T04:13:20Z"
 }
