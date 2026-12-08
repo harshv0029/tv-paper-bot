@@ -168935,7 +168935,19 @@
    "prev_state": "resting SELL trigger Rs1158.20",
    "new_state": "resting SELL trigger Rs1158.20",
    "detail": "reason: minervini_vcp_livermore trail rule raised the stop from Rs1158.20 to Rs1158.20 | daily minervini_vcp_livermore stop ratchet (adopted_small_step; Kotak order book scanned first)"
+  },
+  {
+   "id": 14079,
+   "ts": 1796704672.7535064,
+   "symbol": "BANKINDIA.NS",
+   "kotak_trading_symbol": "BANKINDIA-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2\", \"opened_at\": 1796703196.4840662, \"day\": \"2026-12-08\", \"entry_price\": 182.52, \"stop_loss\": null, \"qty\": 35}}"
   }
  ],
- "synced_at_utc": "2026-12-08T04:37:30Z"
+ "synced_at_utc": "2026-12-08T04:37:57Z"
 }
