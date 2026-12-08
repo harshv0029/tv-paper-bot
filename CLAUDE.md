@@ -68,6 +68,8 @@ full file wins.
 - Every real order or cancel is logged with `reason=`, mirrored to Upstash, and journaled
   in git.
 - Upstash sleeps outside market hours (09:00-15:45 IST trading days), every month (user 2026-12-03, B-1865); ask before any off-hours use.
+- View load time (user 2026-12-08, B-1918, thumb rule): every Render view (Views 1-7) loads in <= 10 s, measured by
+  `view-speed.yml`. A change that makes a view slower is not done until it is back under 10 s.
 - Usage limits (user 2026-12-07, B-1902): Render bandwidth <= 25 GB a month; Upstash within its monthly quota. Every change that adds
   Render egress or Upstash traffic states its expected monthly size against both budgets before it ships.
 - No state lives only on Render's disk. A new table or state needs an Upstash mirror plus

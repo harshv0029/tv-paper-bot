@@ -34954,8 +34954,16 @@ def _sync_swing_resting_sl_to_strategy(conn):
                      (res["order_id"], res["trigger_price"], r["symbol"]))
         conn.commit()
         _sync_real_positions_swing_external(conn)
+        _adopted = res.get("action") in ("adopted_existing", "adopted_small_step")
+        if _adopted and abs(float(res.get("trigger_price") or 0) - float(current or 0)) < 0.005 \
+                and str(res.get("order_id") or "") == str(r["sl_order_id"] or ""):
+            # B-1916 (user 2026-12-08: View 4 showed ZYDUSLIFE "SL trailed" 53 times, none at Kotak): the live stop is
+            # unchanged and nothing was sent, so there is no order event to log.
+            actions.append({"symbol": r["symbol"], "ok": True, "from": current, "to": res["trigger_price"],
+                            "unchanged": True})
+            continue
         _log_real_order_event(
-            conn, r["symbol"], "sl", "adopted" if res.get("action") == "adopted_existing" else "trailed",
+            conn, r["symbol"], "sl", "adopted" if _adopted else "trailed",  # B-1916: small-step adopt is not a trail
             kotak_trading_symbol=r["kotak_trading_symbol"],
             order_id=res["order_id"], prev_state=f"resting SELL trigger Rs{current:.2f}",
             new_state=f"resting SELL trigger Rs{res['trigger_price']:.2f}",
@@ -49396,6 +49404,7 @@ def fno_ml_paper(limit: int = 100):
         rows = [dict(r) for r in conn.execute("SELECT * FROM fno_ml_paper_trades ORDER BY id DESC LIMIT ?",
                                               (max(1, min(int(limit), 500)),)).fetchall()]
         variants = _fno_ml_variants(conn)
+        first_day = (conn.execute("SELECT MIN(day) FROM fno_ml_paper_trades").fetchone() or [None])[0]  # B-1917
     for r in rows:
         r["name"] = _fno_ml_name(r["tag"])
         r["opened_ist"], r["closed_ist"], r["last_ist"] = (_fno_ml_ist(r.get("opened_ts")), _fno_ml_ist(r.get("close_ts")),
@@ -49415,6 +49424,7 @@ def fno_ml_paper(limit: int = 100):
             "category_label": sr.CATEGORY_LABELS.get(FNO_ML_CATEGORY, FNO_ML_CATEGORY),
             "cost_pct_round_trip": ROUND_TRIP_COST_PCT, "variants": variants,
             "open": [r for r in rows if r["status"] == "open"], "trades": rows,
+            "first_day": first_day,  # B-1917: View 7 day 1, the daily table runs every weekday from here to today
             "health": {k: (_fno_ml_ist(v) if k.endswith("_ts") else v) for k, v in _FNO_ML_HEALTH.items()},
             "last_push_ist": _fno_ml_ist(_generic_mirror_last_push_ts.get(_FNO_ML_TABLE)),
             "now_ist": ist_now().strftime("%Y-%m-%d %H:%M:%S IST")}

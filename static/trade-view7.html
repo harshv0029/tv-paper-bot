@@ -169,8 +169,16 @@ document.getElementById("strat").onchange = e => { STRAT = e.target.value; if (L
 function matrix(vs) {
   // B-1868 (user 2026-12-04): same day cells as View 6 - net %, trades and wins per IST day, today column, 0 on a no-trade day
   const today = ((LASTP && LASTP.now_ist) || "").slice(0, 10);
-  const days = [...new Set([today, ...Object.values(vs).flatMap(v => Object.keys(v.daily || {}))])].filter(Boolean).sort().reverse();
-  const first = v => Object.keys(v.daily || {}).sort()[0] || today;
+  // B-1917 (user 2026-12-08 "supposed to be continuous ... today till day 1"): every weekday from View 7 day 1 to today
+  const seen = [today, (LASTP && LASTP.first_day) || "", ...Object.values(vs).flatMap(v => Object.keys(v.daily || {}))].filter(Boolean).sort();
+  const daySet = new Set(seen);
+  if (seen.length) {
+    for (let t = new Date(seen[0] + "T00:00:00Z"); t.toISOString().slice(0, 10) <= seen[seen.length - 1]; t.setUTCDate(t.getUTCDate() + 1)) {
+      if (t.getUTCDay() % 6) daySet.add(t.toISOString().slice(0, 10));
+    }
+  }
+  const days = [...daySet].sort().reverse();
+  const first = v => seen[0] || today;  // B-1917: every variant runs from View 7 day 1 (0 on a no-trade day)
   const cell = (v, d) => {
     if (d < first(v)) return '<td class="num dim">·</td>';
     const x = (v.daily || {})[d];
