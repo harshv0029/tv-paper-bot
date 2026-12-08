@@ -39014,7 +39014,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 31157.0, \"oi_change\": -41.0, \"oi_build\": \"short_covering\", \"oi_change_basis\": \"since 13:24 IST\", \"iv_pct\": 17.87, \"delta\": 0.375, \"gamma\": 0.000331, \"theta_per_day\": -109.8129, \"vega_per_vol_pt\": 24.2879, \"theta_frac\": 0.3722, \"days_to_expiry\": 2.08}, \"index_pct\": 0.38, \"nifty_pct\": 0.33, \"rank\": 29, \"gate\": \"strict\"}",
    "trough_price": 280.0,
    "price_path": "[[1796716849.0,295.0],[1796716941.1,280.0]]"
+  },
+  {
+   "tag": "fno_atm10top5_momo__trendday_nobreadth_pullback5m_delta_ivrel__long_opt__5m__trail5_hold30__v1",
+   "day": "2026-12-08",
+   "status": "open",
+   "contract": "MIDCPNIFTY 14725 CE 29-Dec-2026",
+   "underlying": "MIDCPNIFTY",
+   "option_type": "CE",
+   "opened_ts": 1796716991.916455,
+   "entry_price": 211.2,
+   "peak_price": 211.2,
+   "stop_price": 200.64,
+   "last_price": 205.35,
+   "last_ts": 1796717006.0667639,
+   "entry_pchange": 31.3,
+   "open_reason": "MIDCPNIFTY ATM +-10 leg (best -0.17% 5-min rise of the passing legs), 174 contracts, index 0.72% / NIFTY 0.29%, gate pullback_v4 on atm10_top5; OI flat, IV 17.89%, delta 0.4556, theta -7.0413/day (3.3% of premium); 5m -0.17% / 15m None% / 1h None%, IV vs index median 17.57%, 21.08 days to expiry, OI change 0.0 (since 13:24 IST)",
+   "close_ts": null,
+   "close_price": null,
+   "close_reason": null,
+   "gross_pct": null,
+   "net_pct": null,
+   "stop_at_exit": null,
+   "observed_exit_price": null,
+   "observed_net_pct": null,
+   "entry_meta": "{\"metrics\": {\"oi\": 92.0, \"oi_change\": 0.0, \"oi_build\": \"flat\", \"oi_change_basis\": \"since 13:24 IST\", \"iv_pct\": 17.89, \"delta\": 0.4556, \"gamma\": 0.000632, \"theta_per_day\": -7.0413, \"vega_per_vol_pt\": 13.8978, \"theta_frac\": 0.0333, \"days_to_expiry\": 21.08, \"chg15_pct\": null, \"chg5_pct\": -0.17, \"chg60_pct\": null}, \"index_pct\": 0.72, \"nifty_pct\": 0.29, \"rank\": 33, \"gate\": \"pullback_v4\"}",
+   "trough_price": 205.35,
+   "price_path": "[[1796716991.9,211.2],[1796717006.1,205.35]]"
   }
  ],
- "synced_at_utc": "2026-12-08T08:02:36Z"
+ "synced_at_utc": "2026-12-08T08:03:36Z"
 }
