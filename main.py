@@ -18389,8 +18389,9 @@ def _maybe_place_real_short_entry(conn, symbol: str):
         return
 
 
-    if conn.execute("SELECT 1 FROM real_positions_short WHERE symbol = ?", (symbol,)).fetchone():
-        _log_real_attempt(conn, symbol, "S", "skipped_already_open")
+    _held_in = _symbol_held_anywhere(conn, symbol)  # B-1924
+    if _held_in and _held_in != "real_positions_swing_short":  # that one keeps its own owner flag below
+        _log_real_attempt(conn, symbol, "S", "skipped_already_open", detail=f"symbol already held in {_held_in}")
         return
     if conn.execute("SELECT 1 FROM real_positions_swing_short WHERE symbol = ?", (symbol,)).fetchone():
         # B-871 engine ownership: a symbol held by the short-SWING engine is never touched by the intraday short engine.
@@ -18780,8 +18781,9 @@ def _maybe_place_real_entry(conn, symbol: str):
         _log_real_attempt(conn, symbol, "B", "skipped_etf_range_gate", detail="ETF entry range gate: " + _etf_why)
         return
 
-    if conn.execute("SELECT 1 FROM real_positions WHERE symbol = ?", (symbol,)).fetchone():
-        _log_real_attempt(conn, symbol, "B", "skipped_already_open")
+    _held_in = _symbol_held_anywhere(conn, symbol)  # B-1924
+    if _held_in:
+        _log_real_attempt(conn, symbol, "B", "skipped_already_open", detail=f"symbol already held in {_held_in}")
         return
 
     if _is_t1_restricted(conn, symbol):
@@ -29571,6 +29573,19 @@ def _kotak_bought_today(kotak_symbol):
 
 # B-1920 (user 2026-12-08 "3 were blocked by the same-day cooldown. Allow this now onwards"): a symbol exited today may be
 # re-entered the same day by a new signal, every category (buy, short, swing, swing-short). False restores the cooldown.
+_EQUITY_REAL_TABLES = ("real_positions", "real_positions_short", "real_positions_swing", "real_positions_swing_short")
+
+
+def _symbol_held_anywhere(conn, symbol):
+    """B-1924 (user 2026-12-08, B-1921 on hold): a stock already in the portfolio or in any entered real trade list
+    (intraday buy/short, swing long/short; adopted Kotak holdings live in the swing table as orphans) gets no new
+    real entry from any strategy. Returns the holding table name, or None."""
+    for _tbl in _EQUITY_REAL_TABLES:
+        if conn.execute(f"SELECT 1 FROM {_tbl} WHERE symbol = ?", (symbol,)).fetchone():
+            return _tbl
+    return None
+
+
 ALLOW_SAME_DAY_REENTRY = True
 
 def _kotak_sold_today(kotak_symbol, side="S"):
@@ -29820,8 +29835,10 @@ def _maybe_place_real_swing_entry(conn, symbol, paper_qty, paper_entry_price, pa
     if not _news_tag:
         _maybe_place_swing_option_leg(conn, symbol, strategy)  # B-417: single-strike call beside the shares
 
-    if conn.execute("SELECT 1 FROM real_positions_swing WHERE symbol = ?", (symbol,)).fetchone():
-        _log_real_attempt(conn, symbol, "B", "skipped_already_open", strategy=strategy)
+    _held_in = _symbol_held_anywhere(conn, symbol)  # B-1924
+    if _held_in:
+        _log_real_attempt(conn, symbol, "B", "skipped_already_open", strategy=strategy,
+                          detail=f"symbol already held in {_held_in}")
         return
 
     _etf_ok, _etf_why = _etf_entry_range_ok(symbol)
