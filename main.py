@@ -43224,7 +43224,7 @@ def table_export_endpoint(name: str):
 
 
 @app.get("/fo-option-candles-export")
-def fo_option_candles_export_endpoint(day: str, underlying: str = ""):
+def fo_option_candles_export_endpoint(day: str, underlying: str = "", chunk_from: int = 0, chunk_n: int = 0):
     """B-1899: read-only research export of one IST day of fo_option_candles (5m option bars), for the B-1897 replay +
     arm-delay sweep (option history is not re-fetchable from Kotak). Local DB first; else the Upstash day journal, read
     only while Upstash is awake (B-1865: never off-hours). Places no order, writes nothing."""
@@ -43239,15 +43239,20 @@ def fo_option_candles_export_endpoint(day: str, underlying: str = ""):
         rows = [dict(r) for r in conn.execute(
             f"SELECT {','.join(cols)} FROM fo_option_candles WHERE bucket_start_ts >= ? AND bucket_start_ts < ?",
             (lo, hi)).fetchall()]
-    source = "local"
-    if not rows:
+    source, page = "local", {}
+    if rows:
+        if chunk_from > 0:  # B-1899: a local day answers whole on page 0; later pages are empty
+            rows = []
+    else:
         if _upstash_offhours_zero():
             return {"day": day, "source": "none", "count": 0, "rows": [],
                     "note": "not in the local DB and Upstash is asleep off-hours (B-1865); retry 09:00-15:45 IST"}
-        rows, source = fo_candle_journal.export_day_rows(_upstash_get, day), "upstash"
+        page = fo_candle_journal.export_day_page(_upstash_get, day, chunk_from, chunk_n)  # B-1899: parallel, paged
+        rows, source = page["rows"], "upstash"
     if underlying:
         rows = [r for r in rows if str(r.get("underlying") or "").upper() == underlying.upper()]
-    return {"day": day, "source": source, "count": len(rows), "columns": list(cols), "rows": rows}
+    return {"day": day, "source": source, "count": len(rows), "columns": list(cols), "rows": rows,
+            "chunks_total": page.get("chunks_total"), "complete": page.get("complete", True)}
 
 
 @app.get("/fno-momo-paper-export")
