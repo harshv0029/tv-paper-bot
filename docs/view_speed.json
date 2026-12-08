@@ -1,6 +1,6 @@
 {
  "base": "https://tv-paper-bot-gdan.onrender.com",
- "utc": "2026-12-08T08:22:15Z",
+ "utc": "2026-12-08T09:30:36Z",
  "rounds": [
   [
    {
@@ -8,40 +8,40 @@
     "page": {
      "path": "/trade-view",
      "code": 200,
-     "s": 0.16,
+     "s": 12.7,
      "kb": 2.7
     },
     "calls": [
      {
       "path": "/runtime-settings",
       "code": 200,
-      "s": 0.31,
+      "s": 10.71,
       "kb": 2.1
      },
      {
       "path": "/category-labels",
       "code": 200,
-      "s": 0.21,
+      "s": 11.12,
       "kb": 0.2
      },
      {
       "path": "/strategy-explorer",
       "code": 200,
-      "s": 2.9,
+      "s": 17.85,
       "kb": 15.8
      },
      {
       "path": "/strategy-viable-stack",
       "code": 200,
-      "s": 3.52,
+      "s": 35.64,
       "kb": 1.7
      }
     ],
-    "total_s": 3.67,
+    "total_s": 48.34,
     "slowest": {
      "path": "/strategy-viable-stack",
      "code": 200,
-     "s": 3.52,
+     "s": 35.64,
      "kb": 1.7
     }
    },
@@ -50,29 +50,29 @@
     "page": {
      "path": "/trade-view2",
      "code": 200,
-     "s": 0.08,
+     "s": 67.03,
      "kb": 3.7
     },
     "calls": [
      {
       "path": "/strategy-symbol-matrix",
       "code": 200,
-      "s": 3.83,
-      "kb": 273.3
+      "s": 18.03,
+      "kb": 430.3
      },
      {
       "path": "/strategy-symbol-cross?q=&cat=&wired=1",
       "code": 200,
-      "s": 3.83,
+      "s": 23.06,
       "kb": 5.8
      }
     ],
-    "total_s": 3.91,
+    "total_s": 90.09,
     "slowest": {
-     "path": "/strategy-symbol-matrix",
+     "path": "/strategy-symbol-cross?q=&cat=&wired=1",
      "code": 200,
-     "s": 3.83,
-     "kb": 273.3
+     "s": 23.06,
+     "kb": 5.8
     }
    },
    {
@@ -80,29 +80,29 @@
     "page": {
      "path": "/trade-view3",
      "code": 200,
-     "s": 0.19,
+     "s": 38.23,
      "kb": 3.6
     },
     "calls": [
      {
       "path": "/strategy-symbol-matrix",
       "code": 200,
-      "s": 0.9,
-      "kb": 273.3
+      "s": 18.42,
+      "kb": 430.7
      },
      {
       "path": "/strategy-symbol-cross?q=&cat=&wired=1",
       "code": 200,
-      "s": 1.29,
+      "s": 18.4,
       "kb": 5.8
      }
     ],
-    "total_s": 1.47,
+    "total_s": 56.64,
     "slowest": {
-     "path": "/strategy-symbol-cross?q=&cat=&wired=1",
+     "path": "/strategy-symbol-matrix",
      "code": 200,
-     "s": 1.29,
-     "kb": 5.8
+     "s": 18.42,
+     "kb": 430.7
     }
    },
    {
@@ -110,125 +110,125 @@
     "page": {
      "path": "/trade-view4",
      "code": 200,
-     "s": 0.08,
+     "s": 0.12,
      "kb": 27.7
     },
     "calls": [
      {
       "path": "/algo-live-flow?window=120&before=8&after=40",
       "code": 200,
-      "s": 1.33,
-      "kb": 5.6
+      "s": 0.68,
+      "kb": 6.1
      },
      {
       "path": "/category-labels",
       "code": 200,
-      "s": 0.72,
+      "s": 0.51,
       "kb": 0.2
      },
      {
       "path": "/entry-funnel",
       "code": 200,
-      "s": 2.95,
+      "s": 7.63,
       "kb": 36.8
      },
      {
       "path": "/exit-timing-today",
       "code": 200,
-      "s": 1.12,
+      "s": 0.09,
       "kb": 0.4
      },
      {
       "path": "/health",
       "code": 200,
-      "s": 0.65,
-      "kb": 1.4
+      "s": 0.06,
+      "kb": 2.2
      },
      {
       "path": "/real-open-positions",
       "code": 200,
-      "s": 2.67,
+      "s": 3.22,
       "kb": 1.9
      },
      {
       "path": "/real-order-log?days=1",
       "code": 200,
-      "s": 1.65,
+      "s": 1.24,
       "kb": 6.7
      },
      {
       "path": "/real-positions-sl-today",
       "code": 200,
-      "s": 5.41,
+      "s": 3.93,
       "kb": 1.4
      },
      {
       "path": "/real-protection-status",
       "code": 200,
-      "s": 2.03,
+      "s": 0.19,
       "kb": 0.2
      },
      {
       "path": "/restart-history?limit=100",
       "code": 200,
-      "s": 1.42,
-      "kb": 12.1
+      "s": 0.09,
+      "kb": 12.3
      },
      {
       "path": "/roc-kpis",
       "code": 200,
-      "s": 3.83,
+      "s": 3.34,
       "kb": 4.8
      },
      {
       "path": "/scheduler-attempts",
       "code": 200,
-      "s": 0.85,
-      "kb": 13.0
+      "s": 0.14,
+      "kb": 12.9
      },
      {
       "path": "/scheduler-pipeline?recent=12&next_n=1",
       "code": 200,
-      "s": 0.97,
-      "kb": 16.9
+      "s": 1.97,
+      "kb": 14.1
      },
      {
       "path": "/strategy-scan-activity",
       "code": 200,
-      "s": 1.5,
-      "kb": 120.8
+      "s": 1.27,
+      "kb": 121.1
      },
      {
       "path": "/strategy-viable-stack",
       "code": 200,
-      "s": 4.02,
+      "s": 30.8,
       "kb": 1.7
      },
      {
       "path": "/symbol-check-counts-today",
       "code": 200,
-      "s": 2.94,
-      "kb": 6.5
+      "s": 1.73,
+      "kb": 5.0
      },
      {
       "path": "/upstash-usage",
       "code": 200,
-      "s": 2.83,
+      "s": 3.34,
       "kb": 7.7
      },
      {
       "path": "/viable-strategy-names",
       "code": 200,
-      "s": 2.39,
+      "s": 5.25,
       "kb": 52.0
      }
     ],
-    "total_s": 7.24,
+    "total_s": 33.49,
     "slowest": {
-     "path": "/real-positions-sl-today",
+     "path": "/strategy-viable-stack",
      "code": 200,
-     "s": 5.41,
-     "kb": 1.4
+     "s": 30.8,
+     "kb": 1.7
     }
    },
    {
@@ -236,29 +236,29 @@
     "page": {
      "path": "/trade-view5",
      "code": 200,
-     "s": 0.18,
+     "s": 2.53,
      "kb": 6.1
     },
     "calls": [
      {
       "path": "/news-monitor?days=30",
       "code": 200,
-      "s": 1.3,
-      "kb": 176.2
+      "s": 9.09,
+      "kb": 168.7
      },
      {
       "path": "/market-rule-news",
       "code": 200,
-      "s": 17.3,
+      "s": 0.39,
       "kb": 16.6
      }
     ],
-    "total_s": 17.48,
+    "total_s": 11.62,
     "slowest": {
-     "path": "/market-rule-news",
+     "path": "/news-monitor?days=30",
      "code": 200,
-     "s": 17.3,
-     "kb": 16.6
+     "s": 9.09,
+     "kb": 168.7
     }
    },
    {
@@ -266,53 +266,53 @@
     "page": {
      "path": "/trade-view6",
      "code": 200,
-     "s": 76.78,
+     "s": 5.9,
      "kb": 11.8
     },
     "calls": [
      {
       "path": "/fno-momo-paper",
       "code": 200,
-      "s": 35.96,
-      "kb": 34.4
+      "s": 5.7,
+      "kb": 34.5
      },
      {
       "path": "/fno-most-active-by-index",
       "code": 200,
-      "s": 18.93,
-      "kb": 2.6
+      "s": 0.18,
+      "kb": 1.9
      },
      {
       "path": "/fno-option-rejects",
       "code": 200,
-      "s": 38.7,
-      "kb": 3.2
+      "s": 5.79,
+      "kb": 2.4
      },
      {
       "path": "/fno-option-viability",
       "code": 200,
-      "s": 32.06,
+      "s": 0.39,
       "kb": 1.6
      },
      {
       "path": "/fno-v6-real-today",
       "code": 200,
-      "s": 32.0,
+      "s": 0.21,
       "kb": 0.1
      },
      {
       "path": "/india-vix-history",
       "code": 200,
-      "s": 32.1,
+      "s": 2.28,
       "kb": 0.4
      }
     ],
-    "total_s": 115.48,
+    "total_s": 11.69,
     "slowest": {
      "path": "/fno-option-rejects",
      "code": 200,
-     "s": 38.7,
-     "kb": 3.2
+     "s": 5.79,
+     "kb": 2.4
     }
    },
    {
@@ -320,41 +320,41 @@
     "page": {
      "path": "/trade-view7",
      "code": 200,
-     "s": 9.32,
-     "kb": 7.3
+     "s": 2.85,
+     "kb": 7.4
     },
     "calls": [
      {
       "path": "/fno-ml-paper?limit=200",
       "code": 200,
-      "s": 6.22,
-      "kb": 4.5
+      "s": 4.44,
+      "kb": 3.4
      },
      {
       "path": "/fno-ml-viability",
       "code": 200,
-      "s": 3.03,
+      "s": 4.38,
       "kb": 0.4
      },
      {
       "path": "/fno-option-rejects",
       "code": 200,
-      "s": 13.59,
-      "kb": 3.2
+      "s": 5.46,
+      "kb": 2.4
      },
      {
       "path": "/fno-v6-real-today",
       "code": 200,
-      "s": 0.78,
+      "s": 0.17,
       "kb": 0.1
      }
     ],
-    "total_s": 22.91,
+    "total_s": 8.3,
     "slowest": {
      "path": "/fno-option-rejects",
      "code": 200,
-     "s": 13.59,
-     "kb": 3.2
+     "s": 5.46,
+     "kb": 2.4
     }
    }
   ],
@@ -364,40 +364,40 @@
     "page": {
      "path": "/trade-view",
      "code": 200,
-     "s": 13.69,
+     "s": 2.59,
      "kb": 2.7
     },
     "calls": [
      {
       "path": "/runtime-settings",
       "code": 200,
-      "s": 0.43,
+      "s": 1.1,
       "kb": 2.1
      },
      {
       "path": "/category-labels",
       "code": 200,
-      "s": 0.22,
+      "s": 0.2,
       "kb": 0.2
      },
      {
       "path": "/strategy-explorer",
       "code": 200,
-      "s": 9.3,
+      "s": 9.18,
       "kb": 15.8
      },
      {
       "path": "/strategy-viable-stack",
       "code": 200,
-      "s": 31.6,
+      "s": 26.64,
       "kb": 1.7
      }
     ],
-    "total_s": 45.29,
+    "total_s": 29.23,
     "slowest": {
      "path": "/strategy-viable-stack",
      "code": 200,
-     "s": 31.6,
+     "s": 26.64,
      "kb": 1.7
     }
    },
@@ -406,29 +406,29 @@
     "page": {
      "path": "/trade-view2",
      "code": 200,
-     "s": 0.12,
+     "s": 48.01,
      "kb": 3.7
     },
     "calls": [
      {
       "path": "/strategy-symbol-matrix",
       "code": 200,
-      "s": 0.52,
-      "kb": 273.3
+      "s": 2.12,
+      "kb": 161.6
      },
      {
       "path": "/strategy-symbol-cross?q=&cat=&wired=1",
       "code": 200,
-      "s": 2.07,
-      "kb": 5.8
+      "s": 2.7,
+      "kb": 5.7
      }
     ],
-    "total_s": 2.19,
+    "total_s": 50.71,
     "slowest": {
      "path": "/strategy-symbol-cross?q=&cat=&wired=1",
      "code": 200,
-     "s": 2.07,
-     "kb": 5.8
+     "s": 2.7,
+     "kb": 5.7
     }
    },
    {
@@ -436,29 +436,29 @@
     "page": {
      "path": "/trade-view3",
      "code": 200,
-     "s": 0.52,
+     "s": 0.08,
      "kb": 3.6
     },
     "calls": [
      {
       "path": "/strategy-symbol-matrix",
       "code": 200,
-      "s": 2.39,
-      "kb": 329.7
+      "s": 0.33,
+      "kb": 161.6
      },
      {
       "path": "/strategy-symbol-cross?q=&cat=&wired=1",
       "code": 200,
-      "s": 2.01,
-      "kb": 5.8
+      "s": 0.39,
+      "kb": 5.7
      }
     ],
-    "total_s": 2.91,
+    "total_s": 0.47,
     "slowest": {
-     "path": "/strategy-symbol-matrix",
+     "path": "/strategy-symbol-cross?q=&cat=&wired=1",
      "code": 200,
-     "s": 2.39,
-     "kb": 329.7
+     "s": 0.39,
+     "kb": 5.7
     }
    },
    {
@@ -466,125 +466,125 @@
     "page": {
      "path": "/trade-view4",
      "code": 200,
-     "s": 0.13,
+     "s": 0.1,
      "kb": 27.7
     },
     "calls": [
      {
       "path": "/algo-live-flow?window=120&before=8&after=40",
       "code": 200,
-      "s": 1.12,
-      "kb": 6.0
+      "s": 0.07,
+      "kb": 0.9
      },
      {
       "path": "/category-labels",
       "code": 200,
-      "s": 0.08,
+      "s": 0.06,
       "kb": 0.2
      },
      {
       "path": "/entry-funnel",
       "code": 200,
-      "s": 15.42,
-      "kb": 36.8
+      "s": 0.36,
+      "kb": 15.4
      },
      {
       "path": "/exit-timing-today",
       "code": 200,
-      "s": 0.08,
+      "s": 0.06,
       "kb": 0.4
      },
      {
       "path": "/health",
       "code": 200,
       "s": 0.07,
-      "kb": 1.5
+      "kb": 1.1
      },
      {
       "path": "/real-open-positions",
       "code": 200,
-      "s": 3.21,
+      "s": 2.37,
       "kb": 1.9
      },
      {
       "path": "/real-order-log?days=1",
       "code": 200,
-      "s": 2.53,
-      "kb": 6.7
+      "s": 0.2,
+      "kb": 7.0
      },
      {
       "path": "/real-positions-sl-today",
       "code": 200,
-      "s": 15.4,
+      "s": 2.31,
       "kb": 1.4
      },
      {
       "path": "/real-protection-status",
       "code": 200,
-      "s": 1.23,
+      "s": 0.17,
       "kb": 0.2
      },
      {
       "path": "/restart-history?limit=100",
       "code": 200,
-      "s": 0.14,
-      "kb": 12.1
+      "s": 0.16,
+      "kb": 12.5
      },
      {
       "path": "/roc-kpis",
       "code": 200,
-      "s": 35.77,
-      "kb": 4.8
+      "s": 0.41,
+      "kb": 2.7
      },
      {
       "path": "/scheduler-attempts",
       "code": 200,
-      "s": 13.72,
-      "kb": 13.0
+      "s": 0.07,
+      "kb": 0.0
      },
      {
       "path": "/scheduler-pipeline?recent=12&next_n=1",
       "code": 200,
-      "s": 35.21,
-      "kb": 17.8
+      "s": 0.38,
+      "kb": 4.9
      },
      {
       "path": "/strategy-scan-activity",
       "code": 200,
-      "s": 35.89,
-      "kb": 120.9
+      "s": 0.3,
+      "kb": 48.0
      },
      {
       "path": "/strategy-viable-stack",
       "code": 200,
-      "s": 39.78,
+      "s": 2.25,
       "kb": 1.7
      },
      {
       "path": "/symbol-check-counts-today",
       "code": 200,
-      "s": 22.78,
-      "kb": 6.9
+      "s": 0.05,
+      "kb": 1.3
      },
      {
       "path": "/upstash-usage",
       "code": 200,
-      "s": 25.71,
-      "kb": 7.7
+      "s": 0.07,
+      "kb": 1.4
      },
      {
       "path": "/viable-strategy-names",
       "code": 200,
-      "s": 6.04,
+      "s": 1.01,
       "kb": 52.0
      }
     ],
-    "total_s": 54.94,
+    "total_s": 2.72,
     "slowest": {
-     "path": "/strategy-viable-stack",
+     "path": "/real-open-positions",
      "code": 200,
-     "s": 39.78,
-     "kb": 1.7
+     "s": 2.37,
+     "kb": 1.9
     }
    },
    {
@@ -592,29 +592,29 @@
     "page": {
      "path": "/trade-view5",
      "code": 200,
-     "s": 27.25,
+     "s": 0.09,
      "kb": 6.1
     },
     "calls": [
      {
       "path": "/news-monitor?days=30",
       "code": 200,
-      "s": 36.23,
-      "kb": 175.9
+      "s": 0.75,
+      "kb": 18.6
      },
      {
       "path": "/market-rule-news",
       "code": 200,
-      "s": 27.59,
-      "kb": 16.6
+      "s": 15.61,
+      "kb": 16.7
      }
     ],
-    "total_s": 63.48,
+    "total_s": 15.7,
     "slowest": {
-     "path": "/news-monitor?days=30",
+     "path": "/market-rule-news",
      "code": 200,
-     "s": 36.23,
-     "kb": 175.9
+     "s": 15.61,
+     "kb": 16.7
     }
    },
    {
@@ -622,53 +622,53 @@
     "page": {
      "path": "/trade-view6",
      "code": 200,
-     "s": 0.3,
+     "s": 0.1,
      "kb": 11.8
     },
     "calls": [
      {
       "path": "/fno-momo-paper",
       "code": 200,
-      "s": 83.93,
-      "kb": 34.4
+      "s": 3.82,
+      "kb": 30.9
      },
      {
       "path": "/fno-most-active-by-index",
       "code": 200,
-      "s": 0.16,
-      "kb": 2.4
+      "s": 20.5,
+      "kb": 0.3
      },
      {
       "path": "/fno-option-rejects",
       "code": 200,
-      "s": 76.11,
-      "kb": 3.2
+      "s": 3.82,
+      "kb": 0.3
      },
      {
       "path": "/fno-option-viability",
       "code": 200,
-      "s": 57.31,
-      "kb": 1.6
+      "s": 3.73,
+      "kb": 1.5
      },
      {
       "path": "/fno-v6-real-today",
       "code": 200,
-      "s": 0.2,
+      "s": 0.19,
       "kb": 0.1
      },
      {
       "path": "/india-vix-history",
       "code": 200,
-      "s": 1.31,
+      "s": 1.42,
       "kb": 0.4
      }
     ],
-    "total_s": 84.23,
+    "total_s": 20.6,
     "slowest": {
-     "path": "/fno-momo-paper",
+     "path": "/fno-most-active-by-index",
      "code": 200,
-     "s": 83.93,
-     "kb": 34.4
+     "s": 20.5,
+     "kb": 0.3
     }
    },
    {
@@ -676,41 +676,41 @@
     "page": {
      "path": "/trade-view7",
      "code": 200,
-     "s": 5.2,
-     "kb": 7.3
+     "s": 0.09,
+     "kb": 7.4
     },
     "calls": [
      {
       "path": "/fno-ml-paper?limit=200",
       "code": 200,
-      "s": 4.68,
-      "kb": 4.5
+      "s": 0.31,
+      "kb": 1.0
      },
      {
       "path": "/fno-ml-viability",
       "code": 200,
-      "s": 2.32,
+      "s": 2.0,
       "kb": 0.4
      },
      {
       "path": "/fno-option-rejects",
-      "code": "The read operation timed out",
-      "s": 90.12,
-      "kb": 0
+      "code": 200,
+      "s": 0.41,
+      "kb": 0.3
      },
      {
       "path": "/fno-v6-real-today",
       "code": 200,
-      "s": 1.16,
+      "s": 0.23,
       "kb": 0.1
      }
     ],
-    "total_s": 95.32,
+    "total_s": 2.09,
     "slowest": {
-     "path": "/fno-option-rejects",
-     "code": "The read operation timed out",
-     "s": 90.12,
-     "kb": 0
+     "path": "/fno-ml-viability",
+     "code": 200,
+     "s": 2.0,
+     "kb": 0.4
     }
    }
   ]
