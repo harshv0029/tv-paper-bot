@@ -734,7 +734,8 @@ User: "Keep this as a thumb rule to test for wider SL, trailing SL as well as di
 testing purpose. Always". Every backtest, new or re-test, runs as a matter of course:
 - Stop width from tight to wide: ATR k 0.5, 1.0, 1.5, 2.5, 4.0 (plus the strategy's own stop if it has one).
 - Exits: fixed stop only; R targets 1R, 1.5R, 2R, 3R; breakeven move at 0.5R and 1R; trailing SL from entry
-  and a trailing SL armed at 1R. Template: `book789.EXIT_SPEC` / `exit_reason` (B-1905).
+  and a trailing SL armed at 1R; percent trailing SL 2% and 5% of the best close (user 2026-12-08 08:40 IST, B-1908:
+  "Trailing SL like 2% and 5% must be backtested for each of strategies"). Template: `book789.EXIT_SPEC` / `exit_reason` (B-1905).
 - Every candle size: 1m, 5m, 15m, 1h, 4h, plus 1d where it fits; both directions.
 - Register every cell, pass or fail; wire every pooled PFnet > 1.00 cell; View 1 (or the category's own
   viability rule) decides real entry. No picking one cell off a single result (structured sweep only).

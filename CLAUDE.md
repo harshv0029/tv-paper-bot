@@ -97,7 +97,7 @@ full file wins.
   stops, also test the trailing-stop set.
 - Stop/exit thumb rule (user 2026-12-08, B-1907, "Always"): every backtest also sweeps the stop width from
   tight to wide (ATR k 0.5/1.0/1.5/2.5/4.0), R-based exits (1R/1.5R/2R/3R targets, breakeven at 0.5R/1R)
-  and the trailing SL (from entry and armed at 1R), on every candle size. Template: B-1905 `EXIT_SPEC`.
+  and the trailing SL (ATR from entry, armed at 1R, and 2% / 5% of the best close, B-1908), on every candle size. Template: B-1905 `EXIT_SPEC`.
 - Never tune blind off one result. Use structured sweeps instead.
 - Name every variant with the grammar `<family>__<variant>__<dir>__<tf>__<params>__v<N>`.
   Tags are immutable and never merged with another name. Register every result, pass or

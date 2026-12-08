@@ -80,3 +80,14 @@ def test_registry_pattern_takes_new_files():
     import strategy_registry_book789 as r
     for f in ("book789_main_replay_1m_s0of6.json", "book1012_main_replay_1h_x_s3of4.json", "book789_main_replay_1d.json"):
         assert r._PAT.search(f)
+
+
+def test_b1908_percent_trails():
+    rows = [[100, 111, 99.5, 110], [110, 110, 107.7, 108], [108, 108, 104.4, 105]]
+    # best close 110: 2% trail -> 107.8 (hit on bar 2); 5% trail -> 104.5 (hit on bar 3); k_atr ignored
+    assert _run(rows, "trail2pct", k_atr=50.0)[1] == ("stop", 107.8)
+    j, r, _ = _run(rows, "trail5pct", k_atr=50.0)
+    assert j == 2 and r[0] == "stop" and abs(r[1] - 104.5) < 1e-9
+    short = [[100, 100.5, 90, 90], [90, 91.9, 89, 91]]  # short: best 90 -> 2% trail 91.8
+    assert _run(short, "trail2pct", stop=102.0, d="short")[1] == ("stop", 91.8)
+    assert {"trail2pct", "trail5pct"} <= set(book789.EXITS_EXT)
