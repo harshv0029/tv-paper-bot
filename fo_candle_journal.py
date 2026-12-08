@@ -224,3 +224,30 @@ def export_day_rows(get, day: str) -> list:
     if parts is None:
         return []
     return [dict(zip(COLUMNS, r)) for r in _decode(meta, parts)]
+
+
+def export_day_page(get, day: str, start: int = 0, n: int = 0, workers: int = 6) -> dict:
+    """B-1899: one page of a day's remote row-chunks, fetched in parallel, so one HTTP request stays well under the
+    caller's timeout (the whole day, read chunk by chunk, took > 120 s and every client retry re-pulled it from
+    Upstash). n <= 0 = every chunk from start. Legacy string chunks ("c" format) cannot be split: all on start 0."""
+    meta_raw = get(_key(day, "meta"))
+    if not meta_raw:
+        return {"rows": [], "chunks_total": 0, "complete": True}
+    meta = json.loads(meta_raw)
+    total = int(meta.get("chunks", 0))
+    if meta.get("format") != "rowchunks":
+        if start > 0:
+            return {"rows": [], "chunks_total": 1, "complete": True}
+        parts = _read_parts(get, day, meta)
+        rows = _decode(meta, parts) if parts is not None else []
+        return {"rows": [dict(zip(COLUMNS, r)) for r in rows], "chunks_total": 1, "complete": parts is not None}
+    idx = list(range(max(0, int(start)), total if n <= 0 else min(total, int(start) + int(n))))
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=max(1, min(workers, len(idx) or 1))) as ex:
+        parts = list(ex.map(lambda i: get(_key(day, f"r{i}")), idx))
+    rows = []
+    for part in parts:
+        if part is None:
+            return {"rows": [], "chunks_total": total, "complete": False}
+        rows.extend(json.loads(part))
+    return {"rows": [dict(zip(COLUMNS, r)) for r in rows], "chunks_total": total, "complete": True}

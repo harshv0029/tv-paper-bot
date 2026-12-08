@@ -6,12 +6,13 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
-| B-1909 (multi-day ghost-delete guard) | 0e22fa4b8 | 2026-12-08 09:4x IST user "deploy B-1909" (market hours: deploy now) | governance only, no entry/exit rule |
-| B-1897 (master switch ON: View 6 real leg 5m close trail + 8% catastrophe SL, limit-at-mid entry, 1 lot) | this commit | 2026-12-08 09:4x IST user "deploy B-1897" (B-1899 replay not yet run) | yes: real View 6 entry + exit |
+| B-1905 wiring (book cells PFnet > 1 after the B-1910 clean grid re-run, run 47994981266) + B-1899 paged candle export | branch head after the clean-results commit | 2026-12-08 ~11:45 IST user "deploy B-1905 wiring + B-1899 after the clean results" (market hours: deploy as soon as the clean results are committed) | Yes: new wired cells can enter real orders (View 1 viability gate + SL); B-1899 is a read-only GET |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
 |---|---|---|---|
+| B-1909 (multi-day ghost-delete guard) | 0e22fa4b8 | 2026-12-08 09:4x IST user "deploy B-1909" (market hours: deploy now) | run 47986221008 (2026-12-08 09:53 IST, market-hours deploy) | 09:56:49 (live 7d96d169c) |
+| B-1897 (master switch ON: View 6 real leg 5m close trail + 8% catastrophe SL, limit-at-mid entry, 1 lot) | 20cfd1287 | 2026-12-08 09:4x IST user "deploy B-1897" (B-1899 replay not yet run) | run 47986221008 (2026-12-08 09:53 IST, market-hours deploy) | 09:56:49 (live 7d96d169c) |
 | B-1879 (View 6 trail-only risk + real-skip visibility) | 432da3d00 | 47975542348 (2026-12-08 08:31 IST, by user "Run the production movement immediately") | 08:34:57 (live 28cd245e4) |
 | B-1880 (View 6 trail seeded from the Kotak fill) | 25aa85827 | 47975542348 (2026-12-08 08:31 IST, by user "Run the production movement immediately") | 08:34:57 (live 28cd245e4) |
 | B-1881 (gzip + curl --compressed) | 25aa85827 | 47975542348 (2026-12-08 08:31 IST, by user "Run the production movement immediately") | 08:34:57 (live 28cd245e4) |

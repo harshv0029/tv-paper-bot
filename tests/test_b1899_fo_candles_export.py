@@ -37,7 +37,7 @@ def test_local_day_export_and_filter(db):
 
 def test_offhours_never_reads_upstash(db, monkeypatch):
     monkeypatch.setattr(main, "_upstash_offhours_zero", lambda *a: True)
-    monkeypatch.setattr(fo_candle_journal, "export_day_rows", lambda *a: pytest.fail("Upstash read off-hours"))
+    monkeypatch.setattr(fo_candle_journal, "export_day_page", lambda *a: pytest.fail("Upstash read off-hours"))
     out = main.fo_option_candles_export_endpoint("2026-12-01")
     assert out["source"] == "none" and out["count"] == 0
 
@@ -45,3 +45,51 @@ def test_offhours_never_reads_upstash(db, monkeypatch):
 def test_bad_day_rejected(db):
     with pytest.raises(HTTPException):
         main.fo_option_candles_export_endpoint("07-12-2026")
+
+
+def _remote(day, nchunks, per=2, fmt="rowchunks"):
+    cols = fo_candle_journal.COLUMNS
+    store = {fo_candle_journal._key(day, "meta"): __import__("json").dumps({"chunks": nchunks, "format": fmt})}
+    for i in range(nchunks):
+        rows = [[f"T{i}-{j}"] + [None] * (len(cols) - 1) for j in range(per)]
+        store[fo_candle_journal._key(day, f"r{i}")] = __import__("json").dumps(rows)
+    return store
+
+
+def test_page_parallel_and_bounds():
+    st = _remote("2026-12-01", 5)
+    pg = fo_candle_journal.export_day_page(st.get, "2026-12-01", 3, 3)
+    assert pg["chunks_total"] == 5 and pg["complete"] and [r["instrument_token"] for r in pg["rows"]] == \
+        ["T3-0", "T3-1", "T4-0", "T4-1"]
+    assert len(fo_candle_journal.export_day_page(st.get, "2026-12-01")["rows"]) == 10  # n <= 0 = all
+    del st[fo_candle_journal._key("2026-12-01", "r1")]
+    assert fo_candle_journal.export_day_page(st.get, "2026-12-01", 0, 3)["complete"] is False
+    assert fo_candle_journal.export_day_page({}.get, "2026-12-01") == {"rows": [], "chunks_total": 0, "complete": True}
+
+
+def test_endpoint_pages_upstash_and_local_whole(db, monkeypatch):
+    st = _remote("2026-12-01", 4)
+    monkeypatch.setattr(main, "_upstash_offhours_zero", lambda *a: False)
+    monkeypatch.setattr(main, "_upstash_get", st.get)
+    out = main.fo_option_candles_export_endpoint("2026-12-01", chunk_from=2, chunk_n=2)
+    assert out["source"] == "upstash" and out["count"] == 4 and out["chunks_total"] == 4 and out["complete"]
+    lo, _ = fo_candle_journal._day_bounds("2026-12-07")
+    with closing(main.get_db()) as c:
+        _bar(c, lo + 4 * 3600)
+    assert main.fo_option_candles_export_endpoint("2026-12-07", chunk_n=3)["count"] == 1
+    assert main.fo_option_candles_export_endpoint("2026-12-07", chunk_from=3, chunk_n=3)["count"] == 0
+
+
+def test_fetch_script_joins_pages_and_drops_incomplete():
+    import os
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
+    import fo_candles_fetch as F
+    pages = {0: {"source": "upstash", "chunks_total": 5, "complete": True, "rows": [1, 2]},
+             2: {"complete": True, "rows": [3]}, 4: {"complete": True, "rows": [4]}}
+    res = F.fetch_day("d", get=lambda d, s, n: pages.get(s), page=2)
+    assert res["rows"] == [1, 2, 3, 4] and res["count"] == 4
+    pages[2] = None
+    assert F.fetch_day("d", get=lambda d, s, n: pages.get(s), page=2) is None
+    local = {"source": "local", "chunks_total": None, "rows": [9]}
+    assert F.fetch_day("d", get=lambda d, s, n: local if s == 0 else None)["count"] == 1

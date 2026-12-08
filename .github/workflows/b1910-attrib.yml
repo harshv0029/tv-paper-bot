@@ -1,0 +1,31 @@
+name: B-1910 grid cell attribution (research only)
+on:  # a new workflow cannot be dispatched until it is on main; a push of the request file runs it from the branch
+  push:
+    branches: [claude/confident-fermi-mlqbka]
+    paths: [docs/b1910_attrib_request.json]
+permissions:
+  contents: write
+jobs:
+  attrib:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: claude/confident-fermi-mlqbka
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt yfinance
+      - name: Attribute
+        run: |
+          export BOOKSET=$(python3 -c 'import json;print(json.load(open("docs/b1910_attrib_request.json"))["bookset"])')
+          export TF=$(python3 -c 'import json;print(json.load(open("docs/b1910_attrib_request.json"))["tf"])')
+          export TAGS=$(python3 -c 'import json;print(",".join(json.load(open("docs/b1910_attrib_request.json"))["tags"]))')
+          python scripts/b1910_attrib.py
+      - name: Commit
+        run: |
+          git config user.name "github-actions"; git config user.email "actions@users.noreply.github.com"
+          git add docs/backtest_data/b1910_attrib_*.json
+          git commit -q -m "B-1910 attribution (research data)" || exit 0
+          for i in 1 2 3 4; do git pull --rebase -q origin claude/confident-fermi-mlqbka && git push -q origin HEAD:claude/confident-fermi-mlqbka && break; sleep $((i*5)); done
