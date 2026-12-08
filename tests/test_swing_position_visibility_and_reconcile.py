@@ -144,10 +144,11 @@ def test_swing_ghost_position_is_removed_when_kotak_shows_it_closed():
     _fresh_db()
     with closing(main.get_db()) as conn:
         _insert_real_position_swing(conn)
+    # B-1909: deleted only with Kotak sell evidence (a COMPLETE sell today) in a real session
     with patch("kotak_neo.positions", return_value={"data": []}), \
          patch("kotak_neo.limits", return_value={"Net": "1000"}), \
-         patch("kotak_neo.order_report", return_value={"data": []}), \
-         patch("kotak_neo.holdings", return_value={"data": []}):
+         patch("kotak_neo.order_report", return_value={"data": [{"trdSym": "RELIANCE-EQ", "trnsTp": "S", "ordSt": "complete"}]}), \
+         patch("kotak_neo.holdings", return_value={"data": []}), patch.object(main, "_ghost_session_ok", return_value=True):
         result = main._reconcile_real_positions_core(adopt=None)
     assert result["removed_ghost_count"] == 1
     with closing(main.get_db()) as conn:

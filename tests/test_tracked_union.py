@@ -23,7 +23,9 @@ def test_union_of_positions_and_holdings_and_prune():
     with closing(main.get_db()) as c:
         main._tracked_union_persist(c, pos, hold)
         assert {r[0] for r in c.execute("SELECT kotak_trading_symbol FROM tracked_union")} == {"RVNL-EQ", "NYKAA-EQ"}
-        main._tracked_union_persist(c, {}, hold)  # RVNL flat -> pruned
+        main._tracked_union_persist(c, {}, hold)  # B-1909: no sell evidence, off-session -> kept
+        assert c.execute("SELECT COUNT(*) FROM tracked_union").fetchone()[0] == 2
+        main._tracked_union_persist(c, {}, hold, {"RVNL-EQ"}, True)  # RVNL sold today -> pruned
         assert c.execute("SELECT COUNT(*) FROM tracked_union").fetchone()[0] == 1
         main._tracked_union_persist(c, {}, None)  # holdings fetch failed -> never prune
         assert c.execute("SELECT COUNT(*) FROM tracked_union").fetchone()[0] == 1

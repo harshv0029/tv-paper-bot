@@ -217,8 +217,13 @@ def test_reconcile_clears_swing_short_ghost_when_kotak_shows_no_short():
         conn.commit()
     with patch("kotak_neo.positions", return_value={"data": []}), patch("kotak_neo.limits", return_value={"Net": "1000"}), \
             patch("kotak_neo.order_report", return_value={"data": []}), \
-            patch("main._nse_equity_market_open_now", return_value=False):
-        main._reconcile_real_positions_core(adopt=None)
+            patch("main._nse_equity_market_open_now", return_value=False), patch("main._ghost_session_ok", return_value=True):
+        main._GHOST_PENDING.clear()
+        for _ in range(main.GHOST_CONFIRM_PASSES):  # B-1909: absence confirmed over 3 passes / 15 min
+            with closing(main.get_db()) as conn:
+                assert conn.execute("SELECT COUNT(*) FROM real_positions_swing_short").fetchone()[0] == 1
+            with patch.object(main, "GHOST_CONFIRM_SECONDS", 0):
+                main._reconcile_real_positions_core(adopt=None)
     with closing(main.get_db()) as conn:
         assert conn.execute("SELECT COUNT(*) FROM real_positions_swing_short").fetchone()[0] == 0
 

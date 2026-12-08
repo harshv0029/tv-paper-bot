@@ -60,7 +60,9 @@ def test_unknown_holdings_keeps_row():
 
 
 def test_not_held_still_ghosted():
-    res, n = _run({})
+    with patch.object(main, "_ghost_session_ok", return_value=True), \
+         patch.object(main, "_ghost_sold_today", return_value={"NYKAA-EQ"}):  # B-1909: Kotak shows it sold
+        res, n = _run({})
     assert n == 0 and res["removed_ghost_count"] == 1
 
 

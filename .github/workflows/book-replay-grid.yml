@@ -1,0 +1,63 @@
+name: Books 7-12 replay grid (B-1905, one run, parallel shards)
+# Started by a push that changes docs/book_grid_request.json (a JSON list of "<bookset>:<job>", e.g. "789:1m_s0of6"):
+# a new workflow cannot be dispatched until it is on main, and a push trigger works from the working branch.
+on:
+  push:
+    branches: [claude/confident-fermi-mlqbka]
+    paths: [docs/book_grid_request.json]
+permissions:
+  contents: write
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      jobs: ${{ steps.r.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: r
+        run: echo "jobs=$(python3 -c 'import json;print(json.dumps(json.load(open("docs/book_grid_request.json"))["jobs"]))')" >> "$GITHUB_OUTPUT"
+  shard:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: claude/confident-fermi-mlqbka
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt yfinance
+      - name: Replay
+        env:
+          J: ${{ matrix.job }}
+        run: |
+          BS="${J%%:*}"; TF="${J#*:}"
+          BOOKSET="$BS" TF="$TF" OUT_DIR=out python scripts/book789_main_replay_job.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r-${{ strategy.job-index }}
+          path: out/*.json
+  commit:
+    needs: shard
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: claude/confident-fermi-mlqbka
+      - uses: actions/download-artifact@v4
+        with:
+          path: art
+      - name: Commit results
+        run: |
+          mkdir -p docs/backtest_data && find art -name 'book*_main_replay_*.json' -exec cp {} docs/backtest_data/ \;
+          git config user.name "github-actions"; git config user.email "actions@users.noreply.github.com"
+          git add docs/backtest_data/book*_main_replay_*.json
+          git commit -m "B-1905 books 7-12 replay grid results [skip render]" || exit 0
+          for i in 1 2 3 4; do git pull --rebase origin claude/confident-fermi-mlqbka && git push origin HEAD:claude/confident-fermi-mlqbka && break; sleep 5; done

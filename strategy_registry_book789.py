@@ -12,7 +12,7 @@ import book789
 import strategy_registry as sr
 
 _DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "backtest_data")
-_PAT = re.compile(r"book(789|1012)_main_replay_(5m|15m|1h|4h|1d)(?:_s\d+of\d+)?\.json$")
+_PAT = re.compile(r"book(789|1012)_main_replay_(1m|5m|15m|1h|4h|1d)(?:_x)?(?:_s\d+of\d+)?\.json$")
 _BOOKS = {"789": ("B-1886", "books 7/8/9", "book789.py"), "1012": ("B-1893", "books 10/11/12", "book1012.py")}
 
 

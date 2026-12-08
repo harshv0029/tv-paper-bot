@@ -48,8 +48,17 @@ FAMILIES = {  # family -> (variants, param name, param values)
 }
 ATR_KS = (1.5, 2.5, 4.0)
 EXITS = ("fixed", "tgt2r", "trail")
-HOLD = {"1d": 20, "4h": 30, "1h": 40, "15m": 40, "5m": 40}
-INTRADAY = ("5m", "15m")
+HOLD = {"1d": 20, "4h": 30, "1h": 40, "15m": 40, "5m": 40, "1m": 60}
+INTRADAY = ("1m", "5m", "15m")
+# B-1905 (user 2026-12-08 "trailing SL or multiple SL points like 0.5R, 1R and more"): extended stop / exit set.
+# name -> (target R multiple or None, breakeven-arm R or None, trails?, trail-arm R). Tags spell 1.5 as 1d5.
+EXIT_SPEC = {"fixed": (None, None, False, 0.0), "tgt2r": (2.0, None, False, 0.0), "trail": (None, None, True, 0.0),
+             "tgt1r": (1.0, None, False, 0.0), "tgt1d5r": (1.5, None, False, 0.0), "tgt3r": (3.0, None, False, 0.0),
+             "be05r": (None, 0.5, False, 0.0), "be1r": (None, 1.0, False, 0.0), "trail1r": (None, None, True, 1.0),
+             # B-1908 (user 2026-12-08 "Trailing SL like 2% and 5% must be backtested"): a float trails = % of the best close.
+             "trail2pct": (None, None, 0.02, 0.0), "trail5pct": (None, None, 0.05, 0.0)}
+EXITS_EXT = tuple(EXIT_SPEC)
+ATR_KS_EXT = (0.5, 1.0) + ATR_KS
 _ERF = np.vectorize(math.erf, otypes=[float])
 
 
@@ -232,12 +241,13 @@ def exit_reason(bars, direction: str, entry_i: int, entry_price: float, state: d
     The trail ratchets only after the bar closes (no look-ahead): it is used from the NEXT bar on."""
     o, h, lo, c = bars["Open"][pos], bars["High"][pos], bars["Low"][pos], bars["Close"][pos]
     stop, lng = state["stop"], direction == "long"
+    tm, be, trails, arm = EXIT_SPEC[exit_mode]
     if lng and lo <= stop:
         return ("stop", min(o, stop))
     if not lng and h >= stop:
         return ("stop", max(o, stop))
-    if exit_mode == "tgt2r":
-        tgt = entry_price + 2 * state["risk"] if lng else entry_price - 2 * state["risk"]
+    if tm is not None:
+        tgt = entry_price + tm * state["risk"] if lng else entry_price - tm * state["risk"]
         if lng and h >= tgt:
             return ("target", max(o, tgt))
         if not lng and lo <= tgt:
@@ -248,8 +258,12 @@ def exit_reason(bars, direction: str, entry_i: int, entry_price: float, state: d
         return ("eod", c)
     if pos - entry_i + 1 >= hold:
         return ("time", c)
-    if exit_mode == "trail":
+    if be is not None and ((h - entry_price) if lng else (entry_price - lo)) >= be * state["risk"]:
+        state["stop"] = stop = max(stop, entry_price) if lng else min(stop, entry_price)  # from the NEXT bar
+    if trails:
         state["best"] = max(state["best"], c) if lng else min(state["best"], c)
-        ns = state["best"] - state["k_atr"] if lng else state["best"] + state["k_atr"]
-        state["stop"] = max(stop, ns) if lng else min(stop, ns)
+        if arm <= 0 or ((state["best"] - entry_price) if lng else (entry_price - state["best"])) >= arm * state["risk"]:
+            dist = state["best"] * trails if isinstance(trails, float) else state["k_atr"]
+            ns = state["best"] - dist if lng else state["best"] + dist
+            state["stop"] = max(stop, ns) if lng else min(stop, ns)
     return None

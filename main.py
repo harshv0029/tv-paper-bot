@@ -9795,8 +9795,9 @@ def _book_replay_exit(frame, cell, dates, entry_key, entry_price, initial_stop, 
         px = float(live_px)
         if (px <= st["stop"]) if d == "long" else (px >= st["stop"]):
             return "book_stop_hit", px
-        if exit_mode == "tgt2r":
-            tgt = ep + 2 * st["risk"] if d == "long" else ep - 2 * st["risk"]
+        tm = mod.EXIT_SPEC.get(exit_mode, (None,))[0]  # B-1905: any R-multiple target (tgt1r/1d5r/2r/3r)
+        if tm is not None:
+            tgt = ep + tm * st["risk"] if d == "long" else ep - tm * st["risk"]
             if (px >= tgt) if d == "long" else (px <= tgt):
                 return "book_target_hit", px
     return None
@@ -40958,6 +40959,15 @@ def _swing_known_tag(conn, kotak_trading_symbol: str):
                     return {"strategy": r["strategy"], "opened_at": r.get("opened_at"), "day": r.get("day")}
     except Exception:  # noqa: BLE001
         pass
+    try:  # B-1909: the tag a ghost delete journaled (real_order_events, Upstash + git mirrored)
+        for r in conn.execute("SELECT detail FROM real_order_events WHERE kotak_trading_symbol = ? AND "
+                              "event = 'ghost_removed' ORDER BY id DESC LIMIT 5", (kotak_trading_symbol,)).fetchall():
+            d = str(r["detail"] or "")
+            row = (json.loads(d[d.index("{"):]) or {}).get("row") or {}
+            if row.get("strategy") and row["strategy"] not in _SWING_PLACEHOLDER_TAGS:
+                return {"strategy": row["strategy"], "opened_at": row.get("opened_at"), "day": row.get("day")}
+    except Exception:  # noqa: BLE001
+        pass
     return None
 
 
@@ -41255,6 +41265,86 @@ def _kotak_holdings_gross_qty() -> dict:
     return out
 
 
+# B-1909 (user 2026-12-08 "make safeguards so that data loss is not repeated"): on Sat 05-Dec (NSE mock session,
+# Kotak login throttled "too many requests") holdings() answered with 6 of the 14 swing holdings and the reconcile
+# ghost cleanup deleted the other 8 real_positions_swing rows plus their tracked_union rows at once. The
+# holdings came back untagged, and on Mon 07-Dec the B-1637 sweep sold all 8 as "adopted / unknown tag" (B-1884).
+# A multi-day row (swing long/short, tracked_union) is now deleted only when (a) it is a calendar NSE trading day,
+# not a mock session, after 09:15 IST, AND (b) Kotak shows a SELL for it today (positions flSellQty or a COMPLETE
+# order-book sell), or it was absent on 3 passes spanning at least 15 min. Each delete logs a `ghost_removed`
+# order event that carries the row's tag, which _swing_known_tag reads back if the holding reappears.
+_GHOST_PENDING: dict = {}
+GHOST_CONFIRM_PASSES = 3
+GHOST_CONFIRM_SECONDS = 900
+
+
+def _ghost_session_ok(now_local=None) -> bool:
+    """B-1909: True only on a calendar NSE trading day (live ticks never count), outside a mock session,
+    at or after 09:15 IST. Fails closed (False) on any error."""
+    try:
+        n = now_local or ist_now()
+        if not _nse_calendar_trading_day(n.date()):
+            return False
+        if _mock_session_check("nse", n):
+            return False
+        return n.hour * 60 + n.minute >= 9 * 60 + 15
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _ghost_sold_today(position_rows, order_rows) -> set:
+    """B-1909: trading symbols Kotak shows sold today: a positions() row with flSellQty > 0, or a COMPLETE
+    sell in the order book."""
+    out = set()
+    for r in position_rows or []:
+        try:
+            if isinstance(r, dict) and r.get("trdSym") and float(r.get("flSellQty", 0) or 0) > 0:
+                out.add(r["trdSym"])
+        except (TypeError, ValueError):
+            continue
+    for o in order_rows or []:
+        if (isinstance(o, dict) and o.get("trdSym") and str(o.get("trnsTp", "")).upper() == "S"
+                and str(o.get("ordSt", "")).strip().lower() == "complete"):
+            out.add(o["trdSym"])
+    return out
+
+
+def _ghost_seen(table: str, key) -> None:
+    """B-1909: a row Kotak still shows resets its pending-absence count."""
+    _GHOST_PENDING.pop((table, key), None)
+
+
+def _ghost_delete_ok(table: str, key, sold_today: set, now=None, session_ok=None) -> bool:
+    """B-1909: may a multi-day row absent from Kotak be deleted now? See the block comment above."""
+    now = time.time() if now is None else now
+    if session_ok is None:
+        session_ok = _ghost_session_ok()
+    if not session_ok:
+        return False
+    if key in (sold_today or ()):
+        _GHOST_PENDING.pop((table, key), None)
+        return True
+    p = _GHOST_PENDING.setdefault((table, key), [now, 0])
+    p[1] += 1
+    if p[1] >= GHOST_CONFIRM_PASSES and now - p[0] >= GHOST_CONFIRM_SECONDS:
+        _GHOST_PENDING.pop((table, key), None)
+        return True
+    return False
+
+
+def _ghost_log_removed(conn, table: str, row, why: str) -> None:
+    """B-1909: journal a ghost delete with the row's tag (git + Upstash via real_order_events). Never raises."""
+    try:
+        keys = row.keys() if hasattr(row, "keys") else []
+        keep = {k: row[k] for k in ("strategy", "opened_at", "day", "entry_price", "stop_loss", "qty") if k in keys}
+        _log_real_order_event(conn, row["symbol"] if "symbol" in keys else None, "tracking", "ghost_removed",
+                              kotak_trading_symbol=row["kotak_trading_symbol"] if "kotak_trading_symbol" in keys else None,
+                              detail=json.dumps({"table": table, "row": keep}),
+                              reason=f"B-1909 {table} row removed: {why}")
+    except Exception as e:  # noqa: BLE001
+        print(f"[reconcile] B-1909 ghost_removed log failed (non-fatal): {e}")
+
+
 def _kotak_holdings_open_by_trdsym() -> dict | None:
     """Fresh Kotak holdings() (delivery shares - swing positions live here,
     NOT in positions(), confirmed by the B-46b probe 2026-10-06: NYKAA was
@@ -41362,7 +41452,7 @@ def _tracked_union_local_rows(conn) -> dict:
     return out
 
 
-def _tracked_union_persist(conn, kotak_open: dict, holdings) -> list:
+def _tracked_union_persist(conn, kotak_open: dict, holdings, sold_today=None, session_ok=None) -> list:
     """Writes the union of Kotak positions() and holdings() into tracked_union
     and restores a lost swing row from it. `holdings` None (fetch failed) means
     nothing is pruned. Qty where a symbol is in both is the max, never a sum
@@ -41428,6 +41518,10 @@ def _tracked_union_persist(conn, kotak_open: dict, holdings) -> list:
             restored.append(trd)
     if holdings is not None:
         for trd in set(existing) - set(current):
+            # B-1909: never prune on one partial holdings answer (Sat 05-Dec mock session dropped 8 of 14)
+            if not _ghost_delete_ok("tracked_union", trd, sold_today or set(), session_ok=session_ok):
+                continue
+            _ghost_log_removed(conn, "tracked_union", existing[trd], "absent from Kotak positions and holdings")
             conn.execute("DELETE FROM tracked_union WHERE kotak_trading_symbol = ?", (trd,))
     conn.commit()
     return restored
@@ -43458,6 +43552,11 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
             continue
 
     swing_holdings = _kotak_holdings_open_by_trdsym()
+    _ghost_sold = _ghost_sold_today(rows, order_rows)  # B-1909
+    _ghost_sess = _ghost_session_ok()
+    for _gk in list(_GHOST_PENDING):  # a row Kotak shows again resets its absence count
+        if _gk[1] in kotak_open_by_trdsym or (swing_holdings is not None and _gk[1] in swing_holdings):
+            _ghost_seen(*_gk)
     qty_corrected, removed_ghosts, untracked = [], [], []
     with closing(get_db()) as conn:
         our_rows = conn.execute("SELECT * FROM real_positions").fetchall()
@@ -43554,6 +43653,11 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
                                                "table": "real_positions_swing", "source": "holdings"})
                     continue
             if kotak_match is None or kotak_match["is_short"]:
+                # B-1909: a multi-day row is deleted only with Kotak sell evidence or a confirmed absence
+                if not _ghost_delete_ok("real_positions_swing", r["kotak_trading_symbol"], _ghost_sold,
+                                        session_ok=_ghost_sess):
+                    continue
+                _ghost_log_removed(conn, "real_positions_swing", r, "absent from Kotak positions and holdings")
                 conn.execute("DELETE FROM real_positions_swing WHERE symbol = ?", (r["symbol"],))
                 removed_ghosts.append({"symbol": r["symbol"], "kotak_trading_symbol": r["kotak_trading_symbol"],
                                         "was_tracked_qty": r["qty"], "table": "real_positions_swing"})
@@ -43569,6 +43673,10 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
             our_swing_short_trdsyms.add(r["kotak_trading_symbol"])
             kotak_match = kotak_open_by_trdsym.get(r["kotak_trading_symbol"])
             if kotak_match is None or not kotak_match["is_short"]:
+                if not _ghost_delete_ok("real_positions_swing_short", r["kotak_trading_symbol"], _ghost_sold,
+                                        session_ok=_ghost_sess):  # B-1909
+                    continue
+                _ghost_log_removed(conn, "real_positions_swing_short", r, "absent from Kotak positions")
                 conn.execute("DELETE FROM real_positions_swing_short WHERE symbol = ?", (r["symbol"],))
                 removed_ghosts.append({"symbol": r["symbol"], "kotak_trading_symbol": r["kotak_trading_symbol"],
                                         "was_tracked_qty": r["qty"], "table": "real_positions_swing_short"})
@@ -43579,7 +43687,7 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
                                        "old_qty": r["qty"], "new_qty": int(kotak_match["qty"]),
                                        "table": "real_positions_swing_short"})
         try:
-            for _t in _tracked_union_persist(conn, kotak_open_by_trdsym, swing_holdings):
+            for _t in _tracked_union_persist(conn, kotak_open_by_trdsym, swing_holdings, _ghost_sold, _ghost_sess):
                 our_swing_trdsyms.add(_t)
         except Exception as e:
             print(f"[tracked_union] persist failed (non-fatal): {e}")
@@ -46932,7 +47040,8 @@ _FNO_V6_REAL_ACTIVITY_STATUSES = ("confirmed", "closed_per_kotak")
 # (d) (skip 0-1 DTE legs) was NOT adopted by the user.
 # Master switch: OFF until the user's "deploy B-1897" after the B-1849 replay + arm-delay sweep (user 2026-12-07
 # "OK to run the replay and sweep before deploy B-1897": yes). Off = the B-1799/B-1879/B-1880 behaviour, unchanged.
-FNO_V6_REAL_B1897 = False
+# ON 2026-12-08 09:40 IST: user "deploy B-1897" (before the B-1899 replay finished; user call).
+FNO_V6_REAL_B1897 = True
 FNO_V6_REAL_CLOSE_TRAIL = FNO_V6_REAL_B1897
 FNO_V6_REAL_CATASTROPHE_PCT = 8.0
 FNO_V6_REAL_ATR_FLOOR_K = 3.0
