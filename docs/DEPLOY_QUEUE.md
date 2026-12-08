@@ -10,6 +10,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 | B-1926 stage-4 PAPER permutations (Views 5/6/7) + View 6 duplicate-row cleanup | ec73027c8 | 2026-12-08 ~16:45 IST user "Yes" to "deploy B-1926" (08:30 IST queue) | No: paper only (parked markers); dedupe touches paper rows only |
 | B-1928 news clause attribution (multi-company headline) | (this commit) | 2026-12-08 ~16:45 IST user "Yes" to the fix; shown to the user before deploy | Yes: changes which headlines can trigger a real news exit / entry (fewer false hard events) |
 | B-1930 Views 8/9 paper futures (+ option hedge) from View 1-viable equity paper trades | 0ca1b80ac | 2026-12-08 evening IST user "Deploy B-1930? Yes" (08:30 IST queue) | No: paper only, no Kotak order call |
+| B-1933 Telegram trade cards + :20 / 16:00 status (read-only notifications) | a1e11a49b e1ecb4bba | 2026-12-09 ~00:30 IST user "deploy B-1933" (08:30 IST queue) | No: read-only, no order code |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
