@@ -739,3 +739,16 @@ testing purpose. Always". Every backtest, new or re-test, runs as a matter of co
 - Every candle size: 1m, 5m, 15m, 1h, 4h, plus 1d where it fits; both directions.
 - Register every cell, pass or fail; wire every pooled PFnet > 1.00 cell; View 1 (or the category's own
   viability rule) decides real entry. No picking one cell off a single result (structured sweep only).
+
+## Render view load time (user 2026-12-08, B-1918)
+User 2026-12-08 ~13:45 IST: "Always make a thumb rule of Render view load time must be at max 10 seconds".
+- Every Render view (/trade-view .. /trade-view7) loads, page plus all its data calls, in <= 10 s.
+- Measured by `view-speed.yml` (writes docs/view_speed.json); the 4 PM daily review checks it every run (agenda point 2).
+- A view over 10 s is a bug: root-cause it (server-timing header, /health slow_requests) and fix it. A change that
+  slows a view is not done until the view is back under 10 s.
+
+## 4 PM review agenda (user 2026-12-08, B-1915)
+User 2026-12-08: "Make this checker as a part of 4pm review agenda ... At 4 pm U will show answers to all the agenda
+pointer wise". The agenda lives in `.claude/skills/daily-review/SKILL.md` section 2d; the review's final message
+answers every point by number first. Point 1 is the execution checker: every fired trigger that passed viability and
+money must be executed at Kotak.

@@ -18412,7 +18412,7 @@ def _maybe_place_real_short_entry(conn, symbol: str):
     if ltp <= 0:
         _log_real_attempt(conn, symbol, "S", "skipped_no_live_tick", kotak_trading_symbol=kotak_symbol)
         return
-    if _kotak_bought_today(kotak_symbol):
+    if not ALLOW_SAME_DAY_REENTRY and _kotak_bought_today(kotak_symbol):
         _log_real_attempt(conn, symbol, "S", "skipped_same_day_cooldown", kotak_trading_symbol=kotak_symbol,
                           price_est=ltp, detail="Kotak shows a completed BUY (cover/stop-out) on this symbol today - no same-day short re-entry")
         return
@@ -18803,7 +18803,7 @@ def _maybe_place_real_entry(conn, symbol: str):
     if ltp <= 0:
         _log_real_attempt(conn, symbol, "B", "skipped_no_live_tick", kotak_trading_symbol=kotak_symbol)
         return
-    if _kotak_sold_today(kotak_symbol):
+    if not ALLOW_SAME_DAY_REENTRY and _kotak_sold_today(kotak_symbol):
         _log_real_attempt(conn, symbol, "B", "skipped_same_day_cooldown", kotak_trading_symbol=kotak_symbol,
                           price_est=ltp, detail="Kotak shows a completed SELL on this symbol today - no same-day re-entry")
         return
@@ -29569,6 +29569,10 @@ def _kotak_bought_today(kotak_symbol):
     return _kotak_sold_today(kotak_symbol, side="B")
 
 
+# B-1920 (user 2026-12-08 "3 were blocked by the same-day cooldown. Allow this now onwards"): a symbol exited today may be
+# re-entered the same day by a new signal, every category (buy, short, swing, swing-short). False restores the cooldown.
+ALLOW_SAME_DAY_REENTRY = True
+
 def _kotak_sold_today(kotak_symbol, side="S"):
     """Same-day cooldown (user 2026-10-08, DABUR stopped out 14:00 then re-bought 14:30): True when
     Kotak's own order book shows a COMPLETED SELL on this symbol today. Kotak is the source, so it
@@ -29878,7 +29882,7 @@ def _maybe_place_real_swing_entry(conn, symbol, paper_qty, paper_entry_price, pa
         _log_real_attempt(conn, symbol, "B", "skipped_no_live_tick", kotak_trading_symbol=kotak_symbol, strategy=strategy)
         return
 
-    if _kotak_sold_today(kotak_symbol):
+    if not ALLOW_SAME_DAY_REENTRY and _kotak_sold_today(kotak_symbol):
         _log_real_attempt(conn, symbol, "B", "skipped_same_day_cooldown", kotak_trading_symbol=kotak_symbol,
                           price_est=ltp, strategy=strategy,
                           detail="Kotak shows a completed SELL on this symbol today (stop-out or exit) - no same-day re-entry")
@@ -33209,7 +33213,7 @@ def _maybe_place_real_swing_short_entry(conn, symbol, paper_qty, paper_entry_pri
     if ltp <= 0:
         _log_real_attempt(conn, symbol, "S", "skipped_no_live_tick", kotak_trading_symbol=kotak_symbol, strategy=strategy)
         return
-    if _kotak_bought_today(kotak_symbol):
+    if not ALLOW_SAME_DAY_REENTRY and _kotak_bought_today(kotak_symbol):
         _log_real_attempt(conn, symbol, "S", "skipped_same_day_cooldown", kotak_trading_symbol=kotak_symbol,
                           price_est=ltp, strategy=strategy, detail="Kotak shows a completed BUY today - no same-day short re-entry")
         return
@@ -34954,8 +34958,16 @@ def _sync_swing_resting_sl_to_strategy(conn):
                      (res["order_id"], res["trigger_price"], r["symbol"]))
         conn.commit()
         _sync_real_positions_swing_external(conn)
+        _adopted = res.get("action") in ("adopted_existing", "adopted_small_step")
+        if _adopted and abs(float(res.get("trigger_price") or 0) - float(current or 0)) < 0.005 \
+                and str(res.get("order_id") or "") == str(r["sl_order_id"] or ""):
+            # B-1916 (user 2026-12-08: View 4 showed ZYDUSLIFE "SL trailed" 53 times, none at Kotak): the live stop is
+            # unchanged and nothing was sent, so there is no order event to log.
+            actions.append({"symbol": r["symbol"], "ok": True, "from": current, "to": res["trigger_price"],
+                            "unchanged": True})
+            continue
         _log_real_order_event(
-            conn, r["symbol"], "sl", "adopted" if res.get("action") == "adopted_existing" else "trailed",
+            conn, r["symbol"], "sl", "adopted" if _adopted else "trailed",  # B-1916: small-step adopt is not a trail
             kotak_trading_symbol=r["kotak_trading_symbol"],
             order_id=res["order_id"], prev_state=f"resting SELL trigger Rs{current:.2f}",
             new_state=f"resting SELL trigger Rs{res['trigger_price']:.2f}",
@@ -47894,6 +47906,15 @@ def _fno_ml_manage(conn, row, now, now_ts: float, chains: dict) -> list:
     var = _fml.BY_TAG.get(row["tag"])
     legs = json.loads(row["legs"])
     mins = now.hour * 60 + now.minute
+    if var is not None and row["day"] != now.strftime("%Y-%m-%d"):
+        # B-1922 (user 2026-12-08 "might have next day exit ... keep it as profit on exit date"): a position carried
+        # into a later session is closed at TODAY's live leg prices (every leg must reprice) and counted, stamped on
+        # the exit date. No fresh price for a leg (expired / not in today's chain) -> the old stale close, excluded.
+        px = {r.get("contract"): _fno_num(r.get("lastPrice"))
+              for r in ((chains.get(row["underlying"]) or ([], None))[0] or [])}
+        if legs and all((px.get(lg["contract"]) or 0) > 0 for lg in legs):
+            legs = _fno_ml_reprice(legs, ((chains.get(row["underlying"]) or ([], None))[0]))
+            return [_fno_ml_close(conn, row, var, legs, _fml.mark(legs), "next_day_exit", now_ts)]
     if var is None or row["day"] != now.strftime("%Y-%m-%d"):  # retired tag or left open by a down bot
         return [_fno_ml_close(conn, row, var or {"structure": row["structure"], "k": 0}, legs, row["last_value"],
                               "stale_prev_day_close", now_ts)]
@@ -48509,7 +48530,19 @@ _FNO_PER_VAR_CACHE: dict = {"key": None, "ts": 0.0, "per_var": None}
 _FNO_PER_VAR_TTL_S = 60.0
 
 
+_FNO_PER_VAR_LOCK = threading.Lock()
+
+
 def _fno_momo_per_var(conn) -> dict:
+    """B-1923 (2026-12-08 14:08 IST: /fno-option-rejects 111 s, /fno-momo-paper 107 s, View 6 115 s): single-flight.
+    When the cache expired, every concurrent View 6 call (rejects, viability, paper, real-entry check) recomputed it
+    at once and they starved each other on the GIL. One thread computes; the others wait for it and reuse its fresh
+    result (never a stale one, so the real-entry viability check still sees a closed trade at once)."""
+    with _FNO_PER_VAR_LOCK:
+        return _fno_momo_per_var_locked(conn)
+
+
+def _fno_momo_per_var_locked(conn) -> dict:
     """B-1846 (user 2026-12-03 "Fix the View 6 page slowness"): per-variant totals for View 6, its viability rule and
     the real mirror. Was 3 full scans of fno_momo_paper_trades (wide rows: price_path JSON) per variant, x60 variants,
     on every page load AND every real-entry viability check (>30 s live under write contention). Now one narrow
@@ -49359,10 +49392,12 @@ def _fno_ml_ist(ts):
 def _fno_ml_variants(conn) -> dict:
     out = {}
     for v in _fml.VARIANTS:
-        rows = conn.execute("SELECT status, day, net_pct, net_pts, capital_pts, close_reason, underlying, legs FROM "
-                            "fno_ml_paper_trades WHERE tag = ?", (v["tag"],)).fetchall()
+        rows = conn.execute("SELECT status, day, net_pct, net_pts, capital_pts, close_reason, underlying, legs, close_ts "
+                            "FROM fno_ml_paper_trades WHERE tag = ?", (v["tag"],)).fetchall()
         nets, daily, caps, pnl, cap_used = [], {}, [], 0.0, 0.0
-        for st, day, npct, npts, cap, why, u, legs_js in rows:
+        for st, day, npct, npts, cap, why, u, legs_js, cts in rows:
+            if cts:  # B-1922 (user 2026-12-08 "stamp the trade against exit date only"): daily P&L by IST exit date
+                day = (dt.datetime.utcfromtimestamp(float(cts)) + dt.timedelta(minutes=IST_OFFSET_MIN)).strftime("%Y-%m-%d")
             lot = _fno_lot_for(u, legs_js)  # B-1876: lot of the legs' expiry (first dd-Mon-YYYY in the legs JSON)
             if lot and cap:
                 caps.append(round(cap * lot, 2))
@@ -49396,6 +49431,7 @@ def fno_ml_paper(limit: int = 100):
         rows = [dict(r) for r in conn.execute("SELECT * FROM fno_ml_paper_trades ORDER BY id DESC LIMIT ?",
                                               (max(1, min(int(limit), 500)),)).fetchall()]
         variants = _fno_ml_variants(conn)
+        first_day = (conn.execute("SELECT MIN(day) FROM fno_ml_paper_trades").fetchone() or [None])[0]  # B-1917
     for r in rows:
         r["name"] = _fno_ml_name(r["tag"])
         r["opened_ist"], r["closed_ist"], r["last_ist"] = (_fno_ml_ist(r.get("opened_ts")), _fno_ml_ist(r.get("close_ts")),
@@ -49415,6 +49451,7 @@ def fno_ml_paper(limit: int = 100):
             "category_label": sr.CATEGORY_LABELS.get(FNO_ML_CATEGORY, FNO_ML_CATEGORY),
             "cost_pct_round_trip": ROUND_TRIP_COST_PCT, "variants": variants,
             "open": [r for r in rows if r["status"] == "open"], "trades": rows,
+            "first_day": first_day,  # B-1917: View 7 day 1, the daily table runs every weekday from here to today
             "health": {k: (_fno_ml_ist(v) if k.endswith("_ts") else v) for k, v in _FNO_ML_HEALTH.items()},
             "last_push_ist": _fno_ml_ist(_generic_mirror_last_push_ts.get(_FNO_ML_TABLE)),
             "now_ist": ist_now().strftime("%Y-%m-%d %H:%M:%S IST")}

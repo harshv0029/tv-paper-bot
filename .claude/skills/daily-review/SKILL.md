@@ -79,6 +79,21 @@ scan_sections, bar_sweep.prefetch), build and test an optimisation (fewer fetche
 dropping work for non-viable strategies) and open a backlog row. Note `boot_ist`: a restart resets the day's counts.
 Never change an entry, exit or sizing rule to save time.
 
+## 2d. User agenda (user 2026-12-08, required every run; answer EVERY point below, numbered, in the final message)
+The final message opens with an "Agenda" section that answers each point by number, with numbers and IST times,
+before anything else. New points the user adds go to the end of this list.
+1. Execution checker (B-1915): did every trigger the bot fired that passed viability AND money get executed at Kotak?
+   Per category (buy, short, swing, swing-short, futures, options/View 6, View 7, MCX, currency): fired, passed
+   viability + money, placed, Kotak-confirmed, failed. Sources: `/entry-funnel` (attempts per status, queued_at_open),
+   `/real-order-log?days=1` (queued_trigger_dropped reasons, confirmed), `/fno-option-rejects?mode=today` (View 6:
+   fired vs logged real attempts), Kotak trade book. Any fired entry that passed both gates and was not placed, or a
+   fired entry with no logged attempt, is a finding: root-cause it and build the fix.
+2. View load time (B-1918 thumb rule): every Render view loads in <= 10 s. Run `view-speed.yml`, list each view's total
+   and slowest call; any view over 10 s is a finding with a fix.
+3. Order-log truth: every SL "trailed"/"placed"/"cancelled" row in the order log today matches a Kotak order-book change
+   (no no-op rows, B-1916).
+4. Daily tables continuous: View 6 / View 7 daily P&L tables show every trading day from day 1 to today (B-1917).
+
 ## 3. Heal (inside the rules only)
 - Allowed: bug fixes with tests on `claude/confident-fermi-mlqbka`, full suite green + `ast.parse`, commit, push;
   dispatching diagnostic / reconcile / audit workflows; backlog + learnings entries.
