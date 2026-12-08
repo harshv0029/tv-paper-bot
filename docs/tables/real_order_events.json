@@ -168995,7 +168995,31 @@
    "prev_state": "long 18 @ Rs405.65",
    "new_state": "cancel resting SL/target, then market SELL to be sent to Kotak",
    "detail": "reason: intraday paper exit: exited_state_exit"
+  },
+  {
+   "id": 14084,
+   "ts": 1796705374.4877708,
+   "symbol": "BEL.NS",
+   "kotak_trading_symbol": "BEL-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261208000125078",
+   "prev_state": "resting @ Rs397.45",
+   "new_state": "cancelled (position exiting)",
+   "detail": "reason: intraday paper exit: exited_state_exit"
+  },
+  {
+   "id": 14085,
+   "ts": 1796705383.5861173,
+   "symbol": "BEL.NS",
+   "kotak_trading_symbol": "BEL-EQ",
+   "leg": "exit",
+   "event": "confirmed",
+   "order_id": "261208000217871",
+   "prev_state": "long 18 @ Rs405.65",
+   "new_state": "closed, 18 @ Rs405.70",
+   "detail": "reason: intraday paper exit: exited_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-08T04:49:53Z"
+ "synced_at_utc": "2026-12-08T04:51:48Z"
 }
