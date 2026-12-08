@@ -6,6 +6,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
+| B-1905 wiring (book cells PFnet > 1 after the B-1910 clean grid re-run, run 47994981266) + B-1899 paged candle export | branch head after the clean-results commit | 2026-12-08 ~11:45 IST user "deploy B-1905 wiring + B-1899 after the clean results" (market hours: deploy as soon as the clean results are committed) | Yes: new wired cells can enter real orders (View 1 viability gate + SL); B-1899 is a read-only GET |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
