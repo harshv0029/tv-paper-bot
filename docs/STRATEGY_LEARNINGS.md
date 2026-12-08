@@ -3074,3 +3074,12 @@ Profit-booking / exit takeaway: exits that look spectacular in pooled stats (hug
 - View 7: every spread/strangle cell negative; a 2% trail on a spread's value is whipsawed by its own bid/ask noise.
 - Profit-booking / exit takeaway: on index options a fixed 20% target with a tight 2-3% trail beat roomy trails on
   strong-index days once fills are taken at the observed price; spreads need a target or a wide (8%) trail, never 2%.
+
+## 2026-12-08 daily review (B-1928, B-1929)
+- A multi-company headline ("Data Patterns hits 10% upper circuit, Bharat Forge, BEML rally ...") carried a hard event
+  for one company but was read for all three; a real short was covered on another company's circuit. Attribute hard
+  events to the clause that names the stock.
+- 37 of 75 queued swing triggers were not viable at the open; queueing without a stable viability read wastes the
+  open replay and hides how many real setups there were.
+- Profit-booking / exit takeaway: a news exit should only fire on the stock's own event; a state exit at breakeven on
+  a small position loses the 0.8% round-trip cost, so the exit rule needs a cost-aware minimum move (research only).
