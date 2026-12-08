@@ -13,6 +13,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 | B-1885 (mock-session guard on off-day ticks) | 0781e6852 | 2026-12-07 22:5x (user "All yes") | Yes: blocks real entries on unlisted off-day sessions |
 | B-1884 (swing heal keeps the real tag; no instant sweep exit) | ea33b0880 | 2026-12-07 22:5x (user "go") | Yes: swing real exit |
 | B-1899 export endpoint (read-only research GET, no order code; rides along) | fd2f1a16d | 2026-12-07 23:xx (part of user "OK to run the replay") | No |
+| B-1896 A1 + A3 (books 7-12 long cells: 1d on the swing pass, 1h/4h on the 1h swing pass; View 1 viable cells place real orders with SL) | 2732c7841 77eb54fb5 | 2026-12-08 07:48 (user "deploy B-1896") | Yes: real swing entries + exits |
 | NOT B-1897: ships dark (FNO_V6_REAL_B1897=False) until the B-1899 replay + "deploy B-1897" | | | |
 
 ## Deployed
