@@ -9795,8 +9795,9 @@ def _book_replay_exit(frame, cell, dates, entry_key, entry_price, initial_stop, 
         px = float(live_px)
         if (px <= st["stop"]) if d == "long" else (px >= st["stop"]):
             return "book_stop_hit", px
-        if exit_mode == "tgt2r":
-            tgt = ep + 2 * st["risk"] if d == "long" else ep - 2 * st["risk"]
+        tm = mod.EXIT_SPEC.get(exit_mode, (None,))[0]  # B-1905: any R-multiple target (tgt1r/1d5r/2r/3r)
+        if tm is not None:
+            tgt = ep + tm * st["risk"] if d == "long" else ep - tm * st["risk"]
             if (px >= tgt) if d == "long" else (px <= tgt):
                 return "book_target_hit", px
     return None

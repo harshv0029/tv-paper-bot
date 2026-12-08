@@ -45,7 +45,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from book789 import ATR_KS, EXITS, HOLD, INTRADAY, _atr14, _cross_dn, _cross_up, day_last, exit_reason, stop_price, tag
+from book789 import ATR_KS, ATR_KS_EXT, EXIT_SPEC, EXITS, EXITS_EXT, HOLD, INTRADAY, _atr14, _cross_dn, _cross_up, day_last, exit_reason, stop_price, tag
 
 FAMILIES = {  # family -> (variants, param name, param values)
     "dp_flash_fade": (("rev", "mom"), "k", (2.0, 3.0)),

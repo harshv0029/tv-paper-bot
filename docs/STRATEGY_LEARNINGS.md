@@ -3024,3 +3024,9 @@ Full NSE universe, real main.py functions, both directions, ATR/param sweep, 0.8
 - The biggest remaining always-loaded cost is the deferred tool list of unused connectors (Apollo.io); only the user can disconnect it.
 - Profit-booking / exit takeaway: none; process change only.
 - Coverage: tooling only, no category affected.
+
+### 2026-12-08 Books 7-12 extended stop / exit grid + 1m (B-1905)
+- The first books 7-12 replays swept only ATR stops 1.5/2.5/4.0 with fixed, 2R-target and ATR-trail exits on 1d..5m; 1m was never run.
+- Added tight stops (0.5 / 1.0 ATR), R-multiple targets (1R, 1.5R, 3R), breakeven moves at +0.5R / +1R and a trail armed only after +1R; 1m runs the full grid on ~29 days of Yahoo 1m data.
+- Profit-booking / exit takeaway: the breakeven and armed-trail exits change the stop only after a bar closes (applied from the next bar), so no look-ahead; results pending.
+- Coverage: buy, short, swing (equity); futures shorts via B-1901; options, options_multi, commodity, currency n/a.

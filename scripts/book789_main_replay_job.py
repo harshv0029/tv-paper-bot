@@ -37,17 +37,29 @@ PRE_FN = "book1012_precompute" if BOOKSET == "1012" else "book789_precompute"
 BENCH_FAMS = getattr(B, "BENCH_FAMILIES", ("ltcm_relval",))
 
 IS_FRAC = 0.7
-PERIOD = {"1d": "5y", "4h": "730d", "1h": "730d", "15m": "60d", "5m": "60d"}
+PERIOD = {"1d": "5y", "4h": "730d", "1h": "730d", "15m": "60d", "5m": "60d", "1m": "29d"}  # 1m: Yahoo keeps ~30 days
 FETCH = {"4h": "1h"}
-BAR_HOURS = {"1d": 6.25, "4h": 3.125, "1h": 1.0, "15m": 0.25, "5m": 5 / 60}
+BAR_HOURS = {"1d": 6.25, "4h": 3.125, "1h": 1.0, "15m": 0.25, "5m": 5 / 60, "1m": 1 / 60}
 MIN_BARS = 160
 
 
 def parse_job(job):
-    m_ = re.fullmatch(r"(5m|15m|1h|4h|1d)(?:_s(\d+)of(\d+))?", job or "")
+    m_ = re.fullmatch(r"(1m|5m|15m|1h|4h|1d)(_x)?(?:_s(\d+)of(\d+))?", job or "")
     if not m_:
         raise SystemExit(f"unknown job {job!r}")
-    return m_.group(1), int(m_.group(2) or 0), int(m_.group(3) or 1)
+    return m_.group(1), int(m_.group(3) or 0), int(m_.group(4) or 1)
+
+
+def grid(job):
+    """B-1905: (k, exit) pairs. "<tf>_x" = only the extended pairs not in the original 3 x 3 grid; 1m (never run before)
+    = the whole extended grid; otherwise the original grid."""
+    tf = parse_job(job)[0]
+    full = [(k, ex) for k in B.ATR_KS_EXT for ex in B.EXITS_EXT]
+    if "_x" in job:
+        return [(k, ex) for k, ex in full if not (k in B.ATR_KS and ex in B.EXITS)]
+    if tf == "1m":
+        return full
+    return [(k, ex) for k in B.ATR_KS for ex in B.EXITS]
 
 
 def to_4h(df):
@@ -141,19 +153,18 @@ class Agg:
         return sorted({r for (k, b, r) in self.d if k == key and b == "all" and r != "*"})
 
 
-def symbol_rows(m, df, interval, bench, agg, cutoff):
+def symbol_rows(m, df, interval, bench, agg, cutoff, pairs):
     cost = m.ROUND_TRIP_COST_PCT / 100.0
     ts = pd.DatetimeIndex(df.index).asi8
     bars = {k: df[k].to_numpy(float) for k in ("Open", "High", "Low", "Close")}
     hold = B.HOLD[interval]
     for fam, var, pname, pv in cells():
         pre = getattr(m, PRE_FN)(df, interval, fam, var, pv, bench=bench if fam in BENCH_FAMS else None)
-        for k in B.ATR_KS:
-            for ex in B.EXITS:
-                for side in (1, -1):
-                    key = B.tag(fam, var, "long" if side == 1 else "short", interval, pname, pv, k, ex)
-                    for e, xi, g, reason in walk(m, bars, pre, k, side, hold, ex):
-                        agg.add(key, "is" if ts[e] < cutoff else "oos", reason, g - cost, g, xi - e + 1)
+        for k, ex in pairs:
+            for side in (1, -1):
+                key = B.tag(fam, var, "long" if side == 1 else "short", interval, pname, pv, k, ex)
+                for e, xi, g, reason in walk(m, bars, pre, k, side, hold, ex):
+                    agg.add(key, "is" if ts[e] < cutoff else "oos", reason, g - cost, g, xi - e + 1)
 
 
 def keep_frame(df):
@@ -175,7 +186,7 @@ def cell_metrics(agg, key, bar_hours):
 
 def synthetic_frames(interval, count):
     frames = {}
-    step = {"5m": 5, "15m": 15, "1h": 60, "4h": 60}.get(interval)
+    step = {"1m": 1, "5m": 5, "15m": 15, "1h": 60, "4h": 60}.get(interval)
     for s in range(count):
         rng = np.random.default_rng(100 + s)
         if step:
@@ -209,8 +220,8 @@ def fetch_bench(interval):
         return next(iter(fr.values()))["Close"]
     import yfinance as yf
     try:
-        d = yf.download("^NSEI", period=PERIOD[interval], interval=FETCH.get(interval, interval), auto_adjust=True,
-                        progress=False)
+        d = _download_1m(yf, ["^NSEI"]) if interval == "1m" else yf.download(
+            "^NSEI", period=PERIOD[interval], interval=FETCH.get(interval, interval), auto_adjust=True, progress=False)
         df = _clean(d, "^NSEI", False)
         return (to_4h(df) if interval == "4h" else df)["Close"]
     except Exception as e:
@@ -230,8 +241,9 @@ def iter_frames(m, interval, shard, nsh, limit):
     for b0 in range(0, len(syms), 100):
         batch = syms[b0:b0 + 100]
         try:
-            d = yf.download(batch, period=PERIOD[interval], interval=FETCH.get(interval, interval), group_by="ticker",
-                            auto_adjust=True, progress=False, threads=True)
+            d = _download_1m(yf, batch) if interval == "1m" else yf.download(
+                batch, period=PERIOD[interval], interval=FETCH.get(interval, interval), group_by="ticker",
+                auto_adjust=True, progress=False, threads=True)
         except Exception as e:
             print("batch fail", b0, e, flush=True)
             continue
@@ -244,14 +256,33 @@ def iter_frames(m, interval, shard, nsh, limit):
         print("batch", b0, "of", len(syms), flush=True)
 
 
+def _download_1m(yf, syms):
+    """Yahoo serves 1m bars for the last ~30 days, at most 8 days per request: 4 windows of 7 days, concatenated."""
+    end = pd.Timestamp.now(tz="UTC").normalize() + pd.Timedelta(days=1)
+    parts = []
+    for w in range(4, 0, -1):
+        a, b = end - pd.Timedelta(days=7 * w), end - pd.Timedelta(days=7 * (w - 1))
+        try:
+            parts.append(yf.download(syms if len(syms) > 1 else syms[0], start=a, end=b, interval="1m",
+                                     group_by="ticker", auto_adjust=True, progress=False, threads=True))
+        except Exception as e:
+            print("1m window fail", w, e, flush=True)
+    parts = [p for p in parts if p is not None and len(p)]
+    if not parts:
+        raise RuntimeError("no 1m data")
+    d = pd.concat(parts).sort_index()
+    return d[~d.index.duplicated(keep="last")]
+
+
 def run_job(m, job, frames_iter, bench):
     interval, shard, nsh = parse_job(job)
+    pairs = grid(job)
     agg, kept, seen = Agg(), 0, 0
     if bench is not None and len(bench):
         bi = pd.DatetimeIndex(bench.index).asi8
         cutoff = int(bi[0] + IS_FRAC * (bi[-1] - bi[0]))
     else:  # no bench: IS/OOS by the configured lookback (period end = now)
-        days = {"5y": 1826, "730d": 730, "60d": 60}[PERIOD[interval]]
+        days = {"5y": 1826, "730d": 730, "60d": 60, "29d": 29}[PERIOD[interval]]
         now = pd.Timestamp.now(tz="UTC")
         cutoff = int((now - pd.Timedelta(days=days * (1 - IS_FRAC))).value)
     for _s, df in frames_iter:
@@ -259,16 +290,15 @@ def run_job(m, job, frames_iter, bench):
         if not keep_frame(df):
             continue
         kept += 1
-        symbol_rows(m, df, interval, bench, agg, cutoff)
+        symbol_rows(m, df, interval, bench, agg, cutoff, pairs)
     rows = []
     for fam, var, pname, pv in cells():
-        for k in B.ATR_KS:
-            for ex in B.EXITS:
-                for d in ("long", "short"):
-                    t = B.tag(fam, var, d, interval, pname, pv, k, ex)
-                    rows.append({"tag": t, "family": fam, "variant": var, "direction": d, "tf": interval,
-                                 "param": {pname: pv}, "atr": k, "exit": ex, "hold_bars": B.HOLD[interval],
-                                 "metrics": cell_metrics(agg, t, BAR_HOURS[interval])})
+        for k, ex in pairs:
+            for d in ("long", "short"):
+                t = B.tag(fam, var, d, interval, pname, pv, k, ex)
+                rows.append({"tag": t, "family": fam, "variant": var, "direction": d, "tf": interval,
+                             "param": {pname: pv}, "atr": k, "exit": ex, "hold_bars": B.HOLD[interval],
+                             "metrics": cell_metrics(agg, t, BAR_HOURS[interval])})
     return {"job": job, "tf": interval, "shard": shard, "nshards": nsh, "symbols_seen": seen, "symbols_kept": kept,
             "bench_ok": bench is not None,
             "is_oos_cutoff_utc": str(pd.Timestamp(cutoff, tz="UTC")) if cutoff else None,
