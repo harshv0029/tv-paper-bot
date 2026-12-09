@@ -17,22 +17,6 @@
    "symbol": "ABCAPITAL.NS"
   },
   {
-   "day": "2026-12-09",
-   "entry_order_id": "261209000177633",
-   "entry_price": 402.15,
-   "first_seen_day": "2026-12-09",
-   "is_short": 1,
-   "kotak_trading_symbol": "ETERNAL-EQ",
-   "opened_at": 1796791803.430504,
-   "owner": "short",
-   "qty": 13,
-   "sl_trigger_price": 414.0,
-   "source": "position",
-   "stop_loss": null,
-   "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2",
-   "symbol": "ETERNAL.NS"
-  },
-  {
    "day": "2026-11-11",
    "entry_order_id": "261111000053915",
    "entry_price": 388.7,
@@ -79,22 +63,6 @@
    "stop_loss": 191.91143144880022,
    "strategy": "sector_rotation__momentum_n200__long__1d__atr6d0_h20_l1_n5__v1",
    "symbol": "MEESHO.NS"
-  },
-  {
-   "day": "2026-12-09",
-   "entry_order_id": "261209000405867",
-   "entry_price": 1233.0,
-   "first_seen_day": "2026-12-09",
-   "is_short": 1,
-   "kotak_trading_symbol": "POLICYBZR-EQ",
-   "opened_at": 1796801664.3588707,
-   "owner": "short",
-   "qty": 2,
-   "sl_trigger_price": 1283.5,
-   "source": "position",
-   "stop_loss": null,
-   "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2",
-   "symbol": "POLICYBZR.NS"
   },
   {
    "day": "2026-11-23",
