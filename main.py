@@ -1229,6 +1229,25 @@ def init_db():
         )
         conn.execute("CREATE TABLE IF NOT EXISTS fno_ml_viability (id INTEGER PRIMARY KEY AUTOINCREMENT, "
                      "slots TEXT NOT NULL, saved_at REAL NOT NULL, saved_by TEXT)")
+        # B-1930: Views 8/9 stock futures (+ protective option) PAPER trades that follow the equity paper engines.
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS fno_fut_paper_trades (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, view INTEGER NOT NULL, tag TEXT NOT NULL, day TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'open', src_engine TEXT NOT NULL, src_strategy TEXT, symbol TEXT NOT NULL,
+                direction TEXT NOT NULL, src_entry_ts REAL NOT NULL, src_entry_price REAL, opened_ts REAL NOT NULL,
+                lot_size REAL NOT NULL, fut_symbol TEXT, fut_token TEXT, fut_expiry TEXT, fut_entry REAL NOT NULL,
+                fut_last REAL, opt_symbol TEXT, opt_token TEXT, opt_right TEXT, opt_strike REAL, opt_entry REAL,
+                opt_last REAL, last_ts REAL, open_reason TEXT, close_ts REAL, close_reason TEXT, fut_exit REAL,
+                opt_exit REAL, gross_inr REAL, cost_inr REAL, net_inr REAL, capital_inr REAL, net_pct REAL
+            )
+            """
+        )
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_fno_fut_paper ON fno_fut_paper_trades "
+                     "(tag, src_engine, symbol, src_entry_ts)")
+        # B-1933: last Telegram trade card sent per real trade (so a restart never re-sends and a change is diffed).
+        conn.execute("CREATE TABLE IF NOT EXISTS telegram_cards (key TEXT PRIMARY KEY, card_json TEXT NOT NULL, "
+                     "sent_ts REAL NOT NULL, closed INTEGER NOT NULL DEFAULT 0)")
         # B-1794 (user 2026-12-01): View 6's own viability definition for single-leg options (slots, OR). Newest row
         # is the live one; older rows are history. Upstash generic mirror + restore-on-wipe (no state on Render's disk).
         conn.execute(
@@ -24612,6 +24631,14 @@ def _news_var_grid() -> tuple:
                 trs = f"{tr:.1f}".replace(".", "p")
                 out.append({"tag": f"news_event__confirmed_{f}__{d}__1d__s{_news_var_num(st)}_t{trs}_h{h}d__v1",
                             "direction": d, "filter": f, "stop_pct": st, "trail_pct": tr, "hold_days": h})
+    # B-1926 (user 2026-12-08 stage 4): "solo" = ONE trusted publisher's hard event + a confident score (the base needs
+    #   >= 2 publishers). No confirmed news fired 03..08-Dec, so the B-1867 grid has no rows; solo collects the evidence
+    #   on whether single-source events move enough to pay 0.8%. Paper only, no real-order path.
+    for d in ("long", "short"):
+        for st, tr, h in ((2.0, 1.0, 2), (5.0, 1.5, 3), (3.0, 0.5, 7)):
+            trs = f"{tr:.1f}".replace(".", "p")
+            out.append({"tag": f"news_event__confident_solo__{d}__1d__s{_news_var_num(st)}_t{trs}_h{h}d__v1",
+                        "direction": d, "filter": "solo", "stop_pct": st, "trail_pct": tr, "hold_days": h})
     return tuple(out)
 
 
@@ -24648,7 +24675,9 @@ def _news_variants_step(conn, symbol: str, stock: dict, now_ts: float, ltp: floa
                 row = conn.execute("SELECT * FROM news_paper_variants WHERE tag = ? AND symbol = ? AND status = 'open'",
                                    (v["tag"], symbol)).fetchone()
                 if row is None:
-                    if favour["actionable"] and _news_var_entry_ok(v, favour, symbol, ltp, stock, react_cache):
+                    gate = (favour["confident"] and len(favour["publishers"]) >= 1 if v["filter"] == "solo"
+                            else favour["actionable"])  # B-1926 solo: one trusted publisher is enough
+                    if gate and _news_var_entry_ok(v, favour, symbol, ltp, stock, react_cache):
                         stop = round(ltp * (1 - sign * v["stop_pct"] / 100.0), 2)
                         conn.execute(
                             "INSERT INTO news_paper_variants (symbol, direction, tag, opened_ts, entry_price, stop_price, "
@@ -26202,6 +26231,8 @@ _GENERIC_MIRROR_TABLES = (
     "fno_option_viability",  # B-1794: View 6 single-leg option viability slots
     "fno_ml_paper_trades",  # B-1801 View 7 (paper only)
     "fno_ml_viability",  # B-1801 View 7 slots
+    "fno_fut_paper_trades",  # B-1930 Views 8/9 (paper only)
+    "telegram_cards",  # B-1933 last Telegram trade card per real trade
     "corporate_action_applied",  # B-1765: once-only bonus/split re-base journal (a re-apply would halve stops twice)
 )
 _GENERIC_MIRROR_ALWAYS_RESTORE = ("trading_control", "real_trading_control")
@@ -27006,7 +27037,10 @@ def _generic_hydrate_table(conn, table: str) -> bool:
         _generic_mirror_last_hash[(table, "legacy")] = int(meta.get("chunks", 0))  # B-1572: old c<i> keys to delete
     cols = _generic_mirror_table_columns(conn, table)
     if merge:
-        return _generic_merge_log_table(conn, table, rows, cols)
+        ok = _generic_merge_log_table(conn, table, rows, cols)
+        if table == "fno_momo_paper_trades":
+            _momo_paper_dedupe(conn)  # B-1926
+        return ok
     restored = 0
     for row in rows:
         keep = {k: v for k, v in row.items() if k in cols}
@@ -27017,6 +27051,8 @@ def _generic_hydrate_table(conn, table: str) -> bool:
         conn.execute(f"INSERT OR REPLACE INTO {table} ({names}) VALUES ({marks})", tuple(keep.values()))
         restored += 1
     conn.commit()
+    if table == "fno_momo_paper_trades":
+        _momo_paper_dedupe(conn)  # B-1926
     if restored:
         print(f"[table_mirror] restored {restored} row(s) into {table} from Upstash")
     return True
@@ -41916,6 +41952,32 @@ def _momo_paper_rank(r: dict) -> tuple:
             float(r.get("last_ts") or 0), len(str(r.get("price_path") or "")))
 
 
+def _momo_paper_dedupe(conn) -> int:
+    """B-1926: View 6 paper rows held 2-3 copies of the same trade (1,652 of 3,080 rows in the 07-Dec git archive, ids
+    1 / 773 / 1653 ...: whole-table re-inserts from restores before 04-Dec). Every copy counted in the per-tag totals
+    and in the View 6 viability sample, so n and the paper P&L read ~2-3x. Keeps one row per (tag, opened_ts, contract):
+    the most advanced (closed over open, later close / last tick), lowest id on a tie. Returns rows deleted."""
+    best, drop = {}, []
+    for r in conn.execute("SELECT * FROM fno_momo_paper_trades ORDER BY id").fetchall():
+        r = dict(r)
+        k = _momo_paper_key(r)
+        o = best.get(k)
+        if o is None:
+            best[k] = r
+        elif _momo_paper_rank(r) > _momo_paper_rank(o):
+            drop.append(o["id"])
+            best[k] = r
+        else:
+            drop.append(r["id"])
+    for i in range(0, len(drop), 500):
+        chunk = drop[i:i + 500]
+        conn.execute(f"DELETE FROM fno_momo_paper_trades WHERE id IN ({','.join('?' for _ in chunk)})", tuple(chunk))
+    if drop:
+        conn.commit()
+        print(f"[table_mirror] B-1926: removed {len(drop)} duplicate fno_momo_paper_trades row(s)")
+    return len(drop)
+
+
 def _momo_paper_merge_rows(remote: list, local: list) -> list:
     """B-1770: union on (tag, opened_ts, contract); for a key both hold the more advanced row wins (closed over open, then
     the later close/last tick). ids are dropped (they restart after a wipe). Never drops a remote row."""
@@ -41965,6 +42027,7 @@ def _momo_paper_git_restore(repo: str) -> bool:
                     continue
                 n += 1
             conn.commit()
+            _momo_paper_dedupe(conn)  # B-1926
     if n:
         print(f"[table_mirror] B-1770: merged {n} fno_momo_paper_trades row(s) from the git copies")
     _git_tier_hydrated.add("fno_momo_paper_trades")
@@ -46596,6 +46659,67 @@ FNO_MOMO_B1891_GRID = tuple(_b1866_variant(b, fc, fkw, ec, tr, hs) for b in _B18
 FNO_MOMO_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_B1891_GRID
 FNO_MOMO_ALL_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_RETIRED_VARIANTS
 FNO_V6_PARKED_MARKERS = FNO_V6_PARKED_MARKERS + ("_c3_",)
+# B-1926 (user 2026-12-08 "based on today's trading ... make newer strategies so that more permutations n combinations
+#   come into picture using ur market research and back tests ... add in view 5,6,7 for trading tomorrow onwards"):
+#   stage 4. Method: every DISTINCT View 6 paper entry 30-Nov..07-Dec (520 entries after collapsing the tags that share
+#   one entry and the B-1926 duplicate rows), replayed on its recorded premium path (fills at the observed price, so
+#   no stop-price optimism) over 2,127 exits (trail 2-15% x hold 15-120 min x fixed stop x target x trail arm) x 17
+#   entry filters x 6 families. Kept only cells with PFnet > 1, >= 20 entries, profitable with their BEST DAY REMOVED
+#   (07-Dec alone carried most of the family's paper P&L: one NIFTY 25800 CE +96% leg counted by 16 tags) and green on
+#   all but <= 2 days. Survivors, net of the 0.8% cost:
+#     mom5m15m_idxdir + |index day move| >= 0.3% + 20% target, trail 2-3%: n=68, +1.7%/entry, PF 1.57, 4/5 days green;
+#     any momentum family, NIFTY legs only, trail 3% hold 15: n=115, +1.2%/entry, PF 1.33, 6/6 days green;
+#     fast5m + 15-min premium rise >= 3%, trail 2% hold 15: n=40, +1.1%/entry, PF 1.66, 4/5 days green;
+#     fast5m + OI long build-up / short covering, trail 2% hold 15: n=71, +0.6%/entry, PF 1.38.
+#   The filters are applied to the CHOSEN candidate (post-pick, as in the replay), so each variant is its base with
+#   fewer entries, not a different pick. Every tag carries "_c4" and "_c4_" is a parked marker: PAPER ONLY until the
+#   user approves real use and the View 6 viability rule passes on its own deduplicated paper record.
+def _b1926_variant(base, fcode, fkw, ecode, trail, hold_s, target=None):
+    fam_, sig, d_, tf_ = base["tag"].split("__")[:4]
+    v = {k: x for k, x in base.items() if k not in ("target",)}
+    v.update(fkw, trail=trail, max_hold_s=hold_s, hold_any_gate=True, tag=f"{fam_}__{sig}_{fcode}__{d_}__{tf_}__{ecode}__v1")
+    if target:
+        v["target"] = target
+    return v
+
+
+_B1926_MOM = _B1866_BASES  # (lev40, plain) mom5m15m_idxdir_delta_ivatm, the same bases as stages 1-3
+_B1926_BASE = {t: next(v for v in FNO_MOMO_VARIANTS if v["tag"] == t) for t in (
+    "fno_atmchain_momo__atm10_mom5m15m_idxconfirm_delta_ivrel__long_opt__5m__trail2_hold15__v1",
+    "fno_mostactive_momo__fast5m_idxconfirm_delta_ivrel_alldte__long_opt__5m__trail2_hold15__v1",
+    "fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1")}
+_B1926_FAST = _B1926_BASE["fno_mostactive_momo__fast5m_idxconfirm_delta_ivrel_alldte__long_opt__5m__trail2_hold15__v1"]
+FNO_MOMO_B1926_GRID = tuple(
+    [_b1926_variant(b, "c4_idxstrong", {"c4_min_index_abs_pct": 0.3}, ec, tr, hs, 0.20) for b in _B1926_MOM
+     for ec, tr, hs in (("trail2_tgt20_hold30", 0.02, 1800), ("trail3_tgt20_hold45", 0.03, 2700))]
+    + [_b1926_variant(b, "c4_niftypost", {"c4_underlyings": ("NIFTY",)}, ec, tr, hs)
+       for b in (_B1926_MOM[1],) + tuple(_B1926_BASE.values())
+       for ec, tr, hs in (("trail3_hold15", 0.03, 900), ("trail5_hold45", 0.05, 2700))]
+    + [_b1926_variant(_B1926_FAST, "c4_chg15ge3", {"c4_min_chg15_pct": 3.0}, ec, tr, hs)
+       for ec, tr, hs in (("trail2_hold15", 0.02, 900), ("trail3_hold15", 0.03, 900))]
+    + [_b1926_variant(_B1926_FAST, "c4_oibuild", {"c4_oi_builds": ("long_buildup", "short_covering")},
+                      "trail2_hold15", 0.02, 900)])
+FNO_MOMO_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_B1926_GRID
+FNO_MOMO_ALL_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_RETIRED_VARIANTS
+FNO_V6_PARKED_MARKERS = FNO_V6_PARKED_MARKERS + ("_c4_",)
+
+
+def _fno_c4_skip(variant, metrics, index_pct, underlying):
+    """B-1926: the stage-4 filters on the CHOSEN candidate (None = enter). No knob = None (every earlier variant)."""
+    v = variant or {}
+    und = v.get("c4_underlyings")
+    if und and underlying not in und:
+        return "skipped_c4_index"
+    mi = v.get("c4_min_index_abs_pct")
+    if mi is not None and (index_pct is None or abs(float(index_pct)) < float(mi)):
+        return "skipped_c4_index_move_small"
+    mc = v.get("c4_min_chg15_pct")
+    if mc is not None and ((metrics or {}).get("chg15_pct") is None or float(metrics["chg15_pct"]) < float(mc)):
+        return "skipped_c4_chg15_small"
+    ob = v.get("c4_oi_builds")
+    if ob and (metrics or {}).get("oi_build") not in ob:
+        return "skipped_c4_oi_build"
+    return None
 
 
 def _fno_v6_parked(tag) -> bool:
@@ -47635,7 +47759,7 @@ def _fno_momo_step(conn, now=None, snapshot=None, now_ts=None, variant=None, quo
             reason, fill = "target_hit", round(row["entry_price"] * (1.0 + target), 4)
         elif _fno_quote_stale(held_path, price, now_ts):
             reason = FNO_STALE_EXIT_REASON  # B-1750: frozen quote; the row is left out of the View 6 stats
-        elif (variant["gate"] in ("fast_v3", "pullback_v4", FNO_ATMC_GATE)
+        elif ((variant["gate"] in ("fast_v3", "pullback_v4", FNO_ATMC_GATE) or variant.get("hold_any_gate"))  # B-1926
               and now_ts - (row["opened_ts"] or now_ts) >= variant.get("max_hold_s", FNO_V3_MAX_HOLD_S)):
             reason = ("time_exit_15min" if variant.get("max_hold_s", FNO_V3_MAX_HOLD_S) == FNO_V3_MAX_HOLD_S
                       else f"time_exit_{int(variant['max_hold_s'] // 60)}min")  # B-1715 15 min; B-1772 per-variant hold
@@ -47726,6 +47850,10 @@ def _fno_momo_step(conn, now=None, snapshot=None, now_ts=None, variant=None, quo
                 if atr_stop is None:
                     senti, oig_skip = False, atr_d
                     print(f"[FNO_MOMO] {tag} {atr_d} {cand.get('contract')} (no entry)")
+            if senti is True:  # B-1926 stage-4 filters on the chosen candidate (None for every earlier variant)
+                _c4 = _fno_c4_skip(variant, om, pct.get(cand["underlying"]), cand["underlying"])
+                if _c4:
+                    senti, oig_skip = False, _c4
             if senti is not True:
                 scan["skip"] = oig_skip or ("skipped_sentiment_unknown" if senti is None else "skipped_sentiment_disagrees")
             else:
@@ -47868,6 +47996,7 @@ def _fno_momo_tick_hook() -> None:
             with closing(get_db()) as conn:
                 _fno_momo_eod_sweep(conn)
                 _fno_ml_tick(conn, due=False)  # B-1801
+                _fno_fut_tick(conn, due=False)  # B-1930 Views 8/9 (paper; closes and marks only)
             if _fno_tape_window():  # B-1687 (b): 09:15-09:30 and 15:20-15:30 keep the tape flowing
                 try:
                     _fno_by_index_snapshot()
@@ -47892,6 +48021,7 @@ def _fno_momo_tick_hook() -> None:
                     print(f"[FNO_MOMO] paper pass {v['gate']} failed (non-fatal): {str(e)[:200]}")
             _idxopt_tick(conn)  # B-1746 index ATM option paper engine (never raises)
             _fno_ml_tick(conn, snap=snap)  # B-1801 View 7 multi-leg paper (never raises)
+            _fno_fut_tick(conn)  # B-1930 Views 8/9 futures (+ option hedge) paper (never raises)
         _scan_sla_record("view6_view7_fno_pass", time.time() - _FNO_MOMO_HEALTH["pass_started_ts"],  # B-1875
                          combos=len(FNO_MOMO_VARIANTS) * len(_FNO_INDEX_UNDERLYINGS) + len(_fml.VARIANTS))
     except Exception as e:  # noqa: BLE001
@@ -47899,6 +48029,7 @@ def _fno_momo_tick_hook() -> None:
         print(f"[FNO_MOMO] paper pass failed (non-fatal): {str(e)[:200]}")
     finally:
         _FNO_MOMO_HEALTH["pass_done_ts"] = time.time()
+        _tg_tick()  # B-1933 Telegram trade cards + :20 / 16:00 status (never raises)
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -48184,6 +48315,228 @@ def _fno_ml_tick(conn, snap=None, due=True) -> None:
         print(f"[FNO_ML] paper pass failed (non-fatal): {str(e)[:200]}")
     finally:
         _FNO_ML_HEALTH["pass_done_ts"] = time.time()
+
+# ---------------------------------------------------------------------------------------------------------------
+# B-1930 (user 2026-12-08: "use swing trade entries as trigger for entry into the future of those symbols ... once the
+# exit condition met for that strategy in paper mode, same time exit the future ... View 9 futures and hedging with
+# option legs ... only those for which futures and options both enabled and View 1 viability trigger fires ... for both
+# View 8 and 9"). PAPER ONLY: no Kotak order call in this block. Logic in fno_futhedge.py.
+import fno_futhedge as _ffh
+import nse_fo_chain
+
+_FNO_FUT_TABLE = "fno_fut_paper_trades"
+FNO_FUT_SINCE_TS = 1796754600.0  # 2026-12-09 00:00 IST: older open paper trades (e.g. held swing longs) are not mirrored
+FNO_FUT_OPEN_START_MIN = 9 * 60 + 20
+FNO_FUT_OPEN_END_MIN = 15 * 60
+FNO_FUT_EXPIRY_CLOSE_MIN = 15 * 60 + 15
+FNO_FUT_INTRADAY_EOD_MIN = 15 * 60 + 20
+_FNO_FUT_HEALTH: dict = {"pass_started_ts": None, "pass_done_ts": None, "opened": 0, "closed": 0, "last_error": None,
+                         "skipped_unhydrated": 0}
+_FNO_FUT_DECIDED: dict = {}  # source key -> reason (opened / skipped_*), so each paper entry is judged once
+_FNO_FUT_SKIPS: list = []    # recent skip records (never silent), newest last, capped
+
+
+def _fno_fut_table_ready() -> bool:
+    if not (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN) or _FNO_FUT_TABLE in _generic_mirror_hydrated:
+        return True
+    try:
+        hydrate_generic_tables_from_external(only={_FNO_FUT_TABLE})
+    except Exception as e:  # noqa: BLE001
+        print(f"[FNO_FUT] table restore retry failed (non-fatal): {str(e)[:160]}")
+    return _FNO_FUT_TABLE in _generic_mirror_hydrated
+
+
+def _fno_fut_legs() -> dict:
+    """underlying -> {"future": desc+token, "call": {strike: desc}, "put": {strike: desc}} from the live F&O feed."""
+    import kotak_fo_candle_feed as _kfc
+    out: dict = {}
+    for (_seg, tok), d in _kfc.get_cached_fo_universe().items():
+        u = d.get("underlying")
+        if not u:
+            continue
+        e = out.setdefault(u, {"future": None, "call": {}, "put": {}})
+        x = dict(d, token=str(tok))
+        if d.get("kind") == "future":
+            e["future"] = x
+        elif d.get("kind") == "option" and d.get("right") in ("call", "put") and d.get("strike"):
+            e[d["right"]][float(d["strike"])] = x
+    return out
+
+
+def _fno_fut_price(token, now_ts: float, fresh_s: float = _ffh.PRICE_FRESH_S):
+    """Latest feed price for a contract token, or None when no tick in `fresh_s` seconds."""
+    try:
+        import kotak_fo_candle_feed as _kfc
+        c = _kfc._in_progress_candles.get(str(token))
+        if c and float(c.get("close") or 0) > 0 and now_ts - float(c["bucket_start_ts"]) <= fresh_s + 300:
+            return float(c["close"])
+    except Exception:
+        pass
+    return None
+
+
+def _fno_fut_sources(conn) -> dict:
+    """(engine, symbol, int(entry_ts)) -> {strategy, direction, entry_price} for every OPEN equity paper trade."""
+    out = {}
+    for engine, table, direction, where in _ffh.SOURCES:
+        try:
+            rows = conn.execute(f"SELECT symbol, strategy, entry_ts, entry_price FROM {table} WHERE {where}").fetchall()
+        except Exception:
+            continue
+        for r in rows:
+            if r["entry_ts"] is None:
+                continue
+            out[(engine, r["symbol"], int(float(r["entry_ts"])))] = {
+                "strategy": r["strategy"], "direction": direction, "entry_price": r["entry_price"]}
+    return out
+
+
+def _fno_fut_skip(key, why: str, detail: str = "") -> None:
+    _FNO_FUT_DECIDED[key] = why
+    _FNO_FUT_SKIPS.append({"ts": time.time(), "engine": key[0], "symbol": key[1], "src_entry_ts": key[2],
+                           "reason": why, "detail": detail[:160]})
+    del _FNO_FUT_SKIPS[:-300]
+
+
+def _fno_fut_open(conn, key, src: dict, legs_by_u: dict, now, now_ts: float) -> int:
+    engine, symbol, src_ts = key
+    if src_ts < FNO_FUT_SINCE_TS:
+        _fno_fut_skip(key, "skipped_before_view89_start")
+        return 0
+    u = symbol.split(".")[0]
+    if u not in nse_fo_chain.STOCK_FO_UNDERLYINGS:
+        _fno_fut_skip(key, "skipped_no_fno", f"{u} has no stock futures + options")
+        return 0
+    if not _is_strategy_viable_for_real_money(src.get("strategy"), check_switch=False):
+        _fno_fut_skip(key, "skipped_strategy_not_viable", f"{src.get('strategy')} fails the View 1 viability rule")
+        return 0
+    lg = legs_by_u.get(u) or {}
+    fut = lg.get("future")
+    if not fut or not (lg.get("call") and lg.get("put")):
+        _fno_fut_skip(key, "skipped_fno_legs_not_in_feed", f"{u}: future/options not resolved in the F&O feed")
+        return 0
+    try:
+        dte = (dt.date.fromisoformat(str(fut["expiry"])[:10]) - now.date()).days
+    except Exception:
+        dte = None
+    if dte is None or dte < _ffh.MIN_DTE_TO_OPEN:
+        _fno_fut_skip(key, "skipped_near_expiry", f"{fut.get('kotak_trading_symbol')} dte={dte}")
+        return 0
+    fpx = _fno_fut_price(fut["token"], now_ts)
+    if not fpx:
+        return 0  # no fresh tick yet: judged again next pass (not decided)
+    direction = src["direction"]
+    lot = float(fut.get("lot_size") or 0)
+    if lot <= 0:
+        _fno_fut_skip(key, "skipped_lot_size_missing", u)
+        return 0
+    opened = 0
+    day = now.strftime("%Y-%m-%d")
+    for v in _ffh.VARIANTS:
+        opt, opx = None, None
+        if v["hedge"] is not None:
+            right = _ffh.hedge_right(direction)
+            k = _ffh.pick_hedge_strike(lg[right].keys(), fpx, direction, v["hedge"])
+            opt = lg[right].get(k) if k is not None else None
+            opx = _fno_fut_price(opt["token"], now_ts) if opt else None
+            if not opt or not opx:
+                _FNO_FUT_SKIPS.append({"ts": now_ts, "engine": engine, "symbol": symbol, "src_entry_ts": src_ts,
+                                       "reason": "skipped_no_hedge_strike" if not opt else "skipped_hedge_no_price",
+                                       "detail": v["tag"]})
+                continue
+        cur = conn.execute(
+            f"INSERT OR IGNORE INTO {_FNO_FUT_TABLE} (view, tag, day, status, src_engine, src_strategy, symbol, direction,"
+            " src_entry_ts, src_entry_price, opened_ts, lot_size, fut_symbol, fut_token, fut_expiry, fut_entry, fut_last,"
+            " opt_symbol, opt_token, opt_right, opt_strike, opt_entry, opt_last, last_ts, open_reason)"
+            " VALUES (?,?,?,'open',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (v["view"], v["tag"], day, engine, src.get("strategy"), symbol, direction, src_ts, src.get("entry_price"),
+             now_ts, lot, fut.get("kotak_trading_symbol"), fut["token"], str(fut.get("expiry"))[:10], fpx, fpx,
+             opt.get("kotak_trading_symbol") if opt else None, opt["token"] if opt else None,
+             opt.get("right") if opt else None, opt.get("strike") if opt else None, opx, opx, now_ts,
+             f"{engine} paper entry {symbol} by {src.get('strategy')} (View 1 viable)"))
+        opened += cur.rowcount or 0
+    _FNO_FUT_DECIDED[key] = "opened"
+    return opened
+
+
+def _fno_fut_close(conn, row, reason: str, now_ts: float, fut_px: float, opt_px) -> None:
+    res = _ffh.trade_result(row["direction"], float(row["lot_size"]), float(row["fut_entry"]), fut_px,
+                            row["opt_entry"], opt_px if row["opt_entry"] is not None else None)
+    conn.execute(f"UPDATE {_FNO_FUT_TABLE} SET status = 'closed', close_ts = ?, close_reason = ?, fut_exit = ?, "
+                 "opt_exit = ?, fut_last = ?, opt_last = ?, last_ts = ?, gross_inr = ?, cost_inr = ?, net_inr = ?, "
+                 "capital_inr = ?, net_pct = ? WHERE id = ?",
+                 (now_ts, reason, fut_px, opt_px, fut_px, opt_px, now_ts, res["gross_inr"], res["cost_inr"],
+                  res["net_inr"], res["capital_inr"], res["net_pct"], row["id"]))
+    _FNO_FUT_HEALTH["closed"] += 1
+
+
+def _fno_fut_step(conn, now=None, now_ts=None, allow_open: bool = True) -> dict:
+    """One pass: mark open rows, close those whose paper source closed (or intraday EOD / expiry day), open new ones."""
+    now = now or ist_now()
+    now_ts = now_ts or time.time()
+    mins = now.hour * 60 + now.minute
+    srcs = _fno_fut_sources(conn)
+    out = {"opened": 0, "closed": 0, "marked": 0}
+    for row in conn.execute(f"SELECT * FROM {_FNO_FUT_TABLE} WHERE status = 'open'").fetchall():
+        fpx = _fno_fut_price(row["fut_token"], now_ts)
+        opx = _fno_fut_price(row["opt_token"], now_ts) if row["opt_token"] else None
+        if fpx:
+            conn.execute(f"UPDATE {_FNO_FUT_TABLE} SET fut_last = ?, opt_last = COALESCE(?, opt_last), last_ts = ? "
+                         "WHERE id = ?", (fpx, opx, now_ts, row["id"]))
+            out["marked"] += 1
+        key = (row["src_engine"], row["symbol"], int(float(row["src_entry_ts"])))
+        reason = None
+        if key not in srcs:
+            reason = "source_paper_exit"
+        elif row["src_engine"] in _ffh.INTRADAY_ENGINES and mins >= FNO_FUT_INTRADAY_EOD_MIN:
+            reason = "intraday_eod"
+        elif row["fut_expiry"] == now.strftime("%Y-%m-%d") and mins >= FNO_FUT_EXPIRY_CLOSE_MIN:
+            reason = "expiry_day_close"
+        if not reason:
+            continue
+        if fpx and (opx or not row["opt_token"]):
+            _fno_fut_close(conn, row, reason, now_ts, fpx, opx)
+            out["closed"] += 1
+        elif now_ts - float(row["last_ts"] or row["opened_ts"]) >= _ffh.CLOSE_PRICE_GRACE_S:
+            _fno_fut_close(conn, row, reason + "_last_mark", now_ts, fpx or float(row["fut_last"]),
+                           opx or (float(row["opt_last"]) if row["opt_last"] is not None else None))
+            out["closed"] += 1
+    if allow_open and FNO_FUT_OPEN_START_MIN <= mins <= FNO_FUT_OPEN_END_MIN:
+        legs = None
+        for key, src in srcs.items():
+            if key in _FNO_FUT_DECIDED:
+                continue
+            if conn.execute(f"SELECT 1 FROM {_FNO_FUT_TABLE} WHERE src_engine = ? AND symbol = ? AND "
+                            "CAST(src_entry_ts AS INTEGER) = ? LIMIT 1", key).fetchone():
+                _FNO_FUT_DECIDED[key] = "opened"
+                continue
+            if legs is None:
+                legs = _fno_fut_legs()
+            out["opened"] += _fno_fut_open(conn, key, src, legs, now, now_ts)
+    conn.commit()
+    _FNO_FUT_HEALTH["opened"] += out["opened"]
+    return out
+
+
+def _fno_fut_tick(conn, due: bool = True) -> None:
+    """B-1930 scheduler hook (inside _fno_momo_tick_hook). Never raises. Outside 09:30-15:20 it still closes and
+    marks during the NSE session (opens need the window)."""
+    _FNO_FUT_HEALTH["pass_started_ts"] = time.time()
+    try:
+        if not _fno_fut_table_ready():
+            _FNO_FUT_HEALTH["skipped_unhydrated"] += 1
+            return
+        now = ist_now()
+        mins = now.hour * 60 + now.minute
+        if not (_nse_regular_trading_day(now) and 9 * 60 + 15 <= mins <= 15 * 60 + 30):
+            return
+        _fno_fut_step(conn, now=now, allow_open=due)
+    except Exception as e:  # noqa: BLE001
+        _FNO_FUT_HEALTH["last_error"] = str(e)[:200]
+        print(f"[FNO_FUT] paper pass failed (non-fatal): {str(e)[:200]}")
+    finally:
+        _FNO_FUT_HEALTH["pass_done_ts"] = time.time()
+
 
 # ---------------------------------------------------------------------------------------------------------------
 # B-1746 (user 2026-11-27 "C"): index ATM single-leg option PAPER engine, two triggers x two volume treatments run
@@ -49745,3 +50098,387 @@ def trade_view7_page():
     """B-1801: View 7 multi-leg index options (PAPER)."""
     return FileResponse("static/trade-view7.html", headers={"Cache-Control": "no-store, max-age=0"})
 
+
+@app.get("/trade-view8")
+def trade_view8_page():
+    """B-1930: View 8 stock futures that follow the equity paper trades (PAPER)."""
+    return FileResponse("static/trade-view8.html", headers={"Cache-Control": "no-store, max-age=0"})
+
+
+@app.get("/trade-view9")
+def trade_view9_page():
+    """B-1930: View 9 stock futures + protective option leg (PAPER)."""
+    return FileResponse("static/trade-view9.html", headers={"Cache-Control": "no-store, max-age=0"})
+
+
+@app.get("/fno-fut-paper")
+def fno_fut_paper(view: int = 8, limit: int = 200):
+    """B-1930 Views 8/9 PAPER state: per-tag totals (net of the F&O cost model), open legs with live marks, recent
+    closed trades and the recent skip reasons. One small table read; IST times."""
+    view = 9 if view == 9 else 8
+    limit = max(1, min(int(limit or 200), 500))
+    with closing(get_db()) as conn:
+        try:
+            rows = [dict(r) for r in conn.execute(
+                "SELECT * FROM fno_fut_paper_trades WHERE view = ? ORDER BY opened_ts DESC LIMIT ?", (view, limit))]
+            allc = [dict(r) for r in conn.execute(
+                "SELECT tag, status, net_inr, net_pct FROM fno_fut_paper_trades WHERE view = ? AND status = 'closed'",
+                (view,))]
+        except Exception:
+            rows, allc = [], []
+    def _ist(ts):
+        return (dt.datetime.utcfromtimestamp(float(ts)) + dt.timedelta(minutes=IST_OFFSET_MIN)).strftime(
+            "%d-%b %H:%M:%S IST") if ts else None
+    for r in rows:
+        r["opened_ist"], r["closed_ist"], r["src_entry_ist"] = _ist(r["opened_ts"]), _ist(r["close_ts"]), _ist(r["src_entry_ts"])
+        if r["status"] == "open" and r.get("fut_last"):
+            r["open_mtm"] = _ffh.trade_result(r["direction"], float(r["lot_size"]), float(r["fut_entry"]),
+                                              float(r["fut_last"]), r["opt_entry"],
+                                              r["opt_last"] if r["opt_entry"] is not None else None)
+        for k in ("fut_token", "opt_token"):
+            r.pop(k, None)
+    tags = [v["tag"] for v in _ffh.VARIANTS if v["view"] == view]
+    summ = _ffh.summarize(allc)
+    return {"view": view, "paper_only": True, "since_ist": _ist(FNO_FUT_SINCE_TS),
+            "rule": "opens when a buy / short / swing / swing-short PAPER entry passes the View 1 viability rule on a "
+                    "symbol with stock futures + options; closes when that paper trade closes"
+                    + ("; View 9 adds a bought put (long) or call (short) hedge" if view == 9 else ""),
+            "variants": [dict(tag=t, **summ.get(t, {"trades": 0})) for t in tags],
+            "open": [r for r in rows if r["status"] == "open"],
+            "closed": [r for r in rows if r["status"] == "closed"][:100],
+            "skips": [dict(x, ist=_ist(x["ts"])) for x in _FNO_FUT_SKIPS[-50:]][::-1],
+            "health": {k: (_ist(v) if k.endswith("_ts") else v) for k, v in _FNO_FUT_HEALTH.items()}}
+
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# B-1933 (user 2026-12-08): Telegram bot. One trade card per real entry attempt that PASSED the View 1 viability gate
+# (every real attempt except the *_not_viable skips), re-sent with a "Changed:" line whenever a field changes; plus
+# the :20 market-hours status and the 16:00 IST day status. Read-only: no order code. telegram_notify.py has the logic.
+import telegram_notify as _tgn
+
+_TG_TABLE = "telegram_cards"
+_TG_EVERY_S = 60.0
+_TG_STATE = {"last_pass_ts": 0.0, "status_sent": set(), "boot_sent": False, "last_error": None, "cards_sent": 0}
+_TG_POS_TABLES = (("real_positions", "buy"), ("real_positions_short", "short_sell"),
+                  ("real_positions_swing", "swing"), ("real_positions_swing_short", "swing_short"))
+_TG_REG_CATS: dict = {}
+
+
+def _tg_table_ready() -> bool:
+    if not (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN) or _TG_TABLE in _generic_mirror_hydrated:
+        return True
+    try:
+        hydrate_generic_tables_from_external(only={_TG_TABLE})
+    except Exception as e:  # noqa: BLE001
+        print(f"[TELEGRAM] table restore retry failed (non-fatal): {str(e)[:160]}")
+    return _TG_TABLE in _generic_mirror_hydrated
+
+
+def _tg_category(tag, side, pos_cat=None) -> str:
+    if pos_cat:
+        return pos_cat
+    t = str(tag or "")
+    if "news" in t.lower():
+        return "news"
+    if not _TG_REG_CATS:
+        try:
+            import strategy_registry as sr
+            _TG_REG_CATS.update({s.name: [c.value for c in s.categories] for s in sr.REGISTRY})
+        except Exception:  # noqa: BLE001
+            _TG_REG_CATS["_"] = []
+    cats = _TG_REG_CATS.get(t) or []
+    if "swing" in cats or t.startswith("swing"):
+        return "swing_short" if side == "S" else "swing"
+    if cats:
+        return cats[0]
+    return "short_sell" if side == "S" else "buy"
+
+
+def _tg_sl_type(conn, category, tag, symbol) -> str:
+    try:
+        kind = _sl_kind(category, tag, symbol)
+    except Exception:  # noqa: BLE001
+        kind = "Fixed"
+    if kind != "Trail":
+        return "Fixed (does not move)"
+    try:
+        rule = _position_sl_rule(conn, category, tag, symbol)
+    except Exception:  # noqa: BLE001
+        rule = None
+    if not rule:
+        rule = ("ratchets with the engine's staged trail ladder (SL synced to Kotak each tick)"
+                if category in ("buy", "short_sell") else "trails per the strategy's own rule")
+    return f"Trailing: {rule}"
+
+
+def _tg_reason(status, detail) -> str:
+    d = str(detail or "")
+    if d.startswith(REAL_EXIT_ROW_MARK):
+        d = d[len(REAL_EXIT_ROW_MARK):]
+    d = re.sub(r"\s+", " ", _redact_account_ids(d)).strip()
+    return f"{status}" + (f" ({d[:220]})" if d else "")
+
+
+def _tg_exit_row(conn, symbol, after_ts, fo=False):
+    if fo:
+        return conn.execute("SELECT ts, price_est, status FROM real_fo_trades WHERE leg_key = ? AND side = 'S' "
+                            "AND ts > ? ORDER BY ts LIMIT 1", (symbol, after_ts)).fetchone()
+    return conn.execute("SELECT ts, price_est, status FROM real_trades WHERE symbol = ? AND detail LIKE ? AND ts > ? "
+                        "ORDER BY ts LIMIT 1", (symbol, REAL_EXIT_ROW_MARK + "%", after_ts)).fetchone()
+
+
+def _tg_build_cards(conn, now_ts) -> dict:
+    """key -> card for every real trade to report now: today's viability-passed equity + F&O entry attempts, every open
+    real position, and every earlier card not yet closed (to catch its exit)."""
+    cards: dict = {}
+    since = now_ts - 86400
+    pos = {}
+    for table, cat in _TG_POS_TABLES:
+        try:
+            for r in conn.execute(f"SELECT * FROM {table}").fetchall():
+                pos[r["symbol"]] = (dict(r), cat)
+        except Exception:  # noqa: BLE001
+            pass
+    fo_pos = {}
+    try:
+        fo_pos = {r["leg_key"]: dict(r) for r in conn.execute("SELECT * FROM real_fo_positions").fetchall()}
+    except Exception:  # noqa: BLE001
+        pass
+
+    def _eq_card(key, symbol, strategy, side, ts, status, detail, price, day):
+        p = pos.get(symbol)
+        prow, pcat = (p if p and (not strategy or not p[0].get("strategy") or p[0].get("strategy") == strategy)
+                      else (None, None))
+        cat = _tg_category(strategy, side, pcat)
+        executed = _is_placed_entry_status(status)
+        card = {"key": key, "strategy": strategy or "(no tag)", "symbol": symbol,
+                "category": _tgn.CATEGORY_LABELS.get(cat, cat), "entry": price, "exit": None, "sl": None,
+                "sl_type": _tg_sl_type(conn, cat, strategy, symbol), "executed": executed,
+                "reason": None if executed else _tg_reason(status, detail), "ts": ts, "day": day}
+        if executed:
+            if prow:
+                card["entry"] = prow.get("entry_price") or price
+                card["sl"] = prow.get("sl_trigger_price") if prow.get("sl_order_id") else None
+                if card["sl"] is None:
+                    card["sl"] = prow.get("stop_loss")
+            else:
+                ex = _tg_exit_row(conn, symbol, ts)
+                if ex:
+                    card["exit"] = ex["price_est"]
+                    card["closed"] = True
+        return card
+
+    try:
+        rows = conn.execute(
+            "SELECT ts, day, symbol, side, status, detail, price_est, strategy FROM real_trades WHERE ts >= ? "
+            "AND (detail IS NULL OR detail NOT LIKE ?) AND status NOT LIKE '%not_viable%' ORDER BY ts",
+            (since, REAL_EXIT_ROW_MARK + "%")).fetchall()
+    except Exception:  # noqa: BLE001
+        rows = []
+    for r in rows:
+        key = f"eq|{r['day']}|{r['symbol']}|{r['strategy'] or ''}"
+        prev = cards.get(key)
+        if prev and prev["executed"] and not _is_placed_entry_status(r["status"]):
+            continue  # a placed entry is never overwritten by a later skip of the same trade
+        cards[key] = _eq_card(key, r["symbol"], r["strategy"], r["side"], r["ts"], r["status"], r["detail"],
+                              r["price_est"], r["day"])
+    for sym, (prow, cat) in pos.items():
+        key = f"eq|{prow.get('day')}|{sym}|{prow.get('strategy') or ''}"
+        if key not in cards:
+            side = "S" if cat in ("short_sell", "swing_short") else "B"
+            cards[key] = _eq_card(key, sym, prow.get("strategy"), side, prow.get("opened_at") or now_ts, "confirmed",
+                                  None, prow.get("entry_price"), prow.get("day"))
+
+    def _fo_card(key, leg_key, ts, status, detail, price, day, tsym):
+        p = fo_pos.get(leg_key)
+        executed = _is_placed_entry_status(status)
+        tag = (p or {}).get("strategy_tag") or (re.search(r"tag=(\S+)", str(detail or "")) or [None, None])[1]
+        card = {"key": key, "strategy": tag or leg_key, "symbol": tsym or (p or {}).get("kotak_trading_symbol") or leg_key,
+                "category": _tgn.CATEGORY_LABELS["options"], "entry": price, "exit": None, "sl": None,
+                "sl_type": "Trailing", "executed": executed,
+                "reason": None if executed else _tg_reason(status, detail), "ts": ts, "day": day}
+        if p:
+            card["entry"] = p.get("entry_price") or price
+            card["sl"] = p.get("sl_trigger_price")
+            if p.get("trail_dist"):
+                card["sl_type"] = (f"Trailing: Rs{float(p['trail_dist']):.2f} below the best price"
+                                   + (f" (best Rs{float(p['peak_price']):.2f})" if p.get("peak_price") else ""))
+        elif executed:
+            ex = _tg_exit_row(conn, leg_key, ts, fo=True)
+            if ex:
+                card["exit"] = ex["price_est"]
+                card["closed"] = True
+        return card
+
+    try:
+        frows = conn.execute(
+            "SELECT ts, day, leg_key, kotak_trading_symbol, status, detail, price_est FROM real_fo_trades WHERE ts >= ? "
+            "AND side = 'B' AND status NOT LIKE '%not_viable%' ORDER BY ts", (since,)).fetchall()
+    except Exception:  # noqa: BLE001
+        frows = []
+    for r in frows:
+        key = f"fo|{r['day']}|{r['leg_key']}"
+        prev = cards.get(key)
+        if prev and prev["executed"] and not _is_placed_entry_status(r["status"]):
+            continue
+        cards[key] = _fo_card(key, r["leg_key"], r["ts"], r["status"], r["detail"], r["price_est"], r["day"],
+                              r["kotak_trading_symbol"])
+    for lk, p in fo_pos.items():
+        key = f"fo|{p.get('day')}|{lk}"
+        if key not in cards:
+            cards[key] = _fo_card(key, lk, p.get("opened_at") or now_ts, "confirmed", None, p.get("entry_price"),
+                                  p.get("day"), p.get("kotak_trading_symbol"))
+
+    # Earlier open cards no longer in today's set (a swing exit days later; a position that just left its table).
+    try:
+        for r in conn.execute(f"SELECT key, card_json FROM {_TG_TABLE} WHERE closed = 0").fetchall():
+            if r["key"] in cards:
+                continue
+            old = json.loads(r["card_json"])
+            if old.get("executed") != "YES":
+                continue
+            raw = old.get("_raw") or {}
+            fo = r["key"].startswith("fo|")
+            ident = r["key"].split("|", 2)[2] if fo else r["key"].split("|")[2]
+            ex = _tg_exit_row(conn, ident, float(raw.get("ts") or 0), fo=fo)
+            if ex:
+                card = dict(raw, key=r["key"], exit=ex["price_est"], closed=True)
+                card["sl"] = raw.get("sl")
+                cards[r["key"]] = card
+    except Exception as e:  # noqa: BLE001
+        _TG_STATE["last_error"] = f"open cards: {str(e)[:120]}"
+    return cards
+
+
+def _tg_cards_pass(conn, now_ts) -> int:
+    """Send new / changed cards. Returns how many were queued."""
+    sent = 0
+    when = (dt.datetime.fromtimestamp(now_ts, dt.timezone.utc) + dt.timedelta(minutes=IST_OFFSET_MIN)).strftime("%H:%M")
+    for key, card in _tg_build_cards(conn, now_ts).items():
+        n = _tgn.norm(card)
+        row = conn.execute(f"SELECT card_json, sent_ts, closed FROM {_TG_TABLE} WHERE key = ?", (key,)).fetchone()
+        old = json.loads(row["card_json"]) if row else None
+        oldn = {k: (old or {}).get(k) for k, _ in _tgn.FIELDS} if old else None
+        changes = _tgn.diff(oldn, n)
+        if old is not None and not changes:
+            continue
+        if old is not None and _tgn.sl_only(changes) and now_ts - float(row["sent_ts"]) < _tgn.SL_ONLY_MIN_GAP_S:
+            continue  # a trailing SL coalesces: the next send carries the latest SL
+        raw = {k: card.get(k) for k in ("strategy", "symbol", "category", "entry", "exit", "sl", "sl_type",
+                                        "executed", "reason", "ts", "day")}
+        if not _tgn.send(_tgn.card_text(dict(card, when_ist=when), changes, is_new=old is None)):
+            continue
+        conn.execute(f"INSERT INTO {_TG_TABLE} (key, card_json, sent_ts, closed) VALUES (?,?,?,?) "
+                     "ON CONFLICT(key) DO UPDATE SET card_json = excluded.card_json, sent_ts = excluded.sent_ts, "
+                     "closed = excluded.closed", (key, json.dumps(dict(n, _raw=raw)), now_ts, 1 if card.get("closed") else 0))
+        sent += 1
+    conn.execute(f"DELETE FROM {_TG_TABLE} WHERE closed = 1 AND sent_ts < ?", (now_ts - 7 * 86400,))
+    conn.commit()
+    _TG_STATE["cards_sent"] += sent
+    return sent
+
+
+def _tg_status_text(kind: str, now) -> str:
+    """kind ':20' (market-hours check) or '16:00' (day status). Cheap in-process reads only (no Kotak, no Upstash)."""
+    sections = []
+    try:
+        prot = real_protection_status()
+        unp = prot.get("unprotected_positions") or []
+        line = [f"unprotected positions: {len(unp)}" + (" " + ", ".join(str(u.get('symbol') if isinstance(u, dict) else u)[:20] for u in unp[:8])
+                                                        if unp else ""),
+                f"last Kotak check: {_ist_str(prot['checked_at']) if prot.get('checked_at') else 'never'}"
+                + (" (STALE)" if prot.get("stale") else "")]
+        if prot.get("broker_outage") and (prot["broker_outage"] or {}).get("active"):
+            line.append("BROKER OUTAGE active")
+        sections.append(("Protection", line))
+    except Exception as e:  # noqa: BLE001
+        sections.append(("Protection", [f"read failed: {type(e).__name__}"]))
+    try:
+        mem = _rss_headroom()
+        sections.append(("Render", [
+            f"boot {_ist_str(_BOOT_TS)} IST, up {round((time.time() - _BOOT_TS) / 60)} min, commit {str(_render_commit())[:9]}",
+            f"memory {mem.get('rss_pct')}% ({mem.get('rss_mb')} MB), loop lag {round(time.time() - _loop_heartbeat_ts, 1)} s",
+            f"watchdog alarms today: {_watchdog_alarms_today()}",
+            f"Upstash ok: {_UPSTASH_PROBE['ok']}, mirror auth alarm: {_GENERIC_MIRROR_AUTH_ALARM['active']}"]))
+    except Exception as e:  # noqa: BLE001
+        sections.append(("Render", [f"read failed: {type(e).__name__}"]))
+    try:
+        ss = scheduler_status()
+        sections.append(("Scheduler", [f"last tick {ss.get('last_tick_ago_seconds')} s ago",
+                                       f"last error: {str(ss.get('last_error') or 'none')[:160]}"]))
+    except Exception as e:  # noqa: BLE001
+        sections.append(("Scheduler", [f"read failed: {type(e).__name__}"]))
+    try:
+        day = now.strftime("%Y-%m-%d")
+        with closing(get_db()) as c:
+            rows = c.execute("SELECT status, COUNT(*) n FROM real_trades WHERE day = ? AND (detail IS NULL OR detail "
+                             "NOT LIKE ?) GROUP BY status", (day, REAL_EXIT_ROW_MARK + "%")).fetchall()
+            exits = c.execute("SELECT COUNT(*) FROM real_trades WHERE day = ? AND detail LIKE ?",
+                              (day, REAL_EXIT_ROW_MARK + "%")).fetchone()[0]
+            frows = c.execute("SELECT status, COUNT(*) n FROM real_fo_trades WHERE day = ? AND side = 'B' "
+                              "GROUP BY status", (day,)).fetchall()
+            n_open = sum(c.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t, _ in _TG_POS_TABLES)
+            n_open += c.execute("SELECT COUNT(*) FROM real_fo_positions").fetchone()[0]
+        placed = sum(r["n"] for r in list(rows) + list(frows) if _is_placed_entry_status(r["status"]))
+        skips = {}
+        for r in list(rows) + list(frows):
+            if not _is_placed_entry_status(r["status"]):
+                skips[r["status"]] = skips.get(r["status"], 0) + r["n"]
+        top = sorted(skips.items(), key=lambda x: -x[1])[:8]
+        sections.append(("Trades today", [f"real entries placed: {placed}", f"real exits: {exits}",
+                                          f"open real positions now: {n_open}"]
+                         + [f"not executed - {k}: {v}" for k, v in top]))
+    except Exception as e:  # noqa: BLE001
+        sections.append(("Trades today", [f"read failed: {type(e).__name__}"]))
+    tg = _tgn.status()
+    sections.append(("Telegram", [f"cards sent since boot: {_TG_STATE['cards_sent']}, send failures: {tg['failed']}"]))
+    title = (f"{'Market-hours check' if kind == ':20' else '16:00 day status'} {now.strftime('%d-%b %H:%M')} IST")
+    return _tgn.status_text(title, sections)
+
+
+def _tg_tick() -> None:
+    """Scheduler hook, every tick; does its work at most once a minute. Never raises."""
+    try:
+        if not _tgn.enabled():
+            return
+        now_ts = time.time()
+        if now_ts - _TG_STATE["last_pass_ts"] < _TG_EVERY_S:
+            return
+        _TG_STATE["last_pass_ts"] = now_ts
+        now = ist_now()
+        if not _TG_STATE["boot_sent"]:
+            _TG_STATE["boot_sent"] = True
+            _tgn.send(f"Bot started {_ist_str(_BOOT_TS)} IST (commit {str(_render_commit())[:9]}). "
+                      "Trade cards and :20 / 16:00 status are on.")
+        if not _tg_table_ready():
+            return
+        with closing(get_db()) as conn:
+            _tg_cards_pass(conn, now_ts)
+        if is_nse_trading_day(now.date()):
+            hm = now.hour * 60 + now.minute
+            slot = None
+            if 9 <= now.hour <= 15 and 20 <= now.minute < 30 and 9 * 60 + 20 <= hm <= 15 * 60 + 29:
+                slot = (now.strftime("%Y-%m-%d"), now.hour, ":20")
+            elif now.hour == 16 and now.minute < 10:
+                slot = (now.strftime("%Y-%m-%d"), 16, "16:00")
+            if slot and slot not in _TG_STATE["status_sent"]:
+                _TG_STATE["status_sent"].add(slot)
+                _tgn.send(_tg_status_text(slot[2], now))
+    except Exception as e:  # noqa: BLE001
+        _TG_STATE["last_error"] = f"{type(e).__name__}: {str(e)[:160]}"
+        print(f"[TELEGRAM] tick failed (non-fatal): {str(e)[:160]}")
+
+
+@app.get("/telegram-status")
+def telegram_status():
+    """B-1933: is the Telegram bot on, how many cards went out, the last error. No token: no secrets, no account data."""
+    try:
+        with closing(get_db()) as c:
+            n = c.execute(f"SELECT COUNT(*), SUM(closed) FROM {_TG_TABLE}").fetchone()
+        cards = {"tracked": n[0], "closed": n[1] or 0}
+    except Exception:  # noqa: BLE001
+        cards = None
+    return {**_tgn.status(), "cards": cards, "last_error": _TG_STATE["last_error"],
+            "status_sent_today": sorted(f"{h:02d}{k}" for d, h, k in _TG_STATE["status_sent"]
+                                        if d == ist_now().strftime("%Y-%m-%d"))}

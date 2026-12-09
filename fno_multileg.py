@@ -38,7 +38,8 @@ EXITS = {"trail2_hold15": {"trail": 0.02, "target": None, "hold_min": 15},
          "trail5_hold30": {"trail": 0.05, "target": None, "hold_min": 30},
          "tgt12_hold30": {"trail": None, "target": 0.12, "hold_min": 30},
          "trail5_hold60": {"trail": 0.05, "target": None, "hold_min": 60},  # B-1891
-         "trail8_hold90": {"trail": 0.08, "target": None, "hold_min": 90}}  # B-1891
+         "trail8_hold90": {"trail": 0.08, "target": None, "hold_min": 90},  # B-1891
+         "tgt20_hold30": {"trail": None, "target": 0.20, "hold_min": 30}}  # B-1926
 # B-1891 (user 2026-12-07 stage 3, PAPER ONLY like all of View 7): debit spreads triggered by the View 6 stage-3
 #   short-dated parents (legs <= 1 day to expiry averaged +4.6..+6.7%/trade in View 6 paper vs ~0% for longer legs) with
 #   roomier exits (View 6: trail5/8 with 45-60 min holds led every day). The parent tag's exit is trail8_hold90.
@@ -47,6 +48,17 @@ V6_PARENTS_C3 = {
         "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_lev40_c3_dte1__long_opt__5m__trail8_hold90__v1",
     "mom5m15m_idxdir_delta_ivatm_c3_niftyonly_dte1":
         "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_c3_niftyonly_dte1__long_opt__5m__trail8_hold90__v1",
+}
+
+# B-1926 (user 2026-12-08 stage 4, PAPER ONLY like all of View 7): every View 7 cell was negative 02..07-Dec (debit
+#   spreads with a 2% trail worst: -2.9..-4.5%/trade, 13-15% wins; the trail on the spread's value is whipsawed by its
+#   own bid/ask noise). So stage 4 drops the tight trail: debit spreads triggered by the two stage-4 View 6 parents that
+#   survived the best-day-removed replay, exiting on a 20% target or an 8% trail with a 90-min hold.
+V6_PARENTS_C4 = {
+    "mom5m15m_idxdir_delta_ivatm_lev40_c4_idxstrong":
+        "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_lev40_c4_idxstrong__long_opt__5m__trail2_tgt20_hold30__v1",
+    "mom5m15m_idxdir_delta_ivatm_c4_niftypost":
+        "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_c4_niftypost__long_opt__5m__trail3_hold15__v1",
 }
 
 
@@ -60,6 +72,11 @@ def _grid() -> tuple:
     for k in (2, 4):  # B-1891 stage 3
         for sig, parent in V6_PARENTS_C3.items():
             for ex in ("trail5_hold60", "trail8_hold90"):
+                out.append(dict(EXITS[ex], structure="dspread", k=k, signal=sig, parent=parent,
+                                tag=f"fno_multileg__dspread{k}_{sig}__debit_long__5m__{ex}__v1", exit=ex))
+    for k in (2, 4):  # B-1926 stage 4
+        for sig, parent in V6_PARENTS_C4.items():
+            for ex in ("tgt20_hold30", "trail8_hold90"):
                 out.append(dict(EXITS[ex], structure="dspread", k=k, signal=sig, parent=parent,
                                 tag=f"fno_multileg__dspread{k}_{sig}__debit_long__5m__{ex}__v1", exit=ex))
     for st, k in (("lstrad", 0), ("lstrang", 2), ("lstrang", 4)):  # B-1866: + a wider (k=4) strangle

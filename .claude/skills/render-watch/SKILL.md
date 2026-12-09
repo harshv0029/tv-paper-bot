@@ -40,4 +40,6 @@ endpoint, parse only the needed keys, no long output. Skip entirely if today is 
 ## 4. Record
 - One backlog row per new finding (never fold); learnings entry when there is a lesson.
 - Re-check later by arming send_later when a fix or heal is in flight.
+- Telegram (B-1933): dispatch telegram-notify.yml (ref main, `inputs[text]`) with "Watchdog HH:20 IST: GREEN/AMBER/RED" plus
+  one line per finding and what was done (no account ids, no order ids). The app already sends its own :20 status.
 - Reply: status (GREEN/AMBER/RED), what was found, what was done, IST times, then the 6-item footer.

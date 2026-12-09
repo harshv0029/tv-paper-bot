@@ -8,9 +8,11 @@ def _reset(monkeypatch, store):
     monkeypatch.setattr(main, "UPSTASH_REDIS_REST_TOKEN", "t")
     monkeypatch.setattr(main, "_upstash_get", lambda k: store.get(k))
     monkeypatch.setattr(main, "_upstash_set", lambda k, v: store.__setitem__(k, v))
-    main._FNO_ATMC_HIST.clear()
-    main._FNO_IDX_HIST.clear()
-    main._FNO_ATMC_HIST_SYNC.update(restored=False, last_save_ts=0.0, error=None, loaded=0)
+    # B-1926: fresh dicts via monkeypatch, so these samples never leak into later tests (order-dependent failures)
+    monkeypatch.setattr(main, "_FNO_ATMC_HIST", {})
+    monkeypatch.setattr(main, "_FNO_IDX_HIST", {})
+    monkeypatch.setattr(main, "_FNO_ATMC_CACHE", {"ts": 0.0, "chains": {}})
+    monkeypatch.setattr(main, "_FNO_ATMC_HIST_SYNC", {"restored": False, "last_save_ts": 0.0, "error": None, "loaded": 0})
 
 
 def test_save_then_restore_after_wipe(monkeypatch):

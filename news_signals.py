@@ -241,6 +241,8 @@ def aggregate(items: list, now: float = None) -> dict:
                          "hard": (sc["hard_neg"] + sc["hard_pos"])[:2]}))
         if _source_weight(it.get("source")) >= 1.0:  # a hard event counts only from a trusted publisher
             pub = publisher_of(it.get("source"))
+            if it.get("subject"):  # B-1928: multi-company headline -> only this stock's own clause carries hard events
+                sc = score_headline(it["subject"])
             hard_neg += [(p, it["title"], pub) for p in sc["hard_neg"]]
             hard_pos += [(p, it["title"], pub) for p in sc["hard_pos"]]
     top.sort(key=lambda x: -x[0])
@@ -304,7 +306,7 @@ def company_name(symbol: str):
     raw = _names_cache.get(symbol)
     if not raw:
         return None
-    short = re.sub(r"\s+", " ", _NAME_NOISE.sub(" ", raw)).strip(" .,&-")
+    short = re.sub(r"\s+", " ", re.sub(r"\(\s*\)", " ", _NAME_NOISE.sub(" ", raw))).strip(" .,&-")  # B-1928: "( )" left by "(India)"
     return short or raw
 
 
@@ -346,11 +348,82 @@ def is_relevant(title: str, symbol: str, name: str = None) -> bool:
     return not any(re.search(_WORD.format(re.escape(o)), t) for o in _other_names_with_word(symbol, tick))
 
 
+_all_names_rx = None
+_SEP_ONLY = re.compile(r"^(?:[\s,&/]|and)*$")
+
+
+def _company_mentions(title: str):
+    """B-1928: (start, end, lowercase name) of every listed company named in `title`. A one-word name counts only
+    when the title capitalises it (so "future" or "skipper" as plain words do not split a headline)."""
+    global _all_names_rx
+    if _all_names_rx is None:
+        company_name("_")  # loads _names_cache
+        names = sorted({(company_name(s) or "").lower() for s in (_names_cache or {})} - {""}, key=len, reverse=True)
+        names = [x for x in names if len(x) >= 4]
+        _all_names_rx = re.compile(_WORD.format("(?:" + "|".join(re.escape(x) for x in names) + ")")) if names else False
+    if not _all_names_rx:
+        return []
+    low = title.lower()
+    out = []
+    for m in _all_names_rx.finditer(low):
+        nm = m.group(0)
+        if " " not in nm and not title[m.start()].isupper():
+            continue
+        out.append((m.start(), m.end(), nm))
+    return out
+
+
+def subject_text(title: str, symbol: str, name: str = None) -> str:
+    """B-1928 (2026-12-08, BHARATFORG short covered on "Data Patterns hits 10% upper circuit, Bharat Forge, BEML rally
+    on ... project win"): the part of a multi-company headline that is about THIS stock. The headline is cut at every
+    company named in it; names joined only by commas / "and" / "&" share one clause (a list of companies), and a clause
+    runs to the next company that is not in its list. Returns the clauses holding this stock's name or ticker, or the
+    whole title when only this stock (or no other listed company) is named. Hard events are read from this text only,
+    so an event of another company in the same headline never opens or exits this stock."""
+    title = title or ""
+    name = (name or company_name(symbol) or "").lower()
+    tick = symbol.split(".")[0].lower()
+    low = title.lower()
+    own = []
+    for w in {x for x in (name, tick) if len(x) >= 3}:
+        own += [(m.start(), m.end()) for m in re.finditer(_WORD.format(re.escape(w)), low)]
+    if not own:
+        return title
+    ments = [(a, b, True) for a, b in own]
+    for a, b, nm in _company_mentions(title):
+        if not any(a < ob and oa < b for oa, ob in own) and not (name and nm in name):
+            ments.append((a, b, False))
+    if all(m[2] for m in ments):
+        return title
+    ments.sort()
+    groups = []  # [start, end, has_own]
+    for a, b, mine in ments:
+        if groups and (a <= groups[-1][1] or _SEP_ONLY.match(low[groups[-1][1]:a])):
+            groups[-1][1] = max(groups[-1][1], b)
+            groups[-1][2] = groups[-1][2] or mine
+        else:
+            groups.append([a, b, mine])
+    parts = []
+    for i, (a, _b, mine) in enumerate(groups):
+        if mine:
+            start = 0 if i == 0 else a
+            end = groups[i + 1][0] if i + 1 < len(groups) else len(title)
+            parts.append(title[start:end].strip(" ,;:-"))
+    return " ... ".join(p for p in parts if p) or title
+
+
 def stock_items(symbol: str, name: str = None) -> list:
     name = name or company_name(symbol)
 
     def load():
-        return [it for it in parse_rss(_fetch(_gn(stock_query(symbol, name))), "google-news") if is_relevant(it["title"], symbol, name)]
+        out = []
+        for it in parse_rss(_fetch(_gn(stock_query(symbol, name))), "google-news"):
+            if is_relevant(it["title"], symbol, name):
+                sub = subject_text(it["title"], symbol, name)
+                if sub != it["title"]:
+                    it["subject"] = sub  # B-1928: hard events are read from this stock's own clause only
+                out.append(it)
+        return out
     return _cached(("stock", symbol), load)
 
 

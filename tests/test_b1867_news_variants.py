@@ -32,7 +32,7 @@ def _row(c, tag):
 
 def test_grid_shape_tags_and_registry():
     g = main.NEWS_VARIANTS
-    assert len(g) == 52 and len(main.NEWS_VARIANT_TAGS) == 52
+    assert len(g) == 58 and len(main.NEWS_VARIANT_TAGS) == 58  # B-1926: + 6 solo
     assert not set(main.NEWS_TRADE_TAGS.values()) & main.NEWS_VARIANT_TAGS  # base tags untouched
     names = {d.name for d in sr.REGISTRY}
     assert main.NEWS_VARIANT_TAGS <= names
@@ -51,7 +51,7 @@ def test_open_filters_trail_and_close(monkeypatch):
     c, t = _conn(), time.time()
     acts = main._news_variants_step(c, "XYZ.NS", _agg(GOOD2), t, 100.0)
     tags = {a[1] for a in acts if a[2] == "open"}
-    assert all("_all__long" in x for x in tags) and len(tags) == 8  # 2 publishers: no pub3, react False, no short
+    assert all("_all__long" in x or "_solo__long" in x for x in tags) and len(tags) == 11  # 2 publishers: no pub3, react False, no short; B-1926 solo (1+ publisher) opens too
     tg = "news_event__confirmed_all__long__1d__s2_t1p0_h2d__v1"
     assert _row(c, tg)["stop_price"] == 98.0
     main._news_variants_step(c, "XYZ.NS", _agg(GOOD2), t + 60, 105.0)  # best 105 -> stop 105 - 1.0 = 104
@@ -125,4 +125,4 @@ def test_mirrored_and_restored_after_wipe(monkeypatch):
     main.hydrate_generic_tables_from_external(only=(t,))
     with closing(main.get_db()) as c:
         n = c.execute("SELECT COUNT(*) FROM news_paper_variants WHERE status = 'open'").fetchone()[0]
-    assert n == 8
+    assert n == 11  # B-1926: + 3 solo long

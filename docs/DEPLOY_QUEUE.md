@@ -7,6 +7,10 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
 | B-1905 wiring (clean grid, run 47994981266) + B-1899 + B-1911 + B-1913 outage fix | 766876753 (deploy run 48008519233, 12:41 IST, outage: 80/80 workers stuck) | 2026-12-08 ~11:45 IST user "deploy B-1905 wiring + B-1899 after the clean results" (market hours: deploy as soon as the clean results are committed) | Yes: new wired cells can enter real orders (View 1 viability gate + SL); B-1899 is a read-only GET |
+| B-1926 stage-4 PAPER permutations (Views 5/6/7) + View 6 duplicate-row cleanup | ec73027c8 | 2026-12-08 ~16:45 IST user "Yes" to "deploy B-1926" (08:30 IST queue) | No: paper only (parked markers); dedupe touches paper rows only |
+| B-1928 news clause attribution (multi-company headline) | (this commit) | 2026-12-08 ~16:45 IST user "Yes" to the fix; shown to the user before deploy | Yes: changes which headlines can trigger a real news exit / entry (fewer false hard events) |
+| B-1930 Views 8/9 paper futures (+ option hedge) from View 1-viable equity paper trades | 0ca1b80ac | 2026-12-08 evening IST user "Deploy B-1930? Yes" (08:30 IST queue) | No: paper only, no Kotak order call |
+| B-1933 Telegram trade cards + :20 / 16:00 status (read-only notifications) | a1e11a49b e1ecb4bba | 2026-12-09 ~00:30 IST user "deploy B-1933" (08:30 IST queue) | No: read-only, no order code |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
@@ -37,3 +41,4 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 | B-1868 B-1869 (user "Deploy both", market hours) | ef728d666 1b3f7609a | 47271727980 | 2026-12-04 10:42:19 IST boot (main a3fa0ffcd); verified 10:55 IST: View 6 last_scan live, by-index ok=true with Kotak day % |
 | B-1923 B-1916 B-1917 B-1920 B-1922 (user "deploy ...", market hours) | 99866673a 0c1ad79ab | 48024434243 | 2026-12-08 14:31:41 IST boot (main 192726aec), upstash_ok true |
 | B-1924 (user "deploy B-1924", market hours) | 406a34905 | 48030054483 | 2026-12-08 15:04:32 IST boot (main b50c3b21d), ancestor verified, upstash_ok true |
+| B-1925 (user "Deploy B-1925 now", after close) | 371367f18 | 48040064200 | 2026-12-08 16:01 IST gate merge (main fa0194efa), 3be9401c6 ancestor verified |

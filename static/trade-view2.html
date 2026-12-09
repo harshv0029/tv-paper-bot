@@ -98,10 +98,16 @@ document.getElementById("wired").onchange = reset;
 document.getElementById("prev").onclick = () => { offset = Math.max(0, offset - PAGE); refresh(); };
 document.getElementById("next").onclick = () => { offset += PAGE; refresh(); };
 renderHead();
-refresh();
+// B-1931 (user 2026-12-08: "View 2 and view 3 should load data only when someone clicks the tab"): inside the tabs
+// page a hidden view's iframe is display:none but NOT document.hidden, so it kept polling. Fetch only while this
+// view's tab is the one on screen; the tabs page posts "tabshown" when the tab is clicked again.
+function onScreen() { const fr = window.frameElement; return !document.hidden && (!fr || fr.classList.contains("on")); }
 let _busy = false, _qt = null;
-setInterval(() => { if (document.hidden || _busy) return; _busy = true; refresh().finally(() => { _busy = false; }); }, 15000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+function tick() { if (!onScreen() || _busy) return; _busy = true; refresh().finally(() => { _busy = false; }); }
+tick();
+setInterval(tick, 15000);
+document.addEventListener("visibilitychange", tick);
+window.addEventListener("message", e => { if (e.origin === location.origin && e.data === "tabshown") tick(); });
 </script>
 </body>
 </html>
