@@ -40877,7 +40877,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 1458.0, \"oi_change\": -15.0, \"oi_build\": \"long_unwinding\", \"oi_change_basis\": \"since 10:28 IST\", \"iv_pct\": 17.89, \"delta\": -0.4674, \"gamma\": 0.000648, \"theta_per_day\": -4.7907, \"vega_per_vol_pt\": 13.6355, \"theta_frac\": 0.0212, \"days_to_expiry\": 20.18, \"chg15_pct\": 1.53, \"chg5_pct\": 0.18, \"score\": 0.69, \"leverage\": 30.12}, \"index_pct\": -0.09, \"nifty_pct\": -0.14, \"rank\": 1, \"gate\": \"atmchain_v1\"}",
    "trough_price": 213.15,
    "price_path": "[[1796794865.4,226.3],[1796795025.4,222.6],[1796795138.4,227.65],[1796795261.2,221.0],[1796795553.9,213.15]]"
+  },
+  {
+   "tag": "fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1",
+   "day": "2026-12-09",
+   "status": "closed",
+   "contract": "FINNIFTY 28250 PE 29-Dec-2026",
+   "underlying": "FINNIFTY",
+   "option_type": "PE",
+   "opened_ts": 1796796216.6971517,
+   "entry_price": 239.8,
+   "peak_price": 239.8,
+   "stop_price": 235.004,
+   "last_price": 239.8,
+   "last_ts": 1796796321.8929265,
+   "entry_pchange": 26.21,
+   "open_reason": "FINNIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 1 contracts, index -0.05% / NIFTY -0.05%, gate basic on atm10_top5; OI flat, IV 18.22%, delta -0.2999, theta -9.0412/day (3.8% of premium)",
+   "close_ts": 1796796321.8929265,
+   "close_price": 239.8,
+   "close_reason": "confidence_lost_sentiment",
+   "gross_pct": 0.0,
+   "net_pct": -0.8,
+   "stop_at_exit": 235.004,
+   "observed_exit_price": 239.8,
+   "observed_net_pct": -0.8,
+   "entry_meta": "{\"metrics\": {\"oi\": 5.0, \"oi_change\": 0.0, \"oi_build\": \"flat\", \"oi_change_basis\": \"since 11:28 IST\", \"iv_pct\": 18.22, \"delta\": -0.2999, \"gamma\": 0.000282, \"theta_per_day\": -9.0412, \"vega_per_vol_pt\": 23.5009, \"theta_frac\": 0.0377, \"days_to_expiry\": 20.16}, \"index_pct\": -0.05, \"nifty_pct\": -0.05, \"rank\": 1, \"gate\": \"basic\"}",
+   "trough_price": 239.8,
+   "price_path": "[[1796796216.7,239.8],[1796796321.9,239.8]]"
   }
  ],
- "synced_at_utc": "2026-12-09T05:53:38Z"
+ "synced_at_utc": "2026-12-09T06:05:40Z"
 }
