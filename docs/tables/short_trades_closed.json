@@ -479,7 +479,31 @@
       "pnl_inr": 35.5,
       "exit_reason": "state_exit",
       "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2"
+    },
+    {
+      "id": 41,
+      "ts": 1796806689.2042224,
+      "symbol": "ETERNAL.NS",
+      "qty": 13.0,
+      "entry_price": 402.25,
+      "exit_price": 401.6499938964844,
+      "fx_to_inr": 1.0,
+      "pnl_inr": 7.800079345703125,
+      "exit_reason": "state_exit",
+      "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2"
+    },
+    {
+      "id": 42,
+      "ts": 1796806736.69196,
+      "symbol": "POLICYBZR.NS",
+      "qty": 3.0,
+      "entry_price": 1241.5999755859375,
+      "exit_price": 1208.699951171875,
+      "fx_to_inr": 1.0,
+      "pnl_inr": 98.7000732421875,
+      "exit_reason": "state_exit",
+      "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2"
     }
   ],
-  "synced_at_utc": "2026-12-07T12:19:39Z"
+  "synced_at_utc": "2026-12-09T15:41:49Z"
 }
