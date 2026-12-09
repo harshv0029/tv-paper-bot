@@ -27045,6 +27045,13 @@ def _generic_hydrate_table(conn, table: str) -> bool:
         if table == "fno_momo_paper_trades":
             _momo_paper_dedupe(conn)  # B-1926
         return ok
+    if table == "fno_momo_paper_trades":
+        # B-1943: merged on the trade key, never INSERT OR REPLACE by id - an Upstash row whose id matched a row the git
+        # restore had just inserted overwrote that different trade (72 View 6 rows lost at the 2026-12-09 restart)
+        n = _momo_paper_merge_into_db(conn, rows)
+        if n:
+            print(f"[table_mirror] B-1943: merged {n} fno_momo_paper_trades row(s) from Upstash")
+        return True
     restored = 0
     for row in rows:
         keep = {k: v for k, v in row.items() if k in cols}
@@ -42008,6 +42015,36 @@ def _momo_paper_merge_rows(remote: list, local: list) -> list:
     return sorted(out.values(), key=lambda r: (float(r.get("opened_ts") or 0), str(r.get("tag")), str(r.get("contract"))))
 
 
+_MOMO_PAPER_RECOVERED_PATH = "docs/recovered/fno_momo_paper_trades_recovered.json"  # B-1943
+
+
+def _momo_paper_merge_into_db(conn, rows: list) -> int:
+    """B-1770/B-1943: merge View 6 paper rows into SQLite on (tag, opened_ts, contract), never on id: a missing row is
+    inserted, a more advanced row replaces the local one, nothing local is ever overwritten by a different trade that
+    happens to share its id (ids restart after a wipe). Then the B-1926 dedupe. Returns rows inserted or updated."""
+    n = 0
+    local = {_momo_paper_key(dict(r)): dict(r) for r in conn.execute("SELECT * FROM fno_momo_paper_trades")}
+    cols = _generic_mirror_table_columns(conn, "fno_momo_paper_trades")
+    for r in _momo_paper_merge_rows(rows, []):
+        k = _momo_paper_key(r)
+        have = local.get(k)
+        keep = {c: v for c, v in r.items() if c in cols and c != "id"}
+        if not keep:
+            continue
+        if have is None:
+            conn.execute(f"INSERT INTO fno_momo_paper_trades ({','.join(keep)}) VALUES "
+                         f"({','.join('?' for _ in keep)})", tuple(keep.values()))
+        elif _momo_paper_rank(r) > _momo_paper_rank(have):
+            conn.execute(f"UPDATE fno_momo_paper_trades SET {','.join(c + ' = ?' for c in keep)} WHERE id = ?",
+                         tuple(keep.values()) + (have["id"],))
+        else:
+            continue
+        n += 1
+    conn.commit()
+    _momo_paper_dedupe(conn)  # B-1926
+    return n
+
+
 def _momo_paper_git_restore(repo: str) -> bool:
     """B-1770: merges the git copies of View 6's paper trades (Render's state-sync push and the table-git-sync.yml archive
     on main) into SQLite: missing rows are added, a more advanced git row replaces the local one. Public raw reads, no
@@ -42022,28 +42059,16 @@ def _momo_paper_git_restore(repo: str) -> bool:
         resp.raise_for_status()
         reached += 1
         remote += (resp.json() or {}).get("rows") or []
+    try:  # B-1943: rows recovered from git history after the 2026-12-09 10:26 IST restart loss (404 = none)
+        resp = requests.get(f"https://raw.githubusercontent.com/{repo}/main/{_MOMO_PAPER_RECOVERED_PATH}", timeout=6)
+        if resp.status_code == 200:
+            remote += (resp.json() or {}).get("rows") or []
+    except Exception as e:  # noqa: BLE001
+        print(f"[table_mirror] B-1943 recovered View 6 rows not read (non-fatal): {e}")
     n = 0
     if remote:
         with closing(get_db()) as conn:
-            local = {_momo_paper_key(dict(r)): dict(r) for r in conn.execute("SELECT * FROM fno_momo_paper_trades")}
-            cols = _generic_mirror_table_columns(conn, "fno_momo_paper_trades")
-            for r in _momo_paper_merge_rows(remote, []):
-                k = _momo_paper_key(r)
-                have = local.get(k)
-                keep = {c: v for c, v in r.items() if c in cols and c != "id"}
-                if not keep:
-                    continue
-                if have is None:
-                    conn.execute(f"INSERT INTO fno_momo_paper_trades ({','.join(keep)}) VALUES "
-                                 f"({','.join('?' for _ in keep)})", tuple(keep.values()))
-                elif _momo_paper_rank(r) > _momo_paper_rank(have):
-                    conn.execute(f"UPDATE fno_momo_paper_trades SET {','.join(c + ' = ?' for c in keep)} WHERE id = ?",
-                                 tuple(keep.values()) + (have["id"],))
-                else:
-                    continue
-                n += 1
-            conn.commit()
-            _momo_paper_dedupe(conn)  # B-1926
+            n = _momo_paper_merge_into_db(conn, remote)
     if n:
         print(f"[table_mirror] B-1770: merged {n} fno_momo_paper_trades row(s) from the git copies")
     _git_tier_hydrated.add("fno_momo_paper_trades")
@@ -42098,8 +42123,18 @@ def _git_tier_push_side_branch(name: str) -> bool:
                 "ref": f"refs/heads/{_TRACKED_UNION_GIT_BRANCH}", "sha": base.json()["object"]["sha"]})
         sha, remote = None, []
         if cur.status_code == 200:
-            sha = cur.json().get("sha")
-            remote = (json.loads(base64.b64decode(cur.json().get("content") or "").decode() or "{}").get("rows") or [])
+            meta = cur.json()
+            sha = meta.get("sha")
+            content = meta.get("content") or ""
+            if not content.strip() and int(meta.get("size") or 0) > 0:
+                # B-1943: the contents API returns no body for a file over 1 MB (View 6 reached 2.6 MB), so remote was []
+                # and every push overwrote the branch copy with the local rows only. Read the blob (up to 100 MB).
+                blob = requests.get(f"{api}/git/blobs/{sha}", headers=hdr, timeout=20)
+                blob.raise_for_status()
+                content = blob.json().get("content") or ""
+                if not content.strip():
+                    raise RuntimeError(f"B-1943: {path} is {meta.get('size')} bytes but its body could not be read")
+            remote = (json.loads(base64.b64decode(content).decode() or "{}").get("rows") or [])
         elif cur.status_code != 404:
             cur.raise_for_status()
         rows = _git_tier_merge_rows(name, _redact_account_ids(remote), local)  # B-1639: the masked git copy dedupes
