@@ -42075,6 +42075,60 @@ def _momo_paper_git_restore(repo: str) -> bool:
     return reached == 2
 
 
+_FNO_ML_GIT_PATH = "docs/tables/fno_ml_paper_trades.json"  # B-1944: table-git-sync.yml View 7 archive on main
+
+
+def _fno_ml_key(r: dict) -> tuple:
+    try:
+        ts = round(float(r.get("opened_ts") or 0), 3)
+    except (TypeError, ValueError):
+        ts = 0.0
+    return (str(r.get("tag") or ""), ts, str(r.get("underlying") or ""))
+
+
+def _fno_ml_merge_into_db(conn, rows: list) -> int:
+    """B-1944: merge View 7 paper rows on (tag, opened_ts, underlying), never on id. A missing row is inserted, a more
+    advanced copy (closed over open, later close / last tick) replaces the local one. Returns rows inserted or updated."""
+    local = {_fno_ml_key(dict(r)): dict(r) for r in conn.execute("SELECT * FROM fno_ml_paper_trades")}
+    cols = _generic_mirror_table_columns(conn, "fno_ml_paper_trades")
+    n = 0
+    for r in rows or []:
+        k = _fno_ml_key(r)
+        if not k[0] or not k[2] or not k[1]:
+            continue
+        keep = {c: v for c, v in r.items() if c in cols and c != "id"}
+        have = local.get(k)
+        if have is None:
+            conn.execute(f"INSERT INTO fno_ml_paper_trades ({','.join(keep)}) VALUES ({','.join('?' for _ in keep)})",
+                         tuple(keep.values()))
+            local[k] = dict(keep)
+        elif _momo_paper_rank(r) > _momo_paper_rank(have):
+            conn.execute(f"UPDATE fno_ml_paper_trades SET {','.join(c + ' = ?' for c in keep)} WHERE id = ?",
+                         tuple(keep.values()) + (have["id"],))
+        else:
+            continue
+        n += 1
+    conn.commit()
+    return n
+
+
+def _fno_ml_git_restore(repo: str) -> bool:
+    """B-1944 (08-Dec 19:16 IST: View 7 server table 0 rows, git archive 167): View 7's paper trades were restored only
+    from Upstash, which sleeps outside 09:00-15:45 IST, so an evening restart left the table empty. Merges the main
+    archive in on the trade key (public raw read, no token). Returns True when the archive was reached (404 counts)."""
+    resp = requests.get(f"https://raw.githubusercontent.com/{repo}/main/{_FNO_ML_GIT_PATH}", timeout=6)
+    if resp.status_code != 404:
+        resp.raise_for_status()
+        rows = (resp.json() or {}).get("rows") or []
+        if rows:
+            with closing(get_db()) as conn:
+                n = _fno_ml_merge_into_db(conn, rows)
+            if n:
+                print(f"[table_mirror] B-1944: merged {n} fno_ml_paper_trades row(s) from the git archive")
+    _git_tier_hydrated.add("fno_ml_paper_trades")
+    return True
+
+
 def _git_tier_push_side_branch(name: str) -> bool:
     """B-1327: GitHub's */5 schedule for table-git-sync.yml fired once on 2026-10-21, so the order log reached git only on
     manual runs. Render now writes docs/tables/<name>.json to the `state-sync` branch itself (never main: a push to main
@@ -43344,6 +43398,11 @@ def _git_tier_push_loop(sleep=_git_tier_push_wait, rounds=None):
                 _git_tier_hydrate_retry()  # B-1516: a failed boot restore must not silence the order-log push for days
         except Exception as e:  # noqa: BLE001
             print(f"[table_mirror] git-tier restore retry failed (non-fatal): {e}")
+        if "fno_ml_paper_trades" not in _git_tier_hydrated:
+            try:  # B-1944: View 7 paper trades from the main archive (Upstash sleeps off-hours)
+                _fno_ml_git_restore(os.environ.get("GITHUB_SYNC_REPO", "harshv0029/tv-paper-bot"))
+            except Exception as e:  # noqa: BLE001
+                print(f"[table_mirror] B-1944 View 7 git restore failed (non-fatal, will retry): {e}")
         for name in _GIT_TIER_PUSH_TABLES:
             try:
                 if name == "strategy_scan_counts" and name in _git_tier_hydrated:

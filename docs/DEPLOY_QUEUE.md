@@ -10,6 +10,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
 |---|---|---|---|
+| B-1942 + B-1943 View 6 restore + B-1945 Telegram skip cards + B-1946 viability history | e8148344d | 2026-12-09 ~11:10 IST user "Yes" to "deploy B-1942, B-1943, B-1945, B-1946" (market hours: right away) | run 48238413157 (2026-12-09 11:15 IST) | 11:19:49 (live b6a04aebff70) |
 | B-1905 wiring (clean grid, run 47994981266) + B-1899 + B-1911 + B-1913 outage fix | 766876753 (deploy run 48008519233, 12:41 IST, outage: 80/80 workers stuck) | 2026-12-08 ~11:45 IST user "deploy B-1905 wiring + B-1899 after the clean results" (market hours: deploy as soon as the clean results are committed) | run 48219751457 (2026-12-09 08:47 IST, 08:30 queue) | 08:52:22 (live b1c0ce63073d) |
 | B-1926 stage-4 PAPER permutations (Views 5/6/7) + View 6 duplicate-row cleanup | ec73027c8 | 2026-12-08 ~16:45 IST user "Yes" to "deploy B-1926" (08:30 IST queue) | run 48219751457 (2026-12-09 08:47 IST, 08:30 queue) | 08:52:22 (live b1c0ce63073d) |
 | B-1935 Telegram fields + B-1937 open warm-up + B-1938 grey forced-qty card + B-1939 prev-day ATR + B-1940 paper archive merge | 78e6ebc61 | 2026-12-09 ~10:20 IST user "Deploy B-1935, B-1937, B-1938, B-1939 and B-1940" (market hours: right away) | run 48231702757 (2026-12-09 10:22 IST) | 10:26:40 (live 45671a6005d3) |
