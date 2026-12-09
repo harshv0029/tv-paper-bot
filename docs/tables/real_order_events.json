@@ -170699,7 +170699,19 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band_mr__short__15m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2\", \"opened_at\": 1796801664.3588707, \"day\": \"2026-12-09\", \"entry_price\": 1233.0, \"stop_loss\": null, \"qty\": 2}}"
+  },
+  {
+   "id": 28366,
+   "ts": 1796809801.2626402,
+   "symbol": "ZYDUSLIFE.NS",
+   "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+   "leg": "sl",
+   "event": "trailed",
+   "order_id": "261209000012485",
+   "prev_state": "resting SELL trigger Rs1174.90",
+   "new_state": "resting SELL trigger Rs1178.50",
+   "detail": "reason: minervini_vcp_livermore trail rule raised the stop from Rs1174.90 to Rs1178.50 | daily minervini_vcp_livermore stop ratchet (modified; Kotak order book scanned first)"
   }
  ],
- "synced_at_utc": "2026-12-09T09:01:40Z"
+ "synced_at_utc": "2026-12-09T09:52:25Z"
 }
