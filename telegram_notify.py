@@ -49,6 +49,9 @@ CATEGORY_LABELS = {
 # whole card marked green. Telegram cannot colour text, so every line of an executed card starts with a green dot.
 BOLD_FIELDS = ("symbol", "reason")
 GREEN = "\U0001F7E2"  # green circle
+# B-1938 (user 2026-12-09): a card whose paper qty was forced to 1 (the B-1507 gateway floor) is "light grey" as a whole:
+# Telegram has no text colour, so every line starts with a white circle and is set in italics.
+GREY = "\u26AA"  # white circle
 
 
 # Render env var names, first set one wins (user 2026-12-08 set the _omni0029 names on Render).
@@ -130,6 +133,8 @@ def card_text(card: dict, changes=None, is_new=False) -> str:
         lines.append(f"{lab}: <b>{val}</b>" if k in BOLD_FIELDS else f"{lab}: {val}")
     if n.get("executed") == "YES":
         lines = [f"{GREEN} {x}" for x in lines]
+    elif card.get("paper_qty_forced"):
+        lines = [f"{GREY} <i>{x}</i>" for x in lines]
     return "\n".join(lines)[:MAX_TEXT]
 
 

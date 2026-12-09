@@ -18029,6 +18029,10 @@ def _log_real_attempt(conn, symbol, side, status, kotak_trading_symbol=None, qty
         if _slot:
             _tail = "viability_slot=" + re.sub(r"\s+", "_", _slot)
             detail = f"{detail} {_tail}" if detail else _tail
+    _stp = getattr(_SWING_QTY_TLS, "stamp", None)
+    if (leg != "exit" and _stp and _stp[0] == symbol and _stp[1] == strategy
+            and time.time() - _stp[2] <= 120):  # B-1938
+        detail = f"{detail} paper_qty_forced_1" if detail else "paper_qty_forced_1"
     if leg != "exit":
         _st = str(status or "")
         _record_funnel_event(
@@ -29824,6 +29828,13 @@ def _dp_charge_verdict(strategy, qty, price) -> dict | None:
                       f"{base_c + dp_pct:.2f}% (needs > 1.00)"}
 
 
+# B-1938 (user 2026-12-09 "those cases where paper qty is forced as 1, make it light grey as whole message text"): the
+# B-1507 floor (paper qty 0 -> 1, only to open the real gateway) is remembered per thread by _swing_position_size and
+# stamped as "paper_qty_forced_1" on the real_trades rows the following real swing attempt writes for that same symbol +
+# strategy (within 120 s), so the Telegram card can grey it out. Display only: no sizing, entry or exit change.
+_SWING_QTY_TLS = threading.local()
+
+
 def _maybe_place_real_swing_entry(conn, symbol, paper_qty, paper_entry_price, paper_stop_loss, strategy):
     """Mirrors a paper swing "gap_and_go" entry as a REAL buy, ONLY when
     every gate holds. Called from _run_swing_scan right after the paper
@@ -29840,6 +29851,9 @@ def _maybe_place_real_swing_entry(conn, symbol, paper_qty, paper_entry_price, pa
     apply to this engine. A genuinely T1/T2T-restricted symbol would
     still surface as a real order rejection at Kotak, logged like any
     other entry failure, just not pre-filtered here."""
+    _forced = bool(getattr(_SWING_QTY_TLS, "forced", False)) and int(paper_qty or 0) == 1  # B-1938
+    _SWING_QTY_TLS.forced = False
+    _SWING_QTY_TLS.stamp = (symbol, strategy, time.time()) if _forced else None
     # B-1500: choose (and store) the position's exit variant FIRST, so a paper-only entry (real switch off, market
     # closed, gate closed) still runs the best PFnet > 1 variant; None for a tag without variants (legacy behaviour).
     _var = _select_swing_exit_variant(conn, symbol, strategy)
@@ -30600,7 +30614,9 @@ def _swing_position_size(conn, capital: float, risk_pct: float, entry_price: flo
     if _swing_stopout_cluster(conn):
         qty *= SWING_CLUSTER_SIZE_FACTOR  # B-259/B-252/B-253: scale down after a stop-out cluster
     qty = int(math.floor(qty))
+    _SWING_QTY_TLS.forced = False
     if qty < 1 and capital > 0 and entry_price > 0:
+        _SWING_QTY_TLS.forced = True  # B-1938: display flag for the Telegram card
         # B-1507 (live 2026-11-03..06 IST: no real entry for 3 days): with Kotak Net ~Rs5.9k and ~Rs4k of paper-only
         # rows counted by deployed_notional(), every fired swing signal sized to 0 here and was dropped by the
         # caller's `if qty <= 0: break` before the real path ran - no paper entry, no real attempt, no log. The paper
@@ -46855,11 +46871,104 @@ def _fno_idx_atr5m(underlying: str, now_ts: float):
     return sum(bars) / len(bars)
 
 
+# B-1939 (user 2026-12-09 "why not use yesterday's candle data for this? Save it at day end and use it next day"): the
+# ATR-stop variants (B-1836) need FNO_ATR5M_MIN_BARS live 5-min index bars, so they could not enter before ~09:30. At
+# 15:25-15:30 IST each index's 5-min ATR (from the last 20 min of samples) is saved to the DB and mirrored to Upstash;
+# the next trading day, until today's own bars exist, that saved ATR sets the initial stop (detail atr_src=prev_day).
+# Budget: one Upstash SET (~200 B) a day + one GET after a restart before 09:45 -> < 10 KB / month; no Render egress.
+FNO_PREV_ATR_KEY = "fno:prev_idx_atr5m"
+FNO_PREV_ATR_SAVE_FROM_MIN = 15 * 60 + 25
+FNO_PREV_ATR_USE_UNTIL_MIN = 9 * 60 + 45
+FNO_PREV_ATR_MAX_AGE_DAYS = 5
+_FNO_PREV_ATR = {"loaded": False, "data": None}
+
+
+def _fno_prev_atr_ensure(conn) -> None:
+    conn.execute("CREATE TABLE IF NOT EXISTS fno_prev_atr (id INTEGER PRIMARY KEY CHECK (id = 1), payload TEXT NOT NULL)")
+
+
+def _fno_prev_atr_maybe_save(now=None, now_ts=None) -> bool:
+    """Save today's per-index 5-min ATR once, at/after 15:25 IST on a trading day. Never raises."""
+    try:
+        now = now or ist_now()
+        now_ts = float(now_ts) if now_ts is not None else time.time()
+        day = now.strftime("%Y-%m-%d")
+        if (not _nse_regular_trading_day(now) or now.hour * 60 + now.minute < FNO_PREV_ATR_SAVE_FROM_MIN
+                or (_FNO_PREV_ATR.get("data") or {}).get("day") == day):
+            return False
+        atr = {u: round(a, 4) for u in _FNO_INDEX_UNDERLYINGS
+               if (a := _fno_idx_atr5m(u, now_ts)) is not None and a > 0}
+        if not atr:
+            return False
+        data = {"day": day, "saved_ts": now_ts, "atr": atr}
+        payload = json.dumps(data)
+        with closing(get_db()) as conn:
+            _fno_prev_atr_ensure(conn)
+            conn.execute("INSERT OR REPLACE INTO fno_prev_atr (id, payload) VALUES (1, ?)", (payload,))
+            conn.commit()
+        _FNO_PREV_ATR.update(loaded=True, data=data)
+        try:
+            if UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN:
+                _upstash_set(FNO_PREV_ATR_KEY, payload)
+        except Exception as e:  # noqa: BLE001
+            print(f"[FNO_PREV_ATR] Upstash mirror failed (non-fatal): {str(e)[:120]}")
+        return True
+    except Exception as e:  # noqa: BLE001
+        print(f"[FNO_PREV_ATR] save failed (non-fatal): {str(e)[:160]}")
+        return False
+
+
+def _fno_prev_atr_load():
+    """The saved payload: memory, else DB, else Upstash (restore-on-wipe, written back to the DB). Never raises."""
+    if _FNO_PREV_ATR.get("loaded"):
+        return _FNO_PREV_ATR.get("data")
+    data = None
+    try:
+        with closing(get_db()) as conn:
+            _fno_prev_atr_ensure(conn)
+            r = conn.execute("SELECT payload FROM fno_prev_atr WHERE id = 1").fetchone()
+            if r:
+                data = json.loads(r[0])
+            elif UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN:
+                raw = _upstash_get(FNO_PREV_ATR_KEY)
+                if raw:
+                    data = json.loads(raw)
+                    conn.execute("INSERT OR REPLACE INTO fno_prev_atr (id, payload) VALUES (1, ?)", (json.dumps(data),))
+                    conn.commit()
+    except Exception as e:  # noqa: BLE001
+        print(f"[FNO_PREV_ATR] load failed (non-fatal): {str(e)[:160]}")
+        return None
+    _FNO_PREV_ATR.update(loaded=True, data=data)
+    return data
+
+
+def _fno_prev_atr(underlying: str, now=None):
+    """Previous trading day's saved 5-min ATR for the index, only before 09:45 IST and only if <= 5 days old."""
+    try:
+        now = now or ist_now()
+        if now.hour * 60 + now.minute > FNO_PREV_ATR_USE_UNTIL_MIN:
+            return None
+        data = _fno_prev_atr_load() or {}
+        day = data.get("day")
+        today = now.strftime("%Y-%m-%d")
+        if not day or day >= today:
+            return None
+        if (dt.date.fromisoformat(today) - dt.date.fromisoformat(day)).days > FNO_PREV_ATR_MAX_AGE_DAYS:
+            return None
+        a = (data.get("atr") or {}).get(underlying)
+        return float(a) if a and float(a) > 0 else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _fno_atr_stop_price(variant, underlying: str, px: float, delta, now_ts: float):
     """B-1836: (stop, detail) for an "atr_stop_k" variant: stop = px - k x ATR5m(index) x |delta|. (None, skip reason)
     when the index ATR or the leg delta is missing, or the stop would not sit inside (0, px)."""
     k = float((variant or {}).get("atr_stop_k") or 0.0)
     atr = _fno_idx_atr5m(underlying, now_ts)
+    atr_src = "live"
+    if atr is None:  # B-1939: before today's bars exist, yesterday's saved ATR
+        atr, atr_src = _fno_prev_atr(underlying), "prev_day"
     try:
         d = abs(float(delta)) if delta is not None else None
     except (TypeError, ValueError):
@@ -46869,7 +46978,7 @@ def _fno_atr_stop_price(variant, underlying: str, px: float, delta, now_ts: floa
     stop = round(px - k * atr * d, 4)
     if not 0 < stop < px:
         return None, "skipped_atr_stop_out_of_range"
-    return stop, {"k": k, "atr5m": round(atr, 4), "delta": round(d, 4), "stop": stop}
+    return stop, {"k": k, "atr5m": round(atr, 4), "delta": round(d, 4), "stop": stop, "atr_src": atr_src}
 
 
 def _fno_momo_trail_stop(variant, row, peak: float) -> float:
@@ -48035,6 +48144,7 @@ def _fno_momo_tick_hook() -> None:
                     _fno_by_index_snapshot()
                 except Exception as e:  # noqa: BLE001
                     _FNO_TAPE_STATE["last_error"] = f"snapshot: {str(e)[:120]}"
+                _fno_prev_atr_maybe_save()  # B-1939: 15:25-15:30 IST, once a day (never raises)
             return
         # B-1680: one snapshot per tick (cached 60 s) keeps the 15-min change samples flowing; B-1679 (c): the held
         # contract's own quote (cached 25 s) is checked on every 30 s tick.
@@ -50249,6 +50359,7 @@ def _tg_reason(status, detail) -> str:
     d = str(detail or "")
     if d.startswith(REAL_EXIT_ROW_MARK):
         d = d[len(REAL_EXIT_ROW_MARK):]
+    d = d.replace("paper_qty_forced_1", "paper qty forced to 1 by the B-1507 floor")  # B-1938
     d = re.sub(r"\s+", " ", _redact_account_ids(d)).strip()
     return f"{status}" + (f" ({d[:220]})" if d else "")
 
@@ -50307,6 +50418,7 @@ def _tg_build_cards(conn, now_ts) -> dict:
                 "sl_type": _tg_sl_type(conn, cat, strategy, symbol), "executed": executed,
                 "reason": None if executed else _tg_reason(status, detail), "ts": ts, "day": day}
         card["pfnet"], card["hold_days"] = _tg_strategy_stats(strategy)
+        card["paper_qty_forced"] = "paper_qty_forced_1" in str(detail or "")  # B-1938 grey card
         if executed:
             if prow:
                 card["entry"] = prow.get("entry_price") or price
