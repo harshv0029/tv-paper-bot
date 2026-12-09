@@ -43,17 +43,13 @@ jobs:
           done
       - name: Archive View 6 paper trades (B-1719)
         run: |
-          # Upstash stays the restore source; this is the permanent copy. Rows only grow, so a server answer
-          # with fewer rows than git (a partial table after a restart) never replaces the archive.
+          # Upstash stays the restore source; this is the permanent copy. B-1940: git rows + server rows merged
+          # once per key (server copy wins), so a partial or deduplicated server table never shrinks the archive.
           f=docs/tables/fno_momo_paper_trades.json
           if curl --compressed -sS --retry 4 --retry-delay 5 --retry-connrefused -m 45 \
                "https://tv-paper-bot-gdan.onrender.com/fno-momo-paper-export" -o /tmp/fmp.json \
              && jq -e '.rows' /tmp/fmp.json > /dev/null; then
-            n=$(jq '.rows|length' /tmp/fmp.json); g=0
-            [ -f $f ] && g=$(jq '.rows|length' $f)
-            if [ "$n" -lt "$g" ]; then echo "paper trades: server $n < git $g, keeping git copy"
-            elif [ -f $f ] && [ "$(jq -S .rows /tmp/fmp.json)" = "$(jq -S .rows $f)" ]; then echo "paper trades: no change"
-            else jq --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '{rows: .rows, synced_at_utc: $ts}' /tmp/fmp.json > $f; fi
+            python3 scripts/merge_paper_archive.py $f /tmp/fmp.json tag,contract,opened_ts  # B-1940 union + dedup
           else echo "skip paper trades (fetch failed)"; fi
       - name: Archive View 7 multi-leg paper trades (B-1801)
         run: |
@@ -61,11 +57,7 @@ jobs:
           if curl --compressed -sS --retry 4 --retry-delay 5 --retry-connrefused -m 45 \
                "https://tv-paper-bot-gdan.onrender.com/fno-ml-paper-export" -o /tmp/fml.json \
              && jq -e '.rows' /tmp/fml.json > /dev/null; then
-            n=$(jq '.rows|length' /tmp/fml.json); g=0
-            [ -f $f ] && g=$(jq '.rows|length' $f)
-            if [ "$n" -lt "$g" ]; then echo "View 7 trades: server $n < git $g, keeping git copy"
-            elif [ -f $f ] && [ "$(jq -S .rows /tmp/fml.json)" = "$(jq -S .rows $f)" ]; then echo "View 7 trades: no change"
-            else jq --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '{rows: .rows, synced_at_utc: $ts}' /tmp/fml.json > $f; fi
+            python3 scripts/merge_paper_archive.py $f /tmp/fml.json tag,underlying,opened_ts  # B-1940 union + dedup
           else echo "skip View 7 trades (fetch failed)"; fi
       - name: Commit if changed
         run: |
