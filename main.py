@@ -49705,6 +49705,7 @@ def _fno_opt_viab_slot(d: dict, idx: int) -> dict | None:
 # branch (never main), as a UNION with the remote rows, and the first read after a wipe merges the git copy back.
 # Upstash (generic mirror) stays the first restore; git covers an Upstash wipe/pause. Newest saved_at wins either way.
 _FNO_OPT_VIAB_GIT_PATH = "docs/option_viability.json"
+_FNO_OPT_VIAB_SHIPPED_IN_TESTS = False  # B-1946
 FNO_OPT_VIAB_GIT_KEEP = 20
 _FNO_OPT_VIAB_GIT_STATE: dict = {"restored": False, "last_push": None}
 
@@ -49774,12 +49775,17 @@ def _fno_opt_viab_push_git() -> bool:
 def _fno_opt_viab_git_rows() -> list:
     """History rows from the shipped docs/option_viability.json and the side branch's public raw copy. Never raises."""
     out = []
-    try:
-        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), _FNO_OPT_VIAB_GIT_PATH), encoding="utf-8") as f:
-            d = json.load(f)
-        out += (d.get("history") if isinstance(d, dict) else d) or []
-    except Exception:  # noqa: BLE001
-        pass
+    # B-1946: the history ships with the app (docs/option_viability.json), so a restart whose Upstash and raw-git reads
+    # both fail can no longer fall back to an older definition (2026-12-09: the live rule read the 03-Dec avg_min 1
+    # version instead of the 08-Dec 13:26 IST avg_min 7 save). Tests read it only when they opt in.
+    if not os.environ.get("PYTEST_CURRENT_TEST") or _FNO_OPT_VIAB_SHIPPED_IN_TESTS:
+        try:
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), _FNO_OPT_VIAB_GIT_PATH),
+                      encoding="utf-8") as f:
+                d = json.load(f)
+            out += (d.get("history") if isinstance(d, dict) else d) or []
+        except Exception:  # noqa: BLE001
+            pass
     if not os.environ.get("PYTEST_CURRENT_TEST"):
         try:
             repo = os.environ.get("GITHUB_SYNC_REPO", "harshv0029/tv-paper-bot")
