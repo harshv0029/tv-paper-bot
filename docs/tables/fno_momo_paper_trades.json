@@ -40904,7 +40904,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 5.0, \"oi_change\": 0.0, \"oi_build\": \"flat\", \"oi_change_basis\": \"since 11:28 IST\", \"iv_pct\": 18.22, \"delta\": -0.2999, \"gamma\": 0.000282, \"theta_per_day\": -9.0412, \"vega_per_vol_pt\": 23.5009, \"theta_frac\": 0.0377, \"days_to_expiry\": 20.16}, \"index_pct\": -0.05, \"nifty_pct\": -0.05, \"rank\": 1, \"gate\": \"basic\"}",
    "trough_price": 239.8,
    "price_path": "[[1796796216.7,239.8],[1796796321.9,239.8]]"
+  },
+  {
+   "tag": "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_c3_all__long_opt__5m__trail5_hold90__v1",
+   "day": "2026-12-09",
+   "status": "open",
+   "contract": "BANKNIFTY 65100 CE 29-Dec-2026",
+   "underlying": "BANKNIFTY",
+   "option_type": "CE",
+   "opened_ts": 1796796921.5992622,
+   "entry_price": 774.85,
+   "peak_price": 774.85,
+   "stop_price": 736.1075,
+   "last_price": 774.85,
+   "last_ts": 1796796921.5992622,
+   "entry_pchange": 1.27,
+   "open_reason": "ATM+7 BANKNIFTY (ATM 64400.0) best score 1.55 of all ATM +-10 legs, 3034 contracts, index 0.32% / NIFTY 0.05%, gate atmchain_v1; OI long_buildup, IV 16.63%, delta 0.4283, theta -29.2662/day (3.8% of premium); 5m 0.05% / 15m 4.5% / 1h None%, IV vs index median 17.04%, 20.16 days to expiry, OI change 43.0 (since 11:20 IST)",
+   "close_ts": null,
+   "close_price": null,
+   "close_reason": null,
+   "gross_pct": null,
+   "net_pct": null,
+   "stop_at_exit": null,
+   "observed_exit_price": null,
+   "observed_net_pct": null,
+   "entry_meta": "{\"metrics\": {\"oi\": 1785.0, \"oi_change\": 43.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 11:20 IST\", \"iv_pct\": 16.63, \"delta\": 0.4283, \"gamma\": 0.000156, \"theta_per_day\": -29.2662, \"vega_per_vol_pt\": 59.3609, \"theta_frac\": 0.0378, \"days_to_expiry\": 20.16, \"chg15_pct\": 4.5, \"chg5_pct\": 0.05, \"score\": 1.55, \"leverage\": 35.58}, \"index_pct\": 0.32, \"nifty_pct\": 0.05, \"rank\": 7, \"gate\": \"atmchain_v1\"}",
+   "trough_price": 774.85,
+   "price_path": "[[1796796921.6, 774.85]]"
   }
  ],
- "synced_at_utc": "2026-12-09T06:05:40Z"
+ "synced_at_utc": "2026-12-09T06:15:40Z"
 }
