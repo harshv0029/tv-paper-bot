@@ -39990,7 +39990,7 @@
   {
    "tag": "fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1",
    "day": "2026-12-09",
-   "status": "open",
+   "status": "closed",
    "contract": "BANKNIFTY 65200 CE 29-Dec-2026",
    "underlying": "BANKNIFTY",
    "option_type": "CE",
@@ -39998,22 +39998,22 @@
    "entry_price": 768.35,
    "peak_price": 768.35,
    "stop_price": 752.983,
-   "last_price": 768.35,
-   "last_ts": 1796788056.7404659,
+   "last_price": 749.85,
+   "last_ts": 1796788241.6022975,
    "entry_pchange": 6.74,
    "open_reason": "BANKNIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 368 contracts, index 0.06% / NIFTY 0.01%, gate basic on atm10_top5; OI n/a, IV 18.3%, delta 0.3996, theta -30.8114/day (4.0% of premium)",
-   "close_ts": null,
-   "close_price": null,
-   "close_reason": null,
-   "gross_pct": null,
-   "net_pct": null,
-   "stop_at_exit": null,
-   "observed_exit_price": null,
-   "observed_net_pct": null,
+   "close_ts": 1796788241.6022975,
+   "close_price": 749.85,
+   "close_reason": "trailing_sl",
+   "gross_pct": -2.4078,
+   "net_pct": -3.2078,
+   "stop_at_exit": 752.983,
+   "observed_exit_price": 749.85,
+   "observed_net_pct": -3.2078,
    "entry_meta": "{\"metrics\": {\"oi\": 1904.0, \"oi_change\": null, \"oi_build\": null, \"oi_change_basis\": null, \"iv_pct\": 18.3, \"delta\": 0.3996, \"gamma\": 0.00014, \"theta_per_day\": -30.8114, \"vega_per_vol_pt\": 58.414, \"theta_frac\": 0.0401, \"days_to_expiry\": 20.26}, \"index_pct\": 0.06, \"nifty_pct\": 0.01, \"rank\": 40, \"gate\": \"basic\"}",
-   "trough_price": 768.35,
-   "price_path": "[[1796788056.7, 768.35]]"
+   "trough_price": 749.85,
+   "price_path": "[[1796788056.7,768.35],[1796788241.6,749.85]]"
   }
  ],
- "synced_at_utc": "2026-12-09T03:50:09Z"
+ "synced_at_utc": "2026-12-09T03:52:20Z"
 }
