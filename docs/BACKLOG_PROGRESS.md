@@ -388,7 +388,7 @@ Total rows: 1698 | closed: 1083 | not closed: 615
 | B-1914 | P1 | FIXED | 2026-12-08 13:00 IST view-speed re-measure (run 48010595097) after B-1911/B-1913: Views 1-3/7 now 0.3-3.5 s... | owed, needs |
 | B-1918 | P1 | OPEN | 2026-12-08 user thumb rule "Render view load time must be at max 10 seconds" (CLAUDE.md + rules file + 4 PM... |  |
 | B-1919 | P1 | OPEN | View 7 (paper) barely trades and its exits go stale: 26 trades since 2 Dec, all 14 trades of 3-4 Dec closed... |  |
-| B-1926 | P1 | UNKNOWN | index | needs |
+| B-1926 | P1 | UNKNOWN | index | owed, needs |
 | B-1927 | P1 | OPEN | 2026-12-08: table-git-sync never archived View 6/7 paper rows for 08-Dec (last copy 07-Dec 17:49 IST): the ... |  |
 | B-1928 | P1 | BUILT | 2026-12-08 09:51 IST: the real BHARATFORG short was covered by news_exit on "'upper circuit' reported by mo... |  |
 | B-1930 | P1 | BUILT | 2026-12-08 (user: "use swing trade entries as trigger for entry into the future of those symbols ... once t... | needs |
