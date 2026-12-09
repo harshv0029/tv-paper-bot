@@ -123,6 +123,9 @@ def card_text(card: dict, changes=None, is_new=False) -> str:
     if n.get("exit"):
         head = "TRADE CLOSED" if not is_new else head
     lines = [f"{head} ({card.get('when_ist') or ''} IST)".replace(" ( IST)", "")]
+    at = card.get("attempt_ist")  # B-1942: a card sent later than its attempt shows when the attempt really happened
+    if at and at != card.get("when_ist"):
+        lines.append(f"Attempted at {at} IST")
     if changes:
         lines.append("Changed: " + "; ".join(f"{label[k]} {o or '-'} -> {v or '-'}" for k, o, v in changes))
     lines = [esc(x) for x in lines]

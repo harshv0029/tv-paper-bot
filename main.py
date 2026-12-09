@@ -27045,6 +27045,13 @@ def _generic_hydrate_table(conn, table: str) -> bool:
         if table == "fno_momo_paper_trades":
             _momo_paper_dedupe(conn)  # B-1926
         return ok
+    if table == "fno_momo_paper_trades":
+        # B-1943: merged on the trade key, never INSERT OR REPLACE by id - an Upstash row whose id matched a row the git
+        # restore had just inserted overwrote that different trade (72 View 6 rows lost at the 2026-12-09 restart)
+        n = _momo_paper_merge_into_db(conn, rows)
+        if n:
+            print(f"[table_mirror] B-1943: merged {n} fno_momo_paper_trades row(s) from Upstash")
+        return True
     restored = 0
     for row in rows:
         keep = {k: v for k, v in row.items() if k in cols}
@@ -29337,17 +29344,17 @@ def _maybe_place_swing_option_leg(conn, symbol, strategy):
             _log_signal_shadow(conn, strategy, symbol, "long", False, "option leg: strategy below PFnet floor", hard_gate=True)
             return
         if conn.execute("SELECT 1 FROM real_fo_positions WHERE leg_key = ?", (leg_key,)).fetchone():
-            _log_real_fo_attempt(conn, leg_key, "B", "skipped_already_open")
+            _log_real_fo_attempt(conn, leg_key, "B", "skipped_already_open", detail=f"swing strategy_tag={strategy}")  # B-1945
             return
         _n = ist_now()
         if _n.hour * 60 + _n.minute >= swing_entry_cutoff_min(_n):
-            _log_real_fo_attempt(conn, leg_key, "B", "skipped_after_entry_cutoff")
+            _log_real_fo_attempt(conn, leg_key, "B", "skipped_after_entry_cutoff", detail=f"swing strategy_tag={strategy}")  # B-1945
             return
         import kotak_live_feed, nse_fo_chain
         tick = kotak_live_feed.get_live_ticks().get(symbol)
         spot = float(tick["ltp"]) if tick and tick.get("ltp") else 0.0
         if spot <= 0:
-            _log_real_fo_attempt(conn, leg_key, "B", "skipped_no_live_tick")
+            _log_real_fo_attempt(conn, leg_key, "B", "skipped_no_live_tick", detail=f"swing strategy_tag={strategy}")  # B-1945
             return
         # B-1386/B-1384: hold window = min(market hours to expiry, strategy hold hours). Take the nearest expiry
         # that covers the full hold (rolls to next month in expiry week); else the nearest leaving one session.
@@ -42008,6 +42015,36 @@ def _momo_paper_merge_rows(remote: list, local: list) -> list:
     return sorted(out.values(), key=lambda r: (float(r.get("opened_ts") or 0), str(r.get("tag")), str(r.get("contract"))))
 
 
+_MOMO_PAPER_RECOVERED_PATH = "docs/recovered/fno_momo_paper_trades_recovered.json"  # B-1943
+
+
+def _momo_paper_merge_into_db(conn, rows: list) -> int:
+    """B-1770/B-1943: merge View 6 paper rows into SQLite on (tag, opened_ts, contract), never on id: a missing row is
+    inserted, a more advanced row replaces the local one, nothing local is ever overwritten by a different trade that
+    happens to share its id (ids restart after a wipe). Then the B-1926 dedupe. Returns rows inserted or updated."""
+    n = 0
+    local = {_momo_paper_key(dict(r)): dict(r) for r in conn.execute("SELECT * FROM fno_momo_paper_trades")}
+    cols = _generic_mirror_table_columns(conn, "fno_momo_paper_trades")
+    for r in _momo_paper_merge_rows(rows, []):
+        k = _momo_paper_key(r)
+        have = local.get(k)
+        keep = {c: v for c, v in r.items() if c in cols and c != "id"}
+        if not keep:
+            continue
+        if have is None:
+            conn.execute(f"INSERT INTO fno_momo_paper_trades ({','.join(keep)}) VALUES "
+                         f"({','.join('?' for _ in keep)})", tuple(keep.values()))
+        elif _momo_paper_rank(r) > _momo_paper_rank(have):
+            conn.execute(f"UPDATE fno_momo_paper_trades SET {','.join(c + ' = ?' for c in keep)} WHERE id = ?",
+                         tuple(keep.values()) + (have["id"],))
+        else:
+            continue
+        n += 1
+    conn.commit()
+    _momo_paper_dedupe(conn)  # B-1926
+    return n
+
+
 def _momo_paper_git_restore(repo: str) -> bool:
     """B-1770: merges the git copies of View 6's paper trades (Render's state-sync push and the table-git-sync.yml archive
     on main) into SQLite: missing rows are added, a more advanced git row replaces the local one. Public raw reads, no
@@ -42022,28 +42059,16 @@ def _momo_paper_git_restore(repo: str) -> bool:
         resp.raise_for_status()
         reached += 1
         remote += (resp.json() or {}).get("rows") or []
+    try:  # B-1943: rows recovered from git history after the 2026-12-09 10:26 IST restart loss (404 = none)
+        resp = requests.get(f"https://raw.githubusercontent.com/{repo}/main/{_MOMO_PAPER_RECOVERED_PATH}", timeout=6)
+        if resp.status_code == 200:
+            remote += (resp.json() or {}).get("rows") or []
+    except Exception as e:  # noqa: BLE001
+        print(f"[table_mirror] B-1943 recovered View 6 rows not read (non-fatal): {e}")
     n = 0
     if remote:
         with closing(get_db()) as conn:
-            local = {_momo_paper_key(dict(r)): dict(r) for r in conn.execute("SELECT * FROM fno_momo_paper_trades")}
-            cols = _generic_mirror_table_columns(conn, "fno_momo_paper_trades")
-            for r in _momo_paper_merge_rows(remote, []):
-                k = _momo_paper_key(r)
-                have = local.get(k)
-                keep = {c: v for c, v in r.items() if c in cols and c != "id"}
-                if not keep:
-                    continue
-                if have is None:
-                    conn.execute(f"INSERT INTO fno_momo_paper_trades ({','.join(keep)}) VALUES "
-                                 f"({','.join('?' for _ in keep)})", tuple(keep.values()))
-                elif _momo_paper_rank(r) > _momo_paper_rank(have):
-                    conn.execute(f"UPDATE fno_momo_paper_trades SET {','.join(c + ' = ?' for c in keep)} WHERE id = ?",
-                                 tuple(keep.values()) + (have["id"],))
-                else:
-                    continue
-                n += 1
-            conn.commit()
-            _momo_paper_dedupe(conn)  # B-1926
+            n = _momo_paper_merge_into_db(conn, remote)
     if n:
         print(f"[table_mirror] B-1770: merged {n} fno_momo_paper_trades row(s) from the git copies")
     _git_tier_hydrated.add("fno_momo_paper_trades")
@@ -42098,8 +42123,18 @@ def _git_tier_push_side_branch(name: str) -> bool:
                 "ref": f"refs/heads/{_TRACKED_UNION_GIT_BRANCH}", "sha": base.json()["object"]["sha"]})
         sha, remote = None, []
         if cur.status_code == 200:
-            sha = cur.json().get("sha")
-            remote = (json.loads(base64.b64decode(cur.json().get("content") or "").decode() or "{}").get("rows") or [])
+            meta = cur.json()
+            sha = meta.get("sha")
+            content = meta.get("content") or ""
+            if not content.strip() and int(meta.get("size") or 0) > 0:
+                # B-1943: the contents API returns no body for a file over 1 MB (View 6 reached 2.6 MB), so remote was []
+                # and every push overwrote the branch copy with the local rows only. Read the blob (up to 100 MB).
+                blob = requests.get(f"{api}/git/blobs/{sha}", headers=hdr, timeout=20)
+                blob.raise_for_status()
+                content = blob.json().get("content") or ""
+                if not content.strip():
+                    raise RuntimeError(f"B-1943: {path} is {meta.get('size')} bytes but its body could not be read")
+            remote = (json.loads(base64.b64decode(content).decode() or "{}").get("rows") or [])
         elif cur.status_code != 404:
             cur.raise_for_status()
         rows = _git_tier_merge_rows(name, _redact_account_ids(remote), local)  # B-1639: the masked git copy dedupes
@@ -49670,6 +49705,7 @@ def _fno_opt_viab_slot(d: dict, idx: int) -> dict | None:
 # branch (never main), as a UNION with the remote rows, and the first read after a wipe merges the git copy back.
 # Upstash (generic mirror) stays the first restore; git covers an Upstash wipe/pause. Newest saved_at wins either way.
 _FNO_OPT_VIAB_GIT_PATH = "docs/option_viability.json"
+_FNO_OPT_VIAB_SHIPPED_IN_TESTS = False  # B-1946
 FNO_OPT_VIAB_GIT_KEEP = 20
 _FNO_OPT_VIAB_GIT_STATE: dict = {"restored": False, "last_push": None}
 
@@ -49739,12 +49775,17 @@ def _fno_opt_viab_push_git() -> bool:
 def _fno_opt_viab_git_rows() -> list:
     """History rows from the shipped docs/option_viability.json and the side branch's public raw copy. Never raises."""
     out = []
-    try:
-        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), _FNO_OPT_VIAB_GIT_PATH), encoding="utf-8") as f:
-            d = json.load(f)
-        out += (d.get("history") if isinstance(d, dict) else d) or []
-    except Exception:  # noqa: BLE001
-        pass
+    # B-1946: the history ships with the app (docs/option_viability.json), so a restart whose Upstash and raw-git reads
+    # both fail can no longer fall back to an older definition (2026-12-09: the live rule read the 03-Dec avg_min 1
+    # version instead of the 08-Dec 13:26 IST avg_min 7 save). Tests read it only when they opt in.
+    if not os.environ.get("PYTEST_CURRENT_TEST") or _FNO_OPT_VIAB_SHIPPED_IN_TESTS:
+        try:
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), _FNO_OPT_VIAB_GIT_PATH),
+                      encoding="utf-8") as f:
+                d = json.load(f)
+            out += (d.get("history") if isinstance(d, dict) else d) or []
+        except Exception:  # noqa: BLE001
+            pass
     if not os.environ.get("PYTEST_CURRENT_TEST"):
         try:
             repo = os.environ.get("GITHUB_SYNC_REPO", "harshv0029/tv-paper-bot")
@@ -50389,11 +50430,18 @@ def _tg_strategy_stats(tag) -> tuple:
         return None, None
 
 
+def _tg_ist_day(ts) -> str:
+    """B-1945: IST calendar day of an epoch."""
+    return (dt.datetime.fromtimestamp(float(ts or 0), dt.timezone.utc) + dt.timedelta(minutes=IST_OFFSET_MIN)).strftime(
+        "%Y-%m-%d")
+
+
 def _tg_build_cards(conn, now_ts) -> dict:
     """key -> card for every real trade to report now: today's viability-passed equity + F&O entry attempts, every open
     real position, and every earlier card not yet closed (to catch its exit)."""
     cards: dict = {}
     since = now_ts - 86400
+    _tg_today = _tg_ist_day(now_ts)  # B-1945
     pos = {}
     for table, cat in _TG_POS_TABLES:
         try:
@@ -50440,6 +50488,8 @@ def _tg_build_cards(conn, now_ts) -> dict:
     except Exception:  # noqa: BLE001
         rows = []
     for r in rows:
+        if _tg_ist_day(r["ts"]) != _tg_today and not _is_placed_entry_status(r["status"]):
+            continue  # B-1945: a skip from an earlier IST day (inside the 24 h window) is never sent as a NEW card
         key = f"eq|{r['day']}|{r['symbol']}|{r['strategy'] or ''}"
         prev = cards.get(key)
         if prev and prev["executed"] and not _is_placed_entry_status(r["status"]):
@@ -50482,6 +50532,8 @@ def _tg_build_cards(conn, now_ts) -> dict:
     except Exception:  # noqa: BLE001
         frows = []
     for r in frows:
+        if _tg_ist_day(r["ts"]) != _tg_today and not _is_placed_entry_status(r["status"]):
+            continue  # B-1945
         key = f"fo|{r['day']}|{r['leg_key']}"
         prev = cards.get(key)
         if prev and prev["executed"] and not _is_placed_entry_status(r["status"]):
@@ -50531,7 +50583,14 @@ def _tg_cards_pass(conn, now_ts) -> int:
             continue  # a trailing SL coalesces: the next send carries the latest SL
         raw = {k: card.get(k) for k in ("strategy", "pfnet", "hold_days", "symbol", "category", "entry", "exit", "sl",
                                         "sl_type", "executed", "reason", "ts", "day")}
-        if not _tgn.send(_tgn.card_text(dict(card, when_ist=when), changes, is_new=old is None), html_ready=True):
+        try:  # B-1942: the attempt's own IST time (date too when it is not today)
+            _a = dt.datetime.fromtimestamp(float(card.get("ts")), dt.timezone.utc) + dt.timedelta(minutes=IST_OFFSET_MIN)
+            _n = dt.datetime.fromtimestamp(now_ts, dt.timezone.utc) + dt.timedelta(minutes=IST_OFFSET_MIN)
+            attempt_ist = _a.strftime("%H:%M") if _a.date() == _n.date() else _a.strftime("%d-%b %H:%M")
+        except Exception:  # noqa: BLE001
+            attempt_ist = None
+        if not _tgn.send(_tgn.card_text(dict(card, when_ist=when, attempt_ist=attempt_ist), changes, is_new=old is None),
+                         html_ready=True):
             continue
         conn.execute(f"INSERT INTO {_TG_TABLE} (key, card_json, sent_ts, closed) VALUES (?,?,?,?) "
                      "ON CONFLICT(key) DO UPDATE SET card_json = excluded.card_json, sent_ts = excluded.sent_ts, "
