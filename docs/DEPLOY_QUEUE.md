@@ -6,15 +6,15 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
-| B-1905 wiring (clean grid, run 47994981266) + B-1899 + B-1911 + B-1913 outage fix | 766876753 (deploy run 48008519233, 12:41 IST, outage: 80/80 workers stuck) | 2026-12-08 ~11:45 IST user "deploy B-1905 wiring + B-1899 after the clean results" (market hours: deploy as soon as the clean results are committed) | Yes: new wired cells can enter real orders (View 1 viability gate + SL); B-1899 is a read-only GET |
-| B-1926 stage-4 PAPER permutations (Views 5/6/7) + View 6 duplicate-row cleanup | ec73027c8 | 2026-12-08 ~16:45 IST user "Yes" to "deploy B-1926" (08:30 IST queue) | No: paper only (parked markers); dedupe touches paper rows only |
-| B-1928 news clause attribution (multi-company headline) | (this commit) | 2026-12-08 ~16:45 IST user "Yes" to the fix; shown to the user before deploy | Yes: changes which headlines can trigger a real news exit / entry (fewer false hard events) |
-| B-1930 Views 8/9 paper futures (+ option hedge) from View 1-viable equity paper trades | 0ca1b80ac | 2026-12-08 evening IST user "Deploy B-1930? Yes" (08:30 IST queue) | No: paper only, no Kotak order call |
-| B-1933 Telegram trade cards + :20 / 16:00 status (read-only notifications) | a1e11a49b e1ecb4bba | 2026-12-09 ~00:30 IST user "deploy B-1933" (08:30 IST queue) | No: read-only, no order code |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
 |---|---|---|---|
+| B-1905 wiring (clean grid, run 47994981266) + B-1899 + B-1911 + B-1913 outage fix | 766876753 (deploy run 48008519233, 12:41 IST, outage: 80/80 workers stuck) | 2026-12-08 ~11:45 IST user "deploy B-1905 wiring + B-1899 after the clean results" (market hours: deploy as soon as the clean results are committed) | run 48219751457 (2026-12-09 08:47 IST, 08:30 queue) | 08:52:22 (live b1c0ce63073d) |
+| B-1926 stage-4 PAPER permutations (Views 5/6/7) + View 6 duplicate-row cleanup | ec73027c8 | 2026-12-08 ~16:45 IST user "Yes" to "deploy B-1926" (08:30 IST queue) | run 48219751457 (2026-12-09 08:47 IST, 08:30 queue) | 08:52:22 (live b1c0ce63073d) |
+| B-1928 news clause attribution (multi-company headline) | 19ceca2cc | 2026-12-08 ~16:45 IST user "Yes" to the fix; shown to the user before deploy | run 48219751457 (2026-12-09 08:47 IST, 08:30 queue) | 08:52:22 (live b1c0ce63073d) |
+| B-1930 Views 8/9 paper futures (+ option hedge) from View 1-viable equity paper trades | 0ca1b80ac | 2026-12-08 evening IST user "Deploy B-1930? Yes" (08:30 IST queue) | run 48219751457 (2026-12-09 08:47 IST, 08:30 queue) | 08:52:22 (live b1c0ce63073d) |
+| B-1933 Telegram trade cards + :20 / 16:00 status (read-only notifications) | a1e11a49b e1ecb4bba | 2026-12-09 ~00:30 IST user "deploy B-1933" (08:30 IST queue) | run 48219751457 (2026-12-09 08:47 IST, 08:30 queue) | 08:52:22 (live b1c0ce63073d) |
 | B-1914 (View 6 snapshot cache shadowed loop var; frozen Kotak spot) | 45c664018 | 2026-12-08 ~13:18 IST user "Yes" to deploy B-1914 (market hours: deploy now) | run 48013968110 (13:22 IST) | 13:23:25 (live c04e04bf6a7e) |
 | B-1909 (multi-day ghost-delete guard) | 0e22fa4b8 | 2026-12-08 09:4x IST user "deploy B-1909" (market hours: deploy now) | run 47986221008 (2026-12-08 09:53 IST, market-hours deploy) | 09:56:49 (live 7d96d169c) |
 | B-1897 (master switch ON: View 6 real leg 5m close trail + 8% catastrophe SL, limit-at-mid entry, 1 lot) | 20cfd1287 | 2026-12-08 09:4x IST user "deploy B-1897" (B-1899 replay not yet run) | run 47986221008 (2026-12-08 09:53 IST, market-hours deploy) | 09:56:49 (live 7d96d169c) |
