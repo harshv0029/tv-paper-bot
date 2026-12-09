@@ -40080,7 +40080,7 @@
    "peak_price": 156.05,
    "stop_price": 152.929,
    "last_price": 156.05,
-   "last_ts": 1796789048.7352455,
+   "last_ts": 1796789153.6965237,
    "entry_pchange": 10.24,
    "open_reason": "MIDCPNIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 28 contracts, index 0.18% / NIFTY 0.2%, gate basic on atm10_top5; OI short_covering, IV 17.49%, delta 0.3805, theta -6.6282/day (4.2% of premium)",
    "close_ts": null,
@@ -40093,8 +40093,8 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 39.0, \"oi_change\": -3.0, \"oi_build\": \"short_covering\", \"oi_change_basis\": \"since 09:23 IST\", \"iv_pct\": 17.49, \"delta\": 0.3805, \"gamma\": 0.000632, \"theta_per_day\": -6.6282, \"vega_per_vol_pt\": 13.1201, \"theta_frac\": 0.0425, \"days_to_expiry\": 20.25}, \"index_pct\": 0.18, \"nifty_pct\": 0.2, \"rank\": 38, \"gate\": \"basic\"}",
    "trough_price": 156.05,
-   "price_path": "[[1796788960.3,156.05],[1796788973.8,156.05],[1796789048.7,156.05]]"
+   "price_path": "[[1796788960.3,156.05],[1796788973.8,156.05],[1796789048.7,156.05],[1796789107.9,156.05],[1796789153.7,156.05]]"
   }
  ],
- "synced_at_utc": "2026-12-09T04:04:39Z"
+ "synced_at_utc": "2026-12-09T04:05:56Z"
 }
