@@ -50531,7 +50531,14 @@ def _tg_cards_pass(conn, now_ts) -> int:
             continue  # a trailing SL coalesces: the next send carries the latest SL
         raw = {k: card.get(k) for k in ("strategy", "pfnet", "hold_days", "symbol", "category", "entry", "exit", "sl",
                                         "sl_type", "executed", "reason", "ts", "day")}
-        if not _tgn.send(_tgn.card_text(dict(card, when_ist=when), changes, is_new=old is None), html_ready=True):
+        try:  # B-1942: the attempt's own IST time (date too when it is not today)
+            _a = dt.datetime.fromtimestamp(float(card.get("ts")), dt.timezone.utc) + dt.timedelta(minutes=IST_OFFSET_MIN)
+            _n = dt.datetime.fromtimestamp(now_ts, dt.timezone.utc) + dt.timedelta(minutes=IST_OFFSET_MIN)
+            attempt_ist = _a.strftime("%H:%M") if _a.date() == _n.date() else _a.strftime("%d-%b %H:%M")
+        except Exception:  # noqa: BLE001
+            attempt_ist = None
+        if not _tgn.send(_tgn.card_text(dict(card, when_ist=when, attempt_ist=attempt_ist), changes, is_new=old is None),
+                         html_ready=True):
             continue
         conn.execute(f"INSERT INTO {_TG_TABLE} (key, card_json, sent_ts, closed) VALUES (?,?,?,?) "
                      "ON CONFLICT(key) DO UPDATE SET card_json = excluded.card_json, sent_ts = excluded.sent_ts, "
