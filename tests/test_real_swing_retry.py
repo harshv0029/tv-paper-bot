@@ -97,7 +97,7 @@ def test_entry_within_tolerance_proceeds():
 def test_entry_beyond_tolerance_skipped():
     _fresh_db()
     os.environ["REAL_SWING_TRADING_ENABLED"] = "YES"
-    patches = _entry_patches(ltp=105.0)  # 5% above entry_price=100.0, beyond the 2% band
+    patches = _entry_patches(ltp=95.0)  # 5% below entry_price=100.0 (good way for a long; B-1949: adverse rests a limit)
     started = [p.start() for p in patches]
     try:
         with closing(main.get_db()) as conn:

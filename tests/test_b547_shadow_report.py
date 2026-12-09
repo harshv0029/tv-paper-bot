@@ -27,5 +27,5 @@ def test_report_without_outcomes():
 def test_taken_hooks_present_at_all_three_entry_sites():
     for fn, word in ((main._maybe_place_real_entry, "real long entry placed"),
                      (main._maybe_place_real_short_entry, "real short entry placed"),
-                     (main._maybe_place_real_swing_entry, "real swing entry placed")):
+                     (main._swing_long_entry_filled, "real swing entry placed")):  # B-1949 post-fill helper
         assert word in inspect.getsource(fn), fn.__name__
