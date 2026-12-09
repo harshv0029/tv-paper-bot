@@ -22,7 +22,7 @@ Total rows: 1700 | closed: 1083 | not closed: 617
 | DONE-MERGED | 22 |
 | SUPERSEDED | 19 |
 | DONE-PENDING-VERIFY | 16 |
-| PARKED | 13 |
+| PARKED | 14 |
 | P3 | 9 |
 | RESEARCH | 9 |
 | IN | 8 |
@@ -70,7 +70,6 @@ Total rows: 1700 | closed: 1083 | not closed: 617
 | B-1807 | 1 |
 | B-1866 | 1 |
 | FIXED | 1 |
-| NEEDS-OWNER | 1 |
 | BUILDING | 1 |
 
 ## Counts by priority (all rows / not closed)
@@ -395,7 +394,7 @@ Total rows: 1700 | closed: 1083 | not closed: 617
 | B-1930 | P1 | BUILT | 2026-12-08 (user: "use swing trade entries as trigger for entry into the future of those symbols ... once t... | needs |
 | B-1933 | P1 | BUILT | 2026-12-08 (user: "connect to telegram bot about your fired trades - those who pass viability gate ... if t... | needs |
 | B-1934 | P1 | OPEN | 2026-12-09 |  |
-| B-1936 | P1 | NEEDS-OWNER | 2026-12-09 | needs, owner |
+| B-1936 | P1 | PARKED | 2026-12-09 | needs |
 | B-1937 | P1 | OPEN | View 6 single-leg options: no entry possible 09:15-09:30 IST (user 2026-12-09 "Make it executable") | needs |
 | B-1939 | P1 | OPEN | View 6 ATR-stop variants: use yesterday's saved index 5-min ATR at the open (user 2026-12-09 "save it at da... | needs |
 | B-1940 | P1 | OPEN | View 6/7 paper archive frozen since 07-Dec (B-1927 follow-up, 09-Dec 09:40 IST check) | blocked, needs, follow-up |
