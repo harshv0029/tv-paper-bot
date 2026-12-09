@@ -170675,7 +170675,31 @@
    "prev_state": "short 2",
    "new_state": "no position",
    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 28364,
+   "ts": 1796806880.0952532,
+   "symbol": "ETERNAL.NS",
+   "kotak_trading_symbol": "ETERNAL-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2\", \"opened_at\": 1796791803.430504, \"day\": \"2026-12-09\", \"entry_price\": 402.15, \"stop_loss\": null, \"qty\": 13}}"
+  },
+  {
+   "id": 28365,
+   "ts": 1796806880.1018913,
+   "symbol": "POLICYBZR.NS",
+   "kotak_trading_symbol": "POLICYBZR-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band_mr__short__15m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2\", \"opened_at\": 1796801664.3588707, \"day\": \"2026-12-09\", \"entry_price\": 1233.0, \"stop_loss\": null, \"qty\": 2}}"
   }
  ],
- "synced_at_utc": "2026-12-09T08:59:42Z"
+ "synced_at_utc": "2026-12-09T09:01:40Z"
 }
