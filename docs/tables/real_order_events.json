@@ -170447,7 +170447,115 @@
    "prev_state": "queued at open",
    "new_state": "dropped",
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
+  },
+  {
+   "id": 28345,
+   "ts": 1796788018.9150908,
+   "symbol": "WAAREEENER.NS",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "queued_trigger_dropped",
+   "order_id": null,
+   "prev_state": "queued at open",
+   "new_state": "dropped",
+   "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing sector_rotation__momentum_n200_main1p__long__1d__atr6d0_flclose_h20_l1_n3__v1: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs2435.60 - capped to 0 by remaining daily cap Rs30773.34 (max 12) and/or real capital Rs30773.34 (max 12)"
+  },
+  {
+   "id": 28346,
+   "ts": 1796788019.9355607,
+   "symbol": "OFSS.NS",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "queued_trigger_dropped",
+   "order_id": null,
+   "prev_state": "queued at open",
+   "new_state": "dropped",
+   "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing sector_rotation__momentum_n200__long__1d__atr6d0_h20_l1_n5__v1: skipped_strategy_not_viable: strategy 'sector_rotation__momentum_n200__long__1d__atr6d0_h20_l1_n5__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
+  },
+  {
+   "id": 28347,
+   "ts": 1796788021.3399198,
+   "symbol": "HCLTECH.NS",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "queued_trigger_dropped",
+   "order_id": null,
+   "prev_state": "queued at open",
+   "new_state": "dropped",
+   "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing sector_rotation__momentum_n200__long__1d__atr6d0_h20_l1_n5__v1: skipped_strategy_not_viable: strategy 'sector_rotation__momentum_n200__long__1d__atr6d0_h20_l1_n5__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
+  },
+  {
+   "id": 28348,
+   "ts": 1796788023.8082108,
+   "symbol": "LAURUSLABS.NS",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "queued_trigger_dropped",
+   "order_id": null,
+   "prev_state": "queued at open",
+   "new_state": "dropped",
+   "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing sector_rotation__momentum_n200_main1p__long__1d__atr6d0_flclose_h20_l5_n5__v1: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs2742.90 - capped to 0 by remaining daily cap Rs30773.34 (max 11) and/or real capital Rs30773.34 (max 11)"
+  },
+  {
+   "id": 28349,
+   "ts": 1796788026.3053977,
+   "symbol": "FORTIS.NS",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "queued_trigger_dropped",
+   "order_id": null,
+   "prev_state": "queued at open",
+   "new_state": "dropped",
+   "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing sector_rotation__momentum_n200_main1p__long__1d__atr6d0_flclose_h20_l5_n5__v1: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs883.60 - capped to 0 by remaining daily cap Rs30773.34 (max 34) and/or real capital Rs30773.34 (max 34)"
+  },
+  {
+   "id": 28350,
+   "ts": 1796788027.138452,
+   "symbol": "DRREDDY.NS",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "queued_trigger_dropped",
+   "order_id": null,
+   "prev_state": "queued at open",
+   "new_state": "dropped",
+   "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing sector_rotation__momentum_n200_main1p__long__1d__atr6d0_flclose_h20_l5_n5__v1: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs1440.70 - capped to 0 by remaining daily cap Rs30773.34 (max 21) and/or real capital Rs30773.34 (max 21)"
+  },
+  {
+   "id": 28351,
+   "ts": 1796788028.8561304,
+   "symbol": "INFY.NS",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "queued_trigger_dropped",
+   "order_id": null,
+   "prev_state": "queued at open",
+   "new_state": "dropped",
+   "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing sector_rotation__momentum_n200_main1p__long__1d__atr6d0_flclose_h20_l3_n5__v1: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs1237.00 - capped to 0 by remaining daily cap Rs30773.34 (max 24) and/or real capital Rs30773.34 (max 24)"
+  },
+  {
+   "id": 28352,
+   "ts": 1796788040.8512928,
+   "symbol": "TCS.NS",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "queued_trigger_dropped",
+   "order_id": null,
+   "prev_state": "queued at open",
+   "new_state": "dropped",
+   "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing sector_rotation__momentum_n200_main1p__long__1d__atr6d0_flclose_h20_l3_n5__v1: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs2700.00 - capped to 0 by remaining daily cap Rs30773.34 (max 11) and/or real capital Rs30773.34 (max 11)"
+  },
+  {
+   "id": 28353,
+   "ts": 1796788040.8568742,
+   "symbol": "MARKET:NSE",
+   "kotak_trading_symbol": null,
+   "leg": "market",
+   "event": "market_open_event",
+   "order_id": null,
+   "prev_state": "closed",
+   "new_state": "open",
+   "detail": "reason: NSE market opened (calendar session window): protection pass, then queued-entry replay | {\"segment\": \"nse\", \"calendar_open\": true, \"ticks\": {\"open\": true, \"reason\": \"2 nse symbols printed new trades today within 120s\", \"symbols\": [\"ENRIN.NS\", \"GLENMARK.NS\"], \"count\": 2, \"segment\": \"nse\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 19.3}, \"replay\": {\"placed\": 0, \"dropped\": 61, \"requeued\": 0, \"considered\": 61}}"
   }
  ],
- "synced_at_utc": "2026-12-09T03:47:12Z"
+ "synced_at_utc": "2026-12-09T03:47:40Z"
 }
