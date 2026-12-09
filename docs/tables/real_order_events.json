@@ -170603,7 +170603,43 @@
    "prev_state": "none",
    "new_state": "resting BUY trigger Rs1283.50",
    "detail": "reason: resting buy-stop placed so the open short is protected"
+  },
+  {
+   "id": 28358,
+   "ts": 1796806690.5144935,
+   "symbol": "ETERNAL.NS",
+   "kotak_trading_symbol": "ETERNAL-EQ",
+   "leg": "short_cover",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "short 13",
+   "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+   "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 28359,
+   "ts": 1796806696.9006236,
+   "symbol": "ETERNAL.NS",
+   "kotak_trading_symbol": "ETERNAL-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261209000178020",
+   "prev_state": "resting @ Rs414.0",
+   "new_state": "cancelled (position covering)",
+   "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 28360,
+   "ts": 1796806706.2112427,
+   "symbol": "ETERNAL.NS",
+   "kotak_trading_symbol": "ETERNAL-EQ",
+   "leg": "short_cover",
+   "event": "confirmed",
+   "order_id": "261209000518315",
+   "prev_state": "short 13",
+   "new_state": "no position",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-09T08:51:10Z"
+ "synced_at_utc": "2026-12-09T08:58:36Z"
 }
