@@ -96,7 +96,7 @@ def test_every_paper_short_swing_insert_has_stop_check_and_mirrors_only_via_real
 
 
 def test_real_entry_places_buy_sl_or_unwinds_and_reconcile_heals_every_5_min():
-    entry = inspect.getsource(main._maybe_place_real_swing_short_entry)
+    entry = inspect.getsource(main._maybe_place_real_swing_short_entry) + inspect.getsource(main._swing_short_entry_filled)  # B-1949
     assert "_ensure_resting_short_sl(" in entry and "place_real_short_cover(" in entry
     assert "SHORT_SWING_OVERNIGHT_PRODUCT_CONFIRMED" in entry and "is_real_swing_trading_enabled" in entry
     assert "_heal_real_swing_short_sl(conn, order_rows)" in inspect.getsource(main._reconcile_real_positions_core)

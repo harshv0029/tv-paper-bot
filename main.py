@@ -1815,6 +1815,33 @@ def init_db():
             )
             """
         )
+        # B-1949 (user 2026-12-09): a swing / swing-short entry whose live price ran away the ADVERSE way beyond the
+        # entry tolerance rests a DAY LIMIT at the signal price instead of skipping. One row per resting order; the
+        # 20 s poller (_pending_limit_entries_poll) moves it to filled / cancelled / expired / rejected. Upstash T1.
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS pending_limit_entries (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                day TEXT NOT NULL,
+                engine TEXT NOT NULL,
+                symbol TEXT NOT NULL,
+                kotak_trading_symbol TEXT,
+                strategy TEXT NOT NULL DEFAULT '',
+                qty INTEGER NOT NULL,
+                limit_price REAL NOT NULL,
+                stop_loss REAL,
+                paper_qty INTEGER,
+                paper_entry_price REAL,
+                order_id TEXT,
+                status TEXT NOT NULL DEFAULT 'resting',
+                filled_qty INTEGER NOT NULL DEFAULT 0,
+                placed_at REAL,
+                expires_at REAL,
+                updated_at REAL,
+                detail TEXT
+            )
+            """
+        )
         # B-1443 (2026-11-02): durable Kotak fill ledger for View 4's ROC KPIs. Kotak positions() is today-only, so
         # each IST day's filled buy/sell qty and value per trading symbol + product is upserted here from Kotak's own
         # numbers (never shrinks within a day), plus one-time 'opening' rows for holdings open when the ledger began
@@ -17618,7 +17645,12 @@ def _real_today_spent_inr(conn) -> float:
         "WHERE day = ? AND side = 'B' AND status = 'confirmed'",
         (today,),
     ).fetchone()
-    return float(row["s"] or 0.0)
+    try:  # B-1949: a resting limit entry reserves its notional (qty x limit price) until it fills or ends
+        held = conn.execute("SELECT COALESCE(SUM(qty * limit_price), 0) FROM pending_limit_entries "
+                            "WHERE status = 'resting'").fetchone()[0]
+    except Exception:  # noqa: BLE001 - a DB without the table reserves nothing
+        held = 0.0
+    return float(row["s"] or 0.0) + float(held or 0.0)
 
 
 _T1_HOLDINGS_MARKER = "T1 holdings"  # exact substring Kotak's own RMS rejection uses
@@ -26229,6 +26261,7 @@ _GENERIC_MIRROR_TABLES = (
     "news_trades",  # B-1541
     "news_paper_variants",  # B-1867 View 5 variants (paper only)
     "pending_open_triggers",  # B-1512
+    "pending_limit_entries",  # B-1949 resting swing limit entries
     "fno_momo_paper_trades",  # B-1676 (paper only)
     "fno_momo_scan_log",  # B-1719 (paper only, git tier)
     "idxopt_futvol",  # B-1746 (paper only, git tier)
@@ -26258,7 +26291,7 @@ _GENERIC_MIRROR_GIT_TIER = ("swing_scan_log", "signal_shadow_log",
 _GENERIC_MIRROR_T1 = ("trading_control", "real_trading_control", "positions", "signal_state", "signal_state_short",
                       "real_fo_positions", "option_state", "signal_state_swing_short", "real_positions_swing_short",
                       "swing_entry_stop", "swing_trail_peak", "swing_exit_variant", "pending_open_triggers",
-                      "corporate_action_applied")
+                      "corporate_action_applied", "pending_limit_entries")  # B-1949
 _GENERIC_MIRROR_UPSTASH_TABLES = tuple(sorted((t for t in _GENERIC_MIRROR_TABLES if t not in _GENERIC_MIRROR_GIT_TIER),
                                               key=lambda t: 0 if t in _GENERIC_MIRROR_T1 else 1))  # stable: T1 first
 # B-1302: loud /health alarm when the mirror itself gets an auth/suspension answer (401/403) from Upstash, separate
@@ -29630,7 +29663,18 @@ def _symbol_held_anywhere(conn, symbol):
     for _tbl in _EQUITY_REAL_TABLES:
         if conn.execute(f"SELECT 1 FROM {_tbl} WHERE symbol = ?", (symbol,)).fetchone():
             return _tbl
+    if _limit_entry_resting(conn, symbol):  # B-1949: a resting limit entry counts as held
+        return "pending_limit_entries"
     return None
+
+
+def _limit_entry_resting(conn, symbol) -> bool:
+    """B-1949: True when a DAY LIMIT entry for this symbol is still resting at Kotak (per the app's row)."""
+    try:
+        return conn.execute("SELECT 1 FROM pending_limit_entries WHERE symbol = ? AND status = 'resting'",
+                            (symbol,)).fetchone() is not None
+    except Exception:  # noqa: BLE001 - a DB without the table (old test fixtures) holds nothing
+        return False
 
 
 ALLOW_SAME_DAY_REENTRY = True
@@ -29980,9 +30024,22 @@ def _maybe_place_real_swing_entry(conn, symbol, paper_qty, paper_entry_price, pa
     # that's drifted too far from what the signal actually confirmed -
     # see SWING_REAL_ENTRY_PRICE_TOLERANCE_PCT's own comment for why this
     # is entry-only, never applied to exits.
+    _limit_px = None  # B-1949: set when the entry rests as a DAY LIMIT at the signal price
     if paper_entry_price > 0:
         deviation_pct = abs(ltp - paper_entry_price) / paper_entry_price * 100
-        if deviation_pct > SWING_REAL_ENTRY_PRICE_TOLERANCE_PCT:
+        if deviation_pct > SWING_REAL_ENTRY_PRICE_TOLERANCE_PCT and ltp > paper_entry_price:
+            # B-1949 (user 2026-12-09): ran away UP (adverse for a long) - rest a DAY LIMIT BUY at the signal price
+            # instead of skipping; every gate below runs as before, sized at the limit price.
+            import kotak_real_orders as _kro
+            _limit_px = _kro.round_limit_price(kotak_symbol, paper_entry_price)
+            if paper_stop_loss and float(paper_stop_loss) >= _limit_px * 0.999:
+                _log_real_attempt(
+                    conn, symbol, "B", "skipped_stop_not_below_price", kotak_trading_symbol=kotak_symbol,
+                    price_est=_limit_px, strategy=strategy,
+                    detail=f"B-1949: strategy stop Rs{float(paper_stop_loss):.2f} is not below the limit price "
+                           f"Rs{_limit_px:.2f}")
+                return
+        elif deviation_pct > SWING_REAL_ENTRY_PRICE_TOLERANCE_PCT:
             _log_real_attempt(
                 conn, symbol, "B", "skipped_price_out_of_tolerance", kotak_trading_symbol=kotak_symbol,
                 price_est=ltp, strategy=strategy,
@@ -29991,6 +30048,9 @@ def _maybe_place_real_swing_entry(conn, symbol, paper_qty, paper_entry_price, pa
                        f"{SWING_REAL_ENTRY_PRICE_TOLERANCE_PCT}%) - not chasing",
             )
             return
+    _live_ltp = ltp  # B-1949: the live price, for the log; `ltp` below is the sizing/order price
+    if _limit_px is not None:
+        ltp = _limit_px
 
     # Same three-way qty cap as the intraday engine's _maybe_place_real_entry:
     # never buy more than the paper signal called for, and never more than
@@ -30067,6 +30127,18 @@ def _maybe_place_real_swing_entry(conn, symbol, paper_qty, paper_entry_price, pa
             _log_real_attempt(conn, symbol, "B", "skipped_stop_outside_price_band", kotak_trading_symbol=kotak_symbol,
                               price_est=ltp, detail=_sl_why, strategy=strategy)
             return
+    _entry_reason = ((f"news entry: confirmed + confident good news ({strategy}); viability gate skipped by user override "
+                      f"2026-11-10, capped at {NEWS_REAL_QTY_CAP} share" if _news_tag else
+                      f"swing entry signal from strategy {strategy} passed the PFnet gate")
+                     + ("" if _var is None else
+                        f"; B-1500 exit variant {_var['mode']} ({_var['registry_tag']}, "
+                        f"{_var.get('ret_per_day')} %/day; "
+                        + ("first viable variant by return per day" if _var_ok else
+                           "no variant passed the viability gate, the strategy's own registry row did") + ")"))
+    if _limit_px is not None:  # B-1949: rest a DAY LIMIT BUY at the signal price; the poller handles the fill
+        _place_limit_swing_entry(conn, "swing", symbol, kotak_symbol, qty, _limit_px, paper_stop_loss, paper_qty,
+                                 paper_entry_price, strategy, _live_ltp, _entry_reason, _size_note)
+        return
     result = kotak_real_orders.place_real_entry(kotak_symbol, qty, ltp)
     if not result.get("ok"):
         print(f"[REAL SWING] entry FAILED for {kotak_symbol}: {result.get('detail')}")
@@ -30076,6 +30148,17 @@ def _maybe_place_real_swing_entry(conn, symbol, paper_qty, paper_entry_price, pa
         )
         return
 
+    _swing_long_entry_filled(conn, symbol, kotak_symbol, result, paper_stop_loss, strategy, _entry_reason,
+                             _size_note, _net_at_decision)
+
+
+def _swing_long_entry_filled(conn, symbol, kotak_symbol, result, paper_stop_loss, strategy, entry_reason,
+                             size_note, net_at_decision):
+    """B-1949: the swing long's post-fill path, shared by the market entry and a filled resting limit: position
+    row, confirmed log + order event, shadow log, resting SL, and the at-market unwind when the SL cannot rest.
+    `result` carries qty, fill_price, order_id, fill_price_confirmed, raw_response."""
+    import kotak_real_orders
+    _size_note, _net_at_decision = size_note, net_at_decision
     real_qty = int(result["qty"])
     real_entry_price = result["fill_price"]
     paper_stop_loss = _swing_stop_below_price(paper_stop_loss, real_entry_price)  # fill slipped below the stop
@@ -30102,14 +30185,7 @@ def _maybe_place_real_swing_entry(conn, symbol, paper_qty, paper_entry_price, pa
         order_id=result["order_id"], prev_state="no position",
         new_state=f"long {real_qty} @ Rs{real_entry_price:.2f}",
         detail=None if result["fill_price_confirmed"] else "fill not yet confirmed by Kotak",
-        reason=(f"news entry: confirmed + confident good news ({strategy}); viability gate skipped by user override "
-                f"2026-11-10, capped at {NEWS_REAL_QTY_CAP} share" if _news_tag else
-                f"swing entry signal from strategy {strategy} passed the PFnet gate")
-               + ("" if _var is None else
-                  f"; B-1500 exit variant {_var['mode']} ({_var['registry_tag']}, "
-                  f"{_var.get('ret_per_day')} %/day; "
-                  + ("first viable variant by return per day" if _var_ok else
-                     "no variant passed the viability gate, the strategy's own registry row did") + ")"),
+        reason=entry_reason,
     )
     _log_signal_shadow(conn, strategy, symbol, "long", True, "real swing entry placed")
 
@@ -33267,6 +33343,10 @@ def _maybe_place_real_swing_short_entry(conn, symbol, paper_qty, paper_entry_pri
             _log_real_attempt(conn, symbol, "S", "skipped_already_open", strategy=strategy,
                               detail=f"symbol already held in {_tbl}")
             return
+    if _limit_entry_resting(conn, symbol):  # B-1949: a resting limit entry counts as held
+        _log_real_attempt(conn, symbol, "S", "skipped_already_open", strategy=strategy,
+                          detail="symbol already held in pending_limit_entries")
+        return
     if _news_gate_entry(conn, symbol, "S", "short", strategy):  # B-1540
         return
     if not _is_strategy_viable_for_real_money(strategy):
@@ -33298,13 +33378,28 @@ def _maybe_place_real_swing_short_entry(conn, symbol, paper_qty, paper_entry_pri
                           price_est=ltp, strategy=strategy,
                           detail=f"strategy stop Rs{float(paper_stop_loss or 0):.2f} is not above live Rs{ltp:.2f} - cannot protect a short")
         return
+    _limit_px = None  # B-1949: set when the short rests as a DAY LIMIT SELL at the signal price
     if paper_entry_price > 0:
         dev = abs(ltp - paper_entry_price) / paper_entry_price * 100
-        if dev > SWING_REAL_ENTRY_PRICE_TOLERANCE_PCT:
+        if dev > SWING_REAL_ENTRY_PRICE_TOLERANCE_PCT and ltp < paper_entry_price:
+            # B-1949 (user 2026-12-09): ran away DOWN (adverse for a short) - rest a DAY LIMIT SELL at the signal
+            # price instead of skipping; every gate below runs as before, sized at the limit price.
+            import kotak_real_orders as _kro
+            _limit_px = _kro.round_limit_price(kotak_symbol, paper_entry_price)
+            if float(paper_stop_loss) <= _limit_px * 1.001:
+                _log_real_attempt(conn, symbol, "S", "skipped_stop_not_above_price", kotak_trading_symbol=kotak_symbol,
+                                  price_est=_limit_px, strategy=strategy,
+                                  detail=f"B-1949: strategy stop Rs{float(paper_stop_loss):.2f} is not above the limit "
+                                         f"price Rs{_limit_px:.2f}")
+                return
+        elif dev > SWING_REAL_ENTRY_PRICE_TOLERANCE_PCT:
             _log_real_attempt(conn, symbol, "S", "skipped_price_out_of_tolerance", kotak_trading_symbol=kotak_symbol,
                               price_est=ltp, strategy=strategy,
                               detail=f"live Rs{ltp:.2f} is {dev:.1f}% from the signal entry Rs{paper_entry_price:.2f}")
             return
+    _live_ltp = ltp  # B-1949: the live price, for the log; `ltp` below is the sizing/order price
+    if _limit_px is not None:
+        ltp = _limit_px
     remaining = _effective_real_daily_cap_inr(conn) - _real_today_spent_inr(conn)
     risk_qty = _real_swing_qty_by_risk(conn, symbol, ltp, paper_stop_loss, short=True) if paper_stop_loss else paper_qty  # B-1387
     _cap_now = get_scheduler_capital_inr()
@@ -33327,12 +33422,24 @@ def _maybe_place_real_swing_short_entry(conn, symbol, paper_qty, paper_entry_pri
         _log_real_attempt(conn, symbol, "S", "skipped_strategy_not_viable", kotak_trading_symbol=kotak_symbol,
                           price_est=ltp, strategy=strategy, detail="entry-time viability re-check failed (B-962)")
         return
+    _entry_reason = f"short-swing entry signal from {strategy} passed the PFnet gate"
+    if _limit_px is not None:  # B-1949: rest a DAY LIMIT SELL at the signal price; the poller handles the fill
+        _place_limit_swing_entry(conn, "swing_short", symbol, kotak_symbol, qty, _limit_px, paper_stop_loss, paper_qty,
+                                 paper_entry_price, strategy, _live_ltp, _entry_reason, "")
+        return
     import kotak_real_orders
     result = kotak_real_orders.place_real_short_entry(kotak_symbol, qty, ltp, product=SHORT_SWING_PRODUCT)
     if not result.get("ok"):
         _log_real_attempt(conn, symbol, "S", "failed", kotak_trading_symbol=kotak_symbol, price_est=ltp,
                           detail=result.get("detail"), raw_response=result.get("raw_response"), strategy=strategy)
         return
+    _swing_short_entry_filled(conn, symbol, kotak_symbol, result, paper_stop_loss, strategy, _entry_reason)
+
+
+def _swing_short_entry_filled(conn, symbol, kotak_symbol, result, paper_stop_loss, strategy, entry_reason):
+    """B-1949: the swing short's post-fill path, shared by the market entry and a filled resting limit: confirmed
+    log + order event, resting BUY-stop, position row, and the immediate cover when the stop cannot rest."""
+    import kotak_real_orders
     real_qty = int(result["qty"])
     fill = result["fill_price"]
     _log_real_attempt(conn, symbol, "S", "confirmed", kotak_trading_symbol=kotak_symbol, qty=real_qty, price_est=fill,
@@ -33341,7 +33448,7 @@ def _maybe_place_real_swing_short_entry(conn, symbol, paper_qty, paper_entry_pri
     _log_real_order_event(conn, symbol, "entry", "confirmed", kotak_trading_symbol=kotak_symbol,
                           order_id=result["order_id"], prev_state="no position",
                           new_state=f"short {real_qty} @ Rs{fill:.2f}",
-                          reason=f"short-swing entry signal from {strategy} passed the PFnet gate")
+                          reason=entry_reason)
     stop = float(paper_stop_loss)
     if stop <= fill * 1.001:  # filled through the stop: keep a valid stop above the fill rather than none
         stop = round(fill * (1 + SWING_FALLBACK_STOP_PCT / 100.0), 2)
@@ -33380,6 +33487,187 @@ def _maybe_place_real_swing_short_entry(conn, symbol, paper_qty, paper_entry_pri
                           new_state=f"resting BUY trigger Rs{sl['trigger_price']:.2f}",
                           reason="resting buy-stop placed with the short-swing entry (no trade without SL)")
     _log_signal_shadow(conn, strategy, symbol, "short", True, "real short-swing entry placed")
+
+
+# B-1949 (user 2026-12-09): resting DAY LIMIT entries for swing / swing-short signals whose live price ran away the
+# adverse way. Wait = rest of today: cancelled at 15:10 IST, nothing carried overnight.
+LIMIT_ENTRY_EXPIRY_MIN = 15 * 60 + 10
+LIMIT_ENTRY_POLL_SECONDS = 20
+_LIMIT_ENTRY_TERMINAL = {"complete", "rejected", "cancelled", "cancelled by user", "cancelledbyuser", "expired"}
+
+
+def _place_limit_swing_entry(conn, engine, symbol, kotak_symbol, qty, limit_px, stop_loss, paper_qty,
+                             paper_entry_price, strategy, live_ltp, entry_reason, size_note) -> None:
+    """B-1949: send the DAY LIMIT (BUY for 'swing', SELL-to-open for 'swing_short') at the signal price, record it
+    in pending_limit_entries, log it, then read its status once (an instant fill is handled now, not in 20 s)."""
+    import kotak_real_orders
+    side = "B" if engine == "swing" else "S"
+    if engine == "swing":
+        res = kotak_real_orders.place_real_limit_entry(kotak_symbol, qty, limit_px)
+    else:
+        res = kotak_real_orders.place_real_short_limit_entry(kotak_symbol, qty, limit_px, product=SHORT_SWING_PRODUCT)
+    if not res.get("ok"):
+        _log_real_attempt(conn, symbol, side, "failed", kotak_trading_symbol=kotak_symbol, price_est=limit_px,
+                          detail=f"B-1949 DAY LIMIT entry not accepted: {res.get('detail')}",
+                          raw_response=res.get("raw_response"), strategy=strategy)
+        return
+    limit = float(res.get("limit_price") or limit_px)
+    n = ist_now()
+    now = time.time()
+    expires_at = now + max(0.0, ((LIMIT_ENTRY_EXPIRY_MIN - (n.hour * 60 + n.minute)) * 60 - n.second))
+    dev = abs(live_ltp - float(paper_entry_price)) / float(paper_entry_price) * 100
+    why = (f"B-1949: live Rs{live_ltp:.2f} ran {dev:.1f}% the adverse way from the signal entry "
+           f"Rs{float(paper_entry_price):.2f} (tolerance {SWING_REAL_ENTRY_PRICE_TOLERANCE_PCT}%); DAY LIMIT "
+           f"{'BUY' if side == 'B' else 'SELL'} {qty} rests at Rs{limit:.2f} until 15:10 IST")
+    cur = conn.execute(
+        "INSERT INTO pending_limit_entries (day, engine, symbol, kotak_trading_symbol, strategy, qty, limit_price, "
+        "stop_loss, paper_qty, paper_entry_price, order_id, status, filled_qty, placed_at, expires_at, updated_at, "
+        "detail) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'resting', 0, ?, ?, ?, ?)",
+        (n.strftime("%Y-%m-%d"), engine, symbol, kotak_symbol, strategy or "", int(qty), limit,
+         float(stop_loss) if stop_loss else None, paper_qty, paper_entry_price, res["order_id"], now, expires_at, now,
+         entry_reason))
+    _log_real_attempt(conn, symbol, side, "limit_entry_resting", kotak_trading_symbol=kotak_symbol, qty=int(qty),
+                      price_est=limit, order_id=res["order_id"], raw_response=res.get("raw_response"),
+                      detail=why + (f"; {size_note}" if size_note else ""), strategy=strategy)
+    _log_real_order_event(conn, symbol, "entry" if side == "B" else "short_entry", "limit_resting",
+                          kotak_trading_symbol=kotak_symbol, order_id=res["order_id"], prev_state="no position",
+                          new_state=f"DAY LIMIT {'BUY' if side == 'B' else 'SELL'} {qty} @ Rs{limit:.2f} resting",
+                          reason=f"{why}; {entry_reason}")
+    conn.commit()
+    _sync_pending_limit_entries(conn)
+    row = conn.execute("SELECT * FROM pending_limit_entries WHERE id = ?", (cur.lastrowid,)).fetchone()
+    try:
+        _pending_limit_entry_check(conn, row)
+    except Exception as e:  # noqa: BLE001 - the 20 s poller re-reads it
+        print(f"[REAL LIMIT] B-1949 first status read failed for {kotak_symbol} (poller retries): {e}")
+
+
+def _sync_pending_limit_entries(conn) -> None:
+    """B-1949: push the table to its Upstash T1 mirror now (the tick sync also covers it). Never raises."""
+    try:
+        sync_generic_tables_external(only=("pending_limit_entries",))
+    except Exception as e:  # noqa: BLE001
+        print(f"[REAL LIMIT] mirror push failed (tick sync will retry): {e}")
+
+
+def _limit_row_update(conn, row, status, filled_qty=None, note=None) -> None:
+    conn.execute("UPDATE pending_limit_entries SET status = ?, filled_qty = COALESCE(?, filled_qty), updated_at = ?, "
+                 "detail = CASE WHEN ? IS NULL THEN detail ELSE COALESCE(detail, '') || ' | ' || ? END WHERE id = ?",
+                 (status, filled_qty, time.time(), note, note, row["id"]))
+    conn.commit()
+    _sync_pending_limit_entries(conn)
+
+
+def _limit_entry_fill(conn, row, st, fqty) -> str:
+    """B-1949: a resting limit filled (whole, or partly at expiry): run the owning engine's normal post-fill path
+    for the filled qty - position row, logs, resting SL, unwind when the SL cannot rest."""
+    fqty = int(fqty)
+    _limit_row_update(conn, row, "filled", filled_qty=fqty)  # first, so no second poll can act on it again
+    avg = st.get("avg_price")
+    result = {"qty": fqty, "fill_price": float(avg) if avg else float(row["limit_price"]), "order_id": row["order_id"],
+              "fill_price_confirmed": avg is not None and st.get("filled_qty") is not None,
+              "raw_response": st.get("row")}
+    reason = (f"B-1949: resting DAY LIMIT filled {fqty}/{row['qty']} @ Rs{result['fill_price']:.2f} "
+              f"(limit Rs{float(row['limit_price']):.2f}); {row['detail'] or ''}")
+    tbl = "real_positions_swing" if row["engine"] == "swing" else "real_positions_swing_short"
+    if conn.execute(f"SELECT 1 FROM {tbl} WHERE symbol = ?", (row["symbol"],)).fetchone():
+        # governance already adopted the fill (5-min pass): it owns the row and its stop; do not insert twice
+        _log_real_order_event(conn, row["symbol"], "entry", "limit_fill_already_tracked",
+                              kotak_trading_symbol=row["kotak_trading_symbol"], order_id=row["order_id"],
+                              prev_state="limit resting", new_state=f"{tbl} row already present",
+                              reason=reason + "; position row already present, left to the 5-min governance heal")
+        return "filled"
+    if row["engine"] == "swing":
+        _swing_long_entry_filled(conn, row["symbol"], row["kotak_trading_symbol"], result, row["stop_loss"],
+                                 row["strategy"], reason, "", get_scheduler_capital_inr())
+    else:
+        _swing_short_entry_filled(conn, row["symbol"], row["kotak_trading_symbol"], result, row["stop_loss"],
+                                  row["strategy"], reason)
+    return "filled"
+
+
+def _pending_limit_entry_check(conn, row) -> str:
+    """B-1949: one resting row against a FRESH Kotak order report (never a cached field). Returns the outcome:
+    filled / rejected / cancelled / expired / resting."""
+    import kotak_real_orders
+    n = ist_now()
+    expired = row["day"] < n.strftime("%Y-%m-%d") or n.hour * 60 + n.minute >= LIMIT_ENTRY_EXPIRY_MIN
+    side = "B" if row["engine"] == "swing" else "S"
+    leg = "entry" if side == "B" else "short_entry"
+    sym, ksym, oid = row["symbol"], row["kotak_trading_symbol"], row["order_id"]
+    st = kotak_real_orders.limit_order_status(oid)
+    s, fq = st.get("status"), int(float(st.get("filled_qty") or 0))
+    if s == "complete":
+        return _limit_entry_fill(conn, row, st, fq or row["qty"])
+    if s == "rejected":
+        _limit_row_update(conn, row, "rejected", note=f"rejected: {st.get('detail')}")
+        _log_real_attempt(conn, sym, side, "failed", kotak_trading_symbol=ksym, price_est=row["limit_price"],
+                          order_id=oid, detail=f"B-1949 resting DAY LIMIT rejected by Kotak: {st.get('detail')}",
+                          strategy=row["strategy"])
+        _log_real_order_event(conn, sym, leg, "limit_rejected", kotak_trading_symbol=ksym, order_id=oid,
+                              prev_state="limit resting", new_state="rejected", detail=st.get("detail"),
+                              reason="B-1949: Kotak rejected the resting limit entry; no position")
+        return "rejected"
+    if s in _LIMIT_ENTRY_TERMINAL:  # cancelled / expired outside the app
+        if fq > 0:
+            return _limit_entry_fill(conn, row, st, fq)
+        _limit_row_update(conn, row, "cancelled", note=f"Kotak status {s}")
+        _log_real_order_event(conn, sym, leg, "limit_cancelled", kotak_trading_symbol=ksym, order_id=oid,
+                              prev_state="limit resting", new_state=str(s),
+                              reason="B-1949: the resting limit entry ended at Kotak unfilled; no position")
+        return "cancelled"
+    if not expired and fq <= 0:
+        return "resting"
+    # B-1949: 15:10 IST expiry, or a PARTIAL fill mid-day: cancel the rest now so the filled shares get their SL at
+    # once (never left unprotected until 15:10 waiting for the remainder).
+    c = kotak_real_orders.cancel_limit_entry(oid)
+    _log_real_order_event(conn, sym, leg, "limit_cancelled" if c.get("ok") else "limit_cancel_failed",
+                          kotak_trading_symbol=ksym, order_id=oid, prev_state="limit resting",
+                          new_state="cancel sent" if c.get("ok") else "may still rest", detail=c.get("detail"),
+                          reason=("B-1949: 15:10 IST expiry of the resting limit entry (nothing carried overnight)"
+                                  if expired else "B-1949: partial fill; rest cancelled so the filled part gets its SL"))
+    st = kotak_real_orders.limit_order_status(oid)  # re-check once: a cancel can race a fill
+    s, fq = st.get("status"), int(float(st.get("filled_qty") or 0))
+    if s == "complete":
+        return _limit_entry_fill(conn, row, st, fq or row["qty"])
+    if fq > 0 and s in _LIMIT_ENTRY_TERMINAL:
+        return _limit_entry_fill(conn, row, st, fq)  # partial: keep the filled part with its SL
+    if s in _LIMIT_ENTRY_TERMINAL or (s == "unknown" and row["day"] < n.strftime("%Y-%m-%d")):
+        _limit_row_update(conn, row, "expired", note=f"expired at 15:10 IST (Kotak status {s})")
+        _log_real_attempt(conn, sym, side, "skipped_limit_expired", kotak_trading_symbol=ksym,
+                          price_est=row["limit_price"], order_id=oid, strategy=row["strategy"],
+                          detail=f"B-1949: DAY LIMIT at Rs{float(row['limit_price']):.2f} did not fill by 15:10 IST; "
+                                 "cancelled, nothing carried overnight")
+        return "expired"
+    return "resting"  # cancel not yet effective / status unreadable: the next poll cancels and re-reads again
+
+
+def _pending_limit_entries_poll(conn) -> dict:
+    """B-1949: every resting limit entry against Kotak's fresh order report. Never raises per row."""
+    out = {}
+    for row in conn.execute("SELECT * FROM pending_limit_entries WHERE status = 'resting' ORDER BY id").fetchall():
+        try:
+            k = _pending_limit_entry_check(conn, row)
+        except Exception as e:  # noqa: BLE001
+            print(f"[REAL LIMIT] B-1949 poll failed for {row['symbol']} (retried in {LIMIT_ENTRY_POLL_SECONDS}s): {e}")
+            k = "error"
+        out[k] = out.get(k, 0) + 1
+    return out
+
+
+def _pending_limit_entries_loop(sleep=time.sleep, rounds=None):
+    """B-1949: own daemon thread, every LIMIT_ENTRY_POLL_SECONDS during NSE market hours. Never raises."""
+    n = 0
+    while rounds is None or n < rounds:
+        try:
+            if _nse_equity_market_open_now():
+                with closing(get_db()) as conn:
+                    if conn.execute("SELECT 1 FROM pending_limit_entries WHERE status = 'resting'").fetchone():
+                        _pending_limit_entries_poll(conn)
+        except Exception as e:  # noqa: BLE001
+            print(f"[REAL LIMIT] B-1949 poller pass failed (non-fatal): {e}")
+        n += 1
+        sleep(LIMIT_ENTRY_POLL_SECONDS)
 
 
 def _retry_deferred_swing_short_covers(conn) -> int:
@@ -36814,6 +37102,8 @@ async def _start_scheduler():
         _BACKGROUND_THREADS_STARTED = True
         threading.Thread(target=_git_tier_push_loop, name="git-tier-push", daemon=True).start()  # B-1349
         threading.Thread(target=_unprotected_backcheck_loop, name="unprotected-backcheck", daemon=True).start()  # B-1354
+        if not os.environ.get("PYTEST_CURRENT_TEST"):
+            threading.Thread(target=_pending_limit_entries_loop, name="limit-entry-poll", daemon=True).start()  # B-1949
         if not os.environ.get("PYTEST_CURRENT_TEST"):
             threading.Thread(target=_generic_mirror_push_loop, name="upstash-push", daemon=True).start()  # B-1878
             _GENERIC_PUSH_THREAD_STARTED = True

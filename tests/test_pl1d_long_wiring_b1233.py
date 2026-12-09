@@ -37,4 +37,4 @@ def test_stop_always_attached_live():
     assert "stop_loss" in inspect.getsource(main.pl1d_long_entry_signal)
     src = inspect.getsource(main._pl1d_try_entry)
     assert "initial_stop_loss" in src and "_maybe_place_real_swing_entry" in src
-    assert "entry_sl_failed_unwind" in inspect.getsource(main._maybe_place_real_swing_entry)
+    assert "entry_sl_failed_unwind" in inspect.getsource(main._swing_long_entry_filled)  # B-1949 post-fill helper

@@ -74,7 +74,7 @@ def test_structural_scan_invoked_and_sl_attached():
     src = inspect.getsource(main._envelope_long_1h_try_entry)
     assert "initial_stop_loss" in src and "_maybe_place_real_swing_entry" in src and "envelope_fade_entry_signal" in src
     assert "ENVELOPE_LONG_LIVE_CELLS" in inspect.getsource(main._run_swing_scan_pass)
-    assert "entry_sl_failed_unwind" in inspect.getsource(main._maybe_place_real_swing_entry)
+    assert "entry_sl_failed_unwind" in inspect.getsource(main._swing_long_entry_filled)  # B-1949 post-fill helper
 
 
 def test_try_entry_opens_paper_row_with_stop(monkeypatch):

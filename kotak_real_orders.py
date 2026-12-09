@@ -622,6 +622,70 @@ def place_real_short_entry(kotak_trading_symbol: str, qty: int, ltp: float, prod
     }
 
 
+def _place_day_limit(kotak_trading_symbol: str, qty: int, limit_price: float, side: str, product: str) -> dict:
+    """B-1949: one DAY LIMIT order at `limit_price` (tick-rounded here, at the Kotak boundary). Same never-raises /
+    rejection-confirmed discipline as place_real_entry. Returns ok, order_id, limit_price and the first status read;
+    a resting (unfilled) order is ok=True - the caller's poller reads the fresh order report for the fill."""
+    try:
+        client = kotak_neo.login()
+    except Exception as e:
+        return {"ok": False, "detail": f"login failed: {e}"}
+    limit = _round_to_tick(float(limit_price), _tick_size_for(kotak_trading_symbol))
+    if limit <= 0:
+        return {"ok": False, "detail": f"precheck failed: limit price {limit_price!r} is not positive"}
+    try:
+        resp = client.place_order(
+            exchange_segment="nse_cm",
+            product=product,
+            price=str(limit),
+            order_type="L",
+            quantity=str(qty),
+            validity="DAY",
+            trading_symbol=kotak_trading_symbol,
+            transaction_type=side,
+        )
+    except Exception as e:
+        return {"ok": False, "detail": f"place_order raised: {e}"}
+    order_id = resp.get("nOrdNo") if isinstance(resp, dict) else None
+    if not order_id:
+        return {"ok": False, "detail": f"no order id in response: {resp}", "raw_response": resp}
+    status = _confirm_order_status(order_id)
+    if status["status"] == "rejected":
+        return _rejected_result(order_id, status, resp)
+    return {"ok": True, "order_id": str(order_id), "raw_response": resp, "limit_price": limit,
+            "status": status["status"], "filled_qty": status["filled_qty"], "avg_price": status["avg_price"],
+            "requested_qty": qty}
+
+
+@_records_send("entry", "real DAY LIMIT BUY entry resting at the signal price (B-1949)")
+def place_real_limit_entry(kotak_trading_symbol: str, qty: int, limit_price: float, product: str = "CNC") -> dict:
+    """B-1949: the swing long's DAY LIMIT BUY at the signal entry price, used when the live price ran away > the
+    entry tolerance the adverse way. Same product rule as place_real_entry (B-1578). Never raises."""
+    return _place_day_limit(kotak_trading_symbol, qty, limit_price, "B", _long_product(product))
+
+
+@_records_send("short_entry", "real DAY LIMIT SELL-to-open short entry resting at the signal price (B-1949)")
+def place_real_short_limit_entry(kotak_trading_symbol: str, qty: int, limit_price: float, product: str = "MIS") -> dict:
+    """B-1949: the short mirror of place_real_limit_entry (SELL to open, caller's product as place_real_short_entry)."""
+    return _place_day_limit(kotak_trading_symbol, qty, limit_price, "S", product)
+
+
+def limit_order_status(order_id: str) -> dict:
+    """B-1949: a FRESH order-report read for a resting limit (never a cached field); see _confirm_order_status."""
+    return _confirm_order_status(order_id)
+
+
+def cancel_limit_entry(order_id: str) -> dict:
+    """B-1949: cancel a resting limit entry by order id. Goes through cancel_real_order, so the send is recorded
+    (B-1557 sink) exactly once. Never raises."""
+    return cancel_real_order(order_id)
+
+
+def round_limit_price(kotak_trading_symbol: str, price: float) -> float:
+    """B-1949: the signal entry price rounded to the symbol's tick, so sizing uses the price the order rests at."""
+    return _round_to_tick(float(price), _tick_size_for(kotak_trading_symbol))
+
+
 def _close_with_in_flight_note(kotak_trading_symbol: str, close_side: str, qty: int, send) -> dict:
     """B-1581: a market close is sent under the symbol's stop lock with the in-flight note set first, so no stop
     placement can interleave with it; the note keeps the order id on success and is dropped on any failure."""

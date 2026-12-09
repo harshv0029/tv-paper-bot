@@ -95,7 +95,7 @@ def test_wiring_sources_present_and_macddiv_in_swing_1h_pass():
     assert "_hourly_with_str_date" in inspect.getsource(main._run_long_swing_1h_pass)
     src = inspect.getsource(main._chan_shape_try_entry)
     assert ("_is_strategy_viable_for_real_money" in src or "_is_strategy_wired" in src) and "_maybe_place_real_swing_entry" in src
-    real = inspect.getsource(main._maybe_place_real_swing_entry)
+    real = (inspect.getsource(main._maybe_place_real_swing_entry) + inspect.getsource(main._swing_long_entry_filled))  # B-1949 post-fill helper
     assert "_load_viable_overrides()" in real and "entry_sl_failed_unwind" in real  # B-962 re-check + B-966 unwind
     assert "reason=" in real
 
