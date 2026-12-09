@@ -170555,7 +170555,19 @@
    "prev_state": "closed",
    "new_state": "open",
    "detail": "reason: NSE market opened (calendar session window): protection pass, then queued-entry replay | {\"segment\": \"nse\", \"calendar_open\": true, \"ticks\": {\"open\": true, \"reason\": \"2 nse symbols printed new trades today within 120s\", \"symbols\": [\"ENRIN.NS\", \"GLENMARK.NS\"], \"count\": 2, \"segment\": \"nse\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 19.3}, \"replay\": {\"placed\": 0, \"dropped\": 61, \"requeued\": 0, \"considered\": 61}}"
+  },
+  {
+   "id": 28354,
+   "ts": 1796791804.6263516,
+   "symbol": "ETERNAL.NS",
+   "kotak_trading_symbol": "ETERNAL-EQ",
+   "leg": "short_entry",
+   "event": "confirmed",
+   "order_id": "261209000177633",
+   "prev_state": "no position",
+   "new_state": "short 13 @ Rs402.15",
+   "detail": "reason: paper short entry signal from strategy chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2 passed the PFnet gate"
   }
  ],
- "synced_at_utc": "2026-12-09T03:47:40Z"
+ "synced_at_utc": "2026-12-09T04:50:08Z"
 }
