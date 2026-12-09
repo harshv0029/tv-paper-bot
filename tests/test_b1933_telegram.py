@@ -7,7 +7,7 @@ def _setup(tmp_path, monkeypatch):
     monkeypatch.setattr(main, "DB_PATH", str(tmp_path / "t.db"))
     main.init_db()
     sent = []
-    monkeypatch.setattr(main._tgn, "send", lambda text: sent.append(text) or True)
+    monkeypatch.setattr(main._tgn, "send", lambda text, html_ready=False: sent.append(text) or True)
     return sent
 
 
@@ -23,7 +23,7 @@ def test_card_diff_and_text():
     ch = tg.diff(a, b)
     assert ch == [("sl", "Rs9.00", "Rs9.50")] and tg.sl_only(ch) and tg.diff(None, b) == []
     txt = tg.card_text({"strategy": "s", "symbol": "X.NS", "entry": 10, "sl": 9.5, "executed": True}, ch)
-    assert "Changed: SL at Rs9.00 -> Rs9.50" in txt and "Executed: YES" in txt and "Reason" not in txt
+    assert "Changed: SL at Rs9.00 -&gt; Rs9.50" in txt and "Executed: YES" in txt and "Reason" not in txt
     assert "Executed: NO" in tg.card_text({"symbol": "Y", "executed": False, "reason": "skipped_no_cash"}, is_new=True)
 
 
@@ -59,7 +59,7 @@ def test_cards_viability_filter_skip_reason_sl_update_and_exit(tmp_path, monkeyp
         c.commit()
         assert main._tg_cards_pass(c, t0 + 130) == 0                        # SL-only change coalesces (5 min)
         assert main._tg_cards_pass(c, t0 + 400) == 1
-        assert "Changed: SL at Rs195.00 -> Rs197.00" in sent[-1]
+        assert "Changed: SL at Rs195.00 -&gt; Rs197.00" in sent[-1]
         c.execute("DELETE FROM real_positions")
         _attempt(c, t0 + 500, "CCC.NS", "confirmed", price=210.0, detail=main.REAL_EXIT_ROW_MARK + " trail hit", side="S")
         assert main._tg_cards_pass(c, t0 + 560) == 1

@@ -50228,6 +50228,23 @@ def _tg_exit_row(conn, symbol, after_ts, fo=False):
                         "ORDER BY ts LIMIT 1", (symbol, REAL_EXIT_ROW_MARK + "%", after_ts)).fetchone()
 
 
+def _tg_strategy_stats(tag) -> tuple:
+    """B-1935 (user 2026-12-09): (PFnet, average holding days) of the strategy's registry backtest, shown under the
+    strategy name on the Telegram card. PFnet is the same effective_pfnet the viability gate uses. (None, None) when
+    the tag has no registry metrics. Never raises."""
+    try:
+        import strategy_registry as sr
+        name = _STRATEGY_TAG_TO_REGISTRY_NAME.get(tag or "") or tag
+        strat = _registry_entry(name) if name else None
+        if strat is None or strat.metrics is None:
+            return None, None
+        pf = sr.effective_pfnet(strat)
+        hrs = getattr(strat.metrics, "avg_held_hrs", None)
+        return pf, (None if hrs is None else round(float(hrs) / sr.TRADING_HOURS_PER_DAY, 2))
+    except Exception:  # noqa: BLE001
+        return None, None
+
+
 def _tg_build_cards(conn, now_ts) -> dict:
     """key -> card for every real trade to report now: today's viability-passed equity + F&O entry attempts, every open
     real position, and every earlier card not yet closed (to catch its exit)."""
@@ -50256,6 +50273,7 @@ def _tg_build_cards(conn, now_ts) -> dict:
                 "category": _tgn.CATEGORY_LABELS.get(cat, cat), "entry": price, "exit": None, "sl": None,
                 "sl_type": _tg_sl_type(conn, cat, strategy, symbol), "executed": executed,
                 "reason": None if executed else _tg_reason(status, detail), "ts": ts, "day": day}
+        card["pfnet"], card["hold_days"] = _tg_strategy_stats(strategy)
         if executed:
             if prow:
                 card["entry"] = prow.get("entry_price") or price
@@ -50298,6 +50316,7 @@ def _tg_build_cards(conn, now_ts) -> dict:
                 "category": _tgn.CATEGORY_LABELS["options"], "entry": price, "exit": None, "sl": None,
                 "sl_type": "Trailing", "executed": executed,
                 "reason": None if executed else _tg_reason(status, detail), "ts": ts, "day": day}
+        card["pfnet"], card["hold_days"] = _tg_strategy_stats(tag)
         if p:
             card["entry"] = p.get("entry_price") or price
             card["sl"] = p.get("sl_trigger_price")
@@ -50359,15 +50378,15 @@ def _tg_cards_pass(conn, now_ts) -> int:
         n = _tgn.norm(card)
         row = conn.execute(f"SELECT card_json, sent_ts, closed FROM {_TG_TABLE} WHERE key = ?", (key,)).fetchone()
         old = json.loads(row["card_json"]) if row else None
-        oldn = {k: (old or {}).get(k) for k, _ in _tgn.FIELDS} if old else None
+        oldn = {k: old.get(k) for k, _ in _tgn.FIELDS if k in old} if old else None  # B-1935: new fields aren't changes
         changes = _tgn.diff(oldn, n)
         if old is not None and not changes:
             continue
         if old is not None and _tgn.sl_only(changes) and now_ts - float(row["sent_ts"]) < _tgn.SL_ONLY_MIN_GAP_S:
             continue  # a trailing SL coalesces: the next send carries the latest SL
-        raw = {k: card.get(k) for k in ("strategy", "symbol", "category", "entry", "exit", "sl", "sl_type",
-                                        "executed", "reason", "ts", "day")}
-        if not _tgn.send(_tgn.card_text(dict(card, when_ist=when), changes, is_new=old is None)):
+        raw = {k: card.get(k) for k in ("strategy", "pfnet", "hold_days", "symbol", "category", "entry", "exit", "sl",
+                                        "sl_type", "executed", "reason", "ts", "day")}
+        if not _tgn.send(_tgn.card_text(dict(card, when_ist=when), changes, is_new=old is None), html_ready=True):
             continue
         conn.execute(f"INSERT INTO {_TG_TABLE} (key, card_json, sent_ts, closed) VALUES (?,?,?,?) "
                      "ON CONFLICT(key) DO UPDATE SET card_json = excluded.card_json, sent_ts = excluded.sent_ts, "
