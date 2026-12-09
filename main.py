@@ -29344,17 +29344,17 @@ def _maybe_place_swing_option_leg(conn, symbol, strategy):
             _log_signal_shadow(conn, strategy, symbol, "long", False, "option leg: strategy below PFnet floor", hard_gate=True)
             return
         if conn.execute("SELECT 1 FROM real_fo_positions WHERE leg_key = ?", (leg_key,)).fetchone():
-            _log_real_fo_attempt(conn, leg_key, "B", "skipped_already_open")
+            _log_real_fo_attempt(conn, leg_key, "B", "skipped_already_open", detail=f"swing strategy_tag={strategy}")  # B-1945
             return
         _n = ist_now()
         if _n.hour * 60 + _n.minute >= swing_entry_cutoff_min(_n):
-            _log_real_fo_attempt(conn, leg_key, "B", "skipped_after_entry_cutoff")
+            _log_real_fo_attempt(conn, leg_key, "B", "skipped_after_entry_cutoff", detail=f"swing strategy_tag={strategy}")  # B-1945
             return
         import kotak_live_feed, nse_fo_chain
         tick = kotak_live_feed.get_live_ticks().get(symbol)
         spot = float(tick["ltp"]) if tick and tick.get("ltp") else 0.0
         if spot <= 0:
-            _log_real_fo_attempt(conn, leg_key, "B", "skipped_no_live_tick")
+            _log_real_fo_attempt(conn, leg_key, "B", "skipped_no_live_tick", detail=f"swing strategy_tag={strategy}")  # B-1945
             return
         # B-1386/B-1384: hold window = min(market hours to expiry, strategy hold hours). Take the nearest expiry
         # that covers the full hold (rolls to next month in expiry week); else the nearest leaving one session.
@@ -50424,11 +50424,18 @@ def _tg_strategy_stats(tag) -> tuple:
         return None, None
 
 
+def _tg_ist_day(ts) -> str:
+    """B-1945: IST calendar day of an epoch."""
+    return (dt.datetime.fromtimestamp(float(ts or 0), dt.timezone.utc) + dt.timedelta(minutes=IST_OFFSET_MIN)).strftime(
+        "%Y-%m-%d")
+
+
 def _tg_build_cards(conn, now_ts) -> dict:
     """key -> card for every real trade to report now: today's viability-passed equity + F&O entry attempts, every open
     real position, and every earlier card not yet closed (to catch its exit)."""
     cards: dict = {}
     since = now_ts - 86400
+    _tg_today = _tg_ist_day(now_ts)  # B-1945
     pos = {}
     for table, cat in _TG_POS_TABLES:
         try:
@@ -50475,6 +50482,8 @@ def _tg_build_cards(conn, now_ts) -> dict:
     except Exception:  # noqa: BLE001
         rows = []
     for r in rows:
+        if _tg_ist_day(r["ts"]) != _tg_today and not _is_placed_entry_status(r["status"]):
+            continue  # B-1945: a skip from an earlier IST day (inside the 24 h window) is never sent as a NEW card
         key = f"eq|{r['day']}|{r['symbol']}|{r['strategy'] or ''}"
         prev = cards.get(key)
         if prev and prev["executed"] and not _is_placed_entry_status(r["status"]):
@@ -50517,6 +50526,8 @@ def _tg_build_cards(conn, now_ts) -> dict:
     except Exception:  # noqa: BLE001
         frows = []
     for r in frows:
+        if _tg_ist_day(r["ts"]) != _tg_today and not _is_placed_entry_status(r["status"]):
+            continue  # B-1945
         key = f"fo|{r['day']}|{r['leg_key']}"
         prev = cards.get(key)
         if prev and prev["executed"] and not _is_placed_entry_status(r["status"]):
