@@ -170639,7 +170639,43 @@
    "prev_state": "short 13",
    "new_state": "no position",
    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 28361,
+   "ts": 1796806750.222445,
+   "symbol": "POLICYBZR.NS",
+   "kotak_trading_symbol": "POLICYBZR-EQ",
+   "leg": "short_cover",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "short 2",
+   "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+   "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 28362,
+   "ts": 1796806755.4034126,
+   "symbol": "POLICYBZR.NS",
+   "kotak_trading_symbol": "POLICYBZR-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261209000406147",
+   "prev_state": "resting @ Rs1283.5",
+   "new_state": "cancelled (position covering)",
+   "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 28363,
+   "ts": 1796806763.9109898,
+   "symbol": "POLICYBZR.NS",
+   "kotak_trading_symbol": "POLICYBZR-EQ",
+   "leg": "short_cover",
+   "event": "confirmed",
+   "order_id": "261209000519362",
+   "prev_state": "short 2",
+   "new_state": "no position",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-09T08:58:36Z"
+ "synced_at_utc": "2026-12-09T08:59:42Z"
 }
