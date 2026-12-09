@@ -2146,8 +2146,20 @@
    "buy_amt": 0.0,
    "sell_qty": 13.0,
    "sell_amt": 5227.95,
-   "updated_at": 1796801359.5330744
+   "updated_at": 1796801689.4185596
+  },
+  {
+   "day": "2026-12-09",
+   "trdsym": "POLICYBZR-EQ",
+   "prod": "MIS",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 2.0,
+   "sell_amt": 2466.0,
+   "updated_at": 1796801689.4185596
   }
  ],
- "synced_at_utc": "2026-12-09T07:29:51Z"
+ "synced_at_utc": "2026-12-09T07:35:50Z"
 }
