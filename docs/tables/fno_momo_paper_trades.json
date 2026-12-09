@@ -24110,7 +24110,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 16296.0, \"oi_change\": 384.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 10:28 IST\", \"iv_pct\": 14.86, \"delta\": -0.1632, \"gamma\": 0.000491, \"theta_per_day\": -9.221, \"vega_per_vol_pt\": 8.3134, \"theta_frac\": 0.2112, \"days_to_expiry\": 6.19}, \"index_pct\": -0.12, \"nifty_pct\": -0.12, \"rank\": 4, \"gate\": \"basic\"}",
    "trough_price": 40.4,
    "price_path": "[[1796793976.5,43.65],[1796794052.2,43.7],[1796794182.1,43.4],[1796794291.4,40.4]]"
+  },
+  {
+   "tag": "fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1",
+   "day": "2026-12-09",
+   "status": "closed",
+   "contract": "FINNIFTY 28250 PE 29-Dec-2026",
+   "underlying": "FINNIFTY",
+   "option_type": "PE",
+   "opened_ts": 1796794386.326174,
+   "entry_price": 239.8,
+   "peak_price": 239.8,
+   "stop_price": 235.004,
+   "last_price": 239.8,
+   "last_ts": 1796794736.3644285,
+   "entry_pchange": 26.21,
+   "open_reason": "FINNIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 1 contracts, index -0.21% / NIFTY -0.13%, gate basic on atm10_top5; OI flat, IV 17.62%, delta -0.3078, theta -8.747/day (3.6% of premium)",
+   "close_ts": 1796794736.3644285,
+   "close_price": 239.8,
+   "close_reason": "stale_quote_exit",
+   "gross_pct": 0.0,
+   "net_pct": -0.8,
+   "stop_at_exit": 235.004,
+   "observed_exit_price": 239.8,
+   "observed_net_pct": -0.8,
+   "entry_meta": "{\"metrics\": {\"oi\": 5.0, \"oi_change\": 0.0, \"oi_build\": \"flat\", \"oi_change_basis\": \"since 10:28 IST\", \"iv_pct\": 17.62, \"delta\": -0.3078, \"gamma\": 0.000296, \"theta_per_day\": -8.747, \"vega_per_vol_pt\": 23.7503, \"theta_frac\": 0.0365, \"days_to_expiry\": 20.19}, \"index_pct\": -0.21, \"nifty_pct\": -0.13, \"rank\": 1, \"gate\": \"basic\"}",
+   "trough_price": 239.8,
+   "price_path": "[[1796794386.3,239.8],[1796794442.7,239.8],[1796794471.2,239.8],[1796794640.3,239.8],[1796794736.4,239.8]]"
   }
  ],
- "synced_at_utc": "2026-12-09T05:32:38Z"
+ "synced_at_utc": "2026-12-09T05:40:06Z"
 }
