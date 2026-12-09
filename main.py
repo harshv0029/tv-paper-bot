@@ -46043,10 +46043,41 @@ def _fno_chg15_detail(contract: str, price, now_ts: float) -> dict:
             base, base_ts = p, ts  # oldest-first: the last match is the one closest to 15:00
         elif age < FNO_CHG_WINDOW_S:
             break
+    if not base:  # B-1937 open warm-up
+        base, base_ts = _fno_open_warmup_base(_FNO_PX_HIST.get(contract, []), now_ts, FNO_CHG_WINDOW_S)
     pct = round((px / base - 1.0) * 100.0, 2) if base and px > 0 else None
     return {"chg15_pct": pct, "chg15_base_price": base if pct is not None else None,
             "chg15_from_ist": ((dt.datetime.utcfromtimestamp(base_ts) + dt.timedelta(minutes=IST_OFFSET_MIN))
                                .strftime("%H:%M:%S IST") if pct is not None else None)}
+
+
+# B-1937 (user 2026-12-09 ~09:35 IST "I don't see any single leg option trade being executed between 9:15-9:30. Make it
+# executable"): every View 6 gate reads a rolling 5-min / 15-min change whose base must be a sample 5 (15) min old. The
+# tape starts at 09:15, so no variant could fire before ~09:20 (5-min gates) or 09:30 (15-min gates). Inside the first
+# window after the 09:15 open, the base is today's first sample at/after 09:15 that is >= FNO_OPEN_WARMUP_MIN_AGE_S old
+# ("change since the open"); never a pre-open or previous-day sample. Once a full window exists the normal base wins.
+FNO_OPEN_WARMUP_MIN_AGE_S = 60
+
+
+def _fno_session_open_ts(now_ts: float) -> float:
+    """Epoch of 09:15 IST on now_ts's IST day."""
+    d = (dt.datetime.utcfromtimestamp(now_ts) + dt.timedelta(minutes=IST_OFFSET_MIN)).date()
+    return (dt.datetime(d.year, d.month, d.day, 9, 15) - dt.timedelta(minutes=IST_OFFSET_MIN)
+            - dt.datetime(1970, 1, 1)).total_seconds()
+
+
+def _fno_open_warmup_base(samples, now_ts: float, window_s: float):
+    """B-1937: (base, base_ts) from today's first post-09:15 sample while now is inside the first window after the open."""
+    try:
+        open_ts = _fno_session_open_ts(now_ts)
+        if not (open_ts <= now_ts < open_ts + window_s):
+            return None, None
+        for ts, p in samples or []:
+            if ts >= open_ts and now_ts - ts >= FNO_OPEN_WARMUP_MIN_AGE_S and _fno_num(p) > 0:
+                return p, ts
+    except Exception:  # noqa: BLE001
+        pass
+    return None, None
 
 
 def _fno_chg_window(hist: dict, contract: str, price, now_ts: float, window_s: float, max_age_s: float):
@@ -46059,6 +46090,8 @@ def _fno_chg_window(hist: dict, contract: str, price, now_ts: float, window_s: f
             base, base_ts = p, ts
         elif age < window_s:
             break
+    if not base and window_s <= FNO_CHG_WINDOW_S:  # B-1937: 09:15-09:30 open warm-up -> change since the first sample
+        base, base_ts = _fno_open_warmup_base(hist.get(contract, []), now_ts, window_s)
     if not base or px <= 0:
         return None, None
     return round((px / base - 1.0) * 100.0, 2), ((dt.datetime.utcfromtimestamp(base_ts)
