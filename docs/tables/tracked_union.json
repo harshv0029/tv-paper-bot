@@ -9,7 +9,7 @@
       "source": "holding",
       "entry_price": 416.15,
       "stop_loss": 348.38214547293524,
-      "sl_trigger_price": 380.05,
+      "sl_trigger_price": 374.65,
       "strategy": "oneil_leaders__firsthigh__long__1w__atr3_h26_srcmain__nonovl__v2",
       "entry_order_id": "261127000019570",
       "opened_at": 1795751692.4360433,
@@ -41,7 +41,7 @@
       "source": "holding",
       "entry_price": 97.08,
       "stop_loss": 89.50857434953961,
-      "sl_trigger_price": 90.26,
+      "sl_trigger_price": 91.3,
       "strategy": "oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2",
       "entry_order_id": "261130000017260",
       "opened_at": 1796024456.4239068,
@@ -57,7 +57,7 @@
       "source": "holding",
       "entry_price": 244.24,
       "stop_loss": 191.91143144880022,
-      "sl_trigger_price": 241.5,
+      "sl_trigger_price": 247.6,
       "strategy": "sector_rotation__momentum_n200__long__1d__atr6d0_h20_l1_n5__v1",
       "entry_order_id": "261111000159207",
       "opened_at": 1794410846.9747767,
@@ -89,7 +89,7 @@
       "source": "holding",
       "entry_price": 1207.5,
       "stop_loss": 1123.699951171875,
-      "sl_trigger_price": 1158.2,
+      "sl_trigger_price": 1178.5,
       "strategy": "minervini_vcp_livermore",
       "entry_order_id": "261109000519865",
       "opened_at": 1794206983.7167838,
@@ -97,5 +97,5 @@
       "first_seen_day": "2026-11-09"
     }
   ],
-  "synced_at_utc": "2026-12-08T13:47:29Z"
+  "synced_at_utc": "2026-12-09T15:42:59Z"
 }
