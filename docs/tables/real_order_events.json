@@ -170591,7 +170591,19 @@
    "prev_state": "no position",
    "new_state": "short 2 @ Rs1233.00",
    "detail": "reason: paper short entry signal from strategy chan_kalman__band_mr__short__15m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2 passed the PFnet gate"
+  },
+  {
+   "id": 28357,
+   "ts": 1796801685.5784874,
+   "symbol": "POLICYBZR.NS",
+   "kotak_trading_symbol": "POLICYBZR-EQ",
+   "leg": "short_sl",
+   "event": "placed",
+   "order_id": "261209000406147",
+   "prev_state": "none",
+   "new_state": "resting BUY trigger Rs1283.50",
+   "detail": "reason: resting buy-stop placed so the open short is protected"
   }
  ],
- "synced_at_utc": "2026-12-09T07:34:39Z"
+ "synced_at_utc": "2026-12-09T07:36:56Z"
 }
