@@ -3093,3 +3093,14 @@ Profit-booking / exit takeaway: exits that look spectacular in pooled stats (hug
 - Results start 09-Dec; judge per source engine and per hedge variant on net INR and return on capital, n >= 20.
 - Profit-booking / exit takeaway: the future exits exactly when the equity paper trade exits, so any exit improvement
   found for the equity strategy transfers; the hedge's own value at exit is part of the result, never sold separately.
+
+### 2026-12-09 daily review (B-1950, B-1929, View 5 news daily learning)
+- A deploy boot during market hours costs about 20 minutes of degraded scanning: the Upstash restore of real_fo_trades
+  (~24 MB) took 1158 s and starved the 5m equity sweep (10 of 14 sweeps missed, some covered under 10% of combos).
+  Every mid-session deploy therefore has a hidden opportunity cost until B-1950 bounds that table.
+- Queued-at-open triggers that "fail viability" at 09:15 were never viable: the market-closed check runs first by
+  design (B-1373). Not a data flip; no profit lost.
+- News (View 5): 6 passes, 0 errors, 526 headlines, 0 actionable; 4 closed news longs all time, win 0%, -1.48% total.
+  Too few trades to judge (n=4); keep live as is.
+- Profit-booking / exit takeaway: today's two real shorts (ETERNAL, POLICYBZR) exited on the paper state exit within
+  the session; Kotak day P&L +Rs45.99, so costs ate most of it. Judge chan_kalman short exits on n >= 20 trades, not today.
