@@ -50235,19 +50235,33 @@ def _fno_opt_viab_restore_git(conn) -> int:
     if _FNO_OPT_VIAB_GIT_STATE["restored"]:
         return 0
     _FNO_OPT_VIAB_GIT_STATE["fetch_failed"] = False
-    git_rows = _fno_opt_viab_git_rows()
-    if git_rows or not _FNO_OPT_VIAB_GIT_STATE.get("fetch_failed"):
-        _FNO_OPT_VIAB_GIT_STATE["restored"] = True
+    git_rows = _fno_opt_viab_union([], _fno_opt_viab_git_rows())
+    if git_rows:
+        _FNO_OPT_VIAB_GIT_STATE["newest"] = git_rows[0]  # B-1956: the read falls back to it if the insert below fails
     have = {_fno_opt_viab_key({"saved_at": r[0]}) for r in conn.execute("SELECT saved_at FROM fno_option_viability")}
     n = 0
-    for r in _fno_opt_viab_union([], git_rows):
-        if _fno_opt_viab_key(r) not in have:
-            conn.execute("INSERT INTO fno_option_viability (slots, saved_at, saved_by) VALUES (?, ?, ?)",
-                         (json.dumps(r["slots"], separators=(",", ":")), r["saved_at"], r.get("saved_by") or "git"))
-            n += 1
-    if n:
-        conn.commit()
-        print(f"[fno_option_viability] restored {n} definition(s) from git")
+    try:
+        for r in git_rows:
+            if _fno_opt_viab_key(r) not in have:
+                conn.execute("INSERT INTO fno_option_viability (slots, saved_at, saved_by) VALUES (?, ?, ?)",
+                             (json.dumps(r["slots"], separators=(",", ":")), r["saved_at"], r.get("saved_by") or "git"))
+                n += 1
+        if n:
+            conn.commit()
+            print(f"[fno_option_viability] restored {n} definition(s) from git")
+    except Exception as e:  # noqa: BLE001
+        # B-1956 root cause (2026-12-10: the live rule still read the 03-Dec avg_min 1 version a day after B-1946
+        # shipped the 08/09-Dec saves): the once-only flag was set BEFORE these inserts, so a failed insert (e.g. a
+        # locked database under load) was swallowed and never retried until the next restart. Retry on the next read.
+        _FNO_OPT_VIAB_GIT_STATE["last_restore_error"] = f"{type(e).__name__}: {str(e)[:160]}"
+        print(f"[fno_option_viability] git restore insert failed, will retry: {e}")
+        try:
+            conn.rollback()
+        except Exception:  # noqa: BLE001
+            pass
+        return 0
+    if git_rows or not _FNO_OPT_VIAB_GIT_STATE.get("fetch_failed"):
+        _FNO_OPT_VIAB_GIT_STATE["restored"] = True
     return n
 
 
@@ -50259,6 +50273,12 @@ def _fno_opt_viab_slots(conn) -> tuple:
     except Exception as e:  # noqa: BLE001
         print(f"[fno_option_viability] git restore failed (non-fatal): {e}")
     r = conn.execute("SELECT slots, saved_at FROM fno_option_viability ORDER BY saved_at DESC, id DESC LIMIT 1").fetchone()
+    g = _FNO_OPT_VIAB_GIT_STATE.get("newest")
+    if g and (not r or float(g["saved_at"]) > float(r[1] or 0)):
+        # B-1956: never read an older definition than the newest one git / the shipped file holds, even when the local
+        # table could not take the row yet (the restore retries the insert on the next read).
+        _FNO_OPT_VIAB_GIT_STATE["served_from_git"] = True
+        r = (json.dumps(g["slots"]), g["saved_at"])
     if not r:
         return [], None
     try:
@@ -50384,6 +50404,8 @@ def fno_option_viability_get():
             "saved_ist": saved_ist, "variants": ev, "viable_n": sum(1 for e in ev.values() if e["admitted_by"]),
             "parked": sorted(FNO_V6_PARKED_TAGS),  # B-1833: never a real entry
             "restore_pending": _fno_viab_restore_pending("fno_option_viability"),  # B-1809
+            "git_restore": {k: _FNO_OPT_VIAB_GIT_STATE.get(k) for k in  # B-1956: why a definition is (not) the newest
+                            ("restored", "fetch_failed", "last_restore_error", "served_from_git", "last_push")},
             "mode": "live (B-1799): a viable variant's paper entry is also bought for real when the F&O real switch is on"}
 
 

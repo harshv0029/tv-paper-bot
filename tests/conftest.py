@@ -448,3 +448,13 @@ def _order_log_restored_by_default(request, monkeypatch):
         return
     import main
     monkeypatch.setattr(main, "_git_tier_hydrated", set(main._git_tier_hydrated) | {"real_order_events"})
+
+
+@pytest.fixture(autouse=True)
+def _fno_opt_viab_git_state_isolated():
+    """B-1956: the View 6 viability git-restore state (incl. the newest-git fallback row) never leaks between tests."""
+    import main as _m
+    snap = dict(_m._FNO_OPT_VIAB_GIT_STATE)
+    yield
+    _m._FNO_OPT_VIAB_GIT_STATE.clear()
+    _m._FNO_OPT_VIAB_GIT_STATE.update(snap)
