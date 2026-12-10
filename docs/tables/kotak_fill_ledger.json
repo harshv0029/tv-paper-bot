@@ -2162,6 +2162,18 @@
   },
   {
    "day": "2026-12-10",
+   "trdsym": "BDL-EQ",
+   "prod": "MIS",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 6.0,
+   "sell_amt": 7083.0,
+   "updated_at": 1796875894.9202342
+  },
+  {
+   "day": "2026-12-10",
    "trdsym": "GVT&D-EQ",
    "prod": "MIS",
    "source": "kotak_positions",
@@ -2170,8 +2182,8 @@
    "buy_amt": 0.0,
    "sell_qty": 1.0,
    "sell_amt": 4448.9,
-   "updated_at": 1796875581.7624319
+   "updated_at": 1796875894.9202342
   }
  ],
- "synced_at_utc": "2026-12-10T04:07:47Z"
+ "synced_at_utc": "2026-12-10T04:12:39Z"
 }
