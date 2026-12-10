@@ -171911,7 +171911,91 @@
    "prev_state": null,
    "new_state": "cancelled before the exit",
    "detail": "reason: time_exit_backstop: expected exit 2026-12-10 15:00 IST reached (max hold 20 trading days; closed 15:00 IST that day if still open; earlier on stop/target/rule exit)"
+  },
+  {
+   "id": 28467,
+   "ts": 1796895428.1726573,
+   "symbol": "INDUSTOWER.NS",
+   "kotak_trading_symbol": "INDUSTOWER-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 1 @ Rs388.70",
+   "new_state": "market SELL about to be sent to Kotak",
+   "detail": "reason: time_exit_backstop: expected exit 2026-12-10 15:00 IST reached (max hold 20 trading days; closed 15:00 IST that day if still open; earlier on stop/target/rule exit)"
+  },
+  {
+   "id": 28468,
+   "ts": 1796895449.2466683,
+   "symbol": "INDUSTOWER.NS",
+   "kotak_trading_symbol": "INDUSTOWER-EQ",
+   "leg": "exit",
+   "event": "confirmed",
+   "order_id": "261210000775617",
+   "prev_state": "long 1 @ Rs388.70",
+   "new_state": "closed",
+   "detail": "reason: time_exit_backstop: expected exit 2026-12-10 15:00 IST reached (max hold 20 trading days; closed 15:00 IST that day if still open; earlier on stop/target/rule exit)"
+  },
+  {
+   "id": 28469,
+   "ts": 1796895465.1346214,
+   "symbol": "MEESHO.NS",
+   "kotak_trading_symbol": "MEESHO-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261210000012633",
+   "prev_state": null,
+   "new_state": "cancelled before the exit",
+   "detail": "reason: time_exit_backstop: expected exit 2026-12-10 15:00 IST reached (max hold 20 trading days; closed 15:00 IST that day if still open; earlier on stop/target/rule exit)"
+  },
+  {
+   "id": 28470,
+   "ts": 1796895467.2335572,
+   "symbol": "MEESHO.NS",
+   "kotak_trading_symbol": "MEESHO-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 1 @ Rs244.24",
+   "new_state": "market SELL about to be sent to Kotak",
+   "detail": "reason: time_exit_backstop: expected exit 2026-12-10 15:00 IST reached (max hold 20 trading days; closed 15:00 IST that day if still open; earlier on stop/target/rule exit)"
+  },
+  {
+   "id": 28471,
+   "ts": 1796895488.844791,
+   "symbol": "MEESHO.NS",
+   "kotak_trading_symbol": "MEESHO-EQ",
+   "leg": "exit",
+   "event": "confirmed",
+   "order_id": "261210000777342",
+   "prev_state": "long 1 @ Rs244.24",
+   "new_state": "closed",
+   "detail": "reason: time_exit_backstop: expected exit 2026-12-10 15:00 IST reached (max hold 20 trading days; closed 15:00 IST that day if still open; earlier on stop/target/rule exit)"
+  },
+  {
+   "id": 28472,
+   "ts": 1796895535.8690712,
+   "symbol": "MEESHO.NS",
+   "kotak_trading_symbol": "MEESHO-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"sector_rotation__momentum_n200__long__1d__atr6d0_h20_l1_n5__v1\", \"opened_at\": 1794410846.9747767, \"day\": \"2026-11-11\", \"entry_price\": 244.24, \"stop_loss\": 191.91143144880022, \"qty\": 1}}"
+  },
+  {
+   "id": 28473,
+   "ts": 1796895535.9477732,
+   "symbol": "INDUSTOWER.NS",
+   "kotak_trading_symbol": "INDUSTOWER-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"gap__runaway__long__1d__atr4_h20__v1\", \"opened_at\": 1794410845.589804, \"day\": \"2026-11-11\", \"entry_price\": 388.7, \"stop_loss\": 349.1071472167969, \"qty\": 1}}"
   }
  ],
- "synced_at_utc": "2026-12-10T09:40:18Z"
+ "synced_at_utc": "2026-12-10T09:43:09Z"
 }
