@@ -171527,7 +171527,19 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band_mr__short__15m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2\", \"opened_at\": 1796875638.829991, \"day\": \"2026-12-10\", \"entry_price\": 1180.5, \"stop_loss\": null, \"qty\": 6}}"
+  },
+  {
+   "id": 28435,
+   "ts": 1796877593.4278107,
+   "symbol": "MPHASIS.NS",
+   "kotak_trading_symbol": "MPHASIS-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 1 @ Rs2427.70",
+   "new_state": "cancel resting SL/target, then market SELL to be sent to Kotak",
+   "detail": "reason: intraday paper exit: exited_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-10T04:38:16Z"
+ "synced_at_utc": "2026-12-10T04:40:29Z"
 }
