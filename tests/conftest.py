@@ -469,3 +469,16 @@ def _single_leg_budget_unbounded_in_tests(request, monkeypatch):
         return
     import main as _m
     monkeypatch.setattr(_m, "_single_leg_cash_budget", lambda conn: (float("inf"), "test budget unbounded"))
+
+
+@pytest.fixture(autouse=True)
+def _b1959_activity_state_isolated():
+    """B-1959: in-process option volume looks and queued second looks never leak between tests."""
+    import nse_fo_chain
+    nse_fo_chain._VOL_SAMPLES.clear()
+    try:
+        import main as _m
+        _m._option_activity_retries.clear()
+    except Exception:  # noqa: BLE001
+        pass
+    yield

@@ -21129,6 +21129,48 @@ def _maybe_place_real_fo_put_entry(conn, symbol: str, spot: float, strategy_tag:
     return _maybe_place_real_fo_option_entry(conn, symbol, spot, strategy_tag, "put")
 
 
+# B-1959 (user 2026-12-10): a single-leg strike must be trading NOW, every minute ("scattered dots" in the 1-minute
+# candles are skipped). The first call starts a watch: the same entry is re-run every scheduler tick (~30 s), each run
+# records a look at every band strike, and the selector decides only once 5 whole minutes are covered. The watch gives
+# up after OPTION_ACTIVITY_MAX_S (logged). The pending row is logged, so a fired trigger is never dropped silently.
+OPTION_ACTIVITY_RETRY_S = 25
+OPTION_ACTIVITY_MAX_S = 540
+_option_activity_retries: dict = {}  # leg_key -> {"due", "fn", "args", "kw", "first", "running"}
+
+
+def _option_activity_retry(conn, leg_key, err, fn_name, args, kw) -> bool:
+    """True when the selector still needs looks and the watch (re)queued the entry (the caller returns)."""
+    if not str(err or "").startswith("awaiting_activity_look"):
+        return False
+    now = time.time()
+    r = _option_activity_retries.get(leg_key)
+    if r is None:
+        _option_activity_retries[leg_key] = {"due": now + OPTION_ACTIVITY_RETRY_S, "fn": fn_name, "args": tuple(args),
+                                             "kw": dict(kw), "first": now, "requeue": False}
+        _log_real_fo_attempt(conn, leg_key, "B", "pending_activity_check",
+                             detail="B-1959 watching every ATM +-10 strike's 1-minute trading for 5 whole minutes "
+                                    "before choosing (empty or flat minutes are skipped)")
+        return True
+    if now - r["first"] > OPTION_ACTIVITY_MAX_S:
+        return False  # gave up: the caller logs skipped_no_contract with the reason
+    r["due"], r["requeue"] = now + OPTION_ACTIVITY_RETRY_S, True
+    return True
+
+
+def _run_option_activity_retries(conn):
+    now = time.time()
+    for leg_key, r in list(_option_activity_retries.items()):
+        if r["due"] > now:
+            continue
+        r["requeue"] = False
+        try:
+            globals()[r["fn"]](conn, *r["args"], **r["kw"])
+        except Exception as e:  # noqa: BLE001
+            print(f"[REAL F&O] B-1959 activity watch {leg_key} failed (non-fatal): {e}")
+        if not r.get("requeue"):
+            _option_activity_retries.pop(leg_key, None)
+
+
 def _maybe_place_real_fo_option_entry(conn, symbol: str, spot: float, strategy_tag: str | None, right: str = "call",
                                       tag_col: str | None = None):
     """Mirrors a paper long (index OR MCX commodity, entered_long) as a
@@ -21174,8 +21216,12 @@ def _maybe_place_real_fo_option_entry(conn, symbol: str, spot: float, strategy_t
     # the same day) may take its expiry-day contract. MCX keeps the old window (options devolve into futures).
     contract, err = nse_fo_chain.select_nse_option_contract(fo_underlying, spot, right, max_lot_cost=budget,
                                                             min_dte=None if _is_mcx else 0,
-                                                            lots_fn=_single_leg_lots_fn(conn, budget))
+                                                            lots_fn=_single_leg_lots_fn(conn, budget),
+                                                            activity_check=True)
     if contract is None:
+        if _option_activity_retry(conn, leg_key, err, "_maybe_place_real_fo_option_entry",
+                                  (symbol, spot, strategy_tag, right), {"tag_col": tag_col}):
+            return
         _log_real_fo_attempt(conn, leg_key, "B", "skipped_no_contract", detail=f"{err}; {bwhy}")
         return
 
@@ -29642,8 +29688,10 @@ def _maybe_place_equity_option_leg(conn, symbol, strategy, right="call"):
         contract, err = nse_fo_chain.select_nse_option_contract(
             fo_u, spot, right, expiry_ok=lambda e: not nse_fo_chain.must_force_close_before_expiry(
                 fo_u, e.strftime("%Y-%m-%d") if hasattr(e, "strftime") else str(e)[:10]),
-            max_lot_cost=budget, min_dte=0, lots_fn=_single_leg_lots_fn(conn, budget))
+            max_lot_cost=budget, min_dte=0, lots_fn=_single_leg_lots_fn(conn, budget), activity_check=True)
         if contract is None:
+            if _option_activity_retry(conn, leg_key, err, "_maybe_place_equity_option_leg", (symbol, strategy, right), {}):
+                return
             _log_real_fo_attempt(conn, leg_key, "B", "skipped_no_contract", detail=f"{err}; {bwhy}")
             return
         if nse_fo_chain.must_force_close_before_expiry(fo_u, contract["expiry"]):
@@ -29662,7 +29710,8 @@ def _maybe_place_equity_option_leg(conn, symbol, strategy, right="call"):
             (f"call bought beside swing shares: strategy_tag={strategy} swing entry on {symbol}, spot {spot}"
              if right == "call" else
              f"B-1951 put bought beside short entry: strategy_tag={strategy} short entry on {symbol}, spot {spot}")
-            + f"; B-1952 strike {contract.get('strike')} fits {bwhy}",
+            + f"; B-1952 strike {contract.get('strike')} fits {bwhy}; B-1957/B-1959 liquidity "
+              f"{contract.get('liquidity_note') or 'n/a'}",
             budget_inr=budget,
         )
     except Exception as e:
@@ -36217,7 +36266,7 @@ def _fo_tick_steps():
     steps.append(_run_mcx_daily_scan)  # B-1282: first, so the slow strike scan can never starve it (futures counted 1 scan/day); entries gated inside
     steps.append(_run_fo_strike_setup_scan)
     if real_on:
-        steps += [_run_index_swing_option_scan]
+        steps += [_run_index_swing_option_scan, _run_option_activity_retries]
     for fn in steps:
         try:
             with closing(get_db()) as c:

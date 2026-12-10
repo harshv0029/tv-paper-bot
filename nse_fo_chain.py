@@ -389,11 +389,74 @@ LIQ_MIN_VOL_LOTS = 200               # today's traded volume on the strike, in l
 LIQ_MIN_VOL_FRAC_OF_BUSIEST = 0.20   # and at least 20% of the band's busiest strike's volume
 LIQ_MAX_SPREAD_PCT = 3.0             # (ask-bid)/mid, in percent
 LIQ_MAX_QTY_FRAC_OF_VOL = 0.05       # our quantity <= 5% of the strike's volume today
+# B-1959 (user 2026-12-10, TITAN 5200 CE 1m chart: "no movement in one minute candle ... Add conditions for avoiding
+# such trades"): a day total can pass while the strike barely trades now. Two more checks:
+LIQ_MIN_PACE_LOTS_PER_MIN = 5.0      # today's volume / minutes since the open, in lots per minute
+LIQ_MIN_RECENT_LOTS_PER_MIN = 5.0    # volume traded across the watch window, in lots per minute
+# "scattered dots" (user 2026-12-10): 1-minute candles with no trade, or a trade at an unchanged price
+ACT_WINDOW_MIN = 5                   # the band is watched for 5 whole minutes (a look every scheduler tick, ~30 s)
+ACT_MIN_TRADED_MINUTES = 4           # >= 4 of those 5 minutes must show new volume (at most 1 empty minute)
+ACT_MIN_MOVED_MINUTES = 3            # >= 3 of those 5 minutes must close at a different price than the minute before
+_VOL_SAMPLES: dict = {}              # instrument token -> [(ts, cumulative volume, ltp)], in-process, last 30 min
 
 
-def strike_liquid(vol, bid, ask, lot, busiest, oi=None):
+def record_vol_sample(token, vol, ltp=None, now=None):
+    """Store one look (cumulative volume + LTP) and return the strike's activity over the watch window:
+    None until the looks span ACT_WINDOW_MIN whole minutes, else {rate_per_min, traded, moved, minutes}."""
+    import time as _t
+    now = _t.time() if now is None else now
+    v, p = _to_float(vol), _to_float(ltp)
+    hist = [h for h in _VOL_SAMPLES.get(str(token), []) if now - h[0] <= 1800]
+    if v is not None:
+        hist.append((now, v, p))
+    _VOL_SAMPLES[str(token)] = hist[-80:]
+    return activity_stats(hist, now)
+
+
+def activity_stats(hist, now):
+    """Pure. Minute m 'traded' if the last look in m shows more volume than the last look in m-1; 'moved' if its
+    last LTP differs from m-1's. Uses the last ACT_WINDOW_MIN whole minutes before now's minute."""
+    if not hist:
+        return None
+    cur = int(now // 60)
+    last_in = {}
+    for ts, v, p in hist:
+        last_in[int(ts // 60)] = (v, p)  # hist is in time order: keeps the minute's last look
+    mins = list(range(cur - ACT_WINDOW_MIN, cur))  # whole minutes m-5..m-1, each compared with the one before
+    if (cur - ACT_WINDOW_MIN - 1) not in last_in or any(m not in last_in for m in mins):
+        return None
+    traded = moved = 0
+    prev = last_in[cur - ACT_WINDOW_MIN - 1]
+    for m in mins:
+        v, p = last_in[m]
+        traded += v > prev[0]
+        moved += (p is not None and prev[1] is not None and p != prev[1])
+        prev = (v, p)
+    v0 = last_in[cur - ACT_WINDOW_MIN - 1][0]
+    return {"rate_per_min": max(0.0, last_in[cur - 1][0] - v0) / ACT_WINDOW_MIN, "traded": traded, "moved": moved,
+            "minutes": ACT_WINDOW_MIN}
+
+
+def _minutes_since_open(segment, now_ist=None):
+    n = now_ist or dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30)))
+    open_min = 9 * 60 if str(segment).startswith("mcx") else 9 * 60 + 15
+    return max(1.0, n.hour * 60 + n.minute - open_min)
+
+
+def strike_liquid(vol, bid, ask, lot, busiest, oi=None, minutes_open=None, activity=None, check_activity=False):
     """Pure. (True, 'ok') or (False, reason). Fails closed on any unreadable field."""
     vol, bid, ask, oi = _to_float(vol), _to_float(bid), _to_float(ask), _to_float(oi)
+    if check_activity:
+        if vol is not None and minutes_open and vol / lot / minutes_open < LIQ_MIN_PACE_LOTS_PER_MIN:
+            return False, f"pace{vol / lot / minutes_open:.1f}lpm<{LIQ_MIN_PACE_LOTS_PER_MIN:g}"
+        if not activity:
+            return False, "no_activity_window"
+        if activity["traded"] < ACT_MIN_TRADED_MINUTES:
+            return False, f"traded{activity['traded']}of{activity['minutes']}min<{ACT_MIN_TRADED_MINUTES}"
+        if activity["moved"] < ACT_MIN_MOVED_MINUTES:
+            return False, f"moved{activity['moved']}of{activity['minutes']}min<{ACT_MIN_MOVED_MINUTES}"
+        if activity["rate_per_min"] / lot < LIQ_MIN_RECENT_LOTS_PER_MIN:
+            return False, f"recent{activity['rate_per_min'] / lot:.1f}lpm<{LIQ_MIN_RECENT_LOTS_PER_MIN:g}"
     if oi is None or oi < LIQ_MIN_OI_LOTS * lot:
         return False, "no_oi" if oi is None else f"oi{oi / lot:.0f}lots<{LIQ_MIN_OI_LOTS}"
     if vol is None or vol <= 0:
@@ -411,7 +474,7 @@ def strike_liquid(vol, bid, ask, lot, busiest, oi=None):
 
 
 def select_nse_option_contract(underlying: str, spot: float, right: str, expiry_ok=None, max_lot_cost=None,
-                               min_dte=None, band=SINGLE_LEG_STRIKE_BAND, lots_fn=None):
+                               min_dte=None, band=SINGLE_LEG_STRIKE_BAND, lots_fn=None, activity_check=False):
     """Nearest-ATM strike, nearest valid-DTE-window expiry, for
     `underlying`'s `right` ('call'/'put'). Returns (contract_dict, None)
     or (None, reason_str). Mirrors options_pricing.py's
@@ -487,6 +550,7 @@ def select_nse_option_contract(underlying: str, spot: float, right: str, expiry_
                              quote_type="ltp")
         return _extract_ltp(q)
 
+    _picked_note = ""
     if max_lot_cost is not None:
         # B-1952 (user 2026-12-10): "ATM is not necessary but the contract which comes under the budget ... the strike
         # should not be away from ATM by +-10 ... once you fix the strike then decide the qty". Walk from ATM outward
@@ -519,20 +583,28 @@ def select_nse_option_contract(underlying: str, spot: float, right: str, expiry_
                 if px is None or px <= 0:
                     tried.append(f"{s_:g}:no_ltp")
                     continue
-                cands.append((s_, row, px, lot, _to_float(liq.get("volume")), liq.get("bid"), liq.get("ask"),
-                              liq.get("open_interest")))
+                _v = _to_float(liq.get("volume"))
+                cands.append((s_, row, px, lot, _v, liq.get("bid"), liq.get("ask"), liq.get("open_interest"),
+                              record_vol_sample(row["pSymbol"], _v, px)))
             busiest = max([c[4] for c in cands if c[4]] or [0.0])
-            for s_, row, px, lot, vol, bid, ask, oi in cands:
+            if activity_check and cands and all(c[8] is None for c in cands):
+                # B-1959: the band has not been watched for ACT_WINDOW_MIN whole minutes yet - the caller looks again
+                return None, "awaiting_activity_look"
+            _mins = _minutes_since_open(segment)
+            for s_, row, px, lot, vol, bid, ask, oi, recent in cands:
                 cost = px * lot
                 if cost > float(max_lot_cost):
                     tried.append(f"{s_:g}:{cost:.0f}")
                     continue
-                ok, why = strike_liquid(vol, bid, ask, lot, busiest, oi)
+                ok, why = strike_liquid(vol, bid, ask, lot, busiest, oi, minutes_open=_mins, activity=recent,
+                                        check_activity=activity_check)
                 if not ok:
                     tried.append(f"{s_:g}:{why}")
                     continue
                 n = min(int(lots_fn(px, lot) or 0), int((vol * LIQ_MAX_QTY_FRAC_OF_VOL) // lot))
-                tried.append(f"{s_:g}:{cost:.0f}x{n}v{vol:.0f}")
+                tried.append(f"{s_:g}:{cost:.0f}x{n}v{vol:.0f}oi{_to_float(oi) or 0:.0f}"
+                             + (f"r{recent['rate_per_min'] / lot:.1f}lpm t{recent['traded']}m{recent['moved']}"
+                                if recent else ""))
                 if n >= 1 and (best is None or n * lot > best[3] * int(best[1]["lLotSize"])):
                     best = (s_, row, px, n)
         else:
@@ -554,6 +626,7 @@ def select_nse_option_contract(underlying: str, spot: float, right: str, expiry_
         if best is None:
             return None, f"no_liquid_strike_fits_budget:{float(max_lot_cost):.0f} tried " + ",".join(tried[:12])
         atm_strike, atm_row, premium = best[0], best[1], best[2]
+        _picked_note = next((t for t in reversed(tried) if t.startswith(f"{best[0]:g}:")), "")
     else:
         try:
             premium = _ltp(atm_row)
@@ -567,6 +640,7 @@ def select_nse_option_contract(underlying: str, spot: float, right: str, expiry_
         "strike": atm_strike, "premium": round(premium, 2),
         "kotak_trading_symbol": atm_row["pTrdSymbol"], "instrument_token": str(atm_row["pSymbol"]),
         "exchange_segment": segment, "lot_size": int(atm_row["lLotSize"]),
+        "liquidity_note": _picked_note if max_lot_cost is not None and lots_fn is not None else "",
     }, None
 
 
