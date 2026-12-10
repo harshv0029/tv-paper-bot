@@ -171803,7 +171803,67 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: 5-min re-check could not read Kotak's order book, so it placed nothing (an SL may already be live); retried next pass | Kotak order book unreadable after retries (Kotak Neo totp_login failed: too many request received); nothing placed, next pass retries"
+  },
+  {
+   "id": 28458,
+   "ts": 1796889557.4546845,
+   "symbol": "UNIONBANK.NS",
+   "kotak_trading_symbol": "UNIONBANK-EQ",
+   "leg": "sl",
+   "event": "skipped",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: 5-min re-check could not read Kotak's order book, so it placed nothing (an SL may already be live); retried next pass | Kotak order book unreadable after retries (Kotak Neo totp_login failed: too many request received); nothing placed, next pass retries"
+  },
+  {
+   "id": 28459,
+   "ts": 1796889557.5112352,
+   "symbol": "ZYDUSLIFE.NS",
+   "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+   "leg": "sl",
+   "event": "skipped",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: 5-min re-check could not read Kotak's order book, so it placed nothing (an SL may already be live); retried next pass | Kotak order book unreadable after retries (Kotak Neo totp_login failed: too many request received); nothing placed, next pass retries"
+  },
+  {
+   "id": 28460,
+   "ts": 1796889561.2413886,
+   "symbol": "MAHABANK.NS",
+   "kotak_trading_symbol": "MAHABANK-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261210000012696",
+   "prev_state": "no live resting SL at Kotak (holdings + order book checked first)",
+   "new_state": "resting SELL trigger Rs95.69",
+   "detail": "reason: a live SELL SL already covers it at Kotak (fresh order book), adopted, nothing placed"
+  },
+  {
+   "id": 28461,
+   "ts": 1796889563.8761168,
+   "symbol": "MEESHO.NS",
+   "kotak_trading_symbol": "MEESHO-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261210000012633",
+   "prev_state": "no live resting SL at Kotak (holdings + order book checked first)",
+   "new_state": "resting SELL trigger Rs247.55",
+   "detail": "reason: a live SELL SL already covers it at Kotak (fresh order book), adopted, nothing placed"
+  },
+  {
+   "id": 28462,
+   "ts": 1796889564.569214,
+   "symbol": "ABCAPITAL.NS",
+   "kotak_trading_symbol": "ABCAPITAL-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261210000012968",
+   "prev_state": "no live resting SL at Kotak (holdings + order book checked first)",
+   "new_state": "resting SELL trigger Rs373.25",
+   "detail": "reason: a live SELL SL already covers it at Kotak (fresh order book), adopted, nothing placed"
   }
  ],
- "synced_at_utc": "2026-12-10T07:59:47Z"
+ "synced_at_utc": "2026-12-10T08:02:04Z"
 }
