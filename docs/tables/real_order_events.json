@@ -171647,7 +171647,19 @@
    "prev_state": null,
    "new_state": "sl_placed",
    "detail": "reason: initial protective SL right after entry | trailing SL trigger 8.5 (peak 8.75, ltp 8.75)"
+  },
+  {
+   "id": 28445,
+   "ts": 1796880891.8100898,
+   "symbol": "TITAN:CALL",
+   "kotak_trading_symbol": "TITAN26DEC5300CE",
+   "leg": "fo_sl",
+   "event": "sl_modified",
+   "order_id": "261210000287804",
+   "prev_state": null,
+   "new_state": "sl_modified",
+   "detail": "reason: trailing sync | trailing SL trigger 8.95 (peak 9.05, ltp 9.05)"
   }
  ],
- "synced_at_utc": "2026-12-10T05:24:30Z"
+ "synced_at_utc": "2026-12-10T05:35:00Z"
 }
