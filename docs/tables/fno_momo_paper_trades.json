@@ -44985,7 +44985,7 @@
   {
    "tag": "fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1",
    "day": "2026-12-10",
-   "status": "open",
+   "status": "closed",
    "contract": "FINNIFTY 28750 CE 29-Dec-2026",
    "underlying": "FINNIFTY",
    "option_type": "CE",
@@ -44994,25 +44994,25 @@
    "peak_price": 616.2,
    "stop_price": 603.876,
    "last_price": 616.2,
-   "last_ts": 1796875574.56498,
+   "last_ts": 1796875618.6220877,
    "entry_pchange": 11.37,
    "open_reason": "FINNIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 2 contracts, index 0.2% / NIFTY 0.1%, gate basic on atm10_top5; OI long_buildup, IV 19.73%, delta 0.5648, theta -16.1537/day (2.6% of premium)",
-   "close_ts": null,
-   "close_price": null,
-   "close_reason": null,
-   "gross_pct": null,
-   "net_pct": null,
-   "stop_at_exit": null,
-   "observed_exit_price": null,
-   "observed_net_pct": null,
+   "close_ts": 1796875618.6220877,
+   "close_price": 616.2,
+   "close_reason": "confidence_lost_sentiment",
+   "gross_pct": 0.0,
+   "net_pct": -0.8,
+   "stop_at_exit": 603.876,
+   "observed_exit_price": 616.2,
+   "observed_net_pct": -0.8,
    "entry_meta": "{\"metrics\": {\"oi\": 18.0, \"oi_change\": 1.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:17 IST\", \"iv_pct\": 19.73, \"delta\": 0.5648, \"gamma\": 0.000301, \"theta_per_day\": -16.1537, \"vega_per_vol_pt\": 26.0671, \"theta_frac\": 0.0262, \"days_to_expiry\": 19.25}, \"index_pct\": 0.2, \"nifty_pct\": 0.1, \"rank\": 7, \"gate\": \"basic\"}",
    "trough_price": 616.2,
-   "price_path": "[[1796875379.6,616.2],[1796875456.8,616.2],[1796875490.8,616.2],[1796875500.7,616.2],[1796875511.7,616.2],[1796875532.1,616.2],[1796875574.6,616.2]]"
+   "price_path": "[[1796875379.6,616.2],[1796875456.8,616.2],[1796875490.8,616.2],[1796875500.7,616.2],[1796875511.7,616.2],[1796875532.1,616.2],[1796875574.6,616.2],[1796875618.6,616.2]]"
   },
   {
    "tag": "fno_mostactive_momo__top3_max_gain_oigreeks__long_opt__5m__trail2__v1",
    "day": "2026-12-10",
-   "status": "open",
+   "status": "closed",
    "contract": "FINNIFTY 28750 CE 29-Dec-2026",
    "underlying": "FINNIFTY",
    "option_type": "CE",
@@ -45021,20 +45021,20 @@
    "peak_price": 616.2,
    "stop_price": 603.876,
    "last_price": 616.2,
-   "last_ts": 1796875574.6002798,
+   "last_ts": 1796875619.8451393,
    "entry_pchange": 11.37,
    "open_reason": "FINNIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 2 contracts, index 0.2% / NIFTY 0.1%, gate oigreeks on atm10_top5; OI long_buildup, IV 19.73%, delta 0.5648, theta -16.1537/day (2.6% of premium)",
-   "close_ts": null,
-   "close_price": null,
-   "close_reason": null,
-   "gross_pct": null,
-   "net_pct": null,
-   "stop_at_exit": null,
-   "observed_exit_price": null,
-   "observed_net_pct": null,
+   "close_ts": 1796875619.8451393,
+   "close_price": 616.2,
+   "close_reason": "confidence_lost_sentiment",
+   "gross_pct": 0.0,
+   "net_pct": -0.8,
+   "stop_at_exit": 603.876,
+   "observed_exit_price": 616.2,
+   "observed_net_pct": -0.8,
    "entry_meta": "{\"metrics\": {\"oi\": 18.0, \"oi_change\": 1.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:17 IST\", \"iv_pct\": 19.73, \"delta\": 0.5648, \"gamma\": 0.000301, \"theta_per_day\": -16.1537, \"vega_per_vol_pt\": 26.0671, \"theta_frac\": 0.0262, \"days_to_expiry\": 19.25}, \"index_pct\": 0.2, \"nifty_pct\": 0.1, \"rank\": 7, \"gate\": \"oigreeks\"}",
    "trough_price": 616.2,
-   "price_path": "[[1796875380.4,616.2],[1796875459.2,616.2],[1796875490.8,616.2],[1796875500.8,616.2],[1796875511.8,616.2],[1796875533.0,616.2],[1796875574.6,616.2]]"
+   "price_path": "[[1796875380.4,616.2],[1796875459.2,616.2],[1796875490.8,616.2],[1796875500.8,616.2],[1796875511.8,616.2],[1796875533.0,616.2],[1796875574.6,616.2],[1796875619.8,616.2]]"
   },
   {
    "tag": "fno_atmchain_momo__atm10_mom5m15m_idxconfirm_delta_ivrel__long_opt__5m__trail2_hold15__v1",
@@ -45496,5 +45496,5 @@
    "price_path": "[[1796875395.2,162.85],[1796875470.9,139.05],[1796875491.0,139.05],[1796875501.0,139.05],[1796875512.0,133.05],[1796875533.2,133.05],[1796875574.9,110.35]]"
   }
  ],
- "synced_at_utc": "2026-12-10T04:06:25Z"
+ "synced_at_utc": "2026-12-10T04:07:57Z"
 }
