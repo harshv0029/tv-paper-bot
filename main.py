@@ -18581,6 +18581,13 @@ def _maybe_place_real_short_entry(conn, symbol: str):
                           price_est=ltp, detail=_close_why, strategy=strategy_tag)
         return
 
+    _stop_s = paper_row["stop_loss"] if paper_row and paper_row["stop_loss"] else None
+    qty, _fit_why = _real_entry_risk_fit(  # B-1964: realised + open SL risk + this entry <= daily cap
+        loss_check, (float(_stop_s) - ltp) if _stop_s else ltp * REAL_RISK_NO_STOP_PCT / 100.0, qty)
+    if qty < 1:
+        _log_real_attempt(conn, symbol, "S", "skipped_entry_risk_over_loss_budget", kotak_trading_symbol=kotak_symbol,
+                          price_est=ltp, detail=_fit_why, strategy=strategy_tag)
+        return
     import kotak_real_orders
     result = kotak_real_orders.place_real_short_entry(kotak_symbol, qty, ltp)
     if not result.get("ok"):
@@ -18999,6 +19006,13 @@ def _maybe_place_real_entry(conn, symbol: str):
             _lra_tag(conn, symbol, "B", "skipped_stop_outside_price_band", kotak_trading_symbol=kotak_symbol,
                      price_est=ltp, detail=_sl_why)
             return
+    _stop_b = _cap_real_intraday_stop(ltp, paper_row["stop_loss"]) if paper_row and paper_row["stop_loss"] else None
+    qty, _fit_why = _real_entry_risk_fit(  # B-1964: realised + open SL risk + this entry <= daily cap
+        loss_check, (ltp - _stop_b) if _stop_b else ltp * REAL_RISK_NO_STOP_PCT / 100.0, qty)
+    if qty < 1:
+        _lra_tag(conn, symbol, "B", "skipped_entry_risk_over_loss_budget", kotak_trading_symbol=kotak_symbol,
+                 price_est=ltp, detail=_fit_why)
+        return
     result = kotak_real_orders.place_real_entry(kotak_symbol, qty, ltp, **_pkw(INTRADAY_REAL_PRODUCT))
     if result.get("ok"):
         now = time.time()
@@ -21275,6 +21289,8 @@ def _single_leg_lots_fn(conn, budget):
         lc = _real_loss_budget(conn)
         cap, pnl = lc.get("cap_inr"), lc.get("real_pnl_today")
         left = None if cap is None or pnl is None else cap + min(pnl, 0.0)
+        if lc.get("left_inr") is not None:
+            left = lc["left_inr"]  # B-1964: after every open real position's reserved SL loss
     except Exception:  # noqa: BLE001
         left = None
     risk_pct = max(FO_STRIKE_TRAIL_MAX_PCT, FO_OPTION_INITIAL_STOP_PCT) + FO_OPTION_SL_LIMIT_OFFSET_PCT
@@ -21442,7 +21458,8 @@ def _real_fo_buy_contract(conn, leg_key: str, fo_underlying: str, contract: dict
     # not per unit, and refuse when it exceeds what is left of today's loss budget.
     _cap = loss_check.get("cap_inr")
     if _cap is not None and loss_check.get("real_pnl_today") is not None:
-        _left = _cap + min(loss_check["real_pnl_today"], 0.0) - max(extra_reserved_inr or 0.0, 0.0)  # B-1799/B-1797
+        _left = (loss_check["left_inr"] if loss_check.get("left_inr") is not None  # B-1964: every open position
+                 else _cap + min(loss_check["real_pnl_today"], 0.0) - max(extra_reserved_inr or 0.0, 0.0))  # B-1799/B-1797
         # B-1323: worst case is the initial stop PLUS the SL-limit offset (the stop is a limit 5% under
         # its trigger, so a gap can fill that far below), not the 3% stop alone; shrink the lots to fit
         # what is left of the budget instead of skipping the trade.
@@ -22910,6 +22927,17 @@ def _straddle_signal_core(conn, fo_underlying: str, vol_signal, halted: bool, is
                 detail=loss_check["detail"],
             )
         return
+    _st_risk_pct = max(FO_STRIKE_TRAIL_MAX_PCT, FO_OPTION_INITIAL_STOP_PCT) + FO_OPTION_SL_LIMIT_OFFSET_PCT
+    _st_qty, _fit_why = _real_entry_risk_fit(  # B-1964: both legs' SL loss must fit today's realised-loss cap
+        loss_check, (call_c["premium"] + put_c["premium"]) * _st_risk_pct / 100.0, qty,
+        lot=int(call_c.get("lot_size") or 1))
+    if _st_qty < qty:
+        for right, c in (("CE", call_c), ("PE", put_c)):
+            _log_real_fo_attempt(
+                conn, f"{fo_underlying}:STRADDLE-{right}", "B", "skipped_entry_risk_over_loss_budget",
+                kotak_trading_symbol=c["kotak_trading_symbol"], price_est=c["premium"], qty=qty, detail=_fit_why,
+            )
+        return
 
     call_margin = kotak_real_fo_orders.check_margin_affordable(
         call_c["exchange_segment"], call_c["instrument_token"], "B", qty)
@@ -23525,6 +23553,9 @@ def get_real_pnl_today():
         # available right now", used for position sizing, not the cap) so
         # the two are never conflated.
         "real_capital_day_open_inr": round(loss_check["day_open_capital_inr"], 2),
+        "real_loss_cap_account_base_inr": round(loss_check.get("account_base_inr") or 0.0, 2),  # B-1964
+        "real_open_reserved_risk_inr": loss_check.get("open_reserved_inr"),  # B-1964
+        "real_entry_risk_left_inr": loss_check.get("left_inr"),  # B-1964
         "real_capital_available_inr": round(real_capital, 2),
         "real_capital_deployed_inr": real_capital_deployed,
         # Kotak wins: show exactly what limits() returned and when, so a
@@ -23916,6 +23947,9 @@ def get_real_trading_control(request: Request):
             round(max(0.0, real_loss_cap_inr - max(0.0, -real_pnl_today)), 2) if real_pnl_today is not None else None
         ),
         "real_capital_day_open_inr": round(loss_check["day_open_capital_inr"], 2),
+        "real_loss_cap_account_base_inr": round(loss_check.get("account_base_inr") or 0.0, 2),  # B-1964
+        "real_open_reserved_risk_inr": loss_check.get("open_reserved_inr"),  # B-1964
+        "real_entry_risk_left_inr": loss_check.get("left_inr"),  # B-1964
         "open_real_positions": open_positions,
         "t1_restricted_today": t1_restricted_today,
     }
@@ -25690,6 +25724,9 @@ def get_real_fo_control(request: Request):
             round(max(0.0, real_loss_cap_inr - max(0.0, -real_pnl_today)), 2) if real_pnl_today is not None else None
         ),
         "real_capital_day_open_inr": round(loss_check["day_open_capital_inr"], 2),
+        "real_loss_cap_account_base_inr": round(loss_check.get("account_base_inr") or 0.0, 2),  # B-1964
+        "real_open_reserved_risk_inr": loss_check.get("open_reserved_inr"),  # B-1964
+        "real_entry_risk_left_inr": loss_check.get("left_inr"),  # B-1964
         "open_real_fo_positions": open_positions,
         "open_paper_straddles": open_straddles,
     }
@@ -27941,6 +27978,138 @@ def _persist_day_open_capital(today: str, value: float) -> None:
             print(f"[day_open_capital] sync failed (non-fatal): {e}")
 
 
+# B-1964 (user 2026-12-10 "account level daily at max 2% of all invested and idle money should not be breached for
+# loss booked for the day, I mean realised loss", "Build 1964"): the daily realised-loss cap is daily_risk_pct of the
+# whole account (idle cash + money invested in delivery holdings, at cost), not of the free cash alone, and every real
+# entry must fit inside it together with the worst-case SL loss of every open real position.
+REAL_RISK_NO_STOP_PCT = 5.0  # B-1964: an open position with no known stop reserves 5% of its entry value
+_day_open_acct_cache: dict = {"day": None, "value": None, "retry_at": 0.0}
+_DAY_OPEN_ACCT_REDIS_KEY = "tv_paper_bot:day_open_account_value:v1"
+
+
+def _kotak_holdings_cost_inr() -> float | None:
+    """B-1964: money invested in Kotak delivery holdings (qty x average buy price, every cash segment). None when the
+    holdings() call fails or answers in an unknown shape (the cap then falls back to cash only: stricter, never looser)."""
+    try:
+        import kotak_neo
+        resp = kotak_neo.holdings()
+        rows = resp.get("data") if isinstance(resp, dict) else None
+        if not isinstance(rows, list):
+            return None
+    except Exception:  # noqa: BLE001
+        return None
+    tot = 0.0
+    for r in rows:
+        try:
+            if not isinstance(r, dict) or not str(r.get("exchangeSegment") or "").endswith("_cm"):
+                continue
+            q, a = float(r.get("quantity", 0) or 0), float(r.get("averagePrice", 0) or 0)
+            if q > 0 and a > 0:
+                tot += q * a
+        except (TypeError, ValueError):
+            continue
+    return round(tot, 2)
+
+
+def _day_open_account_value_inr(conn) -> float:
+    """B-1964: base of the daily realised-loss cap = idle cash + invested (holdings at cost), captured once per IST
+    day and mirrored to Upstash so a restart keeps it. Never below today's cash-only day-open capital (the old base).
+    While holdings cannot be read it returns the cash-only base and retries after 5 min."""
+    today = ist_now().strftime("%Y-%m-%d")
+    cash_open = _day_open_capital_inr(conn)
+    c = _day_open_acct_cache
+    if c["day"] == today and c["value"]:
+        return max(c["value"], cash_open)
+    if UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN and c.get("upstash_miss_day") != today:
+        try:
+            resp = requests.get(f"{UPSTASH_REDIS_REST_URL}/get/{_DAY_OPEN_ACCT_REDIS_KEY}",
+                                headers={"Authorization": f"Bearer {UPSTASH_REDIS_REST_TOKEN}"}, timeout=10)
+            resp.raise_for_status()
+            _upstash_meter(_DAY_OPEN_ACCT_REDIS_KEY, len(getattr(resp, "content", b"") or b""), "get")
+            raw = _upstash_unmask(_DAY_OPEN_ACCT_REDIS_KEY, resp.json().get("result"))
+            saved = json.loads(raw) if raw else {}
+            if saved.get("day") == today and saved.get("value"):
+                c["day"], c["value"] = today, float(saved["value"])
+                return max(c["value"], cash_open)
+            c["upstash_miss_day"] = today
+        except Exception as e:  # noqa: BLE001
+            print(f"[day_open_account] hydrate failed (non-fatal): {e}")
+    if time.time() < c.get("retry_at", 0.0):
+        return cash_open
+    live_cash = get_scheduler_capital_inr()
+    invested = _kotak_holdings_cost_inr()
+    if not live_cash or invested is None:
+        c["retry_at"] = time.time() + 300
+        return cash_open
+    value = round(max(live_cash + invested, cash_open), 2)
+    c["day"], c["value"] = today, value
+    if UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN:
+        try:
+            body = json.dumps({"day": today, "value": value}).encode("utf-8")
+            requests.post(_upstash_set_url(_DAY_OPEN_ACCT_REDIS_KEY),
+                          headers={"Authorization": f"Bearer {UPSTASH_REDIS_REST_TOKEN}"}, data=body, timeout=5)
+            _upstash_meter(_DAY_OPEN_ACCT_REDIS_KEY, len(body), "set")
+        except Exception as e:  # noqa: BLE001
+            print(f"[day_open_account] sync failed (non-fatal): {e}")
+    print(f"[day_open_account] captured Rs{value:.2f} for {today}")
+    return value
+
+
+def _real_open_reserved_risk_inr(conn) -> float:
+    """B-1964: worst-case realised loss still possible today from every OPEN real position, every category: each
+    position's loss if its current stop fills (long: entry - stop, short: stop - entry, never below 0; a position with
+    no known stop reserves REAL_RISK_NO_STOP_PCT of its entry), resting swing limit entries the same way, plus the
+    option legs' reserve (_fno_v6_real_reserved_inr, stop distance + SL-limit offset)."""
+    tot = 0.0
+    for table, short, cols in (("real_positions", False, ("sl_trigger_price",)),
+                               ("real_positions_swing", False, ("sl_trigger_price", "stop_loss")),
+                               ("real_positions_short", True, ("sl_trigger_price",)),
+                               ("real_positions_swing_short", True, ("sl_trigger_price", "stop_loss"))):
+        try:
+            rows = conn.execute(f"SELECT * FROM {table}").fetchall()
+        except Exception:  # noqa: BLE001
+            continue
+        for r in rows:
+            keys = r.keys()
+            q, e = float(r["qty"] or 0), float(r["entry_price"] or 0)
+            stop = next((float(r[k]) for k in cols if k in keys and r[k]), None)
+            unit = e * REAL_RISK_NO_STOP_PCT / 100.0 if not stop else ((stop - e) if short else (e - stop))
+            tot += abs(q) * max(unit, 0.0)
+    try:
+        for r in conn.execute("SELECT engine, qty, filled_qty, limit_price, stop_loss FROM pending_limit_entries "
+                              "WHERE status = 'resting'").fetchall():
+            q, e = float(r["qty"] or 0) - float(r["filled_qty"] or 0), float(r["limit_price"] or 0)
+            stop = float(r["stop_loss"] or 0)
+            short = str(r["engine"]).endswith("short")
+            unit = e * REAL_RISK_NO_STOP_PCT / 100.0 if not stop else ((stop - e) if short else (e - stop))
+            tot += max(q, 0.0) * max(unit, 0.0)
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        tot += _fno_v6_real_reserved_inr(conn)
+    except Exception:  # noqa: BLE001
+        pass
+    return round(tot, 2)
+
+
+def _real_entry_risk_fit(loss_check: dict, unit_risk_inr, qty: int, lot: int = 1):
+    """B-1964: largest qty (whole lots, at most qty) whose worst-case SL loss fits what is left of today's
+    realised-loss cap after today's realised loss and every open position's reserved SL loss.
+    Returns (qty_fit, detail); detail is None when the full qty fits."""
+    left = loss_check.get("left_inr")
+    if left is None or not unit_risk_inr or unit_risk_inr <= 0 or not qty:
+        return qty, None
+    lot = max(int(lot or 1), 1)
+    n = int(max(left, 0.0) // (unit_risk_inr * lot)) * lot
+    if n >= qty:
+        return qty, None
+    return max(n, 0), (f"B-1964 daily realised-loss cap Rs{loss_check.get('cap_inr', 0):.2f} "
+                       f"({loss_check.get('pct')}% of account Rs{loss_check.get('account_base_inr', 0):.2f}): "
+                       f"realised loss Rs{max(0.0, -(loss_check.get('real_pnl_today') or 0.0)):.2f} + open SL risk "
+                       f"Rs{loss_check.get('open_reserved_inr', 0):.2f} leaves Rs{left:.2f}; this entry risks "
+                       f"Rs{unit_risk_inr * qty:.2f} at qty {qty} (Rs{unit_risk_inr:.2f}/unit), fits qty {max(n, 0)}")
+
+
 def _real_loss_budget(conn) -> dict:
     """Single source of truth for the joint (equity + F&O together) real
     daily-loss cap - see the module comment above _day_open_capital_cache.
@@ -27954,23 +28123,31 @@ def _real_loss_budget(conn) -> dict:
     case) or the cap being breached."""
     real_pnl_today = get_real_pnl_today_inr()
     day_open_capital = _day_open_capital_inr(conn)
-    cap_inr = day_open_capital * get_runtime_setting(conn, "daily_risk_pct") / 100
+    pct = get_runtime_setting(conn, "daily_risk_pct")
+    base = _day_open_account_value_inr(conn)  # B-1964: cash + invested, never below the cash-only base
+    cap_inr = base * pct / 100
+    try:
+        reserved = _real_open_reserved_risk_inr(conn)
+    except Exception:  # noqa: BLE001
+        reserved = 0.0
+    extra = {"pct": pct, "account_base_inr": base, "open_reserved_inr": reserved,
+             "left_inr": None if real_pnl_today is None
+             else round(cap_inr - max(0.0, -real_pnl_today) - reserved, 2)}
     if real_pnl_today is None:
         return {
-            "ok": False, "real_pnl_today": None, "cap_inr": cap_inr,
+            "ok": False, "real_pnl_today": None, "cap_inr": cap_inr, **extra,
             "day_open_capital_inr": day_open_capital,
             "detail": f"could not fetch real P&L from Kotak: {_real_trades_cache['error']}",
         }
     if -real_pnl_today >= cap_inr:
         return {
-            "ok": False, "real_pnl_today": real_pnl_today, "cap_inr": cap_inr,
+            "ok": False, "real_pnl_today": real_pnl_today, "cap_inr": cap_inr, **extra,
             "day_open_capital_inr": day_open_capital,
             "detail": f"real P&L today Rs{real_pnl_today:.2f} vs joint cap Rs{cap_inr:.2f} "
-                      f"({get_runtime_setting(conn, 'daily_risk_pct')}% of Rs{day_open_capital:.2f} "
-                      f"day-open capital)",
+                      f"({pct}% of Rs{base:.2f} account value at open: cash + invested)",
         }
     return {
-        "ok": True, "real_pnl_today": real_pnl_today, "cap_inr": cap_inr,
+        "ok": True, "real_pnl_today": real_pnl_today, "cap_inr": cap_inr, **extra,
         "day_open_capital_inr": day_open_capital, "detail": None,
     }
 
@@ -30435,6 +30612,13 @@ def _maybe_place_real_swing_entry(conn, symbol, paper_qty, paper_entry_price, pa
             _log_real_attempt(conn, symbol, "B", "skipped_stop_outside_price_band", kotak_trading_symbol=kotak_symbol,
                               price_est=ltp, detail=_sl_why, strategy=strategy)
             return
+    _px_b = float(_limit_px) if _limit_px is not None else float(ltp)
+    qty, _fit_why = _real_entry_risk_fit(  # B-1964: realised + open SL risk + this entry <= daily cap
+        loss_check, (_px_b - float(paper_stop_loss)) if paper_stop_loss else _px_b * REAL_RISK_NO_STOP_PCT / 100.0, qty)
+    if qty < 1:
+        _log_real_attempt(conn, symbol, "B", "skipped_entry_risk_over_loss_budget", kotak_trading_symbol=kotak_symbol,
+                          price_est=ltp, detail=_fit_why, strategy=strategy)
+        return
     _entry_reason = ((f"news entry: confirmed + confident good news ({strategy}); viability gate skipped by user override "
                       f"2026-11-10, capped at {NEWS_REAL_QTY_CAP} share" if _news_tag else
                       f"swing entry signal from strategy {strategy} passed the PFnet gate")
@@ -33732,6 +33916,13 @@ def _maybe_place_real_swing_short_entry(conn, symbol, paper_qty, paper_entry_pri
     if not _is_strategy_viable_for_real_money(strategy):
         _log_real_attempt(conn, symbol, "S", "skipped_strategy_not_viable", kotak_trading_symbol=kotak_symbol,
                           price_est=ltp, strategy=strategy, detail="entry-time viability re-check failed (B-962)")
+        return
+    _px_s = float(_limit_px) if _limit_px is not None else float(ltp)
+    qty, _fit_why = _real_entry_risk_fit(  # B-1964: realised + open SL risk + this entry <= daily cap
+        loss, (float(paper_stop_loss) - _px_s) if paper_stop_loss else _px_s * REAL_RISK_NO_STOP_PCT / 100.0, qty)
+    if qty < 1:
+        _log_real_attempt(conn, symbol, "S", "skipped_entry_risk_over_loss_budget", kotak_trading_symbol=kotak_symbol,
+                          price_est=ltp, detail=_fit_why, strategy=strategy)
         return
     _entry_reason = f"short-swing entry signal from {strategy} passed the PFnet gate"
     if _limit_px is not None:  # B-1949: rest a DAY LIMIT SELL at the signal price; the poller handles the fill

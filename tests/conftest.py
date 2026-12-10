@@ -482,6 +482,7 @@ def _b1960_activity_state_isolated(monkeypatch):
         import main as _m
         _m._index_band_spot.clear()
         _m._real_fo_skip_last.clear()  # B-1961 skipped-row dedupe never leaks between tests
+        _m._day_open_acct_cache.update(day=None, value=None, retry_at=0.0, upstash_miss_day=None)  # B-1964
     except Exception:  # noqa: BLE001
         pass
     yield
