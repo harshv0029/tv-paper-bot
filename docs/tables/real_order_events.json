@@ -171899,7 +171899,19 @@
    "prev_state": null,
    "new_state": "closed_per_kotak",
    "detail": "reason: Kotak positions show no open qty (trailing SL hit or position closed at Kotak)"
+  },
+  {
+   "id": 28466,
+   "ts": 1796895426.6555738,
+   "symbol": "INDUSTOWER.NS",
+   "kotak_trading_symbol": "INDUSTOWER-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261210000012974",
+   "prev_state": null,
+   "new_state": "cancelled before the exit",
+   "detail": "reason: time_exit_backstop: expected exit 2026-12-10 15:00 IST reached (max hold 20 trading days; closed 15:00 IST that day if still open; earlier on stop/target/rule exit)"
   }
  ],
- "synced_at_utc": "2026-12-10T09:30:44Z"
+ "synced_at_utc": "2026-12-10T09:40:18Z"
 }
