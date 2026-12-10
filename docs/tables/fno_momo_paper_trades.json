@@ -49112,7 +49112,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 141.0, \"oi_change\": -4.0, \"oi_build\": \"short_covering\", \"oi_change_basis\": \"since 09:15 IST\", \"iv_pct\": 18.66, \"delta\": -0.327, \"gamma\": 0.000579, \"theta_per_day\": -4.9737, \"vega_per_vol_pt\": 12.0384, \"theta_frac\": 0.0364, \"days_to_expiry\": 19.22}, \"index_pct\": -0.3, \"nifty_pct\": -0.16, \"rank\": 4, \"gate\": \"basic\"}",
    "trough_price": 127.4,
    "price_path": "[[1796877672.8,136.55],[1796877722.1,136.55],[1796877784.4,127.4]]"
+  },
+  {
+   "tag": "fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1",
+   "day": "2026-12-10",
+   "status": "open",
+   "contract": "MIDCPNIFTY 14800 PE 29-Dec-2026",
+   "underlying": "MIDCPNIFTY",
+   "option_type": "PE",
+   "opened_ts": 1796877971.9383698,
+   "entry_price": 375.6,
+   "peak_price": 375.6,
+   "stop_price": 368.088,
+   "last_price": 375.6,
+   "last_ts": 1796877971.9383698,
+   "entry_pchange": 14.36,
+   "open_reason": "MIDCPNIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 101 contracts, index -0.31% / NIFTY -0.22%, gate basic on atm10_top5; OI long_buildup, IV 19.22%, delta -0.6185, theta -4.6934/day (1.2% of premium)",
+   "close_ts": null,
+   "close_price": null,
+   "close_reason": null,
+   "gross_pct": null,
+   "net_pct": null,
+   "stop_at_exit": null,
+   "observed_exit_price": null,
+   "observed_net_pct": null,
+   "entry_meta": "{\"metrics\": {\"oi\": 761.0, \"oi_change\": 3.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:15 IST\", \"iv_pct\": 19.22, \"delta\": -0.6185, \"gamma\": 0.000594, \"theta_per_day\": -4.6934, \"vega_per_vol_pt\": 12.719, \"theta_frac\": 0.0125, \"days_to_expiry\": 19.22}, \"index_pct\": -0.31, \"nifty_pct\": -0.22, \"rank\": 42, \"gate\": \"basic\"}",
+   "trough_price": 375.6,
+   "price_path": "[[1796877971.9, 375.6]]"
   }
  ],
- "synced_at_utc": "2026-12-10T04:43:12Z"
+ "synced_at_utc": "2026-12-10T04:46:24Z"
 }
