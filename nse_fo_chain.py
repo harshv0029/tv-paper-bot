@@ -70,6 +70,7 @@ _UNDERLYING_TO_SEGMENT = {
     "FINNIFTY": "nse_fo", "MIDCPNIFTY": "nse_fo",
     "NIFTYNXT50": "nse_fo",  # B-1712: View 6 chain via Kotak (pSymbolName NIFTYNXT50 confirmed live 2026-11-25)
     "SENSEX": "bse_fo",
+    "BANKEX": "bse_fo",  # B-1955: BSE bank index options (fails safe: no exact pSymbolName rows -> no contract)
     "GOLD": "mcx_fo", "GOLDM": "mcx_fo",
     "SILVER": "mcx_fo", "SILVERM": "mcx_fo",
     "CRUDEOIL": "mcx_fo", "CRUDEOILM": "mcx_fo",
@@ -379,7 +380,11 @@ def select_nse_future(underlying: str):
     }, None
 
 
-def select_nse_option_contract(underlying: str, spot: float, right: str, expiry_ok=None):
+SINGLE_LEG_STRIKE_BAND = 10  # B-1952 (user 2026-12-10): the bought strike is at most 10 strikes away from ATM
+
+
+def select_nse_option_contract(underlying: str, spot: float, right: str, expiry_ok=None, max_lot_cost=None,
+                               min_dte=None, band=SINGLE_LEG_STRIKE_BAND, lots_fn=None):
     """Nearest-ATM strike, nearest valid-DTE-window expiry, for
     `underlying`'s `right` ('call'/'put'). Returns (contract_dict, None)
     or (None, reason_str). Mirrors options_pricing.py's
@@ -425,7 +430,10 @@ def select_nse_option_contract(underlying: str, spot: float, right: str, expiry_
         candidates = [(exp, dte) for exp, dte in candidates if expiry_ok(exp)]
         if not candidates:
             return None, "no_expiry_fits_hold"
-    in_window = [(exp, dte) for exp, dte in candidates if OPTIONS_MIN_DTE <= dte <= OPTIONS_MAX_DTE]
+    # B-1953 (user 2026-12-10 "You can trade in expiry days too, it is money making day"): a same-day buy may take
+    # the expiry-day contract (min_dte=0); the default window still starts at OPTIONS_MIN_DTE.
+    _min_dte = OPTIONS_MIN_DTE if min_dte is None else int(min_dte)
+    in_window = [(exp, dte) for exp, dte in candidates if _min_dte <= dte <= OPTIONS_MAX_DTE]
     pool = in_window or candidates
     if not pool:
         return None, "no_upcoming_expiry"
@@ -445,15 +453,56 @@ def select_nse_option_contract(underlying: str, spot: float, right: str, expiry_
     if not scored:
         return None, "no_strike_data"
     _, atm_strike, atm_row = min(scored, key=lambda t: t[0])
-
     segment = _UNDERLYING_TO_SEGMENT[underlying.upper()]
-    try:
-        q = kotak_neo.quotes(
-            [{"instrument_token": str(atm_row["pSymbol"]), "exchange_segment": segment}], quote_type="ltp",
-        )
-    except Exception as e:
-        return None, f"quotes_error:{e}"
-    premium = _extract_ltp(q)
+
+    def _ltp(row):
+        q = kotak_neo.quotes([{"instrument_token": str(row["pSymbol"]), "exchange_segment": segment}],
+                             quote_type="ltp")
+        return _extract_ltp(q)
+
+    if max_lot_cost is not None:
+        # B-1952 (user 2026-12-10): "ATM is not necessary but the contract which comes under the budget ... the strike
+        # should not be away from ATM by +-10 ... once you fix the strike then decide the qty". Walk from ATM outward
+        # on the OTM side (ITM only costs more), at most `band` strikes, and take the first whose 1 lot fits.
+        ladder = sorted({s_ for _, s_, _ in scored})
+        rows_by = {}
+        for _, s_, r_ in scored:
+            rows_by.setdefault(s_, r_)
+        i0 = ladder.index(atm_strike)
+        steps = ladder[i0:i0 + band + 1] if right == "call" else list(reversed(ladder[max(0, i0 - band):i0 + 1]))
+        tried, best = [], None
+        for s_ in steps:
+            row = rows_by[s_]
+            try:
+                px = _ltp(row)
+            except Exception as e:
+                return None, f"quotes_error:{e}"
+            if px is None or px <= 0:
+                tried.append(f"{s_:g}:no_ltp")
+                continue
+            lot = int(row["lLotSize"])
+            cost = px * lot
+            if cost > float(max_lot_cost):
+                tried.append(f"{s_:g}:{cost:.0f}")
+                continue
+            if lots_fn is None:  # nearest-ATM strike that fits
+                best = (s_, row, px, 1)
+                break
+            # B-1952 (user 2026-12-10 "Aim should be to keep qty max out of remaining suitable contracts in that
+            # index"): every fitting strike in the band is priced; the one whose quantity (lots that fit cash, risk and
+            # the lot cap, x lot size) is largest wins; a tie keeps the strike nearer ATM.
+            n = int(lots_fn(px, lot) or 0)
+            tried.append(f"{s_:g}:{cost:.0f}x{n}")
+            if n >= 1 and (best is None or n * lot > best[3] * int(best[1]["lLotSize"])):
+                best = (s_, row, px, n)
+        if best is None:
+            return None, f"no_strike_fits_budget:{float(max_lot_cost):.0f} tried " + ",".join(tried[:12])
+        atm_strike, atm_row, premium = best[0], best[1], best[2]
+    else:
+        try:
+            premium = _ltp(atm_row)
+        except Exception as e:
+            return None, f"quotes_error:{e}"
     if premium is None or premium <= 0:
         return None, "no_live_premium"
 

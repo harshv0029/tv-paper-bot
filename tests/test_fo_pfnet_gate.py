@@ -94,7 +94,7 @@ def test_straddle_real_entry_blocked_even_with_switches_on(monkeypatch):
     monkeypatch.setattr(
         main.nse_fo_chain if hasattr(main, "nse_fo_chain") else __import__("nse_fo_chain"),
         "select_nse_option_contract",
-        lambda underlying, spot, right: (contract_call if right == "call" else contract_put, None),
+        lambda underlying, spot, right, **_k: (contract_call if right == "call" else contract_put, None),
     )
     with closing(main.get_db()) as conn:
         conn.execute(

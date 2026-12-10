@@ -137,7 +137,7 @@ def test_sync_kotak_unreadable_logs_reason_once(monkeypatch):
 # --- step 2/4: an exception before the send is recorded and the unwind carries the cause ---------------------
 
 def _patch_buy(monkeypatch, closed):
-    monkeypatch.setattr(main, "_option_pool_allows", lambda t: True)
+    monkeypatch.setattr(main, "_option_pool_allows", lambda t, *_a, **_k: True)
     monkeypatch.setattr(main, "_day_open_capital_inr", lambda c: 1e9)
     monkeypatch.setattr(main, "_real_fo_today_spent_inr", lambda c: 0.0)
     monkeypatch.setattr(main, "_real_loss_budget", lambda c: {"ok": True, "real_pnl_today": 0.0, "detail": "", "cap_inr": None})

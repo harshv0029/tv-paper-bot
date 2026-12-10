@@ -22,8 +22,16 @@ def scan(monkeypatch):
     monkeypatch.setattr(main, "ist_now", lambda: dt.datetime(2026, 11, 16, 10, 0))
     monkeypatch.setattr(main, "fetch_ohlc", lambda s, p, i: _df())
     monkeypatch.setattr(main, "_note_symbol_strategy_scan", lambda s, t: None)
-    monkeypatch.setattr(main, "_maybe_place_real_fo_call_entry", lambda c, s, spot, tag: calls.append(("CE", s, tag)))
-    monkeypatch.setattr(main, "_maybe_place_real_fo_put_entry", lambda c, s, spot, tag: calls.append(("PE", s, tag)))
+    # B-1955: every option-chain index, one entry per index/side/day, re-read every 15 min
+    monkeypatch.setattr(main, "_maybe_place_real_fo_option_entry",
+                        lambda c, s, spot, tag, right, **k: calls.append(("CE" if right == "call" else "PE", s, tag)))
+    monkeypatch.setattr(main, "_is_strategy_viable_for_real_money", lambda t: True)
+    monkeypatch.setattr(main, "_fo_strike_setup_signals",
+                        lambda: (("gap_and_go", lambda df: main.gap_and_go_entry_signal(df)),))
+    monkeypatch.setattr(main, "_index_option_short_signals",
+                        lambda: (("gap_and_go_short", lambda df: main.gap_and_go_entry_signal_short(df)),))
+    monkeypatch.setattr(main, "_index_option_scan_last_ts", 0.0)
+    monkeypatch.setattr(main, "_index_option_entry_day", {})
     return monkeypatch, calls
 
 
@@ -32,7 +40,7 @@ def test_long_signal_buys_call_on_each_index(scan):
     mp.setattr(main, "gap_and_go_entry_signal", lambda df: True)
     mp.setattr(main, "gap_and_go_entry_signal_short", lambda df: False)
     main._run_index_swing_option_scan(None)
-    assert calls == [("CE", s, "gap_and_go") for s in main._INDEX_SWING_OPTION_SYMBOLS]
+    assert calls == [("CE", s, "gap_and_go") for s in main._INDEX_OPTION_CHAIN_SYMBOLS]
 
 
 def test_short_signal_buys_put(scan):
@@ -46,8 +54,10 @@ def test_short_signal_buys_put(scan):
 def test_once_per_ist_day(scan):
     mp, calls = scan
     mp.setattr(main, "gap_and_go_entry_signal", lambda df: True)
+    mp.setattr(main, "gap_and_go_entry_signal_short", lambda df: False)
     main._run_index_swing_option_scan(None)
     n = len(calls)
+    mp.setattr(main, "_index_option_scan_last_ts", 0.0)
     main._run_index_swing_option_scan(None)
     assert len(calls) == n
 

@@ -22,7 +22,7 @@ def env(monkeypatch):
     os.close(fd)
     monkeypatch.setattr(main, "DB_PATH", path)
     main.init_db()
-    monkeypatch.setattr(main, "_option_pool_allows", lambda tag: True)
+    monkeypatch.setattr(main, "_option_pool_allows", lambda tag, *_a, **_k: True)
     monkeypatch.setattr(nse_fo_chain, "fetch_option_liquidity", lambda c: {})
     monkeypatch.setattr(kotak_real_fo_orders, "option_entry_sl_placeable", lambda *a, **k: (True, ""))
     monkeypatch.setattr(main, "_day_open_capital_inr", lambda conn: 24148.24)
