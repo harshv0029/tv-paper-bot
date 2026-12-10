@@ -171887,7 +171887,19 @@
    "prev_state": null,
    "new_state": "sl_placed",
    "detail": "reason: initial protective SL right after entry | trailing SL trigger 23.0 (peak 23.7, ltp 23.6)"
+  },
+  {
+   "id": 28465,
+   "ts": 1796892321.5916324,
+   "symbol": "TITAN:CALL",
+   "kotak_trading_symbol": "TITAN26DEC5100CE",
+   "leg": "fo_exit",
+   "event": "closed_per_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "closed_per_kotak",
+   "detail": "reason: Kotak positions show no open qty (trailing SL hit or position closed at Kotak)"
   }
  ],
- "synced_at_utc": "2026-12-10T08:32:07Z"
+ "synced_at_utc": "2026-12-10T08:48:58Z"
 }
