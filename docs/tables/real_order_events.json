@@ -171383,7 +171383,19 @@
    "prev_state": "closed",
    "new_state": "open",
    "detail": "reason: NSE market opened (calendar session window): protection pass, then queued-entry replay | {\"segment\": \"nse\", \"calendar_open\": true, \"ticks\": {\"open\": true, \"reason\": \"4 nse symbols printed new trades today within 120s\", \"symbols\": [\"GROWW.NS\", \"HDFCLIFE.NS\", \"ICICIBANK.NS\", \"JIOFIN.NS\"], \"count\": 4, \"segment\": \"nse\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 21.7}, \"replay\": {\"placed\": 0, \"dropped\": 42, \"requeued\": 0, \"considered\": 42}}"
+  },
+  {
+   "id": 28423,
+   "ts": 1796874678.5429628,
+   "symbol": "ZYDUSLIFE.NS",
+   "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+   "leg": "sl",
+   "event": "trailed",
+   "order_id": "261210000012238",
+   "prev_state": "resting SELL trigger Rs1178.50",
+   "new_state": "resting SELL trigger Rs1185.80",
+   "detail": "reason: minervini_vcp_livermore trail rule raised the stop from Rs1178.50 to Rs1185.80 | daily minervini_vcp_livermore stop ratchet (modified; Kotak order book scanned first)"
   }
  ],
- "synced_at_utc": "2026-12-10T03:46:02Z"
+ "synced_at_utc": "2026-12-10T03:52:38Z"
 }
