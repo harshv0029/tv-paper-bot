@@ -45504,10 +45504,10 @@
    "option_type": "PE",
    "opened_ts": 1796875702.8341656,
    "entry_price": 157.65,
-   "peak_price": 163.25,
-   "stop_price": 155.0875,
-   "last_price": 163.1,
-   "last_ts": 1796875822.9895122,
+   "peak_price": 169.0,
+   "stop_price": 160.55,
+   "last_price": 163.9,
+   "last_ts": 1796875958.095803,
    "entry_pchange": -3.58,
    "open_reason": "ATM+0 NIFTY (ATM 25950.0) best score 15.9 of all ATM +-10 legs, 248022 contracts, index -0.02% / NIFTY -0.02%, gate atmchain_v1; OI short_buildup, IV 13.96%, delta -0.4674, theta -14.2747/day (9.0% of premium); 5m 14.07% / 15m 5.49% / 1h None%, IV vs index median 13.96%, 5.24 days to expiry, OI change 30766.0 (since 09:17 IST)",
    "close_ts": null,
@@ -45520,8 +45520,8 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 68841.0, \"oi_change\": 30766.0, \"oi_build\": \"short_buildup\", \"oi_change_basis\": \"since 09:17 IST\", \"iv_pct\": 13.96, \"delta\": -0.4674, \"gamma\": 0.000916, \"theta_per_day\": -14.2747, \"vega_per_vol_pt\": 12.3712, \"theta_frac\": 0.0905, \"days_to_expiry\": 5.24, \"chg15_pct\": 5.49, \"chg5_pct\": 14.07, \"score\": 15.9, \"leverage\": 76.96}, \"index_pct\": -0.02, \"nifty_pct\": -0.02, \"rank\": 0, \"gate\": \"atmchain_v1\"}",
    "trough_price": 157.65,
-   "price_path": "[[1796875702.8,157.65],[1796875756.2,163.25],[1796875823.0,163.1]]"
+   "price_path": "[[1796875702.8,157.65],[1796875756.2,163.25],[1796875823.0,163.1],[1796875892.5,169.0],[1796875958.1,163.9]]"
   }
  ],
- "synced_at_utc": "2026-12-10T04:11:09Z"
+ "synced_at_utc": "2026-12-10T04:12:47Z"
 }
