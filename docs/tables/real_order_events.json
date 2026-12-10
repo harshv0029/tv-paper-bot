@@ -171587,7 +171587,43 @@
    "prev_state": "short 1",
    "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 28440,
+   "ts": 1796878971.0425193,
+   "symbol": "GVT&D.NS",
+   "kotak_trading_symbol": "GVT&D-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261210000094795",
+   "prev_state": "resting @ Rs4551.0",
+   "new_state": "cancelled (position covering)",
+   "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 28441,
+   "ts": 1796878978.305611,
+   "symbol": "GVT&D.NS",
+   "kotak_trading_symbol": "GVT&D-EQ",
+   "leg": "short_cover",
+   "event": "confirmed",
+   "order_id": "261210000251782",
+   "prev_state": "short 1",
+   "new_state": "no position",
+   "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 28442,
+   "ts": 1796878986.5450075,
+   "symbol": "GVT&D.NS",
+   "kotak_trading_symbol": "GVT&D-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2\", \"opened_at\": 1796875375.453292, \"day\": \"2026-12-10\", \"entry_price\": 4448.9, \"stop_loss\": null, \"qty\": 1}}"
   }
  ],
- "synced_at_utc": "2026-12-10T05:02:54Z"
+ "synced_at_utc": "2026-12-10T05:03:51Z"
 }
