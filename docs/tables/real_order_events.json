@@ -171395,7 +171395,19 @@
    "prev_state": "resting SELL trigger Rs1178.50",
    "new_state": "resting SELL trigger Rs1185.80",
    "detail": "reason: minervini_vcp_livermore trail rule raised the stop from Rs1178.50 to Rs1185.80 | daily minervini_vcp_livermore stop ratchet (modified; Kotak order book scanned first)"
+  },
+  {
+   "id": 28424,
+   "ts": 1796875377.1319892,
+   "symbol": "GVT&D.NS",
+   "kotak_trading_symbol": "GVT&D-EQ",
+   "leg": "short_entry",
+   "event": "confirmed",
+   "order_id": "261210000093617",
+   "prev_state": "no position",
+   "new_state": "short 1 @ Rs4448.90",
+   "detail": "reason: paper short entry signal from strategy chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2 passed the PFnet gate"
   }
  ],
- "synced_at_utc": "2026-12-10T03:52:38Z"
+ "synced_at_utc": "2026-12-10T04:03:33Z"
 }
