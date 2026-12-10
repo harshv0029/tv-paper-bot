@@ -383,6 +383,33 @@ def select_nse_future(underlying: str):
 SINGLE_LEG_STRIKE_BAND = 10  # B-1952 (user 2026-12-10): the bought strike is at most 10 strikes away from ATM
 
 
+# B-1957 (user 2026-12-10): liquidity before quantity for single-leg strike choice.
+LIQ_MIN_OI_LOTS = 500                # open interest on the strike, in lots (user 2026-12-10 "ok")
+LIQ_MIN_VOL_LOTS = 200               # today's traded volume on the strike, in lots
+LIQ_MIN_VOL_FRAC_OF_BUSIEST = 0.20   # and at least 20% of the band's busiest strike's volume
+LIQ_MAX_SPREAD_PCT = 3.0             # (ask-bid)/mid, in percent
+LIQ_MAX_QTY_FRAC_OF_VOL = 0.05       # our quantity <= 5% of the strike's volume today
+
+
+def strike_liquid(vol, bid, ask, lot, busiest, oi=None):
+    """Pure. (True, 'ok') or (False, reason). Fails closed on any unreadable field."""
+    vol, bid, ask, oi = _to_float(vol), _to_float(bid), _to_float(ask), _to_float(oi)
+    if oi is None or oi < LIQ_MIN_OI_LOTS * lot:
+        return False, "no_oi" if oi is None else f"oi{oi / lot:.0f}lots<{LIQ_MIN_OI_LOTS}"
+    if vol is None or vol <= 0:
+        return False, "no_volume"
+    if vol < LIQ_MIN_VOL_LOTS * lot:
+        return False, f"vol{vol / lot:.0f}lots<{LIQ_MIN_VOL_LOTS}"
+    if busiest and vol < LIQ_MIN_VOL_FRAC_OF_BUSIEST * busiest:
+        return False, f"vol{vol / busiest * 100:.0f}%ofbusiest"
+    if bid is None or ask is None or bid <= 0 or ask < bid:
+        return False, "no_bid_ask"
+    sp = (ask - bid) / ((ask + bid) / 2.0) * 100.0
+    if sp > LIQ_MAX_SPREAD_PCT:
+        return False, f"spread{sp:.1f}%"
+    return True, "ok"
+
+
 def select_nse_option_contract(underlying: str, spot: float, right: str, expiry_ok=None, max_lot_cost=None,
                                min_dte=None, band=SINGLE_LEG_STRIKE_BAND, lots_fn=None):
     """Nearest-ATM strike, nearest valid-DTE-window expiry, for
@@ -471,32 +498,61 @@ def select_nse_option_contract(underlying: str, spot: float, right: str, expiry_
         i0 = ladder.index(atm_strike)
         steps = ladder[i0:i0 + band + 1] if right == "call" else list(reversed(ladder[max(0, i0 - band):i0 + 1]))
         tried, best = [], None
-        for s_ in steps:
-            row = rows_by[s_]
-            try:
-                px = _ltp(row)
-            except Exception as e:
-                return None, f"quotes_error:{e}"
-            if px is None or px <= 0:
-                tried.append(f"{s_:g}:no_ltp")
-                continue
-            lot = int(row["lLotSize"])
-            cost = px * lot
-            if cost > float(max_lot_cost):
-                tried.append(f"{s_:g}:{cost:.0f}")
-                continue
-            if lots_fn is None:  # nearest-ATM strike that fits
-                best = (s_, row, px, 1)
+        if lots_fn is not None:
+            # B-1957 (user 2026-12-10, TITAN 5300 CE: "Volume was not there ... Volume must be there then u maximise
+            # the qty"): every strike in the band is quoted in full (LTP, bid/ask, today's volume). A strike is
+            # liquid only if (a) its volume today is >= LIQ_MIN_VOL_LOTS lots, (b) >= LIQ_MIN_VOL_FRAC_OF_BUSIEST of
+            # the band's busiest strike, (c) open interest >= LIQ_MIN_OI_LOTS lots, (d) its bid/ask spread is <= LIQ_MAX_SPREAD_PCT; then the lots are also
+            # capped so our quantity is <= LIQ_MAX_QTY_FRAC_OF_VOL of today's volume. Max quantity wins among the
+            # liquid strikes only; unreadable volume or spread fails closed.
+            cands = []
+            for s_ in steps:
+                row = rows_by[s_]
+                try:
+                    q = kotak_neo.quotes([{"instrument_token": str(row["pSymbol"]), "exchange_segment": segment}],
+                                         quote_type="all")
+                except Exception as e:
+                    return None, f"quotes_error:{e}"
+                px = _extract_ltp(q)
+                liq = parse_option_liquidity(q)
+                lot = int(row["lLotSize"])
+                if px is None or px <= 0:
+                    tried.append(f"{s_:g}:no_ltp")
+                    continue
+                cands.append((s_, row, px, lot, _to_float(liq.get("volume")), liq.get("bid"), liq.get("ask"),
+                              liq.get("open_interest")))
+            busiest = max([c[4] for c in cands if c[4]] or [0.0])
+            for s_, row, px, lot, vol, bid, ask, oi in cands:
+                cost = px * lot
+                if cost > float(max_lot_cost):
+                    tried.append(f"{s_:g}:{cost:.0f}")
+                    continue
+                ok, why = strike_liquid(vol, bid, ask, lot, busiest, oi)
+                if not ok:
+                    tried.append(f"{s_:g}:{why}")
+                    continue
+                n = min(int(lots_fn(px, lot) or 0), int((vol * LIQ_MAX_QTY_FRAC_OF_VOL) // lot))
+                tried.append(f"{s_:g}:{cost:.0f}x{n}v{vol:.0f}")
+                if n >= 1 and (best is None or n * lot > best[3] * int(best[1]["lLotSize"])):
+                    best = (s_, row, px, n)
+        else:
+            for s_ in steps:
+                row = rows_by[s_]
+                try:
+                    px = _ltp(row)
+                except Exception as e:
+                    return None, f"quotes_error:{e}"
+                if px is None or px <= 0:
+                    tried.append(f"{s_:g}:no_ltp")
+                    continue
+                cost = px * int(row["lLotSize"])
+                if cost > float(max_lot_cost):
+                    tried.append(f"{s_:g}:{cost:.0f}")
+                    continue
+                best = (s_, row, px, 1)  # nearest-ATM strike that fits
                 break
-            # B-1952 (user 2026-12-10 "Aim should be to keep qty max out of remaining suitable contracts in that
-            # index"): every fitting strike in the band is priced; the one whose quantity (lots that fit cash, risk and
-            # the lot cap, x lot size) is largest wins; a tie keeps the strike nearer ATM.
-            n = int(lots_fn(px, lot) or 0)
-            tried.append(f"{s_:g}:{cost:.0f}x{n}")
-            if n >= 1 and (best is None or n * lot > best[3] * int(best[1]["lLotSize"])):
-                best = (s_, row, px, n)
         if best is None:
-            return None, f"no_strike_fits_budget:{float(max_lot_cost):.0f} tried " + ",".join(tried[:12])
+            return None, f"no_liquid_strike_fits_budget:{float(max_lot_cost):.0f} tried " + ",".join(tried[:12])
         atm_strike, atm_row, premium = best[0], best[1], best[2]
     else:
         try:
