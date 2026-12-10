@@ -171515,7 +171515,19 @@
    "prev_state": "short 6",
    "new_state": "no position",
    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 28434,
+   "ts": 1796877398.2977335,
+   "symbol": "BDL.NS",
+   "kotak_trading_symbol": "BDL-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band_mr__short__15m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2\", \"opened_at\": 1796875638.829991, \"day\": \"2026-12-10\", \"entry_price\": 1180.5, \"stop_loss\": null, \"qty\": 6}}"
   }
  ],
- "synced_at_utc": "2026-12-10T04:33:39Z"
+ "synced_at_utc": "2026-12-10T04:38:16Z"
 }
