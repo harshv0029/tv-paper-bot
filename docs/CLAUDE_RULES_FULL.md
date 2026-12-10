@@ -752,3 +752,10 @@ User 2026-12-08: "Make this checker as a part of 4pm review agenda ... At 4 pm U
 pointer wise". The agenda lives in `.claude/skills/daily-review/SKILL.md` section 2d; the review's final message
 answers every point by number first. Point 1 is the execution checker: every fired trigger that passed viability and
 money must be executed at Kotak.
+
+## Code permission thumb rule (user 2026-12-10)
+User, after the B-1969 revert and the TITAN option question: "If u want to change the code ask me for permissions. And if u have completed the change in code then ask for permission from me. Every time. Make it a thumb rule."
+- Before editing any code: ask (what, where, why), wait for a yes.
+- After the change is built and tested: ask again before commit/push.
+- Applies to every category and every session; an earlier general approval does not carry over.
+- Not covered: docs/backlog rows the user asked for. Existing scheduled-task and outage auto-heal grants are unchanged.
