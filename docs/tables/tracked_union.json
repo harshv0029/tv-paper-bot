@@ -18,22 +18,6 @@
   },
   {
    "day": "2026-12-10",
-   "entry_order_id": "261210000108812",
-   "entry_price": 1180.5,
-   "first_seen_day": "2026-12-10",
-   "is_short": 1,
-   "kotak_trading_symbol": "BDL-EQ",
-   "opened_at": 1796875638.829991,
-   "owner": "short",
-   "qty": 6,
-   "sl_trigger_price": 1203.7,
-   "source": "position",
-   "stop_loss": null,
-   "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2",
-   "symbol": "BDL.NS"
-  },
-  {
-   "day": "2026-12-10",
    "entry_order_id": "261210000093617",
    "entry_price": 4448.9,
    "first_seen_day": "2026-12-10",
