@@ -17,6 +17,22 @@
    "symbol": "ABCAPITAL.NS"
   },
   {
+   "day": null,
+   "entry_order_id": null,
+   "entry_price": 388.77,
+   "first_seen_day": "2026-12-11",
+   "is_short": 0,
+   "kotak_trading_symbol": "INDUSTOWER-EQ",
+   "opened_at": null,
+   "owner": "untracked",
+   "qty": 1,
+   "sl_trigger_price": null,
+   "source": "holding",
+   "stop_loss": null,
+   "strategy": null,
+   "symbol": null
+  },
+  {
    "day": "2026-11-30",
    "entry_order_id": "261130000017260",
    "entry_price": 97.08,
@@ -31,6 +47,22 @@
    "stop_loss": 89.50857434953961,
    "strategy": "oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2",
    "symbol": "MAHABANK.NS"
+  },
+  {
+   "day": null,
+   "entry_order_id": null,
+   "entry_price": 244.29,
+   "first_seen_day": "2026-12-11",
+   "is_short": 0,
+   "kotak_trading_symbol": "MEESHO-EQ",
+   "opened_at": null,
+   "owner": "untracked",
+   "qty": 1,
+   "sl_trigger_price": null,
+   "source": "holding",
+   "stop_loss": null,
+   "strategy": null,
+   "symbol": null
   },
   {
    "day": "2026-11-23",
