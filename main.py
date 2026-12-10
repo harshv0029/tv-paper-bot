@@ -18341,11 +18341,32 @@ def _real_fo_today_spent_inr(conn) -> float:
     return float(row["s"] or 0.0)
 
 
+_REAL_FO_SKIP_DETAIL_MAX = 800
+_REAL_FO_SKIP_DEDUP_S = 300.0
+_real_fo_skip_last: dict = {}
+
+
 def _log_real_fo_attempt(conn, leg_key, side, status, kotak_trading_symbol=None, qty=None,
                           price_est=None, notional_inr=None, order_id=None, detail=None, raw_response=None):
     if status == "skipped_strategy_not_viable":
         _m = re.search(r"strategy_tag=(\S+)", str(detail or ""))
         detail = _stamp_viability_reason(detail, _m.group(1) if _m else None)
+    if str(status).startswith("skipped_"):
+        # B-1961 (2026-12-10: Upstash daily budget critical by 13:25 IST, real_fo_trades re-pushes ~77 MB): skipped_*
+        # audit rows are capped at _REAL_FO_SKIP_DETAIL_MAX chars (head + tail kept, so a viability stamp at the end
+        # survives) and an identical skipped row (same leg, side, status, detail) is written at most once per
+        # _REAL_FO_SKIP_DEDUP_S. Placed / SL / exit rows are never touched.
+        if detail is not None and len(str(detail)) > _REAL_FO_SKIP_DETAIL_MAX:
+            d = str(detail)
+            cut = len(d) - _REAL_FO_SKIP_DETAIL_MAX
+            detail = d[:500] + f" ...[{cut} chars cut] " + d[-(_REAL_FO_SKIP_DETAIL_MAX - 500):]
+        k = (leg_key, side, status, detail)
+        now_s = time.time()
+        if now_s - _real_fo_skip_last.get(k, 0.0) < _REAL_FO_SKIP_DEDUP_S:
+            return
+        if len(_real_fo_skip_last) > 5000:
+            _real_fo_skip_last.clear()
+        _real_fo_skip_last[k] = now_s
     conn.execute(
         "INSERT INTO real_fo_trades (ts, day, leg_key, kotak_trading_symbol, side, qty, price_est, "
         "notional_inr, status, order_id, detail, raw_response) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -21129,6 +21150,25 @@ def _maybe_place_real_fo_put_entry(conn, symbol: str, spot: float, strategy_tag:
     return _maybe_place_real_fo_option_entry(conn, symbol, spot, strategy_tag, "put")
 
 
+# B-1960 (user 2026-12-10 "We can't afford this delay", chose 1+2+3): the index legs' 1-minute activity check reads a
+# BACKGROUND watch - every scheduler tick (~30 s) from 09:15 to 15:10 IST each option-chain index's ATM +-12 CE+PE band
+# is quoted in batches (nse_fo_chain.sample_band) - so an index entry decides at once. Stock legs take a 20 s double look.
+# Kotak load: ~7 batched quote calls per tick (<= 50 tokens each). Spot: the index option scan's last daily Close
+# (refreshed every 15 min); before the first scan there is no watch and the selector falls back to the double look.
+_index_band_spot: dict = {}  # fo underlying -> last spot seen by the index option scan
+
+
+def _run_index_band_sampler(conn):
+    n = ist_now()
+    m = n.hour * 60 + n.minute
+    if not (9 * 60 + 15 <= m <= 15 * 60 + 10):
+        return
+    import nse_fo_chain
+    for fo_u, spot in list(_index_band_spot.items()):
+        if spot and spot > 0:
+            nse_fo_chain.sample_band(fo_u, spot)
+
+
 def _maybe_place_real_fo_option_entry(conn, symbol: str, spot: float, strategy_tag: str | None, right: str = "call",
                                       tag_col: str | None = None):
     """Mirrors a paper long (index OR MCX commodity, entered_long) as a
@@ -21174,7 +21214,8 @@ def _maybe_place_real_fo_option_entry(conn, symbol: str, spot: float, strategy_t
     # the same day) may take its expiry-day contract. MCX keeps the old window (options devolve into futures).
     contract, err = nse_fo_chain.select_nse_option_contract(fo_underlying, spot, right, max_lot_cost=budget,
                                                             min_dte=None if _is_mcx else 0,
-                                                            lots_fn=_single_leg_lots_fn(conn, budget))
+                                                            lots_fn=_single_leg_lots_fn(conn, budget),
+                                                            activity_check="history")
     if contract is None:
         _log_real_fo_attempt(conn, leg_key, "B", "skipped_no_contract", detail=f"{err}; {bwhy}")
         return
@@ -22005,6 +22046,8 @@ def _run_index_swing_option_scan(conn):
             if df is None or len(df) < 50:
                 continue
             spot = float(df["Close"].iloc[-1])
+            if _INDEX_OPTION_CHAIN_SYMBOLS.get(sym):
+                _index_band_spot[_INDEX_OPTION_CHAIN_SYMBOLS[sym]] = spot  # B-1960 background watch centre
             for right, fns in (("call", longs), ("put", shorts)):
                 if _index_option_entry_day.get((sym, right)) == today:
                     continue
@@ -29642,7 +29685,7 @@ def _maybe_place_equity_option_leg(conn, symbol, strategy, right="call"):
         contract, err = nse_fo_chain.select_nse_option_contract(
             fo_u, spot, right, expiry_ok=lambda e: not nse_fo_chain.must_force_close_before_expiry(
                 fo_u, e.strftime("%Y-%m-%d") if hasattr(e, "strftime") else str(e)[:10]),
-            max_lot_cost=budget, min_dte=0, lots_fn=_single_leg_lots_fn(conn, budget))
+            max_lot_cost=budget, min_dte=0, lots_fn=_single_leg_lots_fn(conn, budget), activity_check="double_look")
         if contract is None:
             _log_real_fo_attempt(conn, leg_key, "B", "skipped_no_contract", detail=f"{err}; {bwhy}")
             return
@@ -29662,7 +29705,8 @@ def _maybe_place_equity_option_leg(conn, symbol, strategy, right="call"):
             (f"call bought beside swing shares: strategy_tag={strategy} swing entry on {symbol}, spot {spot}"
              if right == "call" else
              f"B-1951 put bought beside short entry: strategy_tag={strategy} short entry on {symbol}, spot {spot}")
-            + f"; B-1952 strike {contract.get('strike')} fits {bwhy}",
+            + f"; B-1952 strike {contract.get('strike')} fits {bwhy}; B-1957/B-1960 liquidity "
+              f"{contract.get('liquidity_note') or 'n/a'}",
             budget_inr=budget,
         )
     except Exception as e:
@@ -36217,7 +36261,7 @@ def _fo_tick_steps():
     steps.append(_run_mcx_daily_scan)  # B-1282: first, so the slow strike scan can never starve it (futures counted 1 scan/day); entries gated inside
     steps.append(_run_fo_strike_setup_scan)
     if real_on:
-        steps += [_run_index_swing_option_scan]
+        steps += [_run_index_band_sampler, _run_index_swing_option_scan]
     for fn in steps:
         try:
             with closing(get_db()) as c:
