@@ -114,6 +114,8 @@ def test_mirrored_and_restored_after_wipe(monkeypatch):
     main._generic_mirror_hydrated.clear()
     main._generic_mirror_last_hash.clear()
     with closing(main.get_db()) as c:
+        c.execute("DELETE FROM news_paper_variants")  # shared suite DB: an earlier test's open row would be stopped out
+        c.commit()
         main._news_variants_step(c, "XYZ.NS", _agg(GOOD2), time.time(), 100.0)
     main._generic_mirror_hydrated.add(t)
     REAL_SYNC(only=(t,))
