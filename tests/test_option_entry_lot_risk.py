@@ -4,7 +4,7 @@ import main
 def test_lot_risk_over_budget_blocks(monkeypatch):
     # B-1310: premium raised from JIOFIN's 2.54 (now blocked earlier by the stop-inside-ticks gate) to keep testing lot risk
     calls = []
-    monkeypatch.setattr(main, "_option_pool_allows", lambda t: True)
+    monkeypatch.setattr(main, "_option_pool_allows", lambda t, *_a, **_k: True)
     monkeypatch.setattr(main, "_day_open_capital_inr", lambda c: 100000.0)
     monkeypatch.setattr(main, "_real_fo_today_spent_inr", lambda c: 0.0)
     monkeypatch.setattr(main, "_real_loss_budget", lambda c: {
@@ -20,7 +20,7 @@ def test_lots_shrink_to_fit_loss_budget(monkeypatch):
     """B-1323: risk uses stop 3% + SL-limit offset 5% = 8% of the lot, and lots shrink to fit instead of skipping."""
     import kotak_real_fo_orders
     seen = {}
-    monkeypatch.setattr(main, "_option_pool_allows", lambda t: True)
+    monkeypatch.setattr(main, "_option_pool_allows", lambda t, *_a, **_k: True)
     monkeypatch.setattr(main, "_day_open_capital_inr", lambda c: 1000000.0)
     monkeypatch.setattr(main, "_real_fo_today_spent_inr", lambda c: 0.0)
     monkeypatch.setattr(main, "_real_loss_budget", lambda c: {

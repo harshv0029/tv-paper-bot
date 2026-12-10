@@ -71,13 +71,13 @@ def _scan_gate_ignores_todays_calendar(monkeypatch):
 def _option_pool_open_except_its_own_tests(request, monkeypatch):
     """B-1314's option-pool gate rejects the placeholder tags many option-mechanics tests use; those tests exercise
     SL/sizing, not the pool, so the gate is opened for them. tests/test_option_pool_gate.py tests the real gate."""
-    if request.node.module.__name__.endswith("test_option_pool_gate"):
+    if request.node.module.__name__.endswith(("test_option_pool_gate", "test_b1951_single_leg_direction_same_day")):
         return
     try:
         import main
     except Exception:
         return
-    monkeypatch.setattr(main, "_option_pool_allows", lambda tag: True)
+    monkeypatch.setattr(main, "_option_pool_allows", lambda tag, *_a, **_k: True)
 
 
 @pytest.fixture(autouse=True)
@@ -129,6 +129,21 @@ def _swing_session_open_in_tests(request, monkeypatch):
     for _m in {id(main): main, id(getattr(request.module, "main", main)): getattr(request.module, "main", main)}.values():
         if hasattr(_m, "_swing_real_entry_session_open"):
             monkeypatch.setattr(_m, "_swing_real_entry_session_open", lambda: True)
+
+
+@pytest.fixture(autouse=True)
+def _single_leg_same_day_off_in_tests(request, monkeypatch):
+    """B-1951: single-leg options exit the same day and take no buy after the cutoff. Existing tests use fixed dates and
+    run at any wall-clock time, so stub both off (tests/test_b1951_*.py check the real rule)."""
+    if request.node.fspath.basename.startswith("test_b1951"):
+        return
+    try:
+        import main
+    except Exception:
+        return
+    if hasattr(main, "_single_leg_must_exit_today"):
+        monkeypatch.setattr(main, "_single_leg_must_exit_today", lambda row, now=None: False)
+        monkeypatch.setattr(main, "_single_leg_entry_closed", lambda segment, now=None: False)
 
 
 @pytest.fixture(autouse=True)

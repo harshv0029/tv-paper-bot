@@ -18501,6 +18501,8 @@ def _maybe_place_real_short_entry(conn, symbol: str):
         )
         _log_signal_shadow(conn, strategy_tag if 0<2 else strategy, symbol, 'short', False, 'real entry: strategy below PFnet floor', hard_gate=True)
         return
+    if not _news_short:
+        _maybe_place_short_option_leg(conn, symbol, strategy_tag)  # B-1951: ATM PE beside the short (same-day exit)
 
     if strategy_tag in CHAN_SHORT_CELLS:
         _n = ist_now()
@@ -21171,12 +21173,48 @@ def _maybe_place_real_fo_option_entry(conn, symbol: str, spot: float, strategy_t
 
 
 _OPTION_POOL_CATEGORIES = ("buy", "options")
+# B-1951 (user 2026-12-10): a 1-day swing (long) strategy may also BUY a CE, and a short-sell / intraday short / swing
+# short strategy may also BUY a PE (see _option_pool_allows). Single-leg option buys only (never a written option).
+# B-1951 (user 2026-12-10): every single-leg option buy is intraday. No new buy at/after the cutoff and every open leg is
+# sold at/after the exit minute of its own exchange's day (NSE/BSE before the 15:15 order cancel; MCX before 23:30).
+_OPTION_POOL_TOO_LONG_TIMEFRAMES = ("1w", "1wk", "1week", "w", "weekly", "1mo", "1mth", "1month", "mo", "monthly")
+SINGLE_LEG_NSE_ENTRY_CUTOFF_MIN = 15 * 60
+SINGLE_LEG_NSE_EXIT_MIN = 15 * 60 + 10
+SINGLE_LEG_MCX_ENTRY_CUTOFF_MIN = 23 * 60
+SINGLE_LEG_MCX_EXIT_MIN = 23 * 60 + 10
 
 
-def _option_pool_allows(strategy_tag: str | None) -> bool:
+def _option_contract_right(contract) -> str | None:
+    """'call' / 'put' from a contract's Kotak trading symbol suffix (CE / PE), else None."""
+    sym = str((contract or {}).get("kotak_trading_symbol") or "").upper()
+    return "call" if sym.endswith("CE") else "put" if sym.endswith("PE") else None
+
+
+def _single_leg_is_mcx(segment) -> bool:
+    return "mcx" in str(segment or "").lower()
+
+
+def _single_leg_entry_closed(segment, now=None) -> bool:
+    """B-1951: True once a same-day single-leg buy is too late to make (its exchange's entry cutoff)."""
+    now = now or ist_now()
+    m = now.hour * 60 + now.minute
+    return m >= (SINGLE_LEG_MCX_ENTRY_CUTOFF_MIN if _single_leg_is_mcx(segment) else SINGLE_LEG_NSE_ENTRY_CUTOFF_MIN)
+
+
+def _single_leg_must_exit_today(row, now=None) -> bool:
+    """B-1951: True when an open single-leg option must be sold now: it was bought on an earlier day (never carried
+    forward), or its exchange's same-day exit minute has come."""
+    now = now or ist_now()
+    if str(row["day"] or "") < now.strftime("%Y-%m-%d"):
+        return True
+    m = now.hour * 60 + now.minute
+    return m >= (SINGLE_LEG_MCX_EXIT_MIN if _single_leg_is_mcx(row["exchange_segment"]) else SINGLE_LEG_NSE_EXIT_MIN)
+
+
+def _option_pool_allows(strategy_tag: str | None, right: str | None = None) -> bool:
     """B-1314 (user 2026-10-21): a single-leg option position may only be opened by an option strategy or an
-    intraday buy strategy. A strategy registered ONLY in swing, short_sell, futures or bidirectional is excluded;
-    unrecognised tags fail closed."""
+    intraday buy strategy. B-1951 (user 2026-12-10): a swing strategy may also buy a CE and a short-sell strategy a PE
+    (`right` = 'call' / 'put'). Futures / bidirectional-only strategies stay excluded; unrecognised tags fail closed."""
     registry_name = _STRATEGY_TAG_TO_REGISTRY_NAME.get(strategy_tag or "")
     if not registry_name and (strategy_tag or "") in _FNO_MOMO_STATES:
         registry_name = strategy_tag  # B-1799: a View 6 tag is its own registry name (registered OPTIONS)
@@ -21186,8 +21224,20 @@ def _option_pool_allows(strategy_tag: str | None) -> bool:
     strat = _registry_entry(registry_name)
     if strat is None:
         return False
+    # B-1951 (user 2026-12-10): the candle the entry fired on is never longer than 1 day (no weekly / monthly cells).
+    if str(getattr(strat, "timeframe", "") or "").lower() in _OPTION_POOL_TOO_LONG_TIMEFRAMES:
+        return False
     cats = {getattr(c, "value", c) for c in strat.categories}
-    return bool(cats & set(_OPTION_POOL_CATEGORIES))
+    if cats & set(_OPTION_POOL_CATEGORIES):
+        return True
+    # B-1951: direction must match the option bought. A swing-short tag is a short strategy (PE only); a long swing
+    # tag buys a CE only; a short-sell tag buys a PE only.
+    is_short = "short" in f"{strategy_tag} {registry_name}".lower()
+    if right == "call":
+        return "swing" in cats and not is_short
+    if right == "put":
+        return "short_sell" in cats or ("swing" in cats and is_short)
+    return False
 
 
 def _real_fo_buy_contract(conn, leg_key: str, fo_underlying: str, contract: dict, strategy_tag, tag_col: str,
@@ -21198,8 +21248,15 @@ def _real_fo_buy_contract(conn, leg_key: str, fo_underlying: str, contract: dict
     margin check, order, row insert, initial trailing SL). Used by the index
     mirror (ATM strike) and the per-strike setup scan (the strike whose own
     candles fired a viable setup)."""
-    if not _option_pool_allows(strategy_tag):
-        _log_real_fo_attempt(conn, leg_key, "B", "skipped_not_option_pool", detail=f"B-1314 strategy_tag={strategy_tag}")
+    _right = _option_contract_right(contract)
+    if not _option_pool_allows(strategy_tag, _right):
+        _log_real_fo_attempt(conn, leg_key, "B", "skipped_not_option_pool",
+                             detail=f"B-1314/B-1951 strategy_tag={strategy_tag} right={_right}")
+        return
+    if _single_leg_entry_closed(contract.get("exchange_segment")):
+        _log_real_fo_attempt(conn, leg_key, "B", "skipped_after_same_day_cutoff",
+                             kotak_trading_symbol=contract.get("kotak_trading_symbol"),
+                             detail="B-1951 single-leg options are intraday: no new buy this late in the day")
         return
     # B-1328: every option entry and every risk-cut exit is a MARKET order, so a wide bid/ask on a thin strike
     # is paid twice (half-spread in, half-spread out) on top of costs. Skip when Kotak shows the spread wider
@@ -21687,6 +21744,9 @@ def _sync_real_fo_option_sl(conn, leg_key: str, reason: str = "trailing sync") -
     if row["expiry"] and _nfc.must_force_close_before_expiry(row["underlying"], row["expiry"]):
         _close_real_fo_option_leg(conn, row, "force close before expiry/physical-settlement window")
         return "expiry_force_close"
+    if _single_leg_must_exit_today(row):
+        _close_real_fo_option_leg(conn, row, "B-1951 same-day exit: single-leg option buys are never carried forward")
+        return "same_day_exit"
     if str(row["strategy_tag"]).startswith("single_leg_swing_") and _swing_option_hold_exceeded(conn, row):
         _close_real_fo_option_leg(conn, row, "B-1386 hold window reached: market hours since entry >= strategy hold hours")
         return "hold_window_exit"
@@ -29361,17 +29421,29 @@ def _swing_option_hold_exceeded(conn, row, now=None) -> bool:
 
 
 def _maybe_place_swing_option_leg(conn, symbol, strategy):
+    return _maybe_place_equity_option_leg(conn, symbol, strategy, "call")
+
+
+def _maybe_place_short_option_leg(conn, symbol, strategy):
+    """B-1951 (user 2026-12-10): a viable intraday-short or swing-short entry on an F&O stock also buys ONE ATM PE,
+    the mirror of the B-417 call beside swing shares. Intraday only (sold the same day). Never raises."""
+    return _maybe_place_equity_option_leg(conn, symbol, strategy, "put")
+
+
+def _maybe_place_equity_option_leg(conn, symbol, strategy, right="call"):
     """B-417 (user 2026-10-11, 'in addition'): a viable swing entry on an F&O stock ALSO buys ONE
     single-strike ATM call (single leg), beside the shares position. Always carries the initial SL and
     the trailing SL (via _real_fo_buy_contract). Gated by the existing is_real_fo_trading_enabled and
     the PFnet floor; no new kill switch. Never raises."""
     try:
-        if not is_real_fo_trading_enabled() or not is_real_swing_trading_enabled():
+        if not is_real_fo_trading_enabled() or (right == "call" and not is_real_swing_trading_enabled()):
             return
         fo_u = _swing_option_underlying(symbol)
         if fo_u is None:
             return
-        leg_key = f"{fo_u}:CALL"
+        leg_key = f"{fo_u}:{right.upper()}"
+        if not _swing_real_entry_session_open():  # B-1951: never attempted while NSE is closed (the swing pass also runs off-hours)
+            return
         if not _is_strategy_viable_for_real_money(strategy):
             _log_real_fo_attempt(conn, leg_key, "B", "skipped_strategy_not_viable", detail=f"swing strategy_tag={strategy}")
             _log_signal_shadow(conn, strategy, symbol, "long", False, "option leg: strategy below PFnet floor", hard_gate=True)
@@ -29380,7 +29452,7 @@ def _maybe_place_swing_option_leg(conn, symbol, strategy):
             _log_real_fo_attempt(conn, leg_key, "B", "skipped_already_open", detail=f"swing strategy_tag={strategy}")  # B-1945
             return
         _n = ist_now()
-        if _n.hour * 60 + _n.minute >= swing_entry_cutoff_min(_n):
+        if (_n.hour * 60 + _n.minute >= swing_entry_cutoff_min(_n)) or _single_leg_entry_closed("nse_fo", _n):
             _log_real_fo_attempt(conn, leg_key, "B", "skipped_after_entry_cutoff", detail=f"swing strategy_tag={strategy}")  # B-1945
             return
         import kotak_live_feed, nse_fo_chain
@@ -29389,15 +29461,15 @@ def _maybe_place_swing_option_leg(conn, symbol, strategy):
         if spot <= 0:
             _log_real_fo_attempt(conn, leg_key, "B", "skipped_no_live_tick", detail=f"swing strategy_tag={strategy}")  # B-1945
             return
-        # B-1386/B-1384: hold window = min(market hours to expiry, strategy hold hours). Take the nearest expiry
-        # that covers the full hold (rolls to next month in expiry week); else the nearest leaving one session.
-        need = _strategy_hold_hours(strategy)
+        # B-1951 (user 2026-12-10): the leg is sold the same day, so the strategy's multi-day hold no longer picks the
+        # expiry: take the nearest expiry that still leaves one full session (never an expiry-day contract).
+        need = 0
         contract, err = nse_fo_chain.select_nse_option_contract(
-            fo_u, spot, "call", expiry_ok=(lambda e: _option_hours_to_expiry(fo_u, e) >= need) if need else
+            fo_u, spot, right, expiry_ok=(lambda e: _option_hours_to_expiry(fo_u, e) >= need) if need else
             (lambda e: _option_hours_to_expiry(fo_u, e) >= SWING_OPTION_MIN_HOLD_HOURS))
         if contract is None and err == "no_expiry_fits_hold" and need:
             contract, err = nse_fo_chain.select_nse_option_contract(
-                fo_u, spot, "call", expiry_ok=lambda e: _option_hours_to_expiry(fo_u, e) >= SWING_OPTION_MIN_HOLD_HOURS)
+                fo_u, spot, right, expiry_ok=lambda e: _option_hours_to_expiry(fo_u, e) >= SWING_OPTION_MIN_HOLD_HOURS)
         if contract is None:
             _log_real_fo_attempt(conn, leg_key, "B", "skipped_no_contract",
                                  detail=f"{err}; strategy hold {need} h, min {SWING_OPTION_MIN_HOLD_HOURS} h")
@@ -29413,11 +29485,14 @@ def _maybe_place_swing_option_leg(conn, symbol, strategy):
                                  price_est=contract.get("premium"), detail=f"B-418 screen: {_why}")
             return
         _real_fo_buy_contract(
-            conn, leg_key, fo_u, contract, strategy, "single_leg_swing_call",
-            f"call bought beside swing shares: strategy_tag={strategy} swing entry on {symbol}, spot {spot}",
+            conn, leg_key, fo_u, contract, strategy,
+            "single_leg_swing_call" if right == "call" else "single_leg_short_put",
+            (f"call bought beside swing shares: strategy_tag={strategy} swing entry on {symbol}, spot {spot}"
+             if right == "call" else
+             f"B-1951 put bought beside short entry: strategy_tag={strategy} short entry on {symbol}, spot {spot}"),
         )
     except Exception as e:
-        print(f"[SWING OPTION] entry skipped for {symbol}: {e}")
+        print(f"[SWING OPTION] {right} entry skipped for {symbol}: {e}")
 
 
 def _close_swing_option_leg(conn, symbol, reason):
@@ -33332,6 +33407,9 @@ def _maybe_place_real_swing_short_entry(conn, symbol, paper_qty, paper_entry_pri
     _select_short_swing_exit_variant(conn, symbol, strategy)
     if not is_real_swing_trading_enabled():
         return
+    # B-1951 (user 2026-12-10): a swing-short signal also buys an ATM PE (same-day exit). Checked before the overnight
+    # cash-short product gate: the PE is an intraday option buy, not an overnight short. Viability is checked inside.
+    _maybe_place_short_option_leg(conn, symbol, strategy)
     if not SHORT_SWING_OVERNIGHT_PRODUCT_CONFIRMED:
         _log_real_attempt(
             conn, symbol, "S", "skipped_overnight_short_product_unconfirmed", strategy=strategy,

@@ -21,6 +21,6 @@ def test_previous_day_skip_not_sent_today_skip_sent(tmp_path, monkeypatch):
 
 
 def test_swing_option_leg_skips_carry_the_strategy_tag():
-    src = inspect.getsource(main._maybe_place_swing_option_leg)
+    src = inspect.getsource(main._maybe_place_equity_option_leg)
     for st in ("skipped_already_open", "skipped_after_entry_cutoff", "skipped_no_live_tick"):
         assert f'"{st}", detail=f"swing strategy_tag={{strategy}}")' in src
