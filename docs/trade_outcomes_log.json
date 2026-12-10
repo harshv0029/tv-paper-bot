@@ -4487,5 +4487,47 @@
     "rr_target": null,
     "rr_achieved": null,
     "strategy": "orb-swing-gap-and-go"
+  },
+  {
+    "symbol": "BLUESTARCO.NS",
+    "exit_time_utc": 1796895418.0587258,
+    "entry_price_native": null,
+    "exit_price_native": 1748.800048828125,
+    "currency": "INR",
+    "qty": 1.0,
+    "pnl_inr": 142.9,
+    "pnl_pct_of_capital": 0.036,
+    "exit_reason": "gapfade_rule_exit",
+    "rr_target": null,
+    "rr_achieved": null,
+    "strategy": "orb-swing-gap-and-go"
+  },
+  {
+    "symbol": "PATANJALI.NS",
+    "exit_time_utc": 1796900557.009725,
+    "entry_price_native": null,
+    "exit_price_native": 395.1000061035156,
+    "currency": "INR",
+    "qty": 1.0,
+    "pnl_inr": -5.55,
+    "pnl_pct_of_capital": -0.001,
+    "exit_reason": "macddiv_max_hold_timeout",
+    "rr_target": null,
+    "rr_achieved": null,
+    "strategy": "orb-swing-gap-and-go"
+  },
+  {
+    "symbol": "RADICO.NS",
+    "exit_time_utc": 1796900694.6919417,
+    "entry_price_native": null,
+    "exit_price_native": 4657.2001953125,
+    "currency": "INR",
+    "qty": 1.0,
+    "pnl_inr": 0.0,
+    "pnl_pct_of_capital": 0.0,
+    "exit_reason": "macddiv_max_hold_timeout",
+    "rr_target": null,
+    "rr_achieved": null,
+    "strategy": "orb-swing-gap-and-go"
   }
 ]
