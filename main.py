@@ -18701,6 +18701,7 @@ def _maybe_place_real_short_exit(conn, symbol: str, reason: str = None):
     closed. Cancels any resting SL order first (mirrors the long side's
     own cancel-before-market-exit sequencing), then market buy-to-covers
     the exact real_positions_short qty. Never raises."""
+    _close_short_option_leg(conn, symbol, reason)  # B-1954
     _why_log = functools.partial(_log_real_order_event, reason=reason or _REASON_UNSTATED)
     real_row = conn.execute("SELECT * FROM real_positions_short WHERE symbol = ?", (symbol,)).fetchone()
     if not real_row:
@@ -21093,7 +21094,10 @@ def _fo_chain_monitoring_snapshot(conn):
 # Real single-strike option underlyings (2026-10-08, explicit user instruction:
 # "cover ALL indices" + real money): every index with a WATCHLIST signal source.
 # FINNIFTY/MIDCPNIFTY have no WATCHLIST symbol, so no signal drives them yet.
-_REAL_OPTION_UNDERLYING = {**_INDEX_TO_FO_UNDERLYING, "^BSESN": "SENSEX", "NG=F": "NATGASMINI"}
+_REAL_OPTION_UNDERLYING = {**_INDEX_TO_FO_UNDERLYING, "^BSESN": "SENSEX", "NG=F": "NATGASMINI",
+                           # B-1955: every option-chain index can mirror its own signal as a CE / PE buy
+                           "NIFTY_FIN_SERVICE.NS": "FINNIFTY", "NIFTY_MID_SELECT.NS": "MIDCPNIFTY",
+                           "^NSMIDCP": "NIFTYNXT50", "BSE-BANK.BO": "BANKEX"}
 # Trailing SL on the option PREMIUM (user rule 2026-10-08: single-strike options
 # ALWAYS trail). Initial stop and trail distance are both this % below the
 # running premium peak. NOT backtested (no real premium history exists); logged
@@ -21161,14 +21165,25 @@ def _maybe_place_real_fo_option_entry(conn, symbol: str, spot: float, strategy_t
         return
 
     import nse_fo_chain
-    contract, err = nse_fo_chain.select_nse_option_contract(fo_underlying, spot, right)
+    budget, bwhy = _single_leg_cash_budget(conn)
+    if budget is None:
+        _log_real_fo_attempt(conn, leg_key, "B", "skipped_money", detail=f"B-1952 {bwhy}; strategy_tag={strategy_tag}")
+        return
+    _is_mcx = nse_fo_chain._UNDERLYING_TO_SEGMENT.get(fo_underlying.upper(), "").startswith("mcx")
+    # B-1952: strike within ATM +-10 whose 1 lot fits the single-leg cash budget; B-1953: an index (cash-settled, sold
+    # the same day) may take its expiry-day contract. MCX keeps the old window (options devolve into futures).
+    contract, err = nse_fo_chain.select_nse_option_contract(fo_underlying, spot, right, max_lot_cost=budget,
+                                                            min_dte=None if _is_mcx else 0,
+                                                            lots_fn=_single_leg_lots_fn(conn, budget))
     if contract is None:
-        _log_real_fo_attempt(conn, leg_key, "B", "skipped_no_contract", detail=err)
+        _log_real_fo_attempt(conn, leg_key, "B", "skipped_no_contract", detail=f"{err}; {bwhy}")
         return
 
     return _real_fo_buy_contract(
         conn, leg_key, fo_underlying, contract, strategy_tag, tag_col or f"single_leg_{right}",
-        f"{right} bought on viable setup strategy_tag={strategy_tag} index signal on {symbol}, spot {spot}",
+        f"{right} bought on viable setup strategy_tag={strategy_tag} index signal on {symbol}, spot {spot}; "
+        f"B-1952 strike {contract.get('strike')} fits {bwhy}",
+        budget_inr=budget,
     )
 
 
@@ -21192,6 +21207,46 @@ def _option_contract_right(contract) -> str | None:
 
 def _single_leg_is_mcx(segment) -> bool:
     return "mcx" in str(segment or "").lower()
+
+
+SINGLE_LEG_CASH_FRAC = 0.5  # B-1797/B-1952: all single-leg option buys together use at most half the free Kotak cash
+
+
+def _single_leg_cash_budget(conn) -> tuple:
+    """B-1952 (user 2026-12-10 "the contract which comes under the budget ... give my money in the real money account"):
+    (rupees a new single-leg buy may spend, why). Half of (free Kotak cash + open single-leg notional) minus what the open
+    single-leg legs already use. (None, why) when free cash is unknown (fail closed)."""
+    free = _real_capital_cache.get("value")
+    if free is None:
+        return None, "free Kotak cash unknown"
+    r = conn.execute("SELECT COALESCE(SUM(qty * entry_price), 0) FROM real_fo_positions "
+                     "WHERE strategy_tag LIKE 'single_leg_%' OR strategy_tag LIKE 'strike_setup_%'").fetchone()
+    used = float(r[0] or 0.0)
+    budget = max(SINGLE_LEG_CASH_FRAC * (float(free) + used) - used, 0.0)
+    return round(budget, 2), (f"budget Rs{budget:.0f} = {SINGLE_LEG_CASH_FRAC:.0%} of free cash Rs{float(free):.0f}"
+                              f" + open legs Rs{used:.0f}, minus open legs")
+
+
+def _single_leg_lots_fn(conn, budget):
+    """B-1952 (user 2026-12-10 "keep qty max"): lots of one strike that fit the cash budget, today's loss budget at the
+    same per-lot risk _real_fo_buy_contract uses, and FO_MAX_LOTS_PER_ENTRY. Used to pick the max-quantity strike."""
+    try:
+        lc = _real_loss_budget(conn)
+        cap, pnl = lc.get("cap_inr"), lc.get("real_pnl_today")
+        left = None if cap is None or pnl is None else cap + min(pnl, 0.0)
+    except Exception:  # noqa: BLE001
+        left = None
+    risk_pct = max(FO_STRIKE_TRAIL_MAX_PCT, FO_OPTION_INITIAL_STOP_PCT) + FO_OPTION_SL_LIMIT_OFFSET_PCT
+
+    def fn(px, lot):
+        cost = float(px) * int(lot)
+        if cost <= 0:
+            return 0
+        n = FO_MAX_LOTS_PER_ENTRY if not math.isfinite(budget) else min(int(budget // cost), FO_MAX_LOTS_PER_ENTRY)
+        if left is not None:
+            n = min(n, int(left // (cost * risk_pct / 100.0)))
+        return max(n, 0)
+    return fn
 
 
 def _single_leg_entry_closed(segment, now=None) -> bool:
@@ -21302,7 +21357,7 @@ def _real_fo_buy_contract(conn, leg_key: str, fo_underlying: str, contract: dict
                              detail=f"B-1316 {_slp_why}")
         return
     qty = contract["lot_size"]
-    if budget_inr and contract["premium"] > 0:
+    if budget_inr and math.isfinite(budget_inr) and contract["premium"] > 0:  # B-1952: inf = unbounded (tests)
         # user 2026-10-08: size from the money available in the account (lots that fit
         # the budget, at least 1, capped at FO_MAX_LOTS_PER_ENTRY as an order-size guard)
         lots = int(budget_inr // (contract["lot_size"] * contract["premium"]))
@@ -21901,6 +21956,26 @@ _fo_strike_monitor_meta: dict = {"last_scan_ts": None, "viable_tags": [], "real_
 
 _index_swing_option_scan_day = None
 _INDEX_SWING_OPTION_SYMBOLS = ("^NSEI", "^NSEBANK", "^BSESN")
+# B-1955 (user 2026-12-10 "Include all the index whose option chain exists - for the scanning and trade entry"): every
+# index with a Kotak option chain is scanned on its OWN daily candle (<= 1 day, B-1951). Yahoo symbol -> F&O underlying.
+_INDEX_OPTION_CHAIN_SYMBOLS = {
+    "^NSEI": "NIFTY", "^NSEBANK": "BANKNIFTY", "^BSESN": "SENSEX",
+    "NIFTY_FIN_SERVICE.NS": "FINNIFTY", "NIFTY_MID_SELECT.NS": "MIDCPNIFTY", "^NSMIDCP": "NIFTYNXT50",
+    "BSE-BANK.BO": "BANKEX",
+}
+INDEX_OPTION_SCAN_SECONDS = 15 * 60  # B-1955: the daily candle is re-read every 15 min, one entry per index/side/day
+_index_option_scan_last_ts = 0.0
+_index_option_entry_day: dict = {}
+
+
+def _index_option_short_signals():
+    """B-1955: (tag, entry fn) short setups with an entry function on a bare daily frame; a fired one buys the PE.
+    Each is gated by its own real-money viability (fails closed while it has no viable registry row)."""
+    return (("gap_and_go_short", gap_and_go_entry_signal_short),
+            ("power_play_short", power_play_entry_signal_short),
+            ("minervini_vcp_short", minervini_vcp_entry_signal_short),
+            ("failed_breakout_short", failed_breakout_entry_signal_short),
+            ("gap_up_fade_short", gap_up_fade_entry_signal_short))
 
 
 def _run_index_swing_option_scan(conn):
@@ -21909,26 +21984,42 @@ def _run_index_swing_option_scan(conn):
     sized from money available, one call + one put per index, all enforced inside
     _maybe_place_real_fo_option_entry / _real_fo_buy_contract). Once per IST day; each side gated
     by its own strategy's PFnet viability (the short mirror fails closed until it is viable)."""
-    global _index_swing_option_scan_day
+    global _index_swing_option_scan_day, _index_option_scan_last_ts
     if not is_real_fo_trading_enabled():
         return
     t = ist_now()
     today = t.strftime("%Y-%m-%d")
-    if _nse_closed_day(t) or _index_swing_option_scan_day == today or not ((9, 20) <= (t.hour, t.minute) < (15, 0)):
+    if _nse_closed_day(t) or not ((9, 20) <= (t.hour, t.minute) < (15, 0)):
         return
+    if time.time() - _index_option_scan_last_ts < INDEX_OPTION_SCAN_SECONDS:
+        return
+    _index_option_scan_last_ts = time.time()
     _index_swing_option_scan_day = today
-    for sym in _INDEX_SWING_OPTION_SYMBOLS:
+    # B-1955: every option-chain index, every swing (long -> CE) and short (-> PE) setup with a bare-frame entry
+    # function, first viable fired setup per side. One entry per index and side per IST day (the leg is intraday).
+    longs = tuple(_fo_strike_setup_signals())
+    shorts = _index_option_short_signals()
+    for sym in _INDEX_OPTION_CHAIN_SYMBOLS:
         try:
             df = fetch_ohlc(sym, "2y", "1d")
             if df is None or len(df) < 50:
                 continue
             spot = float(df["Close"].iloc[-1])
-            for _t in ("gap_and_go", "gap_and_go_short"):  # B-1274: per-symbol coverage for index option cells
-                _note_symbol_strategy_scan(sym, _t)
-            if gap_and_go_entry_signal(df):
-                _maybe_place_real_fo_call_entry(conn, sym, spot, "gap_and_go")
-            elif gap_and_go_entry_signal_short(df):
-                _maybe_place_real_fo_put_entry(conn, sym, spot, "gap_and_go_short")
+            for right, fns in (("call", longs), ("put", shorts)):
+                if _index_option_entry_day.get((sym, right)) == today:
+                    continue
+                for tag, fn in fns:
+                    _note_symbol_strategy_scan(sym, tag)  # B-1274: per-symbol coverage for index option cells
+                    if not _is_strategy_viable_for_real_money(tag):
+                        continue
+                    try:
+                        sig = fn(df)
+                    except Exception:
+                        sig = None
+                    if sig:
+                        _index_option_entry_day[(sym, right)] = today
+                        _maybe_place_real_fo_option_entry(conn, sym, spot, tag, right)
+                        break
         except Exception as e:
             print(f"[INDEX SWING OPT] {sym} failed (non-fatal): {e}")
 
@@ -26395,14 +26486,17 @@ _GENERIC_MIRROR_FULL_EVERY = 12
 _generic_mirror_tail: dict = {}
 
 
-def _generic_mirror_build_append_only(conn, table: str, force_full: bool = False):
+def _generic_mirror_build_append_only(conn, table: str, force_full: bool = False, where=None, params=()):
     """Returns (n_rows, texts {chunk index: JSON}, hashes, digest) for an append-only table; texts holds only the
-    chunks rebuilt this pass (the unchanged prefix keeps its hashes from the last pass)."""
+    chunks rebuilt this pass (the unchanged prefix keeps its hashes from the last pass). B-1950: `where`/`params`
+    restrict the mirrored rows (same SQL every pass; a different filter forces a full rebuild)."""
     per = _GENERIC_MIRROR_ROWS_PER_CHUNK
+    wh, params, sig = (f"({where})" if where else "1"), tuple(params or ()), (where, tuple(params or ()))
     st = None if force_full else _generic_mirror_tail.get(table)
-    if st is not None and st["passes"] < _GENERIC_MIRROR_FULL_EVERY:
-        n_now = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
-        c, mx = conn.execute(f"SELECT COUNT(*), MAX(rowid) FROM {table} WHERE rowid < ?", (st["start"],)).fetchone()
+    if st is not None and st["passes"] < _GENERIC_MIRROR_FULL_EVERY and st.get("sig") == sig:
+        n_now = conn.execute(f"SELECT COUNT(*) FROM {table} WHERE {wh}", params).fetchone()[0]
+        c, mx = conn.execute(f"SELECT COUNT(*), MAX(rowid) FROM {table} WHERE rowid < ? AND {wh}",
+                             (st["start"], *params)).fetchone()
         if not (n_now >= st["n"] and c == st["k"] * per and mx == st["pmax"]):
             st = None
     else:
@@ -26410,11 +26504,11 @@ def _generic_mirror_build_append_only(conn, table: str, force_full: bool = False
     if st is not None:
         base_k, h, hashes, passes = st["k"], st["h"].copy(), list(st["hashes"]), st["passes"] + 1
         pmax = st["pmax"]
-        cur = conn.execute(f"SELECT rowid AS _mirror_rid_, * FROM {table} WHERE rowid >= ? ORDER BY rowid",
-                           (st["start"],))
+        cur = conn.execute(f"SELECT rowid AS _mirror_rid_, * FROM {table} WHERE rowid >= ? AND {wh} ORDER BY rowid",
+                           (st["start"], *params))
     else:
         base_k, h, hashes, passes, pmax = 0, hashlib.sha256(), [], 0, None
-        cur = conn.execute(f"SELECT rowid AS _mirror_rid_, * FROM {table} ORDER BY rowid")
+        cur = conn.execute(f"SELECT rowid AS _mirror_rid_, * FROM {table} WHERE {wh} ORDER BY rowid", params)
     rows = [dict(r) for r in cur.fetchall()]
     rids = [r.pop("_mirror_rid_") for r in rows]
     n = base_k * per + len(rows)
@@ -26424,7 +26518,7 @@ def _generic_mirror_build_append_only(conn, table: str, force_full: bool = False
     for j in range(0, len(rows) + per, per):
         i = base_k + j // per
         if i == full and new_st is None:  # boundary of the last partial chunk: save the state the next pass resumes
-            new_st = {"k": full, "h": h.copy(), "hashes": list(hashes), "n": n, "passes": passes,
+            new_st = {"k": full, "h": h.copy(), "hashes": list(hashes), "n": n, "passes": passes, "sig": sig,
                       "start": rids[j] if j < len(rows) else ((rids[-1] + 1) if rids else (st or {}).get("start", -2 ** 63)),
                       "pmax": rids[j - 1] if j > 0 else pmax}
         if j >= len(rows):
@@ -26438,6 +26532,78 @@ def _generic_mirror_build_append_only(conn, table: str, force_full: bool = False
     if new_st is not None:
         _generic_mirror_tail[table] = new_st
     return n, texts, hashes, h.hexdigest()
+
+
+# B-1950 (2026-12-09 /scan-sla: hydrate:real_fo_trades 1158 s, push 211 s after a deploy boot): real_fo_trades is
+# ~62k rows / ~24 MB, almost all skipped_* audit rows of _log_real_fo_attempt. Every reader of skipped_* rows looks at
+# today only (day = ?, Telegram cards, low-balance / not-viable summaries); placed rows (confirmed / failed /
+# closed_per_kotak / ...) feed P&L, the daily F&O spend cap and the View 6 re-entry cooldown at any age. So the Upstash
+# copy (restored on every boot) holds every non-skipped row of any age plus skipped_* rows of the last
+# _REAL_FO_MIRROR_SKIPPED_DAYS IST days. Older skipped rows are first written ONCE to a per-day archive in Upstash
+# (tv_paper_bot:tbl:real_fo_trades:v1:arch:<day>:meta / :r<i>, index arch:days) that no boot ever restores, so the audit
+# history stays durable (Render's disk is wiped on deploy; the git tier exports whole tables every 5 min, far too
+# heavy for 24 MB). Until every old skipped day held locally is archived, the push stays unbounded (old behaviour).
+# Local rows are never deleted by this; the merge restore keeps local rows the remote copy lacks.
+_REAL_FO_MIRROR_SKIPPED_DAYS = 2  # IST days of skipped_* rows kept in the boot-restored copy (today + yesterday)
+_REAL_FO_ARCHIVE_ROWS_PER_CHUNK = 500
+_REAL_FO_MIRROR_WHERE = "NOT (day < ? AND substr(status, 1, 8) = 'skipped_')"
+_real_fo_archive_state: dict = {"cutoff": None, "days": None}
+
+
+def _real_fo_mirror_cutoff_day(now=None) -> str:
+    d = ist_now() if now is None else now
+    return (d - dt.timedelta(days=_REAL_FO_MIRROR_SKIPPED_DAYS - 1)).strftime("%Y-%m-%d")
+
+
+def _real_fo_archive_key(suffix: str) -> str:
+    return _generic_mirror_key("real_fo_trades", f"arch:{suffix}")
+
+
+def _real_fo_mirror_filter(conn):
+    """B-1950: (where, params) for the bounded Upstash copy of real_fo_trades, or None (push every row) while an old
+    skipped day held locally is not yet archived. Archive runs once per cutoff change (once per IST day)."""
+    cutoff = _real_fo_mirror_cutoff_day()
+    st = _real_fo_archive_state
+    if st["cutoff"] == cutoff:
+        return _REAL_FO_MIRROR_WHERE, (cutoff,)
+    try:
+        if st["days"] is None:
+            raw = _upstash_get(_real_fo_archive_key("days"))
+            st["days"] = set(json.loads(raw)) if raw else set()
+        todo = sorted(r[0] for r in conn.execute(
+            "SELECT DISTINCT day FROM real_fo_trades WHERE day < ? AND substr(status, 1, 8) = 'skipped_'",
+            (cutoff,)).fetchall() if r[0] not in st["days"])
+        per = _REAL_FO_ARCHIVE_ROWS_PER_CHUNK
+        for day in todo:
+            rows = [dict(r) for r in conn.execute(
+                "SELECT * FROM real_fo_trades WHERE day = ? AND substr(status, 1, 8) = 'skipped_' ORDER BY rowid",
+                (day,)).fetchall()]
+            chunks = [json.dumps(rows[i:i + per], default=str) for i in range(0, len(rows), per)]
+            for i, t in enumerate(chunks):
+                _upstash_set(_real_fo_archive_key(f"{day}:r{i}"), t)
+            _upstash_set(_real_fo_archive_key(f"{day}:meta"),
+                         json.dumps({"chunks": len(chunks), "rows": len(rows), "archived_at": time.time()}))
+            days = st["days"] | {day}
+            _upstash_set(_real_fo_archive_key("days"), json.dumps(sorted(days)))
+            st["days"] = days
+            print(f"[table_mirror] B-1950: archived {len(rows)} skipped real_fo_trades row(s) of {day}")
+    except Exception as e:  # noqa: BLE001 - never breaks the mirror: push unbounded this pass, retry next pass
+        _generic_mirror_note_error("real_fo_trades", "archive", e)
+        print(f"[table_mirror] B-1950 real_fo_trades archive failed (push stays unbounded): {e}")
+        return None
+    st["cutoff"] = cutoff
+    return _REAL_FO_MIRROR_WHERE, (cutoff,)
+
+
+def _real_fo_archive_load_day(day: str) -> list:
+    """B-1950: the archived skipped_* rows of one IST day (audit reads only; never restored into the live table)."""
+    meta = _upstash_get(_real_fo_archive_key(f"{day}:meta"))
+    if not meta:
+        return []
+    out = []
+    for i in range(int(json.loads(meta).get("chunks", 0))):
+        out.extend(json.loads(_upstash_get(_real_fo_archive_key(f"{day}:r{i}")) or "[]"))
+    return out
 
 
 def _generic_mirror_decode(meta: dict, parts: list) -> list:
@@ -27339,8 +27505,12 @@ def sync_generic_tables_external(only=None) -> int:
         _t_p = time.time()  # B-1810: per-table push seconds ("push:<table>" in phase_max_today)
         try:
             with closing(get_db()) as conn:
+                _flt = (None, ())
                 if table in _GENERIC_MIRROR_APPEND_ONLY:  # B-1911: rebuild only the tail chunks
-                    n_rows, texts, hashes, digest = _generic_mirror_build_append_only(conn, table)
+                    if table == "real_fo_trades":  # B-1950: bounded copy (old skipped_* rows archived, not restored)
+                        _flt = _real_fo_mirror_filter(conn) or (None, ())
+                    n_rows, texts, hashes, digest = _generic_mirror_build_append_only(conn, table, where=_flt[0],
+                                                                                       params=_flt[1])
                 else:
                     rows = [dict(r) for r in conn.execute(f"SELECT * FROM {table} ORDER BY rowid").fetchall()]
                     chunks = _generic_mirror_row_chunks(rows)
@@ -27356,7 +27526,8 @@ def sync_generic_tables_external(only=None) -> int:
                     hashes = [hashlib.sha256(c.encode("utf-8")).hexdigest() for c in chunks]
                 need = [i for i in range(len(hashes)) if i >= len(prev) or prev[i] != hashes[i]]
                 if any(i not in texts for i in need):  # B-1911: remote differs inside the skipped prefix -> full build
-                    n_rows, texts, hashes, digest = _generic_mirror_build_append_only(conn, table, force_full=True)
+                    n_rows, texts, hashes, digest = _generic_mirror_build_append_only(conn, table, force_full=True,
+                                                                                       where=_flt[0], params=_flt[1])
                     need = [i for i in range(len(hashes)) if i >= len(prev) or prev[i] != hashes[i]]
             for i in need:
                 _upstash_set(_generic_mirror_key(table, f"r{i}"), texts[i])  # own keys: an old-format meta never points here
@@ -29461,18 +29632,19 @@ def _maybe_place_equity_option_leg(conn, symbol, strategy, right="call"):
         if spot <= 0:
             _log_real_fo_attempt(conn, leg_key, "B", "skipped_no_live_tick", detail=f"swing strategy_tag={strategy}")  # B-1945
             return
-        # B-1951 (user 2026-12-10): the leg is sold the same day, so the strategy's multi-day hold no longer picks the
-        # expiry: take the nearest expiry that still leaves one full session (never an expiry-day contract).
-        need = 0
+        budget, bwhy = _single_leg_cash_budget(conn)
+        if budget is None:
+            _log_real_fo_attempt(conn, leg_key, "B", "skipped_money", detail=f"B-1952 {bwhy}; strategy_tag={strategy}")
+            return
+        # B-1951/B-1953 (user 2026-12-10): the leg is sold the same day, so any expiry it can be held to today's exit
+        # is fine, expiry day included (min_dte=0). A physically settled stock option never enters the
+        # force-close window (it rolls to the next expiry instead). B-1952: strike within ATM +-10 that fits the budget.
         contract, err = nse_fo_chain.select_nse_option_contract(
-            fo_u, spot, right, expiry_ok=(lambda e: _option_hours_to_expiry(fo_u, e) >= need) if need else
-            (lambda e: _option_hours_to_expiry(fo_u, e) >= SWING_OPTION_MIN_HOLD_HOURS))
-        if contract is None and err == "no_expiry_fits_hold" and need:
-            contract, err = nse_fo_chain.select_nse_option_contract(
-                fo_u, spot, right, expiry_ok=lambda e: _option_hours_to_expiry(fo_u, e) >= SWING_OPTION_MIN_HOLD_HOURS)
+            fo_u, spot, right, expiry_ok=lambda e: not nse_fo_chain.must_force_close_before_expiry(
+                fo_u, e.strftime("%Y-%m-%d") if hasattr(e, "strftime") else str(e)[:10]),
+            max_lot_cost=budget, min_dte=0, lots_fn=_single_leg_lots_fn(conn, budget))
         if contract is None:
-            _log_real_fo_attempt(conn, leg_key, "B", "skipped_no_contract",
-                                 detail=f"{err}; strategy hold {need} h, min {SWING_OPTION_MIN_HOLD_HOURS} h")
+            _log_real_fo_attempt(conn, leg_key, "B", "skipped_no_contract", detail=f"{err}; {bwhy}")
             return
         if nse_fo_chain.must_force_close_before_expiry(fo_u, contract["expiry"]):
             _log_real_fo_attempt(conn, leg_key, "B", "skipped_too_close_to_expiry", detail=f"expiry {contract['expiry']}")
@@ -29489,10 +29661,27 @@ def _maybe_place_equity_option_leg(conn, symbol, strategy, right="call"):
             "single_leg_swing_call" if right == "call" else "single_leg_short_put",
             (f"call bought beside swing shares: strategy_tag={strategy} swing entry on {symbol}, spot {spot}"
              if right == "call" else
-             f"B-1951 put bought beside short entry: strategy_tag={strategy} short entry on {symbol}, spot {spot}"),
+             f"B-1951 put bought beside short entry: strategy_tag={strategy} short entry on {symbol}, spot {spot}")
+            + f"; B-1952 strike {contract.get('strike')} fits {bwhy}",
+            budget_inr=budget,
         )
     except Exception as e:
         print(f"[SWING OPTION] {right} entry skipped for {symbol}: {e}")
+
+
+def _close_short_option_leg(conn, symbol, reason):
+    """B-1954 (user 2026-12-10 "Exit condition is given by the entry strategy or day end"): the PE bought beside an
+    intraday or swing short is sold when that short's own engine exits it (else the 15:10 IST same-day sweep / its
+    trailing SL). Engine ownership: only legs tagged single_leg_short_put. Never raises."""
+    try:
+        fo_u = _swing_option_underlying(symbol)
+        if fo_u is None:
+            return
+        row = conn.execute("SELECT * FROM real_fo_positions WHERE leg_key = ?", (f"{fo_u}:PUT",)).fetchone()
+        if row and str(row["strategy_tag"]) == "single_leg_short_put":
+            _close_real_fo_option_leg(conn, row, f"B-1954 short exit: {reason or _REASON_UNSTATED}")
+    except Exception as e:
+        print(f"[SHORT OPTION] exit failed for {symbol}: {e}")
 
 
 def _close_swing_option_leg(conn, symbol, reason):
@@ -33775,6 +33964,7 @@ def _maybe_place_real_swing_short_exit(conn, symbol, reason: str = None):
     """Buy-to-cover for a short-swing position, called ONLY by the short-swing engine. Cancels the resting BUY-stop
     first, covers the exact row qty, logs the reason. Never gated by the entry switch (closing is always allowed).
     Kotak-first: a row Kotak no longer shows as short is cleared without sending an order."""
+    _close_short_option_leg(conn, symbol, reason)  # B-1954
     _why = functools.partial(_log_real_order_event, reason=reason or _REASON_UNSTATED)
     row = conn.execute("SELECT * FROM real_positions_swing_short WHERE symbol = ?", (symbol,)).fetchone()
     if not row:

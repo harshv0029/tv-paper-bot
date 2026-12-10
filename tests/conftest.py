@@ -1,3 +1,4 @@
+import os
 import pytest
 
 
@@ -458,3 +459,13 @@ def _fno_opt_viab_git_state_isolated():
     yield
     _m._FNO_OPT_VIAB_GIT_STATE.clear()
     _m._FNO_OPT_VIAB_GIT_STATE.update(snap)
+
+
+@pytest.fixture(autouse=True)
+def _single_leg_budget_unbounded_in_tests(request, monkeypatch):
+    """B-1952: tests that predate the cash-budget strike pick see an unbounded budget (ATM strike, old lot sizing),
+    except the B-1952 test file itself."""
+    if os.path.basename(str(request.fspath)).startswith("test_b1952"):
+        return
+    import main as _m
+    monkeypatch.setattr(_m, "_single_leg_cash_budget", lambda conn: (float("inf"), "test budget unbounded"))

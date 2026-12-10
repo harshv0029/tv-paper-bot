@@ -11,10 +11,10 @@ Total rows: 1707 | closed: 1084 | not closed: 623
 | DONE | 672 |
 | CLOSED | 201 |
 | CLOSED-AS-EXPLAINED | 169 |
-| OPEN | 133 |
+| OPEN | 128 |
 | PARTIAL | 104 |
 | BLOCKED | 59 |
-| BUILT | 51 |
+| BUILT | 56 |
 | P1 | 39 |
 | P2 | 38 |
 | UNKNOWN | 31 |
@@ -295,10 +295,10 @@ Total rows: 1707 | closed: 1084 | not closed: 623
 | B-1909 | P0 | UNKNOWN | DEPLOYED 2026-12-08 09:56 IST (gate run 47986221008, live 7d96d169c) |  |
 | B-1946 | P0 | OPEN | 2026-12-09 ~11:00 IST user: "Option viability rule is getting reset to 3 Dec saved, not yesterday saved one... | needs, follow-up |
 | B-1951 | P0 | BUILT | 2026-12-10 09:50 IST | pending |
-| B-1952 | P0 | OPEN | 2026-12-10 10:20 IST |  |
-| B-1953 | P0 | OPEN | 2026-12-10 10:20 IST |  |
-| B-1954 | P0 | OPEN | 2026-12-10 10:20 IST |  |
-| B-1955 | P0 | OPEN | 2026-12-10 10:20 IST |  |
+| B-1952 | P0 | BUILT | 2026-12-10 10:20 IST | remaining, pending |
+| B-1953 | P0 | BUILT | 2026-12-10 10:20 IST | pending |
+| B-1954 | P0 | BUILT | 2026-12-10 10:20 IST | pending |
+| B-1955 | P0 | BUILT | 2026-12-10 10:20 IST | pending, unverified, follow-up |
 | B-1956 | P0 | BUILT | 2026-12-10 10:00 IST user: "Again view 6 is picking 3 Dec viability rule, not the latest one | owed, needs |
 | B-867 | P1 | DEPLOYED | 2026-10-12 | owed, verify |
 | B-1447 | P1 | WATCHDOG | 2026-11-02 22:40 IST | owed, remaining, verify |
@@ -637,7 +637,7 @@ Total rows: 1707 | closed: 1084 | not closed: 623
 | B-1905 | P1 | IN | Books 7-12: 1m candles + extended stop/exit sweep | remaining |
 | B-1910 | P1 | IN | 2026-12-08 from B-1905 grid results: (a) validate the 4h tight-stop cells (dp_flash_fade atr0.5 trail 5.03 ... | follow-up |
 | B-1948 | P1 | OPEN | 2026-12-09 12:20 IST user: "Check, since no new trade taken since morning". /entry-funnel 12:19 IST: buy an... | owed, pending |
-| B-1950 | P1 | OPEN | 2026-12-09 daily review /scan-sla: after the 14:20 IST deploy boot the equity 5m bar sweep missed 10 of 14 ... | verify |
+| B-1950 | P1 | BUILT | 2026-12-09 daily review /scan-sla: after the 14:20 IST deploy boot the equity 5m bar sweep missed 10 of 14 ... | verify |
 | B-513 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | needs |
 | B-514 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | needs |
 | B-515 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | needs |

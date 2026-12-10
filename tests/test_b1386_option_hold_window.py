@@ -69,5 +69,5 @@ def test_hold_exceeded_uses_owning_swing_strategy(monkeypatch):
 def test_wiring_present():
     import inspect
     src = inspect.getsource(main._maybe_place_equity_option_leg)
-    assert "need = 0" in src and "expiry_ok=" in src  # B-1951: same-day exit, nearest expiry leaving one session
+    assert "min_dte=0" in src and "expiry_ok=" in src  # B-1951/B-1953: same-day exit, expiry day allowed
     assert "hold_window_exit" in inspect.getsource(main._sync_real_fo_option_sl)
