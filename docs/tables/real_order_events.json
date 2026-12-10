@@ -171743,7 +171743,55 @@
    "prev_state": null,
    "new_state": "sl_placed",
    "detail": "reason: initial protective SL right after entry | trailing SL trigger 15.85 (peak 16.0, ltp 16.0)"
+  },
+  {
+   "id": 28453,
+   "ts": 1796886897.669981,
+   "symbol": "TITAN:CALL",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "entry_price_aligned_to_kotak",
+   "order_id": null,
+   "prev_state": "14.835",
+   "new_state": "15.95",
+   "detail": "reason: Kotak fill price (avgPrc of the entry order) is ground truth; app entry price rewritten to match"
+  },
+  {
+   "id": 28454,
+   "ts": 1796886920.4471467,
+   "symbol": "TITAN:CALL",
+   "kotak_trading_symbol": "TITAN26DEC5200CE",
+   "leg": "fo_sl",
+   "event": "sl_modified",
+   "order_id": "261210000461141",
+   "prev_state": null,
+   "new_state": "sl_modified",
+   "detail": "reason: trailing sync | trailing SL trigger 16.0 (peak 16.15, ltp 16.15)"
+  },
+  {
+   "id": 28455,
+   "ts": 1796887267.6667144,
+   "symbol": "TITAN:CALL",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "entry_price_aligned_to_kotak",
+   "order_id": null,
+   "prev_state": "14.835",
+   "new_state": "15.95",
+   "detail": "reason: Kotak fill price (avgPrc of the entry order) is ground truth; app entry price rewritten to match"
+  },
+  {
+   "id": 28456,
+   "ts": 1796887304.2555103,
+   "symbol": "TITAN:CALL",
+   "kotak_trading_symbol": "TITAN26DEC5200CE",
+   "leg": "fo_exit",
+   "event": "closed_per_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "closed_per_kotak",
+   "detail": "reason: Kotak positions show no open qty (trailing SL hit or position closed at Kotak)"
   }
  ],
- "synced_at_utc": "2026-12-10T07:17:31Z"
+ "synced_at_utc": "2026-12-10T07:27:45Z"
 }
