@@ -171575,7 +171575,19 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve1d0e4_z2d0__v1\", \"opened_at\": 1796876016.2293537, \"day\": \"2026-12-10\", \"entry_price\": 2427.7, \"stop_loss\": null, \"qty\": 1}}"
+  },
+  {
+   "id": 28439,
+   "ts": 1796878966.7747025,
+   "symbol": "GVT&D.NS",
+   "kotak_trading_symbol": "GVT&D-EQ",
+   "leg": "short_cover",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "short 1",
+   "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-10T04:43:24Z"
+ "synced_at_utc": "2026-12-10T05:02:54Z"
 }
