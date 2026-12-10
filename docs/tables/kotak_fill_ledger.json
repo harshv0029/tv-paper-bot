@@ -2170,7 +2170,7 @@
    "buy_amt": 6984.6,
    "sell_qty": 6.0,
    "sell_amt": 7083.0,
-   "updated_at": 1796878965.256732
+   "updated_at": 1796879266.1983676
   },
   {
    "day": "2026-12-10",
@@ -2178,11 +2178,11 @@
    "prod": "MIS",
    "source": "kotak_positions",
    "seg": "nse_cm",
-   "buy_qty": 0.0,
-   "buy_amt": 0.0,
+   "buy_qty": 1.0,
+   "buy_amt": 4379.4,
    "sell_qty": 1.0,
    "sell_amt": 4448.9,
-   "updated_at": 1796878965.256732
+   "updated_at": 1796879266.1983676
   },
   {
    "day": "2026-12-10",
@@ -2194,8 +2194,8 @@
    "buy_amt": 2427.7,
    "sell_qty": 1.0,
    "sell_amt": 2440.0,
-   "updated_at": 1796878965.256732
+   "updated_at": 1796879266.1983676
   }
  ],
- "synced_at_utc": "2026-12-10T05:03:31Z"
+ "synced_at_utc": "2026-12-10T05:08:38Z"
 }
