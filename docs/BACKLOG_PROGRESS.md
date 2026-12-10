@@ -14,7 +14,7 @@ Total rows: 1712 | closed: 1085 | not closed: 627
 | OPEN | 129 |
 | PARTIAL | 104 |
 | BLOCKED | 59 |
-| BUILT | 58 |
+| BUILT | 56 |
 | P1 | 39 |
 | P2 | 38 |
 | UNKNOWN | 31 |
@@ -27,10 +27,10 @@ Total rows: 1712 | closed: 1085 | not closed: 627
 | RESEARCH | 9 |
 | IN | 8 |
 | HARNESS-BUILT-RUN-PENDING | 7 |
+| DEPLOYED | 6 |
 | OPEN-PARKED | 6 |
 | FROM | 5 |
 | DAILY | 5 |
-| DEPLOYED | 4 |
 | PENDING | 4 |
 | PARKED-REASONED | 4 |
 | P0 | 4 |
@@ -75,12 +75,12 @@ Total rows: 1712 | closed: 1085 | not closed: 627
 
 | Priority | All | Not closed |
 |---|---|---|
-| P0 | 168 | 29 |
+| P0 | 167 | 28 |
 | P1 | 641 | 226 |
 | P2 | 552 | 174 |
 | P3 | 153 | 75 |
 | Info | 1 | 0 |
-| P? | 197 | 123 |
+| P? | 198 | 124 |
 
 ## needs-owner (4)
 
@@ -300,7 +300,6 @@ Total rows: 1712 | closed: 1085 | not closed: 627
 | B-1954 | P0 | BUILT | 2026-12-10 10:20 IST | pending |
 | B-1955 | P0 | BUILT | 2026-12-10 10:20 IST | pending, unverified, follow-up |
 | B-1956 | P0 | BUILT | 2026-12-10 10:00 IST user: "Again view 6 is picking 3 Dec viability rule, not the latest one | owed, needs |
-| B-1960 | P0 | BUILT | 2026-12-10 13:30 IST, user: "We can't afford this delay / Each buy is delayed by about 6 minutes", then cho... | owed, awaiting, waiting |
 | B-867 | P1 | DEPLOYED | 2026-10-12 | owed, verify |
 | B-1447 | P1 | WATCHDOG | 2026-11-02 22:40 IST | owed, remaining, verify |
 | B-1472 | P1 | UNKNOWN | 2026-11-05 | owed, remaining, needs, follow-up |
@@ -407,7 +406,7 @@ Total rows: 1712 | closed: 1085 | not closed: 627
 | B-1941 | P1 | OPEN | 2026-12-09 render-watch 10:20 IST | pending |
 | B-1943 | P1 | OPEN | 2026-12-09 10:49 IST: View 6 paper archive (main docs/tables) has no 08-Dec rows; server dropped from 1,500... | needs |
 | B-1949 | P1 | DEPLOYED | 2026-12-09 13:30 IST user: for the 8 'price moved away' skips (B-1948), "use the limit order with a waiting... | pending, waiting |
-| B-1961 | P1 | BUILT | 2026-12-10 render-watch 13:20 IST (AMBER): Upstash daily usage at 71.3% of 330 MB by 13:25 IST, status crit... |  |
+| B-1961 | P1 | DEPLOYED | 2026-12-10 render-watch 13:20 IST (AMBER): Upstash daily usage at 71.3% of 330 MB by 13:25 IST, status crit... |  |
 | B-311 | P2 | PARKED | User deferred 'later' | blocked, owner |
 | B-834 | P2 | PARKED | Sub-250-n O'Neil cells >=1.1 (flagprice 1d/1w n=28-226, hft 1d n=119-126 and 1w n=124-127; 20 cells) are an... |  |
 | B-842 | P2 | OPEN | Bidirectional follow-up from the trade-management run: the short brk20_min_rr mirror (atr3_rr4 2.468) beats... | needs, follow-up |
@@ -577,6 +576,7 @@ Total rows: 1712 | closed: 1085 | not closed: 627
 | B-1782 | P? | P0 | 2026-12-01 00:20 IST | blocked, needs |
 | B-1783 | P? | USER | 2026-12-01 00:25 IST |  |
 | B-1784 | P? | USER | 2026-12-01 00:50 IST | owed |
+| B-1960 | P? | DEPLOYED | 2026-12-10 13:30 IST, user: "We can't afford this delay / Each buy is delayed by about 6 minutes", then cho... | owed, awaiting, waiting |
 
 ## research-queue (146)
 
