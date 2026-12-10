@@ -17,22 +17,6 @@
    "symbol": "ABCAPITAL.NS"
   },
   {
-   "day": "2026-12-10",
-   "entry_order_id": "261210000093617",
-   "entry_price": 4448.9,
-   "first_seen_day": "2026-12-10",
-   "is_short": 1,
-   "kotak_trading_symbol": "GVT&D-EQ",
-   "opened_at": 1796875375.453292,
-   "owner": "short",
-   "qty": 1,
-   "sl_trigger_price": 4551.0,
-   "source": "position",
-   "stop_loss": null,
-   "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2",
-   "symbol": "GVT&D.NS"
-  },
-  {
    "day": "2026-11-11",
    "entry_order_id": "261111000053915",
    "entry_price": 388.7,
