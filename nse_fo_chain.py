@@ -384,15 +384,18 @@ SINGLE_LEG_STRIKE_BAND = 10  # B-1952 (user 2026-12-10): the bought strike is at
 
 
 # B-1957 (user 2026-12-10): liquidity before quantity for single-leg strike choice.
+LIQ_MIN_OI_LOTS = 500                # open interest on the strike, in lots (user 2026-12-10 "ok")
 LIQ_MIN_VOL_LOTS = 200               # today's traded volume on the strike, in lots
 LIQ_MIN_VOL_FRAC_OF_BUSIEST = 0.20   # and at least 20% of the band's busiest strike's volume
 LIQ_MAX_SPREAD_PCT = 3.0             # (ask-bid)/mid, in percent
 LIQ_MAX_QTY_FRAC_OF_VOL = 0.05       # our quantity <= 5% of the strike's volume today
 
 
-def strike_liquid(vol, bid, ask, lot, busiest):
+def strike_liquid(vol, bid, ask, lot, busiest, oi=None):
     """Pure. (True, 'ok') or (False, reason). Fails closed on any unreadable field."""
-    vol, bid, ask = _to_float(vol), _to_float(bid), _to_float(ask)
+    vol, bid, ask, oi = _to_float(vol), _to_float(bid), _to_float(ask), _to_float(oi)
+    if oi is None or oi < LIQ_MIN_OI_LOTS * lot:
+        return False, "no_oi" if oi is None else f"oi{oi / lot:.0f}lots<{LIQ_MIN_OI_LOTS}"
     if vol is None or vol <= 0:
         return False, "no_volume"
     if vol < LIQ_MIN_VOL_LOTS * lot:
@@ -499,7 +502,7 @@ def select_nse_option_contract(underlying: str, spot: float, right: str, expiry_
             # B-1957 (user 2026-12-10, TITAN 5300 CE: "Volume was not there ... Volume must be there then u maximise
             # the qty"): every strike in the band is quoted in full (LTP, bid/ask, today's volume). A strike is
             # liquid only if (a) its volume today is >= LIQ_MIN_VOL_LOTS lots, (b) >= LIQ_MIN_VOL_FRAC_OF_BUSIEST of
-            # the band's busiest strike, (c) its bid/ask spread is <= LIQ_MAX_SPREAD_PCT; then the lots are also
+            # the band's busiest strike, (c) open interest >= LIQ_MIN_OI_LOTS lots, (d) its bid/ask spread is <= LIQ_MAX_SPREAD_PCT; then the lots are also
             # capped so our quantity is <= LIQ_MAX_QTY_FRAC_OF_VOL of today's volume. Max quantity wins among the
             # liquid strikes only; unreadable volume or spread fails closed.
             cands = []
@@ -516,14 +519,15 @@ def select_nse_option_contract(underlying: str, spot: float, right: str, expiry_
                 if px is None or px <= 0:
                     tried.append(f"{s_:g}:no_ltp")
                     continue
-                cands.append((s_, row, px, lot, _to_float(liq.get("volume")), liq.get("bid"), liq.get("ask")))
+                cands.append((s_, row, px, lot, _to_float(liq.get("volume")), liq.get("bid"), liq.get("ask"),
+                              liq.get("open_interest")))
             busiest = max([c[4] for c in cands if c[4]] or [0.0])
-            for s_, row, px, lot, vol, bid, ask in cands:
+            for s_, row, px, lot, vol, bid, ask, oi in cands:
                 cost = px * lot
                 if cost > float(max_lot_cost):
                     tried.append(f"{s_:g}:{cost:.0f}")
                     continue
-                ok, why = strike_liquid(vol, bid, ask, lot, busiest)
+                ok, why = strike_liquid(vol, bid, ask, lot, busiest, oi)
                 if not ok:
                     tried.append(f"{s_:g}:{why}")
                     continue

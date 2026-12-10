@@ -25,7 +25,7 @@ def _rows(expiries, strikes, lot=75, otype="CE"):
 def chain(monkeypatch):
     today = dt.date.today()
     exps = [today, today + dt.timedelta(days=7)]
-    state = {"prices": {}, "calls": [], "vol": {}}
+    state = {"prices": {}, "calls": [], "vol": {}, "oi": {}}
 
     def fo_rows(u, option_type=None):
         return _rows(exps, range(25000, 27001, 50), otype=option_type.upper()), None
@@ -36,6 +36,7 @@ def chain(monkeypatch):
         k = int(tok[2:-2])
         px = state["prices"].get(k, max(1.0, 300 - abs(k - 26000) * 0.5))
         return [{"ltp": str(px), "last_volume": str(state["vol"].get(k, 10_000_000)),
+                 "open_int": str(state["oi"].get(k, 10_000_000)),
                  "depth": {"buy": [{"price": str(px - 0.05)}], "sell": [{"price": str(px + 0.05)}]}}]
 
     monkeypatch.setattr(nse_fo_chain, "_fo_rows", fo_rows)
@@ -205,10 +206,22 @@ def test_b1957_quantity_capped_at_5pct_of_volume_and_no_volume_fails_closed(chai
 
 
 def test_b1957_liquidity_screen_is_pure_and_fails_closed():
-    f = nse_fo_chain.strike_liquid
+    f = lambda *a: nse_fo_chain.strike_liquid(*a, oi=75 * 600)
+    assert nse_fo_chain.strike_liquid(75 * 300, 10, 10.1, 75, 0)[1] == "no_oi"
+    assert nse_fo_chain.strike_liquid(75 * 300, 10, 10.1, 75, 0, oi=75 * 499)[1].startswith("oi499lots")
     assert f(None, 10, 10.1, 75, 0)[0] is False
     assert f(75 * 199, 10, 10.1, 75, 0)[1].startswith("vol199lots")
     assert f(75 * 300, 10, 10.1, 75, 75 * 3000)[1].endswith("ofbusiest")
     assert f(75 * 300, None, 10.1, 75, 0)[1] == "no_bid_ask"
     assert f(75 * 300, 10, 11, 75, 0)[1].startswith("spread")
     assert f(75 * 300, 10, 10.1, 75, 75 * 1000) == (True, "ok")
+
+
+def test_b1957_open_interest_below_500_lots_is_skipped(chain):
+    budget = 60000.0
+    uncapped = lambda px, lot: int(budget // (px * lot))
+    for k in range(26250, 26501, 50):
+        chain["oi"][k] = 75 * 400
+    c, err = nse_fo_chain.select_nse_option_contract("NIFTY", 26010, "call", max_lot_cost=budget, min_dte=0,
+                                                     lots_fn=uncapped)
+    assert err is None and c["strike"] == 26200
