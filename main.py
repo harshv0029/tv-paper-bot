@@ -18522,8 +18522,6 @@ def _maybe_place_real_short_entry(conn, symbol: str):
         )
         _log_signal_shadow(conn, strategy_tag if 0<2 else strategy, symbol, 'short', False, 'real entry: strategy below PFnet floor', hard_gate=True)
         return
-    if not _news_short:
-        _maybe_place_short_option_leg(conn, symbol, strategy_tag)  # B-1951: ATM PE beside the short (same-day exit)
 
     if strategy_tag in CHAN_SHORT_CELLS:
         _n = ist_now()
@@ -18653,6 +18651,9 @@ def _maybe_place_real_short_entry(conn, symbol: str):
                 order_id=sl_result["order_id"], prev_state="none",
                 new_state=f"resting BUY trigger Rs{sl_result['trigger_price']:.2f}",
             )
+            if not _news_short:
+                # B-1970 (user 2026-12-10): stock first, then the option - the PE only after the short filled and its SL rests.
+                _maybe_place_short_option_leg(conn, symbol, strategy_tag)
         else:
             print(f"[REAL SHORT] SL placement FAILED for {kotak_symbol}: {sl_result.get('detail')} "
                   f"- position open at Kotak with NO resting stop yet (no auto-retry for shorts "
@@ -19139,6 +19140,10 @@ def _maybe_place_real_entry(conn, symbol: str):
                     new_state=f"resting SELL trigger Rs{sl_result['trigger_price']:.2f}",
                 )
                 _sync_real_positions_external(conn)
+                if strategy_tag != NEWS_TRADE_TAGS.get("long"):
+                    # B-1970 (user 2026-12-10): stock first, then the option - the CE only after the shares filled and
+                    # their SL rests. A stock with no option chain is skipped inside (no leg, shares unchanged).
+                    _maybe_place_buy_option_leg(conn, symbol, real_strategy or strategy_tag)
             else:
                 print(f"[REAL TRADE] SL placement FAILED for {kotak_symbol}: {sl_result.get('detail')} "
                       f"- position open at Kotak with NO resting stop yet, will retry next tick")
@@ -19864,6 +19869,7 @@ def _maybe_place_real_exit(conn, symbol: str, reason: str = None):
     gated by is_real_trading_enabled() - see kotak_real_orders.
     place_real_exit's docstring: closing an already-open real position
     must never be blocked by the same switch that gates new entries."""
+    _close_buy_option_leg(conn, symbol, reason)  # B-1970
     _why_log = functools.partial(_log_real_order_event, reason=reason or _REASON_UNSTATED)
     row = conn.execute("SELECT * FROM real_positions WHERE symbol = ?", (symbol,)).fetchone()
     if not row:
@@ -21403,13 +21409,10 @@ def _option_pool_allows(strategy_tag: str | None, right: str | None = None) -> b
     cats = {getattr(c, "value", c) for c in strat.categories}
     if cats & set(_OPTION_POOL_CATEGORIES):
         return True
-    # B-1951: direction must match the option bought. A swing-short tag is a short strategy (PE only); a long swing
-    # tag buys a CE only; a short-sell tag buys a PE only.
-    is_short = "short" in f"{strategy_tag} {registry_name}".lower()
-    if right == "call":
-        return "swing" in cats and not is_short
+    # B-1970 (user 2026-12-10): options only for intraday / same-day strategies, never swing (no BTST). A short-sell
+    # tag buys a PE only; swing and swing-short tags never buy an option.
     if right == "put":
-        return "short_sell" in cats or ("swing" in cats and is_short)
+        return "short_sell" in cats
     return False
 
 
@@ -29876,19 +29879,38 @@ def _maybe_place_swing_option_leg(conn, symbol, strategy):
     return _maybe_place_equity_option_leg(conn, symbol, strategy, "call")
 
 
+def _maybe_place_buy_option_leg(conn, symbol, strategy):
+    """B-1970 (user 2026-12-10): an intraday buy on an F&O stock also buys ONE CE, only after the shares filled and
+    their SL rests (stock first, then option). Same-day exit. Never raises."""
+    return _maybe_place_equity_option_leg(conn, symbol, strategy, "call", owner="buy")
+
+
+def _log_swing_option_not_allowed(conn, symbol, strategy, right):
+    """B-1970 (user 2026-12-10): swing / swing-short entries never buy an option (options are intraday only, no BTST).
+    Logged for a stock that has an option chain so the decision is visible; shares are unaffected. Never raises."""
+    try:
+        fo_u = _swing_option_underlying(symbol)
+        if fo_u is not None:
+            _log_real_fo_attempt(conn, f"{fo_u}:{right.upper()}", "B", "skipped_option_swing_not_allowed",
+                                 detail=f"B-1970 swing strategy_tag={strategy}: options only for intraday strategies")
+    except Exception as e:
+        print(f"[SWING OPTION] skip log failed for {symbol}: {e}")
+
+
 def _maybe_place_short_option_leg(conn, symbol, strategy):
     """B-1951 (user 2026-12-10): a viable intraday-short or swing-short entry on an F&O stock also buys ONE ATM PE,
     the mirror of the B-417 call beside swing shares. Intraday only (sold the same day). Never raises."""
     return _maybe_place_equity_option_leg(conn, symbol, strategy, "put")
 
 
-def _maybe_place_equity_option_leg(conn, symbol, strategy, right="call"):
+def _maybe_place_equity_option_leg(conn, symbol, strategy, right="call", owner=None):
     """B-417 (user 2026-10-11, 'in addition'): a viable swing entry on an F&O stock ALSO buys ONE
     single-strike ATM call (single leg), beside the shares position. Always carries the initial SL and
     the trailing SL (via _real_fo_buy_contract). Gated by the existing is_real_fo_trading_enabled and
     the PFnet floor; no new kill switch. Never raises."""
     try:
-        if not is_real_fo_trading_enabled() or (right == "call" and not is_real_swing_trading_enabled()):
+        owner = owner or ("swing" if right == "call" else "short")
+        if not is_real_fo_trading_enabled() or (owner == "swing" and not is_real_swing_trading_enabled()):
             return
         fo_u = _swing_option_underlying(symbol)
         if fo_u is None:
@@ -29939,8 +29961,10 @@ def _maybe_place_equity_option_leg(conn, symbol, strategy, right="call"):
             return
         _real_fo_buy_contract(
             conn, leg_key, fo_u, contract, strategy,
-            "single_leg_swing_call" if right == "call" else "single_leg_short_put",
-            (f"call bought beside swing shares: strategy_tag={strategy} swing entry on {symbol}, spot {spot}"
+            {"buy": "single_leg_buy_call", "swing": "single_leg_swing_call"}.get(owner, "single_leg_short_put"),
+            (f"B-1970 call bought after the intraday buy filled: strategy_tag={strategy} buy entry on {symbol}, spot {spot}"
+             if owner == "buy" else
+             f"call bought beside swing shares: strategy_tag={strategy} swing entry on {symbol}, spot {spot}"
              if right == "call" else
              f"B-1951 put bought beside short entry: strategy_tag={strategy} short entry on {symbol}, spot {spot}")
             + f"; B-1952 strike {contract.get('strike')} fits {bwhy}; B-1957/B-1960 liquidity "
@@ -29964,6 +29988,20 @@ def _close_short_option_leg(conn, symbol, reason):
             _close_real_fo_option_leg(conn, row, f"B-1954 short exit: {reason or _REASON_UNSTATED}")
     except Exception as e:
         print(f"[SHORT OPTION] exit failed for {symbol}: {e}")
+
+
+def _close_buy_option_leg(conn, symbol, reason):
+    """B-1970: the CE bought after an intraday buy is sold when that buy's own engine exits it (else the 15:10 IST
+    same-day sweep / its trailing SL). Engine ownership: only legs tagged single_leg_buy_call. Never raises."""
+    try:
+        fo_u = _swing_option_underlying(symbol)
+        if fo_u is None:
+            return
+        row = conn.execute("SELECT * FROM real_fo_positions WHERE leg_key = ?", (f"{fo_u}:CALL",)).fetchone()
+        if row and str(row["strategy_tag"]) == "single_leg_buy_call":
+            _close_real_fo_option_leg(conn, row, f"B-1970 intraday buy exit: {reason or _REASON_UNSTATED}")
+    except Exception as e:
+        print(f"[BUY OPTION] exit failed for {symbol}: {e}")
 
 
 def _close_swing_option_leg(conn, symbol, reason):
@@ -30480,7 +30518,7 @@ def _maybe_place_real_swing_entry(conn, symbol, paper_qty, paper_entry_price, pa
         return
 
     if not _news_tag:
-        _maybe_place_swing_option_leg(conn, symbol, strategy)  # B-417: single-strike call beside the shares
+        _log_swing_option_not_allowed(conn, symbol, strategy, "call")  # B-1970: swing never buys an option
 
     _held_in = _symbol_held_anywhere(conn, symbol)  # B-1924
     if _held_in:
@@ -33885,9 +33923,7 @@ def _maybe_place_real_swing_short_entry(conn, symbol, paper_qty, paper_entry_pri
     _select_short_swing_exit_variant(conn, symbol, strategy)
     if not is_real_swing_trading_enabled():
         return
-    # B-1951 (user 2026-12-10): a swing-short signal also buys an ATM PE (same-day exit). Checked before the overnight
-    # cash-short product gate: the PE is an intraday option buy, not an overnight short. Viability is checked inside.
-    _maybe_place_short_option_leg(conn, symbol, strategy)
+    _log_swing_option_not_allowed(conn, symbol, strategy, "put")  # B-1970: swing-short never buys an option
     if not SHORT_SWING_OVERNIGHT_PRODUCT_CONFIRMED:
         _log_real_attempt(
             conn, symbol, "S", "skipped_overnight_short_product_unconfirmed", strategy=strategy,

@@ -23,7 +23,7 @@ def test_real_strategy_still_proceeds_past_the_guard():
     conn = MagicMock()
     with patch.object(main, "is_real_swing_trading_enabled", return_value=True), \
          patch.object(main, "_swing_real_entry_session_open", return_value=True), \
-         patch.object(main, "_maybe_place_swing_option_leg") as opt:
+         patch.object(main, "_log_swing_option_not_allowed") as opt:  # B-1970: swing buys no option
         conn.execute.return_value.fetchone.return_value = (1,)  # already open -> stops right after the option leg
         main._maybe_place_real_swing_entry(conn, "NHPC.NS", 1, 72.74, 68.29, "gap_and_go")
     opt.assert_called_once()
