@@ -25,7 +25,7 @@ def _rows(expiries, strikes, lot=75, otype="CE"):
 def chain(monkeypatch):
     today = dt.date.today()
     exps = [today, today + dt.timedelta(days=7)]
-    state = {"prices": {}, "calls": []}
+    state = {"prices": {}, "calls": [], "vol": {}}
 
     def fo_rows(u, option_type=None):
         return _rows(exps, range(25000, 27001, 50), otype=option_type.upper()), None
@@ -34,7 +34,9 @@ def chain(monkeypatch):
         tok = lst[0]["instrument_token"]
         state["calls"].append(tok)
         k = int(tok[2:-2])
-        return [{"ltp": str(state["prices"].get(k, max(1.0, 300 - abs(k - 26000) * 0.5)))}]
+        px = state["prices"].get(k, max(1.0, 300 - abs(k - 26000) * 0.5))
+        return [{"ltp": str(px), "last_volume": str(state["vol"].get(k, 10_000_000)),
+                 "depth": {"buy": [{"price": str(px - 0.05)}], "sell": [{"price": str(px + 0.05)}]}}]
 
     monkeypatch.setattr(nse_fo_chain, "_fo_rows", fo_rows)
     monkeypatch.setattr(nse_fo_chain.kotak_neo, "quotes", quotes)
@@ -49,7 +51,7 @@ def test_budget_walks_otm_and_stays_within_10_strikes(chain):
     p, err = nse_fo_chain.select_nse_option_contract("NIFTY", 26010, "put", max_lot_cost=19000, min_dte=0)
     assert err is None and p["strike"] == 25900  # puts walk down
     c, err = nse_fo_chain.select_nse_option_contract("NIFTY", 26010, "call", max_lot_cost=100, min_dte=0)
-    assert c is None and err.startswith("no_strike_fits_budget") and len(chain["calls"]) == 3 + 3 + 11
+    assert c is None and err.startswith("no_liquid_strike_fits_budget") and len(chain["calls"]) == 3 + 3 + 11
 
 
 def test_expiry_day_contract_allowed_only_when_asked(chain):
@@ -168,3 +170,45 @@ def test_lots_fn_respects_cash_risk_and_lot_cap(monkeypatch):
     assert fn(10.0, 75) == min(int(100000 // cost), main.FO_MAX_LOTS_PER_ENTRY, int(800 // (cost * risk / 100)))
     monkeypatch.setattr(main, "_real_loss_budget", lambda conn: {"cap_inr": None, "real_pnl_today": None})
     assert main._single_leg_lots_fn(None, 1500.0)(10.0, 75) == 2
+
+
+def test_b1957_illiquid_far_strikes_are_never_picked_for_quantity(chain):
+    # TITAN 5300 CE case (user 2026-12-10): the cheap far-OTM strikes would give the most quantity but barely trade
+    budget = 60000.0
+    uncapped = lambda px, lot: int(budget // (px * lot))
+    for k in range(26250, 26501, 50):
+        chain["vol"][k] = 75 * 150  # under 200 lots today
+    c, err = nse_fo_chain.select_nse_option_contract("NIFTY", 26010, "call", max_lot_cost=budget, min_dte=0,
+                                                     lots_fn=uncapped)
+    assert err is None and c["strike"] == 26200  # most quantity among the liquid strikes only
+    chain["vol"][26200] = 0.1 * 10_000_000  # < 20% of the busiest strike in the band
+    c, err = nse_fo_chain.select_nse_option_contract("NIFTY", 26010, "call", max_lot_cost=budget, min_dte=0,
+                                                     lots_fn=uncapped)
+    assert err is None and c["strike"] == 26100  # 26150 and 26100 both give 3 lots: the tie stays nearer ATM
+
+
+def test_b1957_quantity_capped_at_5pct_of_volume_and_no_volume_fails_closed(chain):
+    budget = 60000.0
+    uncapped = lambda px, lot: int(budget // (px * lot))
+    for k in range(25000, 27001, 50):
+        chain["vol"][k] = 75 * 200  # every strike exactly 200 lots: 5% = 10 lots max
+    c, err = nse_fo_chain.select_nse_option_contract("NIFTY", 26010, "call", max_lot_cost=budget, min_dte=0,
+                                                     lots_fn=uncapped)
+    # 5% of 200 lots = 10 lots max: 26500 (premium 50, 16 lots by cash) and 26450 (75, 10 lots) both cap at 10;
+    # the tie stays nearer ATM
+    assert err is None and c["strike"] == 26450
+    for k in range(25000, 27001, 50):
+        chain["vol"][k] = 0
+    c, err = nse_fo_chain.select_nse_option_contract("NIFTY", 26010, "call", max_lot_cost=budget, min_dte=0,
+                                                     lots_fn=uncapped)
+    assert c is None and err.startswith("no_liquid_strike_fits_budget") and "no_volume" in err
+
+
+def test_b1957_liquidity_screen_is_pure_and_fails_closed():
+    f = nse_fo_chain.strike_liquid
+    assert f(None, 10, 10.1, 75, 0)[0] is False
+    assert f(75 * 199, 10, 10.1, 75, 0)[1].startswith("vol199lots")
+    assert f(75 * 300, 10, 10.1, 75, 75 * 3000)[1].endswith("ofbusiest")
+    assert f(75 * 300, None, 10.1, 75, 0)[1] == "no_bid_ask"
+    assert f(75 * 300, 10, 11, 75, 0)[1].startswith("spread")
+    assert f(75 * 300, 10, 10.1, 75, 75 * 1000) == (True, "ok")
