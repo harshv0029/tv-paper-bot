@@ -397,6 +397,94 @@ LIQ_MIN_RECENT_LOTS_PER_MIN = 5.0    # volume traded across the watch window, in
 ACT_WINDOW_MIN = 5                   # the band is watched for 5 whole minutes (a look every scheduler tick, ~30 s)
 ACT_MIN_TRADED_MINUTES = 4           # >= 4 of those 5 minutes must show new volume (at most 1 empty minute)
 ACT_MIN_MOVED_MINUTES = 3            # >= 3 of those 5 minutes must close at a different price than the minute before
+# B-1960 (user 2026-12-10 "We can't afford this delay", chose 1+2+3): no 6-minute watch.
+#  1) index legs read a BACKGROUND watch (sample_band every scheduler tick, all day) -> the 5-minute check is instant;
+#  2) every leg: instant order-book checks on the live quote;
+#  3) stock legs (and an index leg whose watch has no history yet): one 20-second double look at the whole band.
+LIQ_FRESH_S = 60                     # the quote's last update (lstup_time) is at most 60 s old
+LIQ_MIN_BOOK_ORDERS = 10             # >= 10 orders across the 5 bid levels and >= 10 across the 5 ask levels
+LIQ_MAX_LEVEL_GAP_TICKS = 2          # neighbouring book levels at most 2 ticks apart (no holes in the book)
+LIQ_TICK = 0.05
+LIQ_BOOK_QTY_MULT = 10               # each side of the 5-level book holds >= 10x our quantity (lots capped to fit)
+DOUBLE_LOOK_S = 20
+DOUBLE_LOOK_MIN_LOTS = 2             # >= 2 lots traded during the 20 s
+QUOTE_CHUNK = 50                     # quotes(quote_type=all) batch size, live-confirmed (B-1712)
+_sleep = __import__("time").sleep
+
+
+def quote_batch(tokens, segment) -> dict:
+    """{token: quote dict} for many tokens in batches; raises on an error response."""
+    out = {}
+    tokens = [str(t) for t in tokens]
+    for i in range(0, len(tokens), QUOTE_CHUNK):
+        q = kotak_neo.quotes([{"instrument_token": t, "exchange_segment": segment} for t in tokens[i:i + QUOTE_CHUNK]],
+                             quote_type="all")
+        if isinstance(q, dict):
+            raise RuntimeError("quotes error " + str(q.get("message") or q.get("error") or q)[:120])
+        for d in q or []:
+            if isinstance(d, dict) and d.get("exchange_token") is not None:
+                out[str(d["exchange_token"])] = d
+    return out
+
+
+def book_check(d, now=None):
+    """Pure. (ok, reason, min side quantity) from one quote dict: fresh last update, enough orders, no book holes."""
+    import time as _t
+    now = _t.time() if now is None else now
+    upd = _to_float((d or {}).get("lstup_time"))
+    if upd is None or now - upd > LIQ_FRESH_S:
+        return False, "stale" if upd is None else f"stale{now - upd:.0f}s", 0.0
+    depth = (d or {}).get("depth") or {}
+    sides = []
+    for side in ("buy", "sell"):
+        lv = [x for x in (depth.get(side) or []) if isinstance(x, dict) and (_to_float(x.get("price")) or 0) > 0]
+        if not lv:
+            return False, f"no_{side}_book", 0.0
+        orders = sum(_to_float(x.get("orders")) or 0 for x in lv)
+        if orders < LIQ_MIN_BOOK_ORDERS:
+            return False, f"{side}_orders{orders:.0f}<{LIQ_MIN_BOOK_ORDERS}", 0.0
+        px = [_to_float(x.get("price")) for x in lv]
+        gap = max([abs(a - b) for a, b in zip(px, px[1:])] or [0.0])
+        if gap > LIQ_MAX_LEVEL_GAP_TICKS * LIQ_TICK + 1e-9:
+            return False, f"{side}_gap{gap:.2f}", 0.0
+        sides.append(sum(_to_float(x.get("quantity")) or 0 for x in lv))
+    return True, "ok", min(sides)
+
+
+def sample_band(underlying, spot, band=SINGLE_LEG_STRIKE_BAND + 2, min_dte=0):
+    """B-1960 background watch: one look at every CE and PE within ATM +-band of the nearest valid expiry, recorded
+    in _VOL_SAMPLES (cumulative volume + LTP). Returns the number of strikes recorded. Never raises."""
+    try:
+        seg = _UNDERLYING_TO_SEGMENT[underlying.upper()]
+        toks = []
+        for ot in ("CE", "PE"):
+            rows, err = _fo_rows(underlying, ot)
+            if err or not rows:
+                continue
+            by = {}
+            for r in rows:
+                try:
+                    by.setdefault(_parse_expiry(r["pExpiryDate"]), []).append(r)
+                except Exception:
+                    continue
+            today = dt.date.today()
+            pool = [e for e in by if min_dte <= (e - today).days <= OPTIONS_MAX_DTE] or [e for e in by if e >= today]
+            if not pool:
+                continue
+            ch = sorted(((_to_float(r.get("dStrikePrice;")) or 0) / 100.0, r) for r in by[min(pool)])
+            ks = [k for k, _ in ch]
+            i0 = min(range(len(ks)), key=lambda i: abs(ks[i] - spot)) if ks else 0
+            toks += [str(r["pSymbol"]) for _, r in ch[max(0, i0 - band):i0 + band + 1]]
+        if not toks:
+            return 0
+        got = quote_batch(toks, seg)
+        for t, d in got.items():
+            record_vol_sample(t, _to_float(d.get("last_volume")), _extract_ltp([d]))
+        return len(got)
+    except Exception:
+        return 0
+
+
 _VOL_SAMPLES: dict = {}              # instrument token -> [(ts, cumulative volume, ltp)], in-process, last 30 min
 
 
@@ -443,12 +531,14 @@ def _minutes_since_open(segment, now_ist=None):
     return max(1.0, n.hour * 60 + n.minute - open_min)
 
 
-def strike_liquid(vol, bid, ask, lot, busiest, oi=None, minutes_open=None, activity=None, check_activity=False):
+def strike_liquid(vol, bid, ask, lot, busiest, oi=None, minutes_open=None, activity=None, check_activity=False,
+                  check_pace=None):
     """Pure. (True, 'ok') or (False, reason). Fails closed on any unreadable field."""
     vol, bid, ask, oi = _to_float(vol), _to_float(bid), _to_float(ask), _to_float(oi)
-    if check_activity:
+    if check_activity if check_pace is None else check_pace:
         if vol is not None and minutes_open and vol / lot / minutes_open < LIQ_MIN_PACE_LOTS_PER_MIN:
             return False, f"pace{vol / lot / minutes_open:.1f}lpm<{LIQ_MIN_PACE_LOTS_PER_MIN:g}"
+    if check_activity:
         if not activity:
             return False, "no_activity_window"
         if activity["traded"] < ACT_MIN_TRADED_MINUTES:
@@ -569,42 +659,67 @@ def select_nse_option_contract(underlying: str, spot: float, right: str, expiry_
             # the band's busiest strike, (c) open interest >= LIQ_MIN_OI_LOTS lots, (d) its bid/ask spread is <= LIQ_MAX_SPREAD_PCT; then the lots are also
             # capped so our quantity is <= LIQ_MAX_QTY_FRAC_OF_VOL of today's volume. Max quantity wins among the
             # liquid strikes only; unreadable volume or spread fails closed.
+            mode = activity_check if activity_check in ("history", "double_look") else ("history" if activity_check else "")
+            toks = [str(rows_by[s_]["pSymbol"]) for s_ in steps]
+            try:
+                q1 = quote_batch(toks, segment)
+            except Exception as e:
+                return None, f"quotes_error:{e}"
+            hist = {t: activity_stats(_VOL_SAMPLES.get(t, []), __import__("time").time()) for t in toks}
+            if mode == "history" and not any(hist.values()):
+                mode = "double_look"  # B-1960: the background watch has no 5 minutes yet -> 20 s double look instead
+            q0 = None
+            if mode == "double_look":
+                q0 = q1
+                _sleep(DOUBLE_LOOK_S)
+                try:
+                    q1 = quote_batch(toks, segment)
+                except Exception as e:
+                    return None, f"quotes_error:{e}"
             cands = []
             for s_ in steps:
                 row = rows_by[s_]
-                try:
-                    q = kotak_neo.quotes([{"instrument_token": str(row["pSymbol"]), "exchange_segment": segment}],
-                                         quote_type="all")
-                except Exception as e:
-                    return None, f"quotes_error:{e}"
-                px = _extract_ltp(q)
-                liq = parse_option_liquidity(q)
+                t = str(row["pSymbol"])
+                d = q1.get(t)
+                px = _extract_ltp([d]) if d else None
                 lot = int(row["lLotSize"])
                 if px is None or px <= 0:
                     tried.append(f"{s_:g}:no_ltp")
                     continue
+                liq = parse_option_liquidity([d])
                 _v = _to_float(liq.get("volume"))
+                if mode:
+                    record_vol_sample(t, _v, px)
                 cands.append((s_, row, px, lot, _v, liq.get("bid"), liq.get("ask"), liq.get("open_interest"),
-                              record_vol_sample(row["pSymbol"], _v, px)))
+                              {"mode": mode, "hist": hist.get(t), "q": d, "q0": (q0 or {}).get(t)}))
             busiest = max([c[4] for c in cands if c[4]] or [0.0])
-            if activity_check and cands and all(c[8] is None for c in cands):
-                # B-1959: the band has not been watched for ACT_WINDOW_MIN whole minutes yet - the caller looks again
-                return None, "awaiting_activity_look"
             _mins = _minutes_since_open(segment)
-            for s_, row, px, lot, vol, bid, ask, oi, recent in cands:
+            for s_, row, px, lot, vol, bid, ask, oi, ctx in cands:
                 cost = px * lot
                 if cost > float(max_lot_cost):
                     tried.append(f"{s_:g}:{cost:.0f}")
                     continue
-                ok, why = strike_liquid(vol, bid, ask, lot, busiest, oi, minutes_open=_mins, activity=recent,
-                                        check_activity=activity_check)
+                m = ctx["mode"]
+                ok, why = strike_liquid(vol, bid, ask, lot, busiest, oi, minutes_open=_mins, activity=ctx["hist"],
+                                        check_activity=(m == "history"), check_pace=bool(m))
+                side_qty = None
+                if ok and m:
+                    ok, why, side_qty = book_check(ctx["q"])
+                if ok and m == "double_look":
+                    v0 = _to_float(parse_option_liquidity([ctx["q0"]]).get("volume")) if ctx["q0"] else None
+                    dl = (vol - v0) / lot if (vol is not None and v0 is not None) else None
+                    if dl is None or dl < DOUBLE_LOOK_MIN_LOTS:
+                        ok, why = False, f"dl{(dl or 0):.0f}lots<{DOUBLE_LOOK_MIN_LOTS}in{DOUBLE_LOOK_S}s"
                 if not ok:
                     tried.append(f"{s_:g}:{why}")
                     continue
                 n = min(int(lots_fn(px, lot) or 0), int((vol * LIQ_MAX_QTY_FRAC_OF_VOL) // lot))
-                tried.append(f"{s_:g}:{cost:.0f}x{n}v{vol:.0f}oi{_to_float(oi) or 0:.0f}"
-                             + (f"r{recent['rate_per_min'] / lot:.1f}lpm t{recent['traded']}m{recent['moved']}"
-                                if recent else ""))
+                if side_qty is not None:
+                    n = min(n, int(side_qty // (LIQ_BOOK_QTY_MULT * lot)))
+                h = ctx["hist"]
+                tried.append(f"{s_:g}:{cost:.0f}x{n}v{vol:.0f}oi{_to_float(oi) or 0:.0f}{m[:2]}"
+                             + (f"r{h['rate_per_min'] / lot:.1f}lpm t{h['traded']}m{h['moved']}" if h and m == "history"
+                                else "") + (f"bk{side_qty / lot:.0f}" if side_qty is not None else ""))
                 if n >= 1 and (best is None or n * lot > best[3] * int(best[1]["lLotSize"])):
                     best = (s_, row, px, n)
         else:

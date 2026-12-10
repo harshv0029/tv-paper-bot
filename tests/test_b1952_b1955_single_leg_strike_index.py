@@ -25,19 +25,26 @@ def _rows(expiries, strikes, lot=75, otype="CE"):
 def chain(monkeypatch):
     today = dt.date.today()
     exps = [today, today + dt.timedelta(days=7)]
-    state = {"prices": {}, "calls": [], "vol": {}, "oi": {}}
+    state = {"prices": {}, "calls": [], "vol": {}, "oi": {}, "book": {}, "age": {}}
 
     def fo_rows(u, option_type=None):
         return _rows(exps, range(25000, 27001, 50), otype=option_type.upper()), None
 
     def quotes(lst, quote_type="ltp"):
-        tok = lst[0]["instrument_token"]
-        state["calls"].append(tok)
-        k = int(tok[2:-2])
-        px = state["prices"].get(k, max(1.0, 300 - abs(k - 26000) * 0.5))
-        return [{"ltp": str(px), "last_volume": str(state["vol"].get(k, 10_000_000)),
-                 "open_int": str(state["oi"].get(k, 10_000_000)),
-                 "depth": {"buy": [{"price": str(px - 0.05)}], "sell": [{"price": str(px + 0.05)}]}}]
+        import time as _t
+        state["calls"].append(lst[0]["instrument_token"])
+        out = []
+        for it in lst:
+            tok = it["instrument_token"]
+            k = int(tok[2:-2])
+            px = state["prices"].get(k, max(1.0, 300 - abs(k - 26000) * 0.5))
+            book = state["book"].get(k, {"orders": "3", "quantity": str(75 * 40)})
+            out.append({"exchange_token": tok, "ltp": str(px), "lstup_time": str(_t.time() - state["age"].get(k, 1)),
+                        "last_volume": str(state["vol"].get(k, 10_000_000)),
+                        "open_int": str(state["oi"].get(k, 10_000_000)),
+                        "depth": {"buy": [{"price": f"{px - 0.05 * (i + 1):.2f}", **book} for i in range(5)],
+                                  "sell": [{"price": f"{px + 0.05 * (i + 1):.2f}", **book} for i in range(5)]}})
+        return out
 
     monkeypatch.setattr(nse_fo_chain, "_fo_rows", fo_rows)
     monkeypatch.setattr(nse_fo_chain.kotak_neo, "quotes", quotes)
@@ -227,59 +234,90 @@ def test_b1957_open_interest_below_500_lots_is_skipped(chain):
     assert err is None and c["strike"] == 26200
 
 
-def _watch(chain, clock, kw, per_min_lots, flat=()):
-    """Run the selector once per 30 s for 7 minutes; per_min_lots(k) = lots traded per minute on strike k (0 = an
-    empty minute); strikes in `flat` trade at an unchanged price."""
-    vol = {k: 10_000_000.0 for k in range(25000, 27001, 50)}
-    px0 = {k: max(1.0, 300 - abs(k - 26000) * 0.5) for k in vol}
-    out = None
-    for i in range(14):
-        minute = int(clock["t"] // 60)
-        for k in vol:
-            if i % 2 == 0:  # once a minute
-                vol[k] += 75 * per_min_lots(k, minute)
-            chain["vol"][k] = vol[k]
-            chain["prices"][k] = px0[k] if k in flat else px0[k] + (0.05 if minute % 2 else 0.0)
-        out = nse_fo_chain.select_nse_option_contract("NIFTY", 26010, "call", **kw)
-        if out[0] is not None or out[1] != "awaiting_activity_look":
-            return out, i
-        clock["t"] += 30
-    return out, 14
-
-
 @pytest.fixture
-def watch_env(chain, monkeypatch):
+def act_env(chain, monkeypatch):
     import time as _t
     clock = {"t": 60_000_000.0}
     monkeypatch.setattr(_t, "time", lambda: clock["t"])
     monkeypatch.setattr(nse_fo_chain, "_minutes_since_open", lambda seg, now_ist=None: 60.0)
     budget = 60000.0
-    kw = dict(max_lot_cost=budget, min_dte=0, lots_fn=lambda px, lot: int(budget // (px * lot)), activity_check=True)
+    kw = dict(max_lot_cost=budget, min_dte=0, lots_fn=lambda px, lot: int(budget // (px * lot)))
     return chain, clock, kw
 
 
-def test_b1959_waits_for_5_whole_minutes_then_buys_a_strike_trading_every_minute(watch_env):
-    chain, clock, kw = watch_env
-    (c, err), looks = _watch(chain, clock, kw, lambda k, m: 300 if k <= 26200 else 300)
-    assert err is None and looks >= 10  # >= 5 whole minutes of looks before any decision
-    assert "t5m" in c["liquidity_note"] and "lpm" in c["liquidity_note"]
+def _watch_minutes(chain, clock, per_min_lots, flat=(), minutes=7):
+    """Background watch: one sample_band look every 30 s; per_min_lots(k, minute) lots traded per minute."""
+    vol = {k: 10_000_000.0 for k in range(25000, 27001, 50)}
+    px0 = {k: max(1.0, 300 - abs(k - 26000) * 0.5) for k in vol}
+    for i in range(minutes * 2):
+        minute = int(clock["t"] // 60)
+        for k in vol:
+            if i % 2 == 0:
+                vol[k] += 75 * per_min_lots(k, minute)
+            chain["vol"][k] = vol[k]
+            chain["prices"][k] = px0[k] if k in flat else px0[k] - (0.05 if minute % 2 else 0.0)
+        nse_fo_chain.sample_band("NIFTY", 26010)
+        clock["t"] += 30
+    for k in vol:  # the entry's own look this minute
+        vol[k] += 75 * per_min_lots(k, int(clock["t"] // 60))
+        chain["vol"][k] = vol[k]
 
 
-def test_b1959_scattered_dots_strikes_are_skipped(watch_env):
-    # far strikes trade only every other minute (2-3 of 5 minutes empty) -> skipped; nearer strikes trade every minute
-    chain, clock, kw = watch_env
-    (c, err), _ = _watch(chain, clock, kw, lambda k, m: 300 if k <= 26200 else (300 if m % 2 else 0))
+def test_b1960_index_leg_decides_at_once_from_the_background_watch(act_env, monkeypatch):
+    chain, clock, kw = act_env
+    slept = []
+    monkeypatch.setattr(nse_fo_chain, "_sleep", lambda s_: slept.append(s_))
+    _watch_minutes(chain, clock, lambda k, m: 300)
+    c, err = nse_fo_chain.select_nse_option_contract("NIFTY", 26010, "call", activity_check="history", **kw)
+    assert err is None and slept == [] and "t5m5" in c["liquidity_note"] and "hi" in c["liquidity_note"]
+
+
+def test_b1960_scattered_dots_and_flat_strikes_are_skipped(act_env, monkeypatch):
+    chain, clock, kw = act_env
+    monkeypatch.setattr(nse_fo_chain, "_sleep", lambda s_: None)
+    _watch_minutes(chain, clock, lambda k, m: 300 if k <= 26200 else (300 if m % 2 else 0))
+    c, err = nse_fo_chain.select_nse_option_contract("NIFTY", 26010, "call", activity_check="history", **kw)
+    assert err is None and c["strike"] == 26200, (err, c and c["liquidity_note"])
+    nse_fo_chain._VOL_SAMPLES.clear()
+    _watch_minutes(chain, clock, lambda k, m: 300, flat=set(range(26250, 26501, 50)))
+    c, err = nse_fo_chain.select_nse_option_contract("NIFTY", 26010, "call", activity_check="history", **kw)
     assert err is None and c["strike"] == 26200
 
 
-def test_b1959_flat_price_strikes_are_skipped(watch_env):
-    chain, clock, kw = watch_env
-    flat = set(range(26250, 26501, 50))
-    (c, err), _ = _watch(chain, clock, kw, lambda k, m: 300, flat=flat)
-    assert err is None and c["strike"] == 26200
+def test_b1960_stock_leg_double_look_20s(act_env, monkeypatch):
+    chain, clock, kw = act_env
+    slept = []
+
+    def sleep(s_):  # during the 20 s, ATM..26200 trade 3 lots, farther strikes trade nothing
+        slept.append(s_)
+        clock["t"] += s_
+        for k in range(25000, 26201, 50):
+            chain["vol"][k] = chain["vol"].get(k, 10_000_000) + 75 * 3
+    monkeypatch.setattr(nse_fo_chain, "_sleep", sleep)
+    c, err = nse_fo_chain.select_nse_option_contract("NIFTY", 26010, "call", activity_check="double_look", **kw)
+    assert slept == [20] and err is None and c["strike"] == 26200 and "do" in c["liquidity_note"]
 
 
-def test_b1959_activity_checks_are_pure():
+def test_b1960_index_leg_without_watch_history_falls_back_to_the_double_look(act_env, monkeypatch):
+    chain, clock, kw = act_env
+    slept = []
+    monkeypatch.setattr(nse_fo_chain, "_sleep", lambda s_: slept.append(s_))
+    c, err = nse_fo_chain.select_nse_option_contract("NIFTY", 26010, "call", activity_check="history", **kw)
+    assert slept == [20] and c is None and "dl0lots" in err  # nothing traded during the 20 s
+
+
+def test_b1960_book_check_is_pure():
+    now = 1000.0
+    lv = lambda px, o="3", q="300": [{"price": f"{px + 0.05 * i:.2f}", "orders": o, "quantity": q} for i in range(5)]
+    good = {"lstup_time": "990", "depth": {"buy": lv(10), "sell": lv(10.1)}}
+    assert nse_fo_chain.book_check(good, now) == (True, "ok", 1500.0)
+    assert nse_fo_chain.book_check({**good, "lstup_time": "900"}, now)[1] == "stale100s"
+    assert nse_fo_chain.book_check({**good, "depth": {"buy": lv(10, o="1"), "sell": lv(10.1)}}, now)[1] == "buy_orders5<10"
+    gappy = [{"price": "10", "orders": "5", "quantity": "1"}, {"price": "10.5", "orders": "5", "quantity": "1"}]
+    assert nse_fo_chain.book_check({**good, "depth": {"buy": gappy, "sell": lv(10.1)}}, now)[1].startswith("buy_gap0.50")
+
+
+def test_b1960_pace_and_history_checks_are_pure():
     f = nse_fo_chain.strike_liquid
     base = dict(oi=75 * 600, check_activity=True, minutes_open=60)
     good = {"rate_per_min": 75 * 10, "traded": 5, "moved": 4, "minutes": 5}
@@ -287,37 +325,12 @@ def test_b1959_activity_checks_are_pure():
     assert f(75 * 600, 10, 10.1, 75, 0, activity=None, **base)[1] == "no_activity_window"
     assert f(75 * 600, 10, 10.1, 75, 0, activity={**good, "traded": 3}, **base)[1].startswith("traded3of5min")
     assert f(75 * 600, 10, 10.1, 75, 0, activity={**good, "moved": 2}, **base)[1].startswith("moved2of5min")
-    assert f(75 * 600, 10, 10.1, 75, 0, activity={**good, "rate_per_min": 75}, **base)[1].startswith("recent1.0lpm")
     assert f(75 * 600, 10, 10.1, 75, 0, activity=good, **base) == (True, "ok")
-    assert f(75 * 250, 10, 10.1, 75, 0, oi=75 * 600) == (True, "ok")  # paper/display callers: activity checks off
+    assert f(75 * 250, 10, 10.1, 75, 0, oi=75 * 600) == (True, "ok")
 
 
-def test_b1959_watch_requeues_each_tick_then_gives_up(monkeypatch):
-    import time as _t
-    clock = {"t": 1000.0}
-    monkeypatch.setattr(_t, "time", lambda: clock["t"])
-    calls, logs = [], []
-    monkeypatch.setattr(main, "_log_real_fo_attempt", lambda c, lk, side, st, **k: logs.append(st))
-
-    def fake_leg(c, *a, **k):
-        calls.append(a)
-        main._option_activity_retry(c, "TITAN:CALL", "awaiting_activity_look", "_maybe_place_equity_option_leg", a, {})
-    monkeypatch.setattr(main, "_maybe_place_equity_option_leg", fake_leg)
-    assert main._option_activity_retry(None, "TITAN:CALL", "no_liquid_strike_fits_budget:1", "x", (), {}) is False
-    assert main._option_activity_retry(None, "TITAN:CALL", "awaiting_activity_look", "_maybe_place_equity_option_leg",
-                                       ("TITAN.NS", "tag", "call"), {}) is True
-    assert logs == ["pending_activity_check"]
-    main._run_option_activity_retries(None)
-    assert calls == []  # not due yet
-    for _ in range(30):
-        clock["t"] += 30
-        main._run_option_activity_retries(None)
-    assert len(calls) == main.OPTION_ACTIVITY_MAX_S // 30 + 1 and main._option_activity_retries == {}
-    assert logs == ["pending_activity_check"]  # one pending row; the final call logs its own outcome
-
-
-def test_b1959_both_real_entry_paths_use_the_activity_check():
+def test_b1960_real_entry_modes():
     import inspect
-    for fn in (main._maybe_place_equity_option_leg, main._maybe_place_real_fo_option_entry):
-        src = inspect.getsource(fn)
-        assert "activity_check=True" in src and "_option_activity_retry(" in src
+    assert 'activity_check="double_look"' in inspect.getsource(main._maybe_place_equity_option_leg)
+    assert 'activity_check="history"' in inspect.getsource(main._maybe_place_real_fo_option_entry)
+    assert "_run_index_band_sampler" in inspect.getsource(main._fo_tick_steps)

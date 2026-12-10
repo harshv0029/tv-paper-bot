@@ -472,13 +472,15 @@ def _single_leg_budget_unbounded_in_tests(request, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def _b1959_activity_state_isolated():
-    """B-1959: in-process option volume looks and queued second looks never leak between tests."""
+def _b1960_activity_state_isolated(monkeypatch):
+    """B-1959/B-1960: in-process option volume looks and the index band watch never leak between tests, and the
+    20 s double look never really sleeps in tests (a test that counts sleeps patches _sleep itself)."""
     import nse_fo_chain
     nse_fo_chain._VOL_SAMPLES.clear()
+    monkeypatch.setattr(nse_fo_chain, "_sleep", lambda s_: None)
     try:
         import main as _m
-        _m._option_activity_retries.clear()
+        _m._index_band_spot.clear()
     except Exception:  # noqa: BLE001
         pass
     yield
