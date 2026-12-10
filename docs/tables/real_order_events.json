@@ -171623,7 +171623,31 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2\", \"opened_at\": 1796875375.453292, \"day\": \"2026-12-10\", \"entry_price\": 4448.9, \"stop_loss\": null, \"qty\": 1}}"
+  },
+  {
+   "id": 28443,
+   "ts": 1796880210.5043821,
+   "symbol": "TITAN:CALL",
+   "kotak_trading_symbol": "TITAN26DEC5300CE",
+   "leg": "fo_entry",
+   "event": "confirmed",
+   "order_id": "261210000287441",
+   "prev_state": null,
+   "new_state": "confirmed",
+   "detail": "reason: call bought beside swing shares: strategy_tag=sector_rotation__momentum_n200_main1p__long__1d__atr6d0_flclose_h20_l3_n5__v1 swing entry on TITAN.NS, spot 4810.0 | B-1952 strike 5300.0 fits budget Rs15315 = 50% of free cash Rs30631 + open legs Rs0, minus open legs; spread 1.2% (bid 8.6 ask 8.7); trailing SL follows"
+  },
+  {
+   "id": 28444,
+   "ts": 1796880224.8605466,
+   "symbol": "TITAN:CALL",
+   "kotak_trading_symbol": "TITAN26DEC5300CE",
+   "leg": "fo_sl",
+   "event": "sl_placed",
+   "order_id": "261210000287804",
+   "prev_state": null,
+   "new_state": "sl_placed",
+   "detail": "reason: initial protective SL right after entry | trailing SL trigger 8.5 (peak 8.75, ltp 8.75)"
   }
  ],
- "synced_at_utc": "2026-12-10T05:23:39Z"
+ "synced_at_utc": "2026-12-10T05:24:30Z"
 }
