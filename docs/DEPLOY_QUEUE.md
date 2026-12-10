@@ -6,6 +6,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
+| B-1970 | f80dcdcfe | 2026-12-10 19:25 IST (user "Deploy 1970", after close) | Yes: swing entries stop buying options; intraday short put and new intraday buy call only after the shares fill and their SL rests |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
