@@ -9,28 +9,12 @@
       "source": "holding",
       "entry_price": 416.15,
       "stop_loss": 348.38214547293524,
-      "sl_trigger_price": 374.65,
+      "sl_trigger_price": 373.25,
       "strategy": "oneil_leaders__firsthigh__long__1w__atr3_h26_srcmain__nonovl__v2",
       "entry_order_id": "261127000019570",
       "opened_at": 1795751692.4360433,
       "day": "2026-11-27",
       "first_seen_day": "2026-11-28"
-    },
-    {
-      "kotak_trading_symbol": "INDUSTOWER-EQ",
-      "symbol": "INDUSTOWER.NS",
-      "qty": 1,
-      "is_short": 0,
-      "owner": "swing",
-      "source": "holding",
-      "entry_price": 388.7,
-      "stop_loss": 349.1071472167969,
-      "sl_trigger_price": 349.15,
-      "strategy": "gap__runaway__long__1d__atr4_h20__v1",
-      "entry_order_id": "261111000053915",
-      "opened_at": 1794410845.589804,
-      "day": "2026-11-11",
-      "first_seen_day": "2026-11-11"
     },
     {
       "kotak_trading_symbol": "MAHABANK-EQ",
@@ -41,28 +25,12 @@
       "source": "holding",
       "entry_price": 97.08,
       "stop_loss": 89.50857434953961,
-      "sl_trigger_price": 91.3,
+      "sl_trigger_price": 95.69,
       "strategy": "oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2",
       "entry_order_id": "261130000017260",
       "opened_at": 1796024456.4239068,
       "day": "2026-11-30",
       "first_seen_day": "2026-11-30"
-    },
-    {
-      "kotak_trading_symbol": "MEESHO-EQ",
-      "symbol": "MEESHO.NS",
-      "qty": 1,
-      "is_short": 0,
-      "owner": "swing",
-      "source": "holding",
-      "entry_price": 244.24,
-      "stop_loss": 191.91143144880022,
-      "sl_trigger_price": 247.6,
-      "strategy": "sector_rotation__momentum_n200__long__1d__atr6d0_h20_l1_n5__v1",
-      "entry_order_id": "261111000159207",
-      "opened_at": 1794410846.9747767,
-      "day": "2026-11-11",
-      "first_seen_day": "2026-11-11"
     },
     {
       "kotak_trading_symbol": "UNIONBANK-EQ",
@@ -89,7 +57,7 @@
       "source": "holding",
       "entry_price": 1207.5,
       "stop_loss": 1123.699951171875,
-      "sl_trigger_price": 1178.5,
+      "sl_trigger_price": 1185.8,
       "strategy": "minervini_vcp_livermore",
       "entry_order_id": "261109000519865",
       "opened_at": 1794206983.7167838,
@@ -97,5 +65,5 @@
       "first_seen_day": "2026-11-09"
     }
   ],
-  "synced_at_utc": "2026-12-09T15:42:59Z"
+  "synced_at_utc": "2026-12-10T17:27:59Z"
 }
