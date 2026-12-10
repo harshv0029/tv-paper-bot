@@ -331,6 +331,6 @@ def test_b1960_pace_and_history_checks_are_pure():
 
 def test_b1960_real_entry_modes():
     import inspect
-    assert 'activity_check="double_look"' in inspect.getsource(main._maybe_place_equity_option_leg)
+    assert 'activity_check="stock"' in inspect.getsource(main._maybe_place_equity_option_leg)  # B-1965
     assert 'activity_check="history"' in inspect.getsource(main._maybe_place_real_fo_option_entry)
     assert "_run_index_band_sampler" in inspect.getsource(main._fo_tick_steps)

@@ -408,6 +408,19 @@ LIQ_TICK = 0.05
 LIQ_BOOK_QTY_MULT = 10               # each side of the 5-level book holds >= 10x our quantity (lots capped to fit)
 DOUBLE_LOOK_S = 20
 DOUBLE_LOOK_MIN_LOTS = 2             # >= 2 lots traded during the 20 s
+# B-1965 (user 2026-12-10, TITAN 5100 CE bought on a 20 s look inside a 13:58-14:00 burst; approved 1+2+3):
+#  1) stock legs also read a background watch (main._band_watch_loop: own thread, every 30 s, top STOCK_WATCH_MAX_STOCKS
+#     F&O stocks, ATM +-STOCK_WATCH_BAND CE+PE) with the index rule (traded >= 4 of 5 min, moved >= 3, >= 5 lots/min);
+#  2) a stock leg with no watch history takes a 2-minute triple look (each minute >= 2 lots and a fresh quote), not 20 s;
+#  3) a stock leg needs >= 50 lots traded in the last 5 minutes (>= 20 lots across the 2-minute triple look).
+TRIPLE_LOOK_S = 60
+TRIPLE_LOOK_MIN_LOTS = 2             # per minute, both minutes
+STOCK_MIN_LOTS_5MIN = 50
+STOCK_MIN_LOTS_TRIPLE = 20           # 50 lots / 5 min, prorated to the 2-minute triple look
+STOCK_WATCH_BAND = 5
+STOCK_WATCH_MAX_STOCKS = 40
+# B-1966 (user 2026-12-10 approved): shadow volume identifiers, logged on every candidate strike, never a gate yet.
+SHADOW_WINDOW_MIN = 10
 QUOTE_CHUNK = 50                     # quotes(quote_type=all) batch size, live-confirmed (B-1712)
 _sleep = __import__("time").sleep
 
@@ -479,24 +492,39 @@ def sample_band(underlying, spot, band=SINGLE_LEG_STRIKE_BAND + 2, min_dte=0):
             return 0
         got = quote_batch(toks, seg)
         for t, d in got.items():
-            record_vol_sample(t, _to_float(d.get("last_volume")), _extract_ltp([d]))
+            liq = parse_option_liquidity([d])
+            record_vol_sample(t, _to_float(d.get("last_volume")), _extract_ltp([d]), spread=_spread_pct(liq),
+                              oi=liq.get("open_interest"))
         return len(got)
     except Exception:
         return 0
 
 
-_VOL_SAMPLES: dict = {}              # instrument token -> [(ts, cumulative volume, ltp)], in-process, last 30 min
+_VOL_SAMPLES: dict = {}  # instrument token -> [(ts, cumulative volume, ltp, spread %, oi)], in-process, last 30 min
+_OI_FIRST: dict = {}     # B-1966: instrument token -> (IST date, first OI seen that day)
 
 
-def record_vol_sample(token, vol, ltp=None, now=None):
-    """Store one look (cumulative volume + LTP) and return the strike's activity over the watch window:
-    None until the looks span ACT_WINDOW_MIN whole minutes, else {rate_per_min, traded, moved, minutes}."""
+def _spread_pct(liq):
+    b, a = _to_float((liq or {}).get("bid")), _to_float((liq or {}).get("ask"))
+    if b is None or a is None or b <= 0 or a < b:
+        return None
+    return (a - b) / ((a + b) / 2.0) * 100.0
+
+
+def record_vol_sample(token, vol, ltp=None, now=None, spread=None, oi=None):
+    """Store one look (cumulative volume + LTP, plus spread % and OI for B-1966) and return the strike's activity over
+    the watch window: None until the looks span ACT_WINDOW_MIN whole minutes, else {rate_per_min, traded, moved, minutes}."""
     import time as _t
     now = _t.time() if now is None else now
     v, p = _to_float(vol), _to_float(ltp)
+    oi = _to_float(oi)
+    if oi is not None:
+        day = dt.datetime.fromtimestamp(now, dt.timezone(dt.timedelta(hours=5, minutes=30))).date()
+        if _OI_FIRST.get(str(token), (None,))[0] != day:
+            _OI_FIRST[str(token)] = (day, oi)
     hist = [h for h in _VOL_SAMPLES.get(str(token), []) if now - h[0] <= 1800]
     if v is not None:
-        hist.append((now, v, p))
+        hist.append((now, v, p, _to_float(spread), oi))
     _VOL_SAMPLES[str(token)] = hist[-80:]
     return activity_stats(hist, now)
 
@@ -508,8 +536,8 @@ def activity_stats(hist, now):
         return None
     cur = int(now // 60)
     last_in = {}
-    for ts, v, p in hist:
-        last_in[int(ts // 60)] = (v, p)  # hist is in time order: keeps the minute's last look
+    for h in hist:
+        last_in[int(h[0] // 60)] = (h[1], h[2])  # hist is in time order: keeps the minute's last look
     mins = list(range(cur - ACT_WINDOW_MIN, cur))  # whole minutes m-5..m-1, each compared with the one before
     if (cur - ACT_WINDOW_MIN - 1) not in last_in or any(m not in last_in for m in mins):
         return None
@@ -523,6 +551,52 @@ def activity_stats(hist, now):
     v0 = last_in[cur - ACT_WINDOW_MIN - 1][0]
     return {"rate_per_min": max(0.0, last_in[cur - 1][0] - v0) / ACT_WINDOW_MIN, "traded": traded, "moved": moved,
             "minutes": ACT_WINDOW_MIN}
+
+
+def shadow_metrics(hist, now, qty=None, quote=None, token=None):
+    """Pure (B-1966). Volume identifiers over the last SHADOW_WINDOW_MIN minutes of looks; None where unreadable.
+    lt: seconds since the last trade (quote's last-trade time if present, else the last look whose volume rose);
+    am: minutes with new volume / minutes observed; bs: biggest minute's share of the window's volume (%);
+    tc: looks whose volume rose (trade-count proxy); ms: median spread % of the last 5 looks;
+    q5: our qty / volume of the last 5 minutes; doi: OI now - first OI seen today."""
+    h = [x for x in (hist or []) if now - x[0] <= SHADOW_WINDOW_MIN * 60 + 60]
+    out = {"lt": None, "am": None, "bs": None, "tc": None, "ms": None, "q5": None, "doi": None}
+    for k in ("last_trade_time", "ltt", "last_traded_time"):
+        t = _to_float((quote or {}).get(k))
+        if t and t > 1e9:
+            out["lt"] = max(0.0, now - t)
+            break
+    rises = [(b[0], b[1] - a[1]) for a, b in zip(h, h[1:]) if b[1] > a[1]]
+    if h:
+        out["tc"] = len(rises)
+        if out["lt"] is None and rises:
+            out["lt"] = max(0.0, now - rises[-1][0])
+        last_in = {}
+        for x in h:
+            last_in[int(x[0] // 60)] = x[1]
+        ms_ = sorted(last_in)
+        deltas = [last_in[b] - last_in[a] for a, b in zip(ms_, ms_[1:])]
+        if deltas:
+            out["am"] = f"{sum(d > 0 for d in deltas)}/{len(deltas)}"
+            tot = sum(d for d in deltas if d > 0)
+            out["bs"] = round(max(deltas) / tot * 100.0) if tot > 0 else None
+        sp = sorted(x[3] for x in h[-5:] if len(x) > 3 and x[3] is not None)
+        out["ms"] = round(sp[len(sp) // 2], 2) if sp else None
+        old = [x for x in h if x[0] <= now - 300]
+        if qty and old:
+            v5 = h[-1][1] - old[-1][1]
+            out["q5"] = round(qty / v5, 3) if v5 > 0 else None
+        oi_now = next((x[4] for x in reversed(h) if len(x) > 4 and x[4] is not None), None)
+        first = _OI_FIRST.get(str(token)) if token is not None else None
+        if oi_now is not None and first:
+            out["doi"] = oi_now - first[1]
+    return out
+
+
+def shadow_note(m):
+    f = lambda v, fmt="{:.0f}": "na" if v is None else (v if isinstance(v, str) else fmt.format(v))
+    return (f"sh[lt{f(m['lt'])} am{f(m['am'])} bs{f(m['bs'])} tc{f(m['tc'])} ms{f(m['ms'], '{:g}')}"
+            f" q5{f(m['q5'], '{:g}')} doi{f(m['doi'], '{:+.0f}')}]")
 
 
 def _minutes_since_open(segment, now_ist=None):
@@ -659,17 +733,39 @@ def select_nse_option_contract(underlying: str, spot: float, right: str, expiry_
             # the band's busiest strike, (c) open interest >= LIQ_MIN_OI_LOTS lots, (d) its bid/ask spread is <= LIQ_MAX_SPREAD_PCT; then the lots are also
             # capped so our quantity is <= LIQ_MAX_QTY_FRAC_OF_VOL of today's volume. Max quantity wins among the
             # liquid strikes only; unreadable volume or spread fails closed.
-            mode = activity_check if activity_check in ("history", "double_look") else ("history" if activity_check else "")
+            mode = activity_check if activity_check in ("history", "double_look", "stock") else ("history" if activity_check else "")
+            stock = mode == "stock"
             toks = [str(rows_by[s_]["pSymbol"]) for s_ in steps]
             try:
                 q1 = quote_batch(toks, segment)
             except Exception as e:
                 return None, f"quotes_error:{e}"
             hist = {t: activity_stats(_VOL_SAMPLES.get(t, []), __import__("time").time()) for t in toks}
-            if mode == "history" and not any(hist.values()):
+            if stock:  # B-1965: a stock leg reads the background watch, else a 2-minute triple look
+                mode = "history" if any(hist.values()) else "triple_look"
+            elif mode == "history" and not any(hist.values()):
                 mode = "double_look"  # B-1960: the background watch has no 5 minutes yet -> 20 s double look instead
-            q0 = None
-            if mode == "double_look":
+            q0 = qm = None
+            tm = None
+
+            def _rec(qd):
+                for t_, d_ in (qd or {}).items():
+                    l_ = parse_option_liquidity([d_])
+                    record_vol_sample(t_, _to_float(l_.get("volume")), _extract_ltp([d_]), spread=_spread_pct(l_),
+                                      oi=l_.get("open_interest"))
+            if mode == "triple_look":
+                q0 = q1
+                _rec(q0)
+                try:
+                    _sleep(TRIPLE_LOOK_S)
+                    qm = quote_batch(toks, segment)
+                    tm = __import__("time").time()
+                    _rec(qm)
+                    _sleep(TRIPLE_LOOK_S)
+                    q1 = quote_batch(toks, segment)
+                except Exception as e:
+                    return None, f"quotes_error:{e}"
+            elif mode == "double_look":
                 q0 = q1
                 _sleep(DOUBLE_LOOK_S)
                 try:
@@ -689,9 +785,10 @@ def select_nse_option_contract(underlying: str, spot: float, right: str, expiry_
                 liq = parse_option_liquidity([d])
                 _v = _to_float(liq.get("volume"))
                 if mode:
-                    record_vol_sample(t, _v, px)
+                    record_vol_sample(t, _v, px, spread=_spread_pct(liq), oi=liq.get("open_interest"))
                 cands.append((s_, row, px, lot, _v, liq.get("bid"), liq.get("ask"), liq.get("open_interest"),
-                              {"mode": mode, "hist": hist.get(t), "q": d, "q0": (q0 or {}).get(t)}))
+                              {"mode": mode, "hist": hist.get(t), "q": d, "q0": (q0 or {}).get(t), "qm": (qm or {}).get(t),
+                               "t": t}))
             busiest = max([c[4] for c in cands if c[4]] or [0.0])
             _mins = _minutes_since_open(segment)
             for s_, row, px, lot, vol, bid, ask, oi, ctx in cands:
@@ -710,8 +807,28 @@ def select_nse_option_contract(underlying: str, spot: float, right: str, expiry_
                     dl = (vol - v0) / lot if (vol is not None and v0 is not None) else None
                     if dl is None or dl < DOUBLE_LOOK_MIN_LOTS:
                         ok, why = False, f"dl{(dl or 0):.0f}lots<{DOUBLE_LOOK_MIN_LOTS}in{DOUBLE_LOOK_S}s"
+                if ok and m == "triple_look":
+                    v0 = _to_float(parse_option_liquidity([ctx["q0"]]).get("volume")) if ctx["q0"] else None
+                    vm = _to_float(parse_option_liquidity([ctx["qm"]]).get("volume")) if ctx["qm"] else None
+                    upd = _to_float((ctx["qm"] or {}).get("lstup_time"))
+                    if vol is None or v0 is None or vm is None:
+                        ok, why = False, "tl_no_volume"
+                    elif upd is None or tm is None or tm - upd > LIQ_FRESH_S:
+                        ok, why = False, "tl_stale_mid_look"
+                    else:
+                        d1, d2 = (vm - v0) / lot, (vol - vm) / lot
+                        if min(d1, d2) < TRIPLE_LOOK_MIN_LOTS:
+                            ok, why = False, f"tl{d1:.0f}/{d2:.0f}lots<{TRIPLE_LOOK_MIN_LOTS}permin"
+                        elif d1 + d2 < STOCK_MIN_LOTS_TRIPLE:
+                            ok, why = False, f"tl{d1 + d2:.0f}lots<{STOCK_MIN_LOTS_TRIPLE}in2min"
+                if ok and stock and m == "history":
+                    l5 = ctx["hist"]["rate_per_min"] * ACT_WINDOW_MIN / lot
+                    if l5 < STOCK_MIN_LOTS_5MIN:
+                        ok, why = False, f"5m{l5:.0f}lots<{STOCK_MIN_LOTS_5MIN}"
+                _now = __import__("time").time()
                 if not ok:
-                    tried.append(f"{s_:g}:{why}")
+                    tried.append(f"{s_:g}:{why} " + shadow_note(shadow_metrics(_VOL_SAMPLES.get(ctx["t"], []), _now, lot,
+                                                                              ctx["q"], ctx["t"])))
                     continue
                 n = min(int(lots_fn(px, lot) or 0), int((vol * LIQ_MAX_QTY_FRAC_OF_VOL) // lot))
                 if side_qty is not None:
@@ -719,7 +836,9 @@ def select_nse_option_contract(underlying: str, spot: float, right: str, expiry_
                 h = ctx["hist"]
                 tried.append(f"{s_:g}:{cost:.0f}x{n}v{vol:.0f}oi{_to_float(oi) or 0:.0f}{m[:2]}"
                              + (f"r{h['rate_per_min'] / lot:.1f}lpm t{h['traded']}m{h['moved']}" if h and m == "history"
-                                else "") + (f"bk{side_qty / lot:.0f}" if side_qty is not None else ""))
+                                else "") + (f"bk{side_qty / lot:.0f}" if side_qty is not None else "")
+                             + " " + shadow_note(shadow_metrics(_VOL_SAMPLES.get(ctx["t"], []), _now, max(1, n) * lot,
+                                                                ctx["q"], ctx["t"])))
                 if n >= 1 and (best is None or n * lot > best[3] * int(best[1]["lLotSize"])):
                     best = (s_, row, px, n)
         else:

@@ -21172,7 +21172,9 @@ def _maybe_place_real_fo_put_entry(conn, symbol: str, spot: float, strategy_tag:
 _index_band_spot: dict = {}  # fo underlying -> last spot seen by the index option scan
 
 
-def _run_index_band_sampler(conn):
+def _run_index_band_sampler(conn, from_thread=False):
+    if _BAND_WATCH["running"] and not from_thread:
+        return  # B-1965: the band-watch thread samples every 30 s; the slow tick is only the fallback
     n = ist_now()
     m = n.hour * 60 + n.minute
     if not (9 * 60 + 15 <= m <= 15 * 60 + 10):
@@ -21181,6 +21183,65 @@ def _run_index_band_sampler(conn):
     for fo_u, spot in list(_index_band_spot.items()):
         if spot and spot > 0:
             nse_fo_chain.sample_band(fo_u, spot)
+
+
+# B-1965 (user 2026-12-10 approved): the index watch rode the scheduler tick, which averages ~100 s (one 568 s tick
+# 2026-12-10 14:27 IST), so minutes went unsampled and legs fell back to the 20 s look. A daemon thread now samples
+# every BAND_WATCH_EVERY_S: every index band plus the stock bands of the STOCK_WATCH_MAX_STOCKS most-traded F&O stocks
+# in WATCHLIST (live-feed volume x LTP), ATM +-STOCK_WATCH_BAND CE+PE (22 tokens each). Kotak load: ~7 index + <= 18
+# stock quote batches per pass. In-process only (no Upstash, no Render egress); a restart re-learns in 6 minutes and
+# legs take the triple look meanwhile.
+BAND_WATCH_EVERY_S = 30
+_BAND_WATCH = {"running": False, "runs": 0, "last_s": None, "last_error": None, "stocks": 0}
+
+
+def _stock_watch_underlyings(ticks=None):
+    """F&O stock underlyings to watch, most traded (volume x LTP from the live feed) first, capped."""
+    import kotak_live_feed, nse_fo_chain
+    ticks = kotak_live_feed.get_live_ticks() if ticks is None else ticks
+    rows = []
+    for sym in list(WATCHLIST):
+        fo_u = _swing_option_underlying(sym)
+        t = ticks.get(sym) or {}
+        ltp, vol = t.get("ltp"), t.get("volume_traded_today")
+        if fo_u and ltp and float(ltp) > 0:
+            rows.append((float(vol or 0) * float(ltp), fo_u, float(ltp)))
+    rows.sort(reverse=True)
+    out, seen = [], set()
+    for _, fo_u, ltp in rows:
+        if fo_u not in seen:
+            seen.add(fo_u)
+            out.append((fo_u, ltp))
+    return out[:nse_fo_chain.STOCK_WATCH_MAX_STOCKS]
+
+
+def _run_stock_band_sampler():
+    import nse_fo_chain
+    n = 0
+    for fo_u, spot in _stock_watch_underlyings():
+        nse_fo_chain.sample_band(fo_u, spot, band=nse_fo_chain.STOCK_WATCH_BAND)
+        n += 1
+    _BAND_WATCH["stocks"] = n
+
+
+def _band_watch_loop(sleep=time.sleep, rounds=None):
+    """B-1965: own daemon thread; one look at every watched band every BAND_WATCH_EVERY_S, 09:15-15:10 IST. Never raises."""
+    _BAND_WATCH["running"] = True
+    k = 0
+    while rounds is None or k < rounds:
+        t0 = time.time()
+        try:
+            n = ist_now()
+            m = n.hour * 60 + n.minute
+            if is_nse_trading_day(n.date()) and 9 * 60 + 15 <= m <= 15 * 60 + 10:
+                _run_index_band_sampler(None, from_thread=True)
+                _run_stock_band_sampler()
+                _BAND_WATCH.update(runs=_BAND_WATCH["runs"] + 1, last_s=round(time.time() - t0, 2), last_error=None)
+        except Exception as e:  # noqa: BLE001
+            _BAND_WATCH["last_error"] = str(e)[:200]
+            print(f"[band_watch] B-1965 pass failed (non-fatal): {e}")
+        k += 1
+        sleep(max(1.0, BAND_WATCH_EVERY_S - (time.time() - t0)))
 
 
 def _maybe_place_real_fo_option_entry(conn, symbol: str, spot: float, strategy_tag: str | None, right: str = "call",
@@ -29862,7 +29923,7 @@ def _maybe_place_equity_option_leg(conn, symbol, strategy, right="call"):
         contract, err = nse_fo_chain.select_nse_option_contract(
             fo_u, spot, right, expiry_ok=lambda e: not nse_fo_chain.must_force_close_before_expiry(
                 fo_u, e.strftime("%Y-%m-%d") if hasattr(e, "strftime") else str(e)[:10]),
-            max_lot_cost=budget, min_dte=0, lots_fn=_single_leg_lots_fn(conn, budget), activity_check="double_look")
+            max_lot_cost=budget, min_dte=0, lots_fn=_single_leg_lots_fn(conn, budget), activity_check="stock")
         if contract is None:
             _log_real_fo_attempt(conn, leg_key, "B", "skipped_no_contract", detail=f"{err}; {bwhy}")
             return
@@ -37612,6 +37673,8 @@ async def _start_scheduler():
             _GENERIC_PUSH_THREAD_STARTED = True
         if not os.environ.get("PYTEST_CURRENT_TEST"):
             threading.Thread(target=_fo_option_fast_trail_loop, name="fo-fast-trail", daemon=True).start()  # B-1856
+        if not os.environ.get("PYTEST_CURRENT_TEST"):
+            threading.Thread(target=_band_watch_loop, name="band-watch", daemon=True).start()  # B-1965
         if not os.environ.get("PYTEST_CURRENT_TEST"):
             threading.Thread(target=_open_protect_loop, name="open-protect", daemon=True).start()  # B-1363
         if not os.environ.get("PYTEST_CURRENT_TEST"):  # the heartbeat stops with each test app, so it would alarm
