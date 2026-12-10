@@ -171539,7 +171539,31 @@
    "prev_state": "long 1 @ Rs2427.70",
    "new_state": "cancel resting SL/target, then market SELL to be sent to Kotak",
    "detail": "reason: intraday paper exit: exited_state_exit"
+  },
+  {
+   "id": 28436,
+   "ts": 1796877604.5145085,
+   "symbol": "MPHASIS.NS",
+   "kotak_trading_symbol": "MPHASIS-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261210000131797",
+   "prev_state": "resting @ Rs2359.7",
+   "new_state": "cancelled (position exiting)",
+   "detail": "reason: intraday paper exit: exited_state_exit"
+  },
+  {
+   "id": 28437,
+   "ts": 1796877619.0231202,
+   "symbol": "MPHASIS.NS",
+   "kotak_trading_symbol": "MPHASIS-EQ",
+   "leg": "exit",
+   "event": "confirmed",
+   "order_id": "261210000203570",
+   "prev_state": "long 1 @ Rs2427.70",
+   "new_state": "closed, 1 @ Rs2440.00",
+   "detail": "reason: intraday paper exit: exited_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-10T04:40:29Z"
+ "synced_at_utc": "2026-12-10T04:42:45Z"
 }
