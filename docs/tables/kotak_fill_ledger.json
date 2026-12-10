@@ -2159,7 +2159,19 @@
    "sell_qty": 2.0,
    "sell_amt": 2466.0,
    "updated_at": 1796840763.565794
+  },
+  {
+   "day": "2026-12-10",
+   "trdsym": "GVT&D-EQ",
+   "prod": "MIS",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 1.0,
+   "sell_amt": 4448.9,
+   "updated_at": 1796875581.7624319
   }
  ],
- "synced_at_utc": "2026-12-09T18:26:39Z"
+ "synced_at_utc": "2026-12-10T04:07:47Z"
 }
