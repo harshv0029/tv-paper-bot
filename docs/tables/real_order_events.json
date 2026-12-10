@@ -171503,7 +171503,19 @@
    "prev_state": "resting @ Rs1203.7",
    "new_state": "cancelled (position covering)",
    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 28433,
+   "ts": 1796877175.8031015,
+   "symbol": "BDL.NS",
+   "kotak_trading_symbol": "BDL-EQ",
+   "leg": "short_cover",
+   "event": "confirmed",
+   "order_id": "261210000183396",
+   "prev_state": "short 6",
+   "new_state": "no position",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-10T04:33:01Z"
+ "synced_at_utc": "2026-12-10T04:33:39Z"
 }
