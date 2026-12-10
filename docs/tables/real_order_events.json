@@ -171863,7 +171863,19 @@
    "prev_state": "no live resting SL at Kotak (holdings + order book checked first)",
    "new_state": "resting SELL trigger Rs373.25",
    "detail": "reason: a live SELL SL already covers it at Kotak (fresh order book), adopted, nothing placed"
+  },
+  {
+   "id": 28463,
+   "ts": 1796891425.5631742,
+   "symbol": "TITAN:CALL",
+   "kotak_trading_symbol": "TITAN26DEC5100CE",
+   "leg": "fo_entry",
+   "event": "confirmed",
+   "order_id": "261210000608942",
+   "prev_state": null,
+   "new_state": "confirmed",
+   "detail": "reason: call bought beside swing shares: strategy_tag=sector_rotation__momentum_n200_main1p__long__1d__atr6d0_flclose_h20_l3_n5__v1 swing entry on TITAN.NS, spot 4808.9 | B-1952 strike 5100.0 fits budget Rs15082 = 50% of free cash Rs30163 + open legs Rs0, minus open legs; B-1957/B-1960 liquidity 5100:4069x1v400050oi240975dobk19; spread 1.1% (bid 22.95 ask 23.2); trailing SL follows"
   }
  ],
- "synced_at_utc": "2026-12-10T08:18:28Z"
+ "synced_at_utc": "2026-12-10T08:30:48Z"
 }
