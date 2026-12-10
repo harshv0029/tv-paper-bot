@@ -51309,7 +51309,8 @@ def _tg_category(tag, side, pos_cat=None) -> str:
         except Exception:  # noqa: BLE001
             _TG_REG_CATS["_"] = []
     cats = _TG_REG_CATS.get(t) or []
-    if "swing" in cats or t.startswith("swing"):
+    if "swing" in cats or t.startswith("swing") or re.search(r"__(1h|4h|1d)__", t):
+        # B-1969: 1h/4h/1d cells run on the swing pass (B-1896 A3), never the 5m/15m intraday engine
         return "swing_short" if side == "S" else "swing"
     if cats:
         return cats[0]
@@ -51420,7 +51421,8 @@ def _tg_build_cards(conn, now_ts) -> dict:
     try:
         rows = conn.execute(
             "SELECT ts, day, symbol, side, status, detail, price_est, strategy FROM real_trades WHERE ts >= ? "
-            "AND (detail IS NULL OR detail NOT LIKE ?) AND status NOT LIKE '%not_viable%' ORDER BY ts",
+            "AND (detail IS NULL OR detail NOT LIKE ?) AND status NOT LIKE '%not_viable%' "
+            "AND status != 'skipped_market_closed' ORDER BY ts",  # B-1969: queued for the open replay, carded then
             (since, REAL_EXIT_ROW_MARK + "%")).fetchall()
     except Exception:  # noqa: BLE001
         rows = []
@@ -51465,7 +51467,8 @@ def _tg_build_cards(conn, now_ts) -> dict:
     try:
         frows = conn.execute(
             "SELECT ts, day, leg_key, kotak_trading_symbol, status, detail, price_est FROM real_fo_trades WHERE ts >= ? "
-            "AND side = 'B' AND status NOT LIKE '%not_viable%' ORDER BY ts", (since,)).fetchall()
+            "AND side = 'B' AND status NOT LIKE '%not_viable%' AND status != 'skipped_market_closed' ORDER BY ts",
+            (since,)).fetchall()
     except Exception:  # noqa: BLE001
         frows = []
     for r in frows:
