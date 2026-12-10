@@ -171407,7 +171407,19 @@
    "prev_state": "no position",
    "new_state": "short 1 @ Rs4448.90",
    "detail": "reason: paper short entry signal from strategy chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2 passed the PFnet gate"
+  },
+  {
+   "id": 28425,
+   "ts": 1796875397.3184252,
+   "symbol": "GVT&D.NS",
+   "kotak_trading_symbol": "GVT&D-EQ",
+   "leg": "short_sl",
+   "event": "placed",
+   "order_id": "261210000094795",
+   "prev_state": "none",
+   "new_state": "resting BUY trigger Rs4551.00",
+   "detail": "reason: resting buy-stop placed so the open short is protected"
   }
  ],
- "synced_at_utc": "2026-12-10T04:03:33Z"
+ "synced_at_utc": "2026-12-10T04:04:30Z"
 }
