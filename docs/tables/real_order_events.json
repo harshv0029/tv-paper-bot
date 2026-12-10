@@ -171719,7 +171719,31 @@
    "prev_state": null,
    "new_state": "closed_per_kotak",
    "detail": "reason: Kotak positions show no open qty (trailing SL hit or position closed at Kotak)"
+  },
+  {
+   "id": 28451,
+   "ts": 1796886581.9893167,
+   "symbol": "TITAN:CALL",
+   "kotak_trading_symbol": "TITAN26DEC5200CE",
+   "leg": "fo_entry",
+   "event": "confirmed",
+   "order_id": "261210000460768",
+   "prev_state": null,
+   "new_state": "confirmed",
+   "detail": "reason: call bought beside swing shares: strategy_tag=sector_rotation__momentum_n200_main1p__long__1d__atr6d0_flclose_h20_l3_n5__v1 swing entry on TITAN.NS, spot 4827.5 | B-1952 strike 5200.0 fits budget Rs15150 = 50% of free cash Rs30301 + open legs Rs0, minus open legs; spread 1.3% (bid 15.75 ask 15.95); trailing SL follows"
+  },
+  {
+   "id": 28452,
+   "ts": 1796886606.4569726,
+   "symbol": "TITAN:CALL",
+   "kotak_trading_symbol": "TITAN26DEC5200CE",
+   "leg": "fo_sl",
+   "event": "sl_placed",
+   "order_id": "261210000461141",
+   "prev_state": null,
+   "new_state": "sl_placed",
+   "detail": "reason: initial protective SL right after entry | trailing SL trigger 15.85 (peak 16.0, ltp 16.0)"
   }
  ],
- "synced_at_utc": "2026-12-10T07:09:23Z"
+ "synced_at_utc": "2026-12-10T07:17:31Z"
 }
