@@ -18341,11 +18341,32 @@ def _real_fo_today_spent_inr(conn) -> float:
     return float(row["s"] or 0.0)
 
 
+_REAL_FO_SKIP_DETAIL_MAX = 800
+_REAL_FO_SKIP_DEDUP_S = 300.0
+_real_fo_skip_last: dict = {}
+
+
 def _log_real_fo_attempt(conn, leg_key, side, status, kotak_trading_symbol=None, qty=None,
                           price_est=None, notional_inr=None, order_id=None, detail=None, raw_response=None):
     if status == "skipped_strategy_not_viable":
         _m = re.search(r"strategy_tag=(\S+)", str(detail or ""))
         detail = _stamp_viability_reason(detail, _m.group(1) if _m else None)
+    if str(status).startswith("skipped_"):
+        # B-1961 (2026-12-10: Upstash daily budget critical by 13:25 IST, real_fo_trades re-pushes ~77 MB): skipped_*
+        # audit rows are capped at _REAL_FO_SKIP_DETAIL_MAX chars (head + tail kept, so a viability stamp at the end
+        # survives) and an identical skipped row (same leg, side, status, detail) is written at most once per
+        # _REAL_FO_SKIP_DEDUP_S. Placed / SL / exit rows are never touched.
+        if detail is not None and len(str(detail)) > _REAL_FO_SKIP_DETAIL_MAX:
+            d = str(detail)
+            cut = len(d) - _REAL_FO_SKIP_DETAIL_MAX
+            detail = d[:500] + f" ...[{cut} chars cut] " + d[-(_REAL_FO_SKIP_DETAIL_MAX - 500):]
+        k = (leg_key, side, status, detail)
+        now_s = time.time()
+        if now_s - _real_fo_skip_last.get(k, 0.0) < _REAL_FO_SKIP_DEDUP_S:
+            return
+        if len(_real_fo_skip_last) > 5000:
+            _real_fo_skip_last.clear()
+        _real_fo_skip_last[k] = now_s
     conn.execute(
         "INSERT INTO real_fo_trades (ts, day, leg_key, kotak_trading_symbol, side, qty, price_est, "
         "notional_inr, status, order_id, detail, raw_response) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",

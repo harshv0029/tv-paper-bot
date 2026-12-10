@@ -481,6 +481,7 @@ def _b1960_activity_state_isolated(monkeypatch):
     try:
         import main as _m
         _m._index_band_spot.clear()
+        _m._real_fo_skip_last.clear()  # B-1961 skipped-row dedupe never leaks between tests
     except Exception:  # noqa: BLE001
         pass
     yield

@@ -11,10 +11,10 @@ Total rows: 1712 | closed: 1085 | not closed: 627
 | DONE | 672 |
 | CLOSED | 201 |
 | CLOSED-AS-EXPLAINED | 169 |
-| OPEN | 130 |
+| OPEN | 129 |
 | PARTIAL | 104 |
 | BLOCKED | 59 |
-| BUILT | 57 |
+| BUILT | 58 |
 | P1 | 39 |
 | P2 | 38 |
 | UNKNOWN | 31 |
@@ -407,7 +407,7 @@ Total rows: 1712 | closed: 1085 | not closed: 627
 | B-1941 | P1 | OPEN | 2026-12-09 render-watch 10:20 IST | pending |
 | B-1943 | P1 | OPEN | 2026-12-09 10:49 IST: View 6 paper archive (main docs/tables) has no 08-Dec rows; server dropped from 1,500... | needs |
 | B-1949 | P1 | DEPLOYED | 2026-12-09 13:30 IST user: for the 8 'price moved away' skips (B-1948), "use the limit order with a waiting... | pending, waiting |
-| B-1961 | P1 | OPEN | 2026-12-10 render-watch 13:20 IST (AMBER): Upstash daily usage at 71.3% of 330 MB by 13:25 IST, status crit... |  |
+| B-1961 | P1 | BUILT | 2026-12-10 render-watch 13:20 IST (AMBER): Upstash daily usage at 71.3% of 330 MB by 13:25 IST, status crit... |  |
 | B-311 | P2 | PARKED | User deferred 'later' | blocked, owner |
 | B-834 | P2 | PARKED | Sub-250-n O'Neil cells >=1.1 (flagprice 1d/1w n=28-226, hft 1d n=119-126 and 1w n=124-127; 20 cells) are an... |  |
 | B-842 | P2 | OPEN | Bidirectional follow-up from the trade-management run: the short brk20_min_rr mirror (atr3_rr4 2.468) beats... | needs, follow-up |
