@@ -171671,7 +171671,19 @@
    "prev_state": null,
    "new_state": "confirmed",
    "detail": "reason: B-1459 trail breached: premium 8.6 at/under the intended trailing SL 8.95 (peak 9.05, resting trigger 8.95) | exit at market"
+  },
+  {
+   "id": 28447,
+   "ts": 1796884314.745781,
+   "symbol": "TITAN:CALL",
+   "kotak_trading_symbol": "TITAN26DEC5200CE",
+   "leg": "fo_entry",
+   "event": "confirmed",
+   "order_id": "261210000395159",
+   "prev_state": null,
+   "new_state": "confirmed",
+   "detail": "reason: call bought beside swing shares: strategy_tag=sector_rotation__momentum_n200_main1p__long__1d__atr6d0_flclose_h20_l3_n5__v1 swing entry on TITAN.NS, spot 4804.7 | B-1952 strike 5200.0 fits budget Rs15188 = 50% of free cash Rs30375 + open legs Rs0, minus open legs; spread 1.5% (bid 13.55 ask 13.75); trailing SL follows"
   }
  ],
- "synced_at_utc": "2026-12-10T06:28:50Z"
+ "synced_at_utc": "2026-12-10T06:32:02Z"
 }
