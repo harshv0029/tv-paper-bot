@@ -44,3 +44,4 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 | B-1923 B-1916 B-1917 B-1920 B-1922 (user "deploy ...", market hours) | 99866673a 0c1ad79ab | 48024434243 | 2026-12-08 14:31:41 IST boot (main 192726aec), upstash_ok true |
 | B-1924 (user "deploy B-1924", market hours) | 406a34905 | 48030054483 | 2026-12-08 15:04:32 IST boot (main b50c3b21d), ancestor verified, upstash_ok true |
 | B-1925 (user "Deploy B-1925 now", after close) | 371367f18 | 48040064200 | 2026-12-08 16:01 IST gate merge (main fa0194efa), 3be9401c6 ancestor verified |
+| B-1951 B-1956 B-1950 B-1952 B-1953 B-1954 B-1955 (user "deploy all issues till now since morning in one go", market hours) | 963a2fb36 98c4d2852 | 48478108336 | 2026-12-10 10:50:38 IST boot (main bf59d74c4), ancestor verified; unprotected []; rss 65.3%; View 6 rule 2026-12-09 11:10 IST, git_restore.restored true (one earlier "database is locked" insert error was retried, as B-1956 intends) |
