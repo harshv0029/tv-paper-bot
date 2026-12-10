@@ -171791,7 +171791,19 @@
    "prev_state": null,
    "new_state": "closed_per_kotak",
    "detail": "reason: Kotak positions show no open qty (trailing SL hit or position closed at Kotak)"
+  },
+  {
+   "id": 28457,
+   "ts": 1796889556.971011,
+   "symbol": "INDUSTOWER.NS",
+   "kotak_trading_symbol": "INDUSTOWER-EQ",
+   "leg": "sl",
+   "event": "skipped",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: 5-min re-check could not read Kotak's order book, so it placed nothing (an SL may already be live); retried next pass | Kotak order book unreadable after retries (Kotak Neo totp_login failed: too many request received); nothing placed, next pass retries"
   }
  ],
- "synced_at_utc": "2026-12-10T07:27:45Z"
+ "synced_at_utc": "2026-12-10T07:59:47Z"
 }
