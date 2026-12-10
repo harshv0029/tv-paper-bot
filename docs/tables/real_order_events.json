@@ -171455,7 +171455,19 @@
    "prev_state": "no position",
    "new_state": "long 1 @ Rs2427.70",
    "detail": "reason: paper long entry signal from strategy chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve1d0e4_z2d0__v1 passed the PFnet gate"
+  },
+  {
+   "id": 28429,
+   "ts": 1796876032.850823,
+   "symbol": "MPHASIS.NS",
+   "kotak_trading_symbol": "MPHASIS-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261210000131797",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs2359.70",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
   }
  ],
- "synced_at_utc": "2026-12-10T04:13:43Z"
+ "synced_at_utc": "2026-12-10T04:14:28Z"
 }
