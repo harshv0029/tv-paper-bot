@@ -172415,7 +172415,19 @@
    "prev_state": "none",
    "new_state": "resting SELL trigger Rs251.05",
    "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+   "id": 28509,
+   "ts": 1796965994.411353,
+   "symbol": "SWIGGY.NS",
+   "kotak_trading_symbol": "SWIGGY-EQ",
+   "leg": "short_entry",
+   "event": "confirmed",
+   "order_id": "261211000205689",
+   "prev_state": "no position",
+   "new_state": "short 14 @ Rs208.26",
+   "detail": "reason: paper short entry signal from strategy chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2 passed the PFnet gate"
   }
  ],
- "synced_at_utc": "2026-12-11T04:29:46Z"
+ "synced_at_utc": "2026-12-11T05:13:32Z"
 }
