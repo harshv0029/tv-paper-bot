@@ -58130,7 +58130,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 86568.0, \"oi_change\": 23974.0, \"oi_build\": \"short_buildup\", \"oi_change_basis\": \"since 09:20 IST\", \"iv_pct\": 13.67, \"delta\": 0.4166, \"gamma\": 0.001031, \"theta_per_day\": -19.3798, \"vega_per_vol_pt\": 10.8055, \"theta_frac\": 0.1707, \"days_to_expiry\": 4.22, \"chg15_pct\": 0.84, \"chg5_pct\": 7.08, \"score\": 7.36, \"leverage\": 94.51}, \"index_pct\": 0.11, \"nifty_pct\": 0.11, \"rank\": 2, \"gate\": \"atmchain_v1\"}",
    "trough_price": 107.2,
    "price_path": "[[1796963988.3,113.5],[1796963997.5,112.5],[1796964043.9,112.5],[1796964054.8,112.5],[1796964062.1,108.6],[1796964101.5,108.6],[1796964177.1,107.2]]"
+  },
+  {
+   "tag": "fno_mostactive_momo__top3_max_gain_oigreeks__long_opt__5m__trail2__v1",
+   "day": "2026-12-11",
+   "status": "open",
+   "contract": "FINNIFTY 28450 PE 29-Dec-2026",
+   "underlying": "FINNIFTY",
+   "option_type": "PE",
+   "opened_ts": 1796964352.917263,
+   "entry_price": 406.15,
+   "peak_price": 413.4,
+   "stop_price": 405.132,
+   "last_price": 413.4,
+   "last_ts": 1796964386.875313,
+   "entry_pchange": 33.16,
+   "open_reason": "FINNIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 18 contracts, index -0.27% / NIFTY -0.08%, gate oigreeks on atm10_top5; OI long_buildup, IV 18.41%, delta -0.449, theta -10.3749/day (2.5% of premium)",
+   "close_ts": null,
+   "close_price": null,
+   "close_reason": null,
+   "gross_pct": null,
+   "net_pct": null,
+   "stop_at_exit": null,
+   "observed_exit_price": null,
+   "observed_net_pct": null,
+   "entry_meta": "{\"metrics\": {\"oi\": 35.0, \"oi_change\": 8.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:24 IST\", \"iv_pct\": 18.41, \"delta\": -0.449, \"gamma\": 0.000338, \"theta_per_day\": -10.3749, \"vega_per_vol_pt\": 25.1791, \"theta_frac\": 0.0255, \"days_to_expiry\": 18.22}, \"index_pct\": -0.27, \"nifty_pct\": -0.08, \"rank\": 9, \"gate\": \"oigreeks\"}",
+   "trough_price": 406.15,
+   "price_path": "[[1796964352.9,406.15],[1796964354.8,413.4],[1796964367.1,413.4],[1796964386.9,413.4]]"
   }
  ],
- "synced_at_utc": "2026-12-11T04:43:40Z"
+ "synced_at_utc": "2026-12-11T04:46:34Z"
 }
