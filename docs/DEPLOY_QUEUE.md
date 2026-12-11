@@ -6,7 +6,6 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
-| B-1970 | f80dcdcfe | 2026-12-10 19:25 IST (user "Deploy 1970", after close) | Yes: swing entries stop buying options; intraday short put and new intraday buy call only after the shares fill and their SL rests |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
@@ -49,3 +48,4 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 | B-1957 (user "deploy B-1957", market hours 11:53 IST) | 693a7dff4 b45295563 | 48486944234 | 2026-12-10 11:57:57 IST boot (main 60097aca1), ancestor verified; unprotected [] (3rd try; first two /real-protection-status calls timed out at 30 s just after boot); rss 70.0%; scheduler last_error null |
 | B-1960 + B-1961 (user "deploy" after B-1961 done, market hours 13:43 IST) | 60b25a62f b9b37b3a5 | 48502520798 | 2026-12-10 13:47:33 IST boot (main a40e5d989), ancestor verified; unprotected []; rss 60.7%; scheduler last_error null |
 | B-1964 + B-1965 + B-1966 (user "deploy all in one go once build including B-1964", market hours 14:52 IST) | 620650443 863db893d | 48513928057 | 2026-12-10 14:57:12 IST boot (main 2e060c340), 863db893d ancestor verified; unprotected []; rss 69.8%; upstash_ok true; scheduler last_error null (first tick after boot 306 s ago at 15:06 IST) |
+| B-1970 (user "Deploy 1970", queued 19:25 IST 10-Dec) | f80dcdcfe | 48704898168 | 2026-12-11 08:53:47 IST boot (main cfc70c00c), ancestor verified; upstash_ok true on 3rd check (false right after boot, 09:00 IST wake); rss 55.7%; 4 holdings (qty 1-2) show unprotected before the 09:15 open, left to the open-protection path |
