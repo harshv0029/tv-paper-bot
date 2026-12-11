@@ -503,7 +503,19 @@
       "pnl_inr": 98.7000732421875,
       "exit_reason": "state_exit",
       "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2"
+    },
+    {
+      "id": 43,
+      "ts": 1796980778.185681,
+      "symbol": "SWIGGY.NS",
+      "qty": 15.0,
+      "entry_price": 209.0,
+      "exit_price": 214.6,
+      "fx_to_inr": 1.0,
+      "pnl_inr": -83.99999999999991,
+      "exit_reason": "state_exit",
+      "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2"
     }
   ],
-  "synced_at_utc": "2026-12-09T15:41:49Z"
+  "synced_at_utc": "2026-12-11T18:50:03Z"
 }

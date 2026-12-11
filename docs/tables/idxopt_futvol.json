@@ -6,7 +6,49 @@
       "boundary": "15:15",
       "ts": 1796809537.31195,
       "cum_volume": 1780285.0
+    },
+    {
+      "underlying": "NIFTY",
+      "day": "2026-12-11",
+      "boundary": "10:15",
+      "ts": 1796964306.2973926,
+      "cum_volume": 923065.0
+    },
+    {
+      "underlying": "NIFTY",
+      "day": "2026-12-11",
+      "boundary": "11:15",
+      "ts": 1796967975.4081018,
+      "cum_volume": 1324960.0
+    },
+    {
+      "underlying": "NIFTY",
+      "day": "2026-12-11",
+      "boundary": "12:15",
+      "ts": 1796971534.849772,
+      "cum_volume": 1529905.0
+    },
+    {
+      "underlying": "NIFTY",
+      "day": "2026-12-11",
+      "boundary": "13:15",
+      "ts": 1796975148.8017762,
+      "cum_volume": 2448615.0
+    },
+    {
+      "underlying": "NIFTY",
+      "day": "2026-12-11",
+      "boundary": "14:15",
+      "ts": 1796978753.798289,
+      "cum_volume": 2880670.0
+    },
+    {
+      "underlying": "NIFTY",
+      "day": "2026-12-11",
+      "boundary": "15:15",
+      "ts": 1796982325.557869,
+      "cum_volume": 3246425.0
     }
   ],
-  "synced_at_utc": "2026-12-09T15:42:04Z"
+  "synced_at_utc": "2026-12-11T18:50:17Z"
 }
