@@ -2264,9 +2264,9 @@
    "seg": "nse_cm",
    "buy_qty": 3.0,
    "buy_amt": 792.75,
-   "sell_qty": 0.0,
-   "sell_amt": 0.0,
-   "updated_at": 1796981908.6130264
+   "sell_qty": 3.0,
+   "sell_amt": 797.25,
+   "updated_at": 1796982213.6294944
   },
   {
    "day": "2026-12-11",
@@ -2278,8 +2278,8 @@
    "buy_amt": 2960.16,
    "sell_qty": 14.0,
    "sell_amt": 2915.64,
-   "updated_at": 1796981908.6130264
+   "updated_at": 1796982213.6294944
   }
  ],
- "synced_at_utc": "2026-12-11T09:40:27Z"
+ "synced_at_utc": "2026-12-11T09:44:18Z"
 }
