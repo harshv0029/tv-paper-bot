@@ -33,22 +33,6 @@
    "symbol": "MAHABANK.NS"
   },
   {
-   "day": "2026-12-11",
-   "entry_order_id": "261211000137164",
-   "entry_price": 264.25,
-   "first_seen_day": "2026-12-11",
-   "is_short": 0,
-   "kotak_trading_symbol": "MEESHO-EQ",
-   "opened_at": 1796963326.506194,
-   "owner": "intraday",
-   "qty": 3,
-   "sl_trigger_price": 251.05,
-   "source": "position",
-   "stop_loss": null,
-   "strategy": "chan_gap__buy_on_gap__long__1d__atr4d0_top10__v1",
-   "symbol": "MEESHO.NS"
-  },
-  {
    "day": "2026-11-23",
    "entry_order_id": "261123000433268",
    "entry_price": 211.55,
