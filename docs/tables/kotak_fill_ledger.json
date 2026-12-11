@@ -2266,8 +2266,20 @@
    "buy_amt": 792.75,
    "sell_qty": 0.0,
    "sell_amt": 0.0,
-   "updated_at": 1796965982.1867268
+   "updated_at": 1796966290.2337055
+  },
+  {
+   "day": "2026-12-11",
+   "trdsym": "SWIGGY-EQ",
+   "prod": "MIS",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 14.0,
+   "sell_amt": 2915.64,
+   "updated_at": 1796966290.2337055
   }
  ],
- "synced_at_utc": "2026-12-11T05:13:12Z"
+ "synced_at_utc": "2026-12-11T05:19:03Z"
 }
