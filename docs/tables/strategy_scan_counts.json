@@ -180223,7 +180223,7 @@
   {
    "day": "2026-12-11",
    "tag": "bollinger_mean_reversion__si__long__1d__atrnone__v1",
-   "n": 763
+   "n": 764
   },
   {
    "day": "2026-12-11",
@@ -180463,47 +180463,47 @@
   {
    "day": "2026-12-11",
    "tag": "chan_kalman__band__long__5m__atr1d5_hold40_ve10d0e4_z1d0_fl1515__v2",
-   "n": 26311
+   "n": 26315
   },
   {
    "day": "2026-12-11",
    "tag": "chan_kalman__band__long__5m__atr1d5_hold40_ve10d0e4_z2d0_fl1515__v2",
-   "n": 26311
+   "n": 26315
   },
   {
    "day": "2026-12-11",
    "tag": "chan_kalman__band__long__5m__atr1d5_hold40_ve1d0e4_z2d0_fl1515__v2",
-   "n": 26311
+   "n": 26315
   },
   {
    "day": "2026-12-11",
    "tag": "chan_kalman__band__long__5m__atr2d5_hold40_ve10d0e4_z1d0_fl1515__v2",
-   "n": 26311
+   "n": 26315
   },
   {
    "day": "2026-12-11",
    "tag": "chan_kalman__band__long__5m__atr2d5_hold40_ve10d0e4_z2d0_fl1515__v2",
-   "n": 26311
+   "n": 26315
   },
   {
    "day": "2026-12-11",
    "tag": "chan_kalman__band__long__5m__atr2d5_hold40_ve1d0e4_z2d0_fl1515__v2",
-   "n": 26311
+   "n": 26315
   },
   {
    "day": "2026-12-11",
    "tag": "chan_kalman__band__long__5m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2",
-   "n": 26311
+   "n": 26315
   },
   {
    "day": "2026-12-11",
    "tag": "chan_kalman__band__long__5m__atr4d0_hold40_ve10d0e4_z2d0_fl1515__v2",
-   "n": 26311
+   "n": 26315
   },
   {
    "day": "2026-12-11",
    "tag": "chan_kalman__band__long__5m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2",
-   "n": 26311
+   "n": 26315
   },
   {
    "day": "2026-12-11",
@@ -180593,17 +180593,17 @@
   {
    "day": "2026-12-11",
    "tag": "chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve10d0e4_z1d0__v1",
-   "n": 26310
+   "n": 26314
   },
   {
    "day": "2026-12-11",
    "tag": "chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve10d0e4_z2d0__v1",
-   "n": 26310
+   "n": 26314
   },
   {
    "day": "2026-12-11",
    "tag": "chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve1d0e4_z2d0__v1",
-   "n": 26306
+   "n": 26310
   },
   {
    "day": "2026-12-11",
@@ -194688,7 +194688,7 @@
   {
    "day": "2026-12-11",
    "tag": "keltner_channel_breakout__ng__short__1d__atrnone__v1",
-   "n": 767
+   "n": 768
   },
   {
    "day": "2026-12-11",
@@ -196321,5 +196321,5 @@
    "n": 88
   }
  ],
- "synced_at_utc": "2026-12-11T14:51:08Z"
+ "synced_at_utc": "2026-12-11T14:52:22Z"
 }
