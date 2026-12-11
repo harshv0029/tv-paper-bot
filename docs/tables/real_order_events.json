@@ -172451,7 +172451,31 @@
    "prev_state": "none",
    "new_state": "resting BUY trigger Rs211.44",
    "detail": "reason: resting buy-stop placed so the open short is protected"
+  },
+  {
+   "id": 28512,
+   "ts": 1796968407.5556989,
+   "symbol": "SWIGGY.NS",
+   "kotak_trading_symbol": "SWIGGY-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2\", \"opened_at\": 1796965993.3456104, \"day\": \"2026-12-11\", \"entry_price\": 208.26, \"stop_loss\": null, \"qty\": 14}}"
+  },
+  {
+   "id": 28513,
+   "ts": 1796968417.634994,
+   "symbol": "SWIGGY.NS",
+   "kotak_trading_symbol": "SWIGGY-EQ",
+   "leg": "sl",
+   "event": "filled",
+   "order_id": "261211000206008",
+   "prev_state": "resting",
+   "new_state": "filled @ Rs211.44",
+   "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=B qty=14"
   }
  ],
- "synced_at_utc": "2026-12-11T05:14:13Z"
+ "synced_at_utc": "2026-12-11T05:56:15Z"
 }
