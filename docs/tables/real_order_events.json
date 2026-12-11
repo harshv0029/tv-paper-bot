@@ -172391,7 +172391,19 @@
    "prev_state": "closed",
    "new_state": "open",
    "detail": "reason: NSE market opened (calendar session window): protection pass, then queued-entry replay | {\"segment\": \"nse\", \"calendar_open\": true, \"ticks\": {\"open\": true, \"reason\": \"18 nse symbols printed new trades today within 120s\", \"symbols\": [\"ENRIN.NS\", \"ETERNAL.NS\", \"GAIL.NS\", \"GODFRYPHLP.NS\", \"GROWW.NS\", \"HAVELLS.NS\", \"HDFCAMC.NS\", \"HDFCLIFE.NS\", \"HEROMOTOCO.NS\", \"HINDUNILVR.NS\"], \"count\": 18, \"segment\": \"nse\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 20.5}, \"replay\": {\"placed\": 0, \"dropped\": 23, \"requeued\": 0, \"considered\": 23}}"
+  },
+  {
+   "id": 28507,
+   "ts": 1796963326.5159662,
+   "symbol": "MEESHO.NS",
+   "kotak_trading_symbol": "MEESHO-EQ",
+   "leg": "entry",
+   "event": "confirmed",
+   "order_id": "261211000137164",
+   "prev_state": "no position",
+   "new_state": "long 3 @ Rs264.25",
+   "detail": "reason: paper long entry signal from strategy chan_gap__buy_on_gap__long__1d__atr4d0_top10__v1 passed the PFnet gate"
   }
  ],
- "synced_at_utc": "2026-12-11T03:46:21Z"
+ "synced_at_utc": "2026-12-11T04:29:04Z"
 }
