@@ -2255,7 +2255,19 @@
    "sell_qty": 875.0,
    "sell_amt": 7437.5,
    "updated_at": 1796927131.5467613
+  },
+  {
+   "day": "2026-12-11",
+   "trdsym": "MEESHO-EQ",
+   "prod": "MIS",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 3.0,
+   "buy_amt": 792.75,
+   "sell_qty": 0.0,
+   "sell_amt": 0.0,
+   "updated_at": 1796963563.1439996
   }
  ],
- "synced_at_utc": "2026-12-11T03:34:45Z"
+ "synced_at_utc": "2026-12-11T04:33:00Z"
 }
