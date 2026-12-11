@@ -172427,7 +172427,31 @@
    "prev_state": "no position",
    "new_state": "short 14 @ Rs208.26",
    "detail": "reason: paper short entry signal from strategy chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2 passed the PFnet gate"
+  },
+  {
+   "id": 28510,
+   "ts": 1796966007.336599,
+   "symbol": "SWIGGY.NS",
+   "kotak_trading_symbol": "SWIGGY-EQ",
+   "leg": "short_sl",
+   "event": "kotak_rejected",
+   "order_id": "261211000205893",
+   "prev_state": "sent to Kotak",
+   "new_state": "rejected",
+   "detail": "reason: resting BUY stop-loss to protect an open short position; Kotak rejected it | Kotak rejRsn: RMS:Rule: Check circuit limit including square off order exceeds : Circuit breach, Order Price :212.51,  Low Price Range:173.52 High Price Range:212.08  for entity account-*** across exchange across"
+  },
+  {
+   "id": 28511,
+   "ts": 1796966014.743087,
+   "symbol": "SWIGGY.NS",
+   "kotak_trading_symbol": "SWIGGY-EQ",
+   "leg": "short_sl",
+   "event": "placed",
+   "order_id": "261211000206008",
+   "prev_state": "none",
+   "new_state": "resting BUY trigger Rs211.44",
+   "detail": "reason: resting buy-stop placed so the open short is protected"
   }
  ],
- "synced_at_utc": "2026-12-11T05:13:32Z"
+ "synced_at_utc": "2026-12-11T05:14:13Z"
 }
