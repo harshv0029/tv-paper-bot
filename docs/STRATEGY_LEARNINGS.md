@@ -3104,3 +3104,10 @@ Profit-booking / exit takeaway: exits that look spectacular in pooled stats (hug
   Too few trades to judge (n=4); keep live as is.
 - Profit-booking / exit takeaway: today's two real shorts (ETERNAL, POLICYBZR) exited on the paper state exit within
   the session; Kotak day P&L +Rs45.99, so costs ate most of it. Judge chan_kalman short exits on n >= 20 trades, not today.
+
+### 2026-12-10 daily review: thin stock options and the swing time exit
+- TITAN single-leg calls lost on all three closes (-Rs525 gross) in strikes with gaps between trades; a day total and one
+  short look can pass a strike that trades only in bursts. Stock legs now need steady minute-by-minute trading (B-1965).
+- The 20-trading-day time exit closed MEESHO (+8.1%) and INDUSTOWER (-3.5%) on schedule; neither hit its SL.
+- Profit-booking / exit takeaway: for option legs, liquidity at entry decides the exit cost (each leg lost 1-4% to spread
+  and drift); measure trade continuity before entry, not only volume, and judge h20 swing exits on the full 20-day record.

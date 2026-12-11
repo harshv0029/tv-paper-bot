@@ -30,6 +30,10 @@ full file wins.
   the user responds to them.
 
 ## Branch, commit, deploy
+- **Code permission thumb rule (user 2026-12-10, "Every time. Make it a thumb rule"):** never change code without asking the user first
+  (say what, where, why; wait for a yes). When the change is finished and tested, ask again before committing or pushing it.
+  Two asks per change, every time, every category. A standing "go" in an earlier message never covers a later change.
+  Docs/backlog rows the user asked for are not code. Scheduled-task and outage auto-heal grants stay as written.
 - Work only on `claude/confident-fermi-mlqbka`. No PRs. Before any reset or force-push,
   run `git log --oneline <branch> ^origin/main` and keep unmerged work (2026-09-14 incident).
 - A transfer pack or summary is a claim. Verify against git before relying on it.

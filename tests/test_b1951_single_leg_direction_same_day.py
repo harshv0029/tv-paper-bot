@@ -13,9 +13,9 @@ def _reg(monkeypatch, tag, cats):
     monkeypatch.setattr(main, "_registry_entry", lambda name: S() if name == tag else None)
 
 
-def test_swing_long_buys_call_not_put(monkeypatch):
+def test_swing_long_buys_no_option_b1970(monkeypatch):
     _reg(monkeypatch, "primary_base", ["swing"])
-    assert main._option_pool_allows("primary_base", "call") is True
+    assert main._option_pool_allows("primary_base", "call") is False  # B-1970: options only for intraday
     assert main._option_pool_allows("primary_base", "put") is False
     assert main._option_pool_allows("primary_base") is False
 
@@ -26,9 +26,9 @@ def test_short_sell_buys_put_not_call(monkeypatch):
     assert main._option_pool_allows("range_short", "call") is False
 
 
-def test_swing_short_buys_put_only(monkeypatch):
+def test_swing_short_buys_no_option_b1970(monkeypatch):
     _reg(monkeypatch, "vcp_swing_short", ["swing"])
-    assert main._option_pool_allows("vcp_swing_short", "put") is True
+    assert main._option_pool_allows("vcp_swing_short", "put") is False  # B-1970
     assert main._option_pool_allows("vcp_swing_short", "call") is False
 
 
@@ -78,7 +78,7 @@ def test_buy_contract_refuses_wrong_direction(monkeypatch):
 
 
 def test_buy_contract_refuses_after_cutoff(monkeypatch):
-    _reg(monkeypatch, "primary_base", ["swing"])
+    _reg(monkeypatch, "primary_base", ["buy"])
     logged = []
     monkeypatch.setattr(main, "_log_real_fo_attempt", lambda c, k, s, st, **kw: logged.append(st))
     monkeypatch.setattr(main, "ist_now", lambda: dt.datetime(2026, 12, 10, 15, 5))
@@ -119,6 +119,8 @@ def test_candle_longer_than_one_day_refused(monkeypatch):
     monkeypatch.setattr(main, "_registry_entry", lambda name: S())
     assert main._option_pool_allows("wk_swing", "call") is False
     S.timeframe = "1d"
+    assert main._option_pool_allows("wk_swing", "call") is False  # B-1970: swing never buys an option
+    S.categories = ("buy",)
     assert main._option_pool_allows("wk_swing", "call") is True
-    S.categories, S.timeframe = ("buy",), "1w"
+    S.timeframe = "1w"
     assert main._option_pool_allows("wk_swing", "put") is False
