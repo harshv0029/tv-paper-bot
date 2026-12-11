@@ -172403,7 +172403,19 @@
    "prev_state": "no position",
    "new_state": "long 3 @ Rs264.25",
    "detail": "reason: paper long entry signal from strategy chan_gap__buy_on_gap__long__1d__atr4d0_top10__v1 passed the PFnet gate"
+  },
+  {
+   "id": 28508,
+   "ts": 1796963344.2688122,
+   "symbol": "MEESHO.NS",
+   "kotak_trading_symbol": "MEESHO-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261211000137694",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs251.05",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
   }
  ],
- "synced_at_utc": "2026-12-11T04:29:04Z"
+ "synced_at_utc": "2026-12-11T04:29:46Z"
 }
