@@ -172595,7 +172595,19 @@
    "prev_state": "closed",
    "new_state": "closed (mock/drill session, not a real open)",
    "detail": "reason: NSE ticks on an off day 2026-12-12: live ticks on a weekend/holiday that no exchange circular or config lists as a session; no open event, no queued-entry replay, no new real entry (B-1885) | {\"segment\": \"nse\", \"day\": \"2026-12-12\", \"listed_mock\": null, \"ticks_open\": true, \"tick_reason\": \"2 nse symbols printed new trades today within 120s\", \"symbols\": [\"RELIANCE.NS\", \"TATASTEEL.NS\"], \"why\": \"live ticks on a weekend/holiday that no exchange circular or config lists as a session\"}"
+  },
+  {
+   "id": 28524,
+   "ts": 1797060300.8451579,
+   "symbol": "MARKET:MCX",
+   "kotak_trading_symbol": null,
+   "leg": "market",
+   "event": "mock_session_detected",
+   "order_id": null,
+   "prev_state": "closed",
+   "new_state": "closed (mock/drill session, not a real open)",
+   "detail": "reason: MCX ticks on an off day 2026-12-12: live ticks on a weekend/holiday that no exchange circular or config lists as a session; no open event, no queued-entry replay, no new real entry (B-1885) | {\"segment\": \"mcx\", \"day\": \"2026-12-12\", \"listed_mock\": null, \"ticks_open\": true, \"tick_reason\": \"2 mcx symbols printed new trades today within 120s\", \"symbols\": [\"CL=F\", \"GC=F\"], \"why\": \"live ticks on a weekend/holiday that no exchange circular or config lists as a session\"}"
   }
  ],
- "synced_at_utc": "2026-12-12T06:15:08Z"
+ "synced_at_utc": "2026-12-12T07:25:08Z"
 }
