@@ -173687,7 +173687,43 @@
    "prev_state": "Rs126.04",
    "new_state": "Rs123.22 (modified in place)",
    "detail": "reason: trailing stop-loss tightened; same order modified, no gap without a stop (B-1737)"
+  },
+  {
+   "id": 28618,
+   "ts": 1797224044.75039,
+   "symbol": "EXIDEIND.NS",
+   "kotak_trading_symbol": "EXIDEIND-EQ",
+   "leg": "short_cover",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "short 14",
+   "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+   "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 28619,
+   "ts": 1797224048.9948328,
+   "symbol": "EXIDEIND.NS",
+   "kotak_trading_symbol": "EXIDEIND-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261214000090572",
+   "prev_state": "resting @ Rs408.45",
+   "new_state": "cancelled (position covering)",
+   "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 28620,
+   "ts": 1797224056.3579662,
+   "symbol": "EXIDEIND.NS",
+   "kotak_trading_symbol": "EXIDEIND-EQ",
+   "leg": "short_cover",
+   "event": "confirmed",
+   "order_id": "261214000178608",
+   "prev_state": "short 14",
+   "new_state": "no position",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-14T04:38:45Z"
+ "synced_at_utc": "2026-12-14T04:54:35Z"
 }
