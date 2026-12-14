@@ -63,3 +63,20 @@ def test_non_fo_skip_not_logged_when_session_closed():
         with closing(main.get_db()) as conn:
             main._maybe_place_short_option_leg(conn, "EXIDEIND.NS", "tag_x")
     assert _status_rows() == []
+
+
+def test_attempts_split_stock_legs_and_view6_legs_b1974():
+    """B-1974: View 6 index rows get their own 60-row list and never push the stock option legs out."""
+    _fresh_db()
+    day = "2026-12-14"
+    v6 = main.FNO_V6_REAL_LEG_PREFIX
+    with closing(main.get_db()) as conn:
+        _ins(conn, 1797221000.0, "IREDA:PUT", "skipped_no_contract", "x", day)
+        for i in range(main.FO_ATTEMPTS_TODAY_MAX + 5):
+            _ins(conn, 1797222000.0 + i, f"{v6}BANKNIFTY {i} PE", "skipped_not_option_pool", "y", day)
+        conn.commit()
+    stock = main._fo_attempts_today(day)
+    index = main._fo_attempts_today(day, v6=True)
+    assert [r["leg"] for r in stock] == ["IREDA:PUT"]
+    assert len(index) == main.FO_ATTEMPTS_TODAY_MAX
+    assert all(r["leg"].startswith(v6) for r in index)
