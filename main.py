@@ -21812,6 +21812,18 @@ def _close_real_fo_option_leg(conn, row, reason: str):
     if cancelled:
         _log_real_fo_attempt(conn, leg_key, "S", "sl_cancelled", kotak_trading_symbol=row["kotak_trading_symbol"],
                              qty=row["qty"], detail=f"reason: {reason}; cancelled {cancelled}")
+        # B-1981: re-read the book before the market SELL. A stop still live (cancel not taken) or one that filled in
+        # the window (Kotak now flat) means a SELL here would open a naked short option: defer to the next pass.
+        st2 = kotak_real_fo_orders.fetch_kotak_option_state(row["kotak_trading_symbol"])
+        _flat = st2.get("ok") and st2.get("net_qty", 0) <= 0 and st2.get("book_net", 0) <= 0
+        if not st2.get("ok") or st2.get("live_sls") or _flat:
+            _why = ("Kotak unreadable after the cancel" if not st2.get("ok") else
+                    "a stop is still live after the cancel" if st2.get("live_sls") else "Kotak shows no open qty now")
+            _log_real_fo_attempt(conn, leg_key, "S", "exit_deferred", kotak_trading_symbol=row["kotak_trading_symbol"],
+                                 qty=row["qty"], detail=f"reason: {reason}; B-1981 {_why} - no market SELL sent "
+                                                        f"(no naked short option); retried next pass")
+            print(f"[REAL F&O] B-1981 {leg_key} exit deferred: {_why}")
+            return False
     result = kotak_real_fo_orders.place_real_fo_exit(row["kotak_trading_symbol"], row["exchange_segment"], exit_qty)
     if result.get("ok"):
         conn.execute("DELETE FROM real_fo_positions WHERE leg_key = ?", (leg_key,))
@@ -23365,77 +23377,6 @@ def _force_close_all_positions(conn, reason: str) -> dict:
     total_pnl_inr = 0.0
     live_rr = get_runtime_setting(conn, "rr")  # for the rr_target field below, live not static
 
-    for row in conn.execute("SELECT * FROM signal_state WHERE status = 'long'").fetchall():
-        symbol = row["symbol"]
-        cfg = watchlist_by_symbol.get(symbol, {})
-        interval = row["interval"] or "5m"
-        try:
-            df = fetch_ohlc(symbol, "5d", interval)
-            exit_price = float(df["Close"].iloc[-1])
-        except Exception:
-            exit_price = row["entry_price"]  # never let a data hiccup block a kill
-
-        strategy = cfg.get("strategy", "orb_breakout")
-        strategy_tag = (
-            f"{ORB_STRATEGY_PREFIX}{cfg.get('orb_minutes', 15)}m-sma{cfg.get('sma_fast', 9)}-{cfg.get('sma_slow', 21)}"
-            if strategy == "orb_breakout"
-            else f"{ORB_STRATEGY_PREFIX}bullish-engulfing-trend{cfg.get('trend_sma', 0)}"
-        )
-        qty = row["qty"]
-        entry_fx = row["fx_to_inr"]
-        pnl_native = (exit_price - row["entry_price"]) * qty
-        pnl_inr = pnl_native * entry_fx
-        stop_dist = row["entry_price"] - row["stop_loss"]
-        rr_achieved = round((exit_price - row["entry_price"]) / stop_dist, 2) if stop_dist else None
-        payload = {
-            "symbol": symbol, "action": "sell", "qty": qty, "price": exit_price,
-            "currency": cfg.get("currency", "INR"), "fx_to_inr": entry_fx,
-            "strategy": strategy_tag, "exit_reason": reason,
-            "entry_price": row["entry_price"], "stop_loss": row["stop_loss"], "target": row["target"],
-            "rr_target": live_rr, "rr_achieved": rr_achieved,
-            "pnl_native": round(pnl_native, 2), "pnl_inr": round(pnl_inr, 2),
-        }
-        apply_paper_trade(conn, symbol, "sell", qty, exit_price)
-        conn.execute(
-            "INSERT INTO trades (ts, symbol, action, qty, price, fx_to_inr, strategy, raw_payload) "
-            "VALUES (?, ?, 'sell', ?, ?, ?, ?, ?)",
-            (time.time(), symbol, qty, exit_price, entry_fx, strategy_tag, json.dumps(payload)),
-        )
-        conn.execute("DELETE FROM signal_state WHERE symbol = ?", (symbol,))
-        total_pnl_inr += pnl_inr
-        closed.append({"symbol": symbol, "instrument": "equity", "exit_price": exit_price, "pnl_inr": round(pnl_inr, 2)})
-
-    for row in conn.execute("SELECT * FROM option_state").fetchall():
-        opt_symbol = row["opt_symbol"]
-        exit_premium = _requote_contract(row["underlying"], row["expiry"], row["strike"], row["right"])
-        if exit_premium is None:
-            exit_premium = row["entry_premium"]  # same stale-requote fallback as the normal exit path
-
-        contracts = row["contracts"]
-        qty = contracts * 100
-        entry_fx = row["fx_to_inr"]
-        pnl_native = (exit_premium - row["entry_premium"]) * qty
-        pnl_inr = pnl_native * entry_fx
-        risk_per_contract = row["entry_premium"] - row["stop_premium"]
-        rr_achieved = round((exit_premium - row["entry_premium"]) / risk_per_contract, 2) if risk_per_contract else None
-        payload = {
-            "symbol": opt_symbol, "underlying": row["underlying"], "right": row["right"], "action": "sell",
-            "qty": qty, "contracts": contracts, "price": exit_premium, "currency": "USD", "fx_to_inr": entry_fx,
-            "strategy": OPTIONS_STRATEGY_TAG, "exit_reason": reason,
-            "entry_price": row["entry_premium"], "stop_loss": row["stop_premium"], "target": row["target_premium"],
-            "rr_target": live_rr, "rr_achieved": rr_achieved,
-            "pnl_native": round(pnl_native, 2), "pnl_inr": round(pnl_inr, 2),
-        }
-        apply_paper_trade(conn, opt_symbol, "sell", qty, exit_premium)
-        conn.execute(
-            "INSERT INTO trades (ts, symbol, action, qty, price, fx_to_inr, strategy, raw_payload) "
-            "VALUES (?, ?, 'sell', ?, ?, ?, ?, ?)",
-            (time.time(), opt_symbol, qty, exit_premium, entry_fx, OPTIONS_STRATEGY_TAG, json.dumps(payload)),
-        )
-        conn.execute("DELETE FROM option_state WHERE opt_symbol = ?", (opt_symbol,))
-        total_pnl_inr += pnl_inr
-        closed.append({"symbol": opt_symbol, "instrument": "option", "exit_price": exit_premium, "pnl_inr": round(pnl_inr, 2)})
-
     # REAL Kotak positions - added 2026-09-07 ("Kill switch on render is
     # not killing my live trade on Kotak"). Before this, the kill switch
     # closed ONLY paper positions above - an "emergency stop" that left
@@ -23549,6 +23490,78 @@ def _force_close_all_positions(conn, reason: str) -> dict:
             rd = dict(r)
             real_close_failed.append({"symbol": rd.get("symbol") or rd.get("leg_key"), "table": tbl,
                                       "qty": rd.get("qty"), "detail": "still open after kill-switch close attempt"})
+    # B-1986 (code review 2026-12-14): real Kotak positions close FIRST (above); the paper bookkeeping below runs a
+    # serial fetch_ohlc per paper long, which used to delay every real exit by minutes.
+    for row in conn.execute("SELECT * FROM signal_state WHERE status = 'long'").fetchall():
+        symbol = row["symbol"]
+        cfg = watchlist_by_symbol.get(symbol, {})
+        interval = row["interval"] or "5m"
+        try:
+            df = fetch_ohlc(symbol, "5d", interval)
+            exit_price = float(df["Close"].iloc[-1])
+        except Exception:
+            exit_price = row["entry_price"]  # never let a data hiccup block a kill
+
+        strategy = cfg.get("strategy", "orb_breakout")
+        strategy_tag = (
+            f"{ORB_STRATEGY_PREFIX}{cfg.get('orb_minutes', 15)}m-sma{cfg.get('sma_fast', 9)}-{cfg.get('sma_slow', 21)}"
+            if strategy == "orb_breakout"
+            else f"{ORB_STRATEGY_PREFIX}bullish-engulfing-trend{cfg.get('trend_sma', 0)}"
+        )
+        qty = row["qty"]
+        entry_fx = row["fx_to_inr"]
+        pnl_native = (exit_price - row["entry_price"]) * qty
+        pnl_inr = pnl_native * entry_fx
+        stop_dist = row["entry_price"] - row["stop_loss"]
+        rr_achieved = round((exit_price - row["entry_price"]) / stop_dist, 2) if stop_dist else None
+        payload = {
+            "symbol": symbol, "action": "sell", "qty": qty, "price": exit_price,
+            "currency": cfg.get("currency", "INR"), "fx_to_inr": entry_fx,
+            "strategy": strategy_tag, "exit_reason": reason,
+            "entry_price": row["entry_price"], "stop_loss": row["stop_loss"], "target": row["target"],
+            "rr_target": live_rr, "rr_achieved": rr_achieved,
+            "pnl_native": round(pnl_native, 2), "pnl_inr": round(pnl_inr, 2),
+        }
+        apply_paper_trade(conn, symbol, "sell", qty, exit_price)
+        conn.execute(
+            "INSERT INTO trades (ts, symbol, action, qty, price, fx_to_inr, strategy, raw_payload) "
+            "VALUES (?, ?, 'sell', ?, ?, ?, ?, ?)",
+            (time.time(), symbol, qty, exit_price, entry_fx, strategy_tag, json.dumps(payload)),
+        )
+        conn.execute("DELETE FROM signal_state WHERE symbol = ?", (symbol,))
+        total_pnl_inr += pnl_inr
+        closed.append({"symbol": symbol, "instrument": "equity", "exit_price": exit_price, "pnl_inr": round(pnl_inr, 2)})
+
+    for row in conn.execute("SELECT * FROM option_state").fetchall():
+        opt_symbol = row["opt_symbol"]
+        exit_premium = _requote_contract(row["underlying"], row["expiry"], row["strike"], row["right"])
+        if exit_premium is None:
+            exit_premium = row["entry_premium"]  # same stale-requote fallback as the normal exit path
+
+        contracts = row["contracts"]
+        qty = contracts * 100
+        entry_fx = row["fx_to_inr"]
+        pnl_native = (exit_premium - row["entry_premium"]) * qty
+        pnl_inr = pnl_native * entry_fx
+        risk_per_contract = row["entry_premium"] - row["stop_premium"]
+        rr_achieved = round((exit_premium - row["entry_premium"]) / risk_per_contract, 2) if risk_per_contract else None
+        payload = {
+            "symbol": opt_symbol, "underlying": row["underlying"], "right": row["right"], "action": "sell",
+            "qty": qty, "contracts": contracts, "price": exit_premium, "currency": "USD", "fx_to_inr": entry_fx,
+            "strategy": OPTIONS_STRATEGY_TAG, "exit_reason": reason,
+            "entry_price": row["entry_premium"], "stop_loss": row["stop_premium"], "target": row["target_premium"],
+            "rr_target": live_rr, "rr_achieved": rr_achieved,
+            "pnl_native": round(pnl_native, 2), "pnl_inr": round(pnl_inr, 2),
+        }
+        apply_paper_trade(conn, opt_symbol, "sell", qty, exit_premium)
+        conn.execute(
+            "INSERT INTO trades (ts, symbol, action, qty, price, fx_to_inr, strategy, raw_payload) "
+            "VALUES (?, ?, 'sell', ?, ?, ?, ?, ?)",
+            (time.time(), opt_symbol, qty, exit_premium, entry_fx, OPTIONS_STRATEGY_TAG, json.dumps(payload)),
+        )
+        conn.execute("DELETE FROM option_state WHERE opt_symbol = ?", (opt_symbol,))
+        total_pnl_inr += pnl_inr
+        closed.append({"symbol": opt_symbol, "instrument": "option", "exit_price": exit_premium, "pnl_inr": round(pnl_inr, 2)})
     conn.commit()
     return {
         "closed_count": len(closed), "closed": closed, "total_pnl_inr": round(total_pnl_inr, 2),
@@ -41944,12 +41957,16 @@ def _swing_market_exit_now(conn, symbol: str, why: str) -> dict:
                               new_state="order book unreadable - retry next pass", reason=why)
         return {"symbol": symbol, "status": "deferred_book_unreadable"}
     sold_today = int(_today_complete_delivery_sells(book, {trd}).get(trd, 0) or 0)
-    qty_left = int(held[trd].get("qty") or 0) - sold_today
+    # B-1978: held qty from _kotak_holdings_open_by_trdsym is ALREADY net of today's sells; subtracting sold_today
+    # again undersold or deleted a row whose shares were still held. The fresh book read above only gates on readability.
+    # min() with gross - sold_today keeps the B-1638 never-resell guard when no gross_qty is reported.
+    _gross = int(held[trd].get("gross_qty") or held[trd].get("qty") or 0)
+    qty_left = min(int(held[trd].get("qty") or 0), _gross - sold_today)
     if qty_left <= 0:
         conn.execute("DELETE FROM real_positions_swing WHERE symbol = ?", (symbol,))
         conn.commit()
         _log_real_order_event(conn, symbol, "exit", "already_sold_today", kotak_trading_symbol=trd,
-                              prev_state=f"tracked; Kotak holdings {held[trd].get('qty')}, sold today {sold_today}",
+                              prev_state=f"tracked; Kotak holdings net {held[trd].get('qty')} (gross {held[trd].get('gross_qty')}), sold today {sold_today}",
                               new_state="row closed from Kotak's order book, nothing sent", reason=why)
         return {"symbol": symbol, "status": "already_sold_today"}
     cxl = kotak_real_orders.cancel_all_open_sells(trd, exit_qty=qty_left)  # B-1581: close marked in flight
@@ -42720,6 +42737,23 @@ def _ghost_sold_today(position_rows, order_rows) -> set:
             continue
     for o in order_rows or []:
         if (isinstance(o, dict) and o.get("trdSym") and str(o.get("trnsTp", "")).upper() == "S"
+                and str(o.get("ordSt", "")).strip().lower() == "complete"):
+            out.add(o["trdSym"])
+    return out
+
+
+def _ghost_bought_today(position_rows, order_rows) -> set:
+    """B-1979: trading symbols Kotak shows BOUGHT today (a short's cover evidence): a positions() row with
+    flBuyQty > 0, or a COMPLETE buy in the order book."""
+    out = set()
+    for r in position_rows or []:
+        try:
+            if isinstance(r, dict) and r.get("trdSym") and float(r.get("flBuyQty", 0) or 0) > 0:
+                out.add(r["trdSym"])
+        except (TypeError, ValueError):
+            continue
+    for o in order_rows or []:
+        if (isinstance(o, dict) and o.get("trdSym") and str(o.get("trnsTp", "")).upper() == "B"
                 and str(o.get("ordSt", "")).strip().lower() == "complete"):
             out.add(o["trdSym"])
     return out
@@ -45031,9 +45065,13 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
     try:
         import kotak_neo
         positions_resp = kotak_neo.positions()
-        limits_resp = kotak_neo.limits()
     except Exception as e:
         return {"error": f"Kotak fetch failed: {e}"}
+    try:  # B-1980: the balance is not needed for protection; a limits() failure never skips the governance pass
+        limits_resp = kotak_neo.limits()
+    except Exception as e:  # noqa: BLE001
+        print(f"[RECONCILE] B-1980 limits() failed (balance unknown this pass, governance continues): {e}")
+        limits_resp = None
 
     # order_rows (2026-09-30, moved to run on EVERY reconcile call, not
     # just when `adopt` is passed - see _find_unprotected_open_positions's
@@ -45049,7 +45087,14 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
     except Exception as e:
         print(f"[reconcile] order_report fetch failed (proceeding without order-id/SL/protection data): {e}")
 
-    rows = positions_resp.get("data") or [] if isinstance(positions_resp, dict) else []
+    # B-1979: an error dict / missing data list is NOT "no positions" - it would wipe every intraday row in one pass.
+    _pdata = positions_resp.get("data") if isinstance(positions_resp, dict) else None
+    if _pdata is None and isinstance(positions_resp, dict) and not positions_resp.get("error") \
+            and str(positions_resp.get("stat", "")).lower() == "ok":
+        _pdata = []  # Kotak's explicit OK with no positions
+    if not isinstance(_pdata, list):
+        return {"error": f"Kotak positions() returned no data list (B-1979): {str(positions_resp)[:160]}"}
+    rows = _pdata
     # Open = not fully squared off (flBuyQty != flSellQty) on the nse_cm
     # cash segment - the only segment/product this app's real trading
     # touches (stage 3 v1 scope, see kotak_real_orders.py).
@@ -45088,6 +45133,7 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
 
     swing_holdings = _kotak_holdings_open_by_trdsym()
     _ghost_sold = _ghost_sold_today(rows, order_rows)  # B-1909
+    _ghost_bought = _ghost_bought_today(rows, order_rows)  # B-1979: short cover evidence
     _ghost_sess = _ghost_session_ok()
     for _gk in list(_GHOST_PENDING):  # a row Kotak shows again resets its absence count
         if _gk[1] in kotak_open_by_trdsym or (swing_holdings is not None and _gk[1] in swing_holdings):
@@ -45106,6 +45152,10 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
             # (ghost cleanup) rather than silently corrected to a long qty
             # that doesn't reflect what's actually held.
             if kotak_match is None or kotak_match["is_short"]:
+                # B-1979: Kotak sell evidence today deletes at once; otherwise a confirmed absence (multi-pass)
+                if not _ghost_delete_ok("real_positions", r["kotak_trading_symbol"], _ghost_sold,
+                                        session_ok=_ghost_sess):
+                    continue
                 conn.execute("DELETE FROM real_positions WHERE symbol = ?", (r["symbol"],))
                 removed_ghosts.append({"symbol": r["symbol"], "kotak_trading_symbol": r["kotak_trading_symbol"],
                                         "was_tracked_qty": r["qty"]})
@@ -45134,6 +45184,9 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
             our_short_trdsyms.add(r["kotak_trading_symbol"])
             kotak_match = kotak_open_by_trdsym.get(r["kotak_trading_symbol"])
             if kotak_match is None or not kotak_match["is_short"]:
+                if not _ghost_delete_ok("real_positions_short", r["kotak_trading_symbol"], _ghost_bought,
+                                        session_ok=_ghost_sess):  # B-1979: a cover (buy) today is the evidence
+                    continue
                 conn.execute("DELETE FROM real_positions_short WHERE symbol = ?", (r["symbol"],))
                 short_removed_ghosts.append({"symbol": r["symbol"], "kotak_trading_symbol": r["kotak_trading_symbol"],
                                               "was_tracked_qty": r["qty"]})

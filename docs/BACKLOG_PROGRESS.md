@@ -11,7 +11,7 @@ Total rows: 1753 | closed: 1243 | not closed: 510
 | DONE | 672 |
 | CLOSED | 358 |
 | CLOSED-AS-EXPLAINED | 170 |
-| OPEN | 131 |
+| OPEN | 127 |
 | PARTIAL | 78 |
 | BLOCKED | 57 |
 | P1 | 39 |
@@ -27,6 +27,7 @@ Total rows: 1753 | closed: 1243 | not closed: 510
 | HARNESS-BUILT-RUN-PENDING | 7 |
 | IN | 7 |
 | OPEN-PARKED | 6 |
+| COMMITTED | 6 |
 | RESEARCH | 5 |
 | PENDING | 4 |
 | PARKED-REASONED | 4 |
@@ -41,7 +42,6 @@ Total rows: 1753 | closed: 1243 | not closed: 510
 | BUILT-ON-BRANCH | 2 |
 | F | 2 |
 | DAILY | 2 |
-| COMMITTED | 2 |
 | HARNESS-RUN-DONE | 1 |
 | DONE-ON-BRANCH | 1 |
 | WAITING-ON-WORKFLOW | 1 |
@@ -272,9 +272,9 @@ Total rows: 1753 | closed: 1243 | not closed: 510
 | B-1953 | P0 | BUILT | 2026-12-10 10:20 IST | owed, pending, verify |
 | B-1954 | P0 | BUILT | 2026-12-10 10:20 IST | pending, verify |
 | B-1955 | P0 | BUILT | 2026-12-10 10:20 IST | pending, verify, unverified, follow-up |
-| B-1975 | P0 | OPEN | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [bug] mai... | remaining |
-| B-1976 | P0 | OPEN | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [bug] mai... |  |
-| B-1977 | P0 | OPEN | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [bug] mai... |  |
+| B-1975 | P0 | COMMITTED | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [bug] mai... | remaining |
+| B-1976 | P0 | COMMITTED | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [bug] mai... |  |
+| B-1977 | P0 | COMMITTED | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [bug] mai... |  |
 | B-1447 | P1 | WATCHDOG | 2026-11-02 22:40 IST | owed, remaining, verify |
 | B-1485 | P1 | UNKNOWN | 2026-11-05 | owed, pending, needs |
 | B-1516 | P1 | KOTAK | 2026-11-09 | pending, verify |
@@ -320,7 +320,7 @@ Total rows: 1753 | closed: 1243 | not closed: 510
 | B-1986 | P1 | OPEN | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [bug] mai... |  |
 | B-1987 | P1 | OPEN | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [perf] ko... | remaining |
 | B-1989 | P1 | OPEN | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [perf] ma... |  |
-| B-2002 | P1 | OPEN | 2026-12-14 IREDA PE answer (user "Did u try to place the PE for ireda"): YES, tried at 09:53:13 IST right a... | needs |
+| B-2002 | P1 | COMMITTED | 2026-12-14 IREDA PE answer (user "Did u try to place the PE for ireda"): YES, tried at 09:53:13 IST right a... | needs |
 | B-311 | P2 | PARKED | User deferred 'later' | blocked, owner |
 | B-834 | P2 | PARKED | Sub-250-n O'Neil cells >=1.1 (flagprice 1d/1w n=28-226, hft 1d n=119-126 and 1w n=124-127; 20 cells) are an... |  |
 | B-851 | P2 | OPEN | Reproducibility of Elder MACD/gap cells: re-run 38208431466 (7059 fetched) vs 38177547622 (7049): all 120 t... | needs |
