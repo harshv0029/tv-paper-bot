@@ -172631,7 +172631,31 @@
    "prev_state": "closed",
    "new_state": "open",
    "detail": "reason: MCX market opened (live ticks: 2 mcx symbols printed new trades today within 120s): protection pass, then queued-entry replay | {\"segment\": \"mcx\", \"calendar_open\": false, \"ticks\": {\"open\": true, \"reason\": \"2 mcx symbols printed new trades today within 120s\", \"symbols\": [\"CL=F\", \"SI=F\"], \"count\": 2, \"segment\": \"mcx\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 3.7}, \"replay\": {\"note\": \"no queued-entry engine for mcx\"}}"
+  },
+  {
+   "id": 28530,
+   "ts": 1797219915.9505591,
+   "symbol": "MAHABANK.NS",
+   "kotak_trading_symbol": "MAHABANK-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261214000011885",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs96.63",
+   "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs96.63 (target stop Rs89.51); strategy stop Rs89.51 is outside the day's price band, so the stop rests at the band floor Rs96.63"
+  },
+  {
+   "id": 28531,
+   "ts": 1797219915.9570975,
+   "symbol": "UNIONBANK.NS",
+   "kotak_trading_symbol": "UNIONBANK-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261214000011828",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs197.56",
+   "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs197.56 (target stop Rs197.56)"
   }
  ],
- "synced_at_utc": "2026-12-14T03:30:15Z"
+ "synced_at_utc": "2026-12-14T03:45:23Z"
 }
