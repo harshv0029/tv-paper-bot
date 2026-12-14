@@ -85,4 +85,4 @@ def test_focandle_restore_skips_past_days_on_disk(monkeypatch):
 def test_viable_stack_push_skips_readback_in_lean():
     import inspect
     src = inspect.getsource(main)
-    assert "ok = True if _upstash_lean() else _upstash_get(_VIABLE_STACK_REDIS_KEY) == payload" in src
+    assert "ok = True if _upstash_lean() else unpack(_upstash_get(_VIABLE_STACK_REDIS_KEY)) == payload" in src  # B-2005
