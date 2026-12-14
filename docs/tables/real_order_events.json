@@ -173747,7 +173747,31 @@
    "prev_state": "short 28",
    "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 28623,
+   "ts": 1797224704.9091737,
+   "symbol": "IREDA.NS",
+   "kotak_trading_symbol": "IREDA-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261214000124571",
+   "prev_state": "resting @ Rs123.22",
+   "new_state": "cancelled (position covering)",
+   "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 28624,
+   "ts": 1797224712.421949,
+   "symbol": "IREDA.NS",
+   "kotak_trading_symbol": "IREDA-EQ",
+   "leg": "short_cover",
+   "event": "confirmed",
+   "order_id": "261214000192857",
+   "prev_state": "short 28",
+   "new_state": "no position",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-14T05:05:07Z"
+ "synced_at_utc": "2026-12-14T05:05:53Z"
 }
