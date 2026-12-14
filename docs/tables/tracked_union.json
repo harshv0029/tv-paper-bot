@@ -27,7 +27,7 @@
    "owner": "swing",
    "qty": 2,
    "sl_trigger_price": 2414.8,
-   "source": "position",
+   "source": "position+holding",
    "stop_loss": 2414.7322992639047,
    "strategy": "macddiv__hist_any__long__1h__atr3_w5__nonovl__v2",
    "symbol": "ADANIENT.NS"
@@ -43,7 +43,7 @@
    "owner": "swing",
    "qty": 13,
    "sl_trigger_price": 359.8,
-   "source": "position",
+   "source": "position+holding",
    "stop_loss": 359.77557351503054,
    "strategy": "macddiv__line_any__long__1h__atr3_w5__nonovl__v2",
    "symbol": "AMBUJACEM.NS"
