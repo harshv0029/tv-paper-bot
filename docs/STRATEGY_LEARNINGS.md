@@ -3132,3 +3132,7 @@ Profit-booking / exit takeaway: exits that look spectacular in pooled stats (hug
 - 495 headlines seen over 3 days; 0 real news trades; 1 paper entry (PATANJALI 15:18 IST, confirmed long); its 1-share real
   leg was skipped on the DP floor. pass_state: 14 passes, 0 errors. Paper record: long 4 closed, 25% win, PFnet 1.40.
 - Profit-booking / exit takeaway: no exit data today; keep the 1d hold and judge on n >= 20.
+
+### 2026-12-15 Weekly context review (B-2013)
+Always-loaded text is already lean (CLAUDE.md about 3k tokens); the remaining waste is unused connector tool lists and hand-parsing live logs. Under the code-permission thumb rule, helper scripts are code and need the user's yes, so the weekly review can only propose them.
+Profit-booking / exit takeaway: none (process entry); faster live-log checks shorten the time to diagnose sizing bugs like B-2012 that hide buying power.
