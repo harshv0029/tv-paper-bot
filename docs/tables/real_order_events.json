@@ -173879,7 +173879,31 @@
    "prev_state": "resting",
    "new_state": "filled @ Rs300.00",
    "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=S qty=20"
+  },
+  {
+   "id": 28631,
+   "ts": 1797242587.3959823,
+   "symbol": "MAHABANK.NS",
+   "kotak_trading_symbol": null,
+   "leg": "sl",
+   "event": "cleared_no_live_sl_at_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "none",
+   "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
+  },
+  {
+   "id": 28632,
+   "ts": 1797242587.3977578,
+   "symbol": "UNIONBANK.NS",
+   "kotak_trading_symbol": null,
+   "leg": "sl",
+   "event": "cleared_no_live_sl_at_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "none",
+   "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
   }
  ],
- "synced_at_utc": "2026-12-14T08:49:24Z"
+ "synced_at_utc": "2026-12-14T10:03:14Z"
 }
