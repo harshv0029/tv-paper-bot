@@ -22627,6 +22627,7 @@ def fo_entry_diagnosis():
             "viable_strike_setup_tags": viable_tags, "setup_tags_checked": tags,
             "last_scan_ts": meta.get("last_scan_ts"), "scans_today": meta.get("scans_today"),
             "skipped_reasons_today": skipped, "attempts_today": _fo_attempts_today(today),
+            "attempts_today_v6": _fo_attempts_today(today, v6=True),
             "candle_feed": feed, "underlyings": unders}
 
 
@@ -22634,8 +22635,11 @@ FO_ATTEMPTS_TODAY_MAX = 60  # B-1973: newest rows shown on /fo-entry-diagnosis (
 _FO_ATTEMPTS_NOISE = ("skipped_option_swing_not_allowed",)  # 700+ rows a day, already counted in skipped_reasons_today
 
 
-def _fo_attempts_today(day: str) -> list:
-    """B-1973 (user 2026-12-14 "Yea add"): today's option buy attempts, newest first, so a missing CE/PE beside a stock
+def _fo_attempts_today(day: str, v6: bool = False) -> list:
+    """B-1974 (user 2026-12-14 "Yes"): two separate lists of FO_ATTEMPTS_TODAY_MAX rows each. v6=False holds the
+    stock option legs (B-1951/B-1970 CE/PE beside a stock trade), v6=True the View 6 index legs (leg_key prefix
+    FNO_V6_REAL_LEG_PREFIX), so frequent index skipped_not_option_pool rows never push the stock legs out.
+    B-1973 (user 2026-12-14 "Yea add"): today's option buy attempts, newest first, so a missing CE/PE beside a stock
     trade can be explained the same day (IREDA short, 14 Dec, showed only a count). Read-only, local DB only. No order
     ids, and rupee amounts in the detail are masked (the endpoint carries no balances). Never raises."""
     try:
@@ -22643,8 +22647,8 @@ def _fo_attempts_today(day: str) -> list:
         with closing(get_db()) as conn:
             rows = conn.execute(
                 f"SELECT ts, leg_key, kotak_trading_symbol, status, detail FROM real_fo_trades WHERE day = ? AND side = 'B' "
-                f"AND status NOT IN ({q}) ORDER BY ts DESC LIMIT ?",
-                (day, *_FO_ATTEMPTS_NOISE, FO_ATTEMPTS_TODAY_MAX)).fetchall()
+                f"AND status NOT IN ({q}) AND {'' if v6 else 'NOT '}COALESCE(leg_key, '') LIKE ? ORDER BY ts DESC LIMIT ?",
+                (day, *_FO_ATTEMPTS_NOISE, FNO_V6_REAL_LEG_PREFIX + "%", FO_ATTEMPTS_TODAY_MAX)).fetchall()
         out = []
         for r in rows:
             detail = re.sub(r"Rs\.?\s?[\d,]+(?:\.\d+)?", "Rs<amt>", str(r["detail"] or ""))[:400]
