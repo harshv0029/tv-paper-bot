@@ -2279,7 +2279,43 @@
    "sell_qty": 14.0,
    "sell_amt": 2915.64,
    "updated_at": 1797013563.2412865
+  },
+  {
+   "day": "2026-12-14",
+   "trdsym": "ADANIENT-EQ",
+   "prod": "CNC",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 2.0,
+   "buy_amt": 5009.4,
+   "sell_qty": 0.0,
+   "sell_amt": 0.0,
+   "updated_at": 1797220294.3523526
+  },
+  {
+   "day": "2026-12-14",
+   "trdsym": "AMBUJACEM-EQ",
+   "prod": "CNC",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 13.0,
+   "buy_amt": 4769.05,
+   "sell_qty": 0.0,
+   "sell_amt": 0.0,
+   "updated_at": 1797220294.3523526
+  },
+  {
+   "day": "2026-12-14",
+   "trdsym": "ITC-EQ",
+   "prod": "CNC",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 20.0,
+   "buy_amt": 6080.0,
+   "sell_qty": 0.0,
+   "sell_amt": 0.0,
+   "updated_at": 1797220294.3523526
   }
  ],
- "synced_at_utc": "2026-12-14T03:32:39Z"
+ "synced_at_utc": "2026-12-14T03:54:07Z"
 }
