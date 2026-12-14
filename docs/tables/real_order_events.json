@@ -173591,7 +173591,19 @@
    "prev_state": "queued at open",
    "new_state": "dropped",
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_dp_min_notional | swing macddiv__line_any__long__1h__atr3_w5__nonovl__v2: skipped_dp_min_notional: position Rs3065.45 < Rs4,720 minimum: DP charge Rs23.60 would be 0.77% (max 0.5%)"
+  },
+  {
+   "id": 28610,
+   "ts": 1797220361.8616054,
+   "symbol": "ZYDUSLIFE.NS",
+   "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+   "leg": "sl",
+   "event": "trailed",
+   "order_id": "261214000012010",
+   "prev_state": "resting SELL trigger Rs1185.80",
+   "new_state": "resting SELL trigger Rs1218.40",
+   "detail": "reason: minervini_vcp_livermore trail rule raised the stop from Rs1185.80 to Rs1218.40 | daily minervini_vcp_livermore stop ratchet (modified; Kotak order book scanned first)"
   }
  ],
- "synced_at_utc": "2026-12-14T03:49:42Z"
+ "synced_at_utc": "2026-12-14T03:55:44Z"
 }
