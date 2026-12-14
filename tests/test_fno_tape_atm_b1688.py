@@ -41,6 +41,8 @@ def env(monkeypatch):
     monkeypatch.setattr(main, "UPSTASH_REDIS_REST_TOKEN", "tok")
     monkeypatch.setattr(main.requests, "post", fake.post)
     monkeypatch.setattr(main, "_upstash_get", lambda k: fake.kv.get(k))
+    monkeypatch.setattr(main, "_upstash_mget", lambda ks: [fake.kv.get(k) for k in ks])  # B-1971 fill path
+    monkeypatch.setattr(main, "_upstash_offhours_zero", lambda *a, **k: False)
     monkeypatch.setattr(main, "_upstash_budget_level", lambda: 0)
     monkeypatch.setattr(main, "_upstash_pause_check", lambda k: None)
     monkeypatch.setattr(main, "_upstash_db_is_stale", lambda *a, **k: False)
