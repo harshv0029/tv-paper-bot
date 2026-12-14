@@ -28,7 +28,15 @@ jobs:
       - name: Fetch the tape
         run: |
           DAY="${{ github.event.inputs.date }}"
-          [ -n "$DAY" ] || DAY=$(TZ=Asia/Kolkata date +%F)
+          # B-1971: GitHub fires this cron hours late (2026-12-11: 17 h, at 09:08 IST). Before 15:35 IST the session
+          # to journal is the previous weekday's, not today's empty tape.
+          if [ -z "$DAY" ]; then
+            if [ "$(TZ=Asia/Kolkata date +%H%M)" -ge 1535 ]; then DAY=$(TZ=Asia/Kolkata date +%F)
+            else
+              DAY=$(TZ=Asia/Kolkata date -d yesterday +%F)
+              while [ "$(date -d "$DAY" +%u)" -ge 6 ]; do DAY=$(date -d "$DAY - 1 day" +%F); done
+            fi
+          fi
           echo "DAY=$DAY" >> "$GITHUB_ENV"
           curl --compressed -sS -m 60 "https://tv-paper-bot-gdan.onrender.com/health" > /dev/null || true
           for i in 1 2 3; do

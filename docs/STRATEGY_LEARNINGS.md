@@ -3111,3 +3111,12 @@ Profit-booking / exit takeaway: exits that look spectacular in pooled stats (hug
 - The 20-trading-day time exit closed MEESHO (+8.1%) and INDUSTOWER (-3.5%) on schedule; neither hit its SL.
 - Profit-booking / exit takeaway: for option legs, liquidity at entry decides the exit cost (each leg lost 1-4% to spread
   and drift); measure trade continuity before entry, not only volume, and judge h20 swing exits on the full 20-day record.
+
+### 2026-12-11 daily review: DP floor vs PFnet, and late GitHub crons
+- The 0.8% PFnet cost model is percentage-only; a flat Rs23.60 DP sell charge on a Rs896 swing buy is 2.6% on its own, so a
+  1%-risk swing with a wide stop (BPCL: 6 x ATR14 ~ Rs41, 3 shares) cannot pay for itself; the Rs4,720 floor (DP <= 0.5%)
+  keeps the edge. User kept both rules ("Keep as it is").
+- GitHub scheduled runs fired 9-17 h late this week; a journal that defaults to "today" then reads an empty day. Default to
+  the last finished session instead (B-1971).
+- Profit-booking / exit takeaway: on wide-stop swings the binding cost is the flat DP charge at exit, not the stop; size must
+  clear the DP floor or the trade should not be taken.

@@ -102,6 +102,7 @@ import os
 import re
 import resource
 import sqlite3
+import sys
 import concurrent.futures
 import threading
 import time
@@ -27334,6 +27335,20 @@ def _upstash_get(key: str):
     return _upstash_unmask(key, resp.json().get("result"))
 
 
+def _upstash_mget(keys: list) -> list:
+    """B-1971: one MGET for many keys (same bytes, 1 command instead of len(keys) round trips)."""
+    if not keys:
+        return []
+    resp = requests.post(
+        UPSTASH_REDIS_REST_URL, headers={"Authorization": f"Bearer {UPSTASH_REDIS_REST_TOKEN}"},
+        json=["MGET", *keys], timeout=20,
+    )
+    _upstash_meter(keys[0], len(resp.content or b""), "get")
+    resp.raise_for_status()
+    vals = resp.json().get("result") or []
+    return [_upstash_unmask(k, v) for k, v in zip(keys, vals)]
+
+
 def _upstash_set(key: str, value: str) -> None:
     resp = requests.post(
         _upstash_set_url(key),
@@ -36634,12 +36649,94 @@ _SCAN_SECTION_STATS: dict = {}  # section -> {"n", "wall", "cpu"} over the curre
 _SCAN_SECTION_WINDOW = 200  # reset after this many symbol scans so the numbers stay recent
 
 
+# B-1968 (user 2026-12-11 "Go ahead"): read-only wait sampler. The equity sweep is wait-bound (long_engine 3.0 s wall vs
+# 0.1 s CPU) but nothing says on what. While a _timed_call section runs, a daemon thread samples that thread's stack
+# every SCAN_WAIT_SAMPLE_S and counts "<innermost main.py function> <- <innermost frame (file:function)>", so
+# /scheduler-status scan_wait_samples shows where the wall time sits (network read, sqlite, a lock...). Memory bounded
+# (SCAN_WAIT_MAX_KEYS per section, reset with the B-1419 window); never touches any trading decision.
+SCAN_WAIT_SAMPLE_S = 0.5
+SCAN_WAIT_MAX_KEYS = 60
+_SCAN_ACTIVE: dict = {}  # thread ident -> section
+_SCAN_WAIT_SAMPLES: dict = {}  # section -> {key: count}
+_SCAN_WAIT_SAMPLER = {"started": False, "samples": 0, "error": None}
+_SCAN_WAIT_LOCK = threading.Lock()
+
+
+def _scan_wait_key(frame) -> str:
+    inner = frame
+    own = None
+    f = frame
+    while f is not None:
+        if own is None and os.path.basename(f.f_code.co_filename) == "main.py":
+            own = f.f_code.co_name
+        f = f.f_back
+    return f"{own or '?'} <- {os.path.basename(inner.f_code.co_filename)}:{inner.f_code.co_name}"
+
+
+def _scan_wait_sample_once(frames=None) -> int:
+    """One sampling pass over the active sections. Returns samples taken. Never raises."""
+    try:
+        frames = sys._current_frames() if frames is None else frames
+        n = 0
+        for ident, section in list(_SCAN_ACTIVE.items()):
+            fr = frames.get(ident)
+            if fr is None:
+                continue
+            key = _scan_wait_key(fr)
+            d = _SCAN_WAIT_SAMPLES.setdefault(section, {})
+            if key in d or len(d) < SCAN_WAIT_MAX_KEYS:
+                d[key] = d.get(key, 0) + 1
+            else:
+                d["(other)"] = d.get("(other)", 0) + 1
+            n += 1
+        _SCAN_WAIT_SAMPLER["samples"] += n
+        return n
+    except Exception as e:  # noqa: BLE001
+        _SCAN_WAIT_SAMPLER["error"] = str(e)[:120]
+        return 0
+
+
+def _scan_wait_sampler_loop():
+    while True:
+        time.sleep(SCAN_WAIT_SAMPLE_S)
+        if _SCAN_ACTIVE:
+            _scan_wait_sample_once()
+
+
+def _scan_wait_sampler_start() -> None:
+    if _SCAN_WAIT_SAMPLER["started"]:
+        return
+    with _SCAN_WAIT_LOCK:
+        if _SCAN_WAIT_SAMPLER["started"]:
+            return
+        _SCAN_WAIT_SAMPLER["started"] = True
+        threading.Thread(target=_scan_wait_sampler_loop, name="scan-wait-sampler", daemon=True).start()
+
+
+def _scan_wait_summary(top: int = 12) -> dict:
+    """Per section: the top keys with their share of samples (%), so wall time can be split by where it waits."""
+    out = {}
+    for sec, d in list(_SCAN_WAIT_SAMPLES.items()):
+        tot = sum(d.values()) or 1
+        out[sec] = {"samples": tot, "top": [[k, v, round(100.0 * v / tot, 1)]
+                                            for k, v in sorted(d.items(), key=lambda kv: -kv[1])[:top]]}
+    return {"sample_s": SCAN_WAIT_SAMPLE_S, "sampler": dict(_SCAN_WAIT_SAMPLER), "sections": out}
+
+
 def _timed_call(section: str, fn, *args, **kwargs):
     """B-1419: wall and CPU (thread_time) of one call, summed per section for /scheduler-status scan_sections."""
     w0, c0 = time.time(), time.thread_time()
+    ident = threading.get_ident()
+    prev = _SCAN_ACTIVE.get(ident)
+    _SCAN_ACTIVE[ident] = section  # B-1968 wait sampler (innermost section wins)
+    _scan_wait_sampler_start()
     try:
         return fn(*args, **kwargs)
     finally:
+        if prev is None:
+            _SCAN_ACTIVE.pop(ident, None)
+        else:
+            _SCAN_ACTIVE[ident] = prev
         st = _SCAN_SECTION_STATS.setdefault(section, {"n": 0, "wall": 0.0, "cpu": 0.0})
         st["n"] += 1
         st["wall"] += time.time() - w0
@@ -36680,6 +36777,7 @@ def _scan_equity_symbol_sync(symbol: str, cfg, scheduler_capital_inr, live_daily
         pass
     if _SCAN_SECTION_STATS.get("symbol_total", {}).get("n", 0) >= _SCAN_SECTION_WINDOW:
         _SCAN_SECTION_STATS.clear()
+        _SCAN_WAIT_SAMPLES.clear()  # B-1968: same recent window as scan_sections
     _lw0 = time.time()
     with _SCAN_DECISION_LOCK:
         _lw = _SCAN_SECTION_STATS.setdefault("lock_wait", {"n": 0, "wall": 0.0, "cpu": 0.0})
@@ -37786,6 +37884,7 @@ def scheduler_status():
         "tick_timing": _tick_timing_summary(),  # B-1419
         "bar_sweep": _BAR_SWEEP_STATS,  # B-1419 option A
         "scan_sections": _scan_sections_summary(),  # B-1419: where a symbol's scan time goes
+        "scan_wait_samples": _scan_wait_summary(),  # B-1968: where that wall time waits (stack samples)
         "last_error": _scheduler_last_error,
         "checks_last_30s": checks_in_last_seconds(30),
         "scheduler_capital_inr": _real_capital_cache["value"],
@@ -46985,6 +47084,9 @@ def _fno_tape_minutes(day: str) -> list:
     return out
 
 
+FNO_TAPE_FILL_CHUNK = 100  # B-1971: keys per Upstash MGET in the /fno-tape fill
+
+
 def _fno_tape_export(day: str, fill: bool = False, conn=None) -> dict:
     """The day's tape from SQLite; with fill, minutes missing locally (a Render wipe) are read back from Upstash."""
     own = conn is None
@@ -46999,17 +47101,28 @@ def _fno_tape_export(day: str, fill: bool = False, conn=None) -> dict:
     local = len(rows)
     filled, fill_err = 0, None
     if fill and UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN:
-        for m in _fno_tape_minutes(day):
-            if m in rows:
-                continue
+        # B-1971: was one GET per missing minute (376 round trips; 3 x 180 s timeouts on 2026-12-11 09:08 IST).
+        # Now: skip minutes not yet reached today, skip while Upstash sleeps, MGET in chunks of 100.
+        now_ist = ist_now()
+        cutoff = now_ist.strftime("%H:%M") if day == now_ist.strftime("%Y-%m-%d") else "99:99"
+        missing = [m for m in _fno_tape_minutes(day) if m not in rows and m <= cutoff]
+        if missing and _upstash_offhours_zero():
+            fill_err = "upstash_offhours (B-1709): fill skipped"
+            missing = []
+        for i in range(0, len(missing), FNO_TAPE_FILL_CHUNK):
+            chunk = missing[i:i + FNO_TAPE_FILL_CHUNK]
             try:
-                raw = _upstash_get(f"{FNO_TAPE_UPSTASH_PREFIX}:{day}:{m.replace(':', '')}")
+                vals = _upstash_mget([f"{FNO_TAPE_UPSTASH_PREFIX}:{day}:{m.replace(':', '')}" for m in chunk])
             except Exception as e:  # noqa: BLE001
                 fill_err = str(e)[:120]
                 break
-            if raw:
-                rows[m] = _fno_tape_unpack(raw)
-                filled += 1
+            for m, raw in zip(chunk, vals):
+                if raw:
+                    try:
+                        rows[m] = _fno_tape_unpack(raw)
+                        filled += 1
+                    except Exception:  # noqa: BLE001 - one corrupt minute never sinks the export
+                        pass
     return {"day": day, "minutes": len(rows), "local": local, "filled_from_upstash": filled, "fill_error": fill_err,
             "expected_minutes": len(_fno_tape_minutes(day)),
             "tape": [dict(v, minute=m) for m, v in sorted(rows.items())]}
