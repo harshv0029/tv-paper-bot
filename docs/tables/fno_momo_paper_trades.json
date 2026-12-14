@@ -73686,7 +73686,7 @@
   {
    "tag": "fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1",
    "day": "2026-12-14",
-   "status": "open",
+   "status": "closed",
    "contract": "FINNIFTY 29150 CE 29-Dec-2026",
    "underlying": "FINNIFTY",
    "option_type": "CE",
@@ -73695,21 +73695,21 @@
    "peak_price": 415.65,
    "stop_price": 407.337,
    "last_price": 415.65,
-   "last_ts": 1797221134.1172304,
+   "last_ts": 1797221188.9483058,
    "entry_pchange": 16.76,
    "open_reason": "FINNIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 6 contracts, index 0.04% / NIFTY 0.03%, gate basic on atm10_top5; OI short_covering, IV 19.95%, delta 0.4614, theta -17.6635/day (4.4% of premium)",
-   "close_ts": null,
-   "close_price": null,
-   "close_reason": null,
-   "gross_pct": null,
-   "net_pct": null,
-   "stop_at_exit": null,
-   "observed_exit_price": null,
-   "observed_net_pct": null,
+   "close_ts": 1797221188.9483058,
+   "close_price": 415.65,
+   "close_reason": "confidence_lost_sentiment",
+   "gross_pct": 2.4904,
+   "net_pct": 1.6904,
+   "stop_at_exit": 407.337,
+   "observed_exit_price": 415.65,
+   "observed_net_pct": 1.6904,
    "entry_meta": "{\"metrics\": {\"oi\": 34.0, \"oi_change\": -1.0, \"oi_build\": \"short_covering\", \"oi_change_basis\": \"since 09:18 IST\", \"iv_pct\": 19.95, \"delta\": 0.4614, \"gamma\": 0.000337, \"theta_per_day\": -17.6635, \"vega_per_vol_pt\": 23.4811, \"theta_frac\": 0.0436, \"days_to_expiry\": 15.25}, \"index_pct\": 0.04, \"nifty_pct\": 0.03, \"rank\": 23, \"gate\": \"basic\"}",
    "trough_price": 405.55,
-   "price_path": "[[1797220908.9,405.55],[1797220989.5,415.65],[1797220997.4,415.65],[1797221011.9,415.65],[1797221043.1,415.65],[1797221057.9,415.65],[1797221072.9,415.65],[1797221098.9,415.65],[1797221102.8,415.65],[1797221118.0,415.65],[1797221134.1,415.65]]"
+   "price_path": "[[1797220908.9,405.55],[1797220989.5,415.65],[1797220997.4,415.65],[1797221011.9,415.65],[1797221043.1,415.65],[1797221057.9,415.65],[1797221072.9,415.65],[1797221098.9,415.65],[1797221102.8,415.65],[1797221118.0,415.65],[1797221134.1,415.65],[1797221188.9,415.65]]"
   }
  ],
- "synced_at_utc": "2026-12-14T04:06:11Z"
+ "synced_at_utc": "2026-12-14T04:07:51Z"
 }
