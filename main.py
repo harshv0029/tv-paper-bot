@@ -4618,7 +4618,31 @@ def estimate_speculative_income_tax_inr(profit_inr: float) -> float:
     return round(tax, 2)
 
 
+# B-1968 (user 2026-12-14): the short engine spent ~37% of its sampled wall time rebuilding today's P&L from the full
+# trade history once per symbol. The result is reused for at most TODAY_PNL_MEMO_SECONDS and only while nothing it reads
+# changed: same since_ts, same newest trades / short_trades_closed row. A new fill or close (paper or real) changes that
+# key and forces a fresh figure, so the daily-loss cap never runs on a stale closed-trade set.
+TODAY_PNL_MEMO_SECONDS = 3.0
+_TODAY_PNL_MEMO: dict = {}
+
+
 def today_realized_pnl(conn, since_ts: float) -> float:
+    """B-1968 memo wrapper around _today_realized_pnl_uncached (see TODAY_PNL_MEMO_SECONDS)."""
+    try:
+        r = conn.execute("SELECT (SELECT MAX(id) FROM trades), (SELECT MAX(rowid) FROM short_trades_closed)").fetchone()
+        key = (DB_PATH, float(since_ts), r[0], r[1], get_runtime_setting(conn, "daily_loss_reset_epoch"))
+    except Exception:  # noqa: BLE001
+        return _today_realized_pnl_uncached(conn, since_ts)
+    hit = _TODAY_PNL_MEMO.get("v")
+    now = time.time()
+    if hit and hit[0] == key and now - hit[1] < TODAY_PNL_MEMO_SECONDS:
+        return hit[2]
+    val = _today_realized_pnl_uncached(conn, since_ts)
+    _TODAY_PNL_MEMO["v"] = (key, now, val)
+    return val
+
+
+def _today_realized_pnl_uncached(conn, since_ts: float) -> float:
     """Realized P&L today across all auto-signal ('orb-*') trades, all symbols -
     this is the shared capital/risk pool the daily loss cap applies to.
 
@@ -26992,11 +27016,30 @@ def _upstash_meter(key: str, nbytes: int, op: str) -> None:
         rec = _upstash_usage.setdefault(fam, {"get_ops": 0, "get_bytes": 0, "set_ops": 0, "set_bytes": 0})
         rec[f"{op}_ops"] += 1
         rec[f"{op}_bytes"] += int(nbytes)
+        _UPSTASH_USAGE_VER[0] += 1
     except Exception:
         pass
 
 
+# B-1968: the totals are re-summed only when a counter changed (meter, restore, day roll or a replaced dict); an
+# unchanged set of counters returns the previous sum. Exact, no time window.
+_UPSTASH_USAGE_VER = [0]
+_UPSTASH_TOTALS_MEMO: dict = {}
+
+
 def _upstash_usage_totals() -> tuple:
+    """B-1968 memo wrapper: the short engine spent ~15% of its sampled time re-summing these counters per symbol."""
+    key = (_UPSTASH_USAGE_VER[0], id(_upstash_usage), id(_upstash_usage_base), _upstash_usage_day,
+           _upstash_usage_base_day, len(_upstash_usage), len(_upstash_usage_base))
+    hit = _UPSTASH_TOTALS_MEMO.get("v")
+    if hit and hit[0] == key:
+        return hit[1]
+    val = _upstash_usage_totals_uncached()
+    _UPSTASH_TOTALS_MEMO["v"] = (key, val)
+    return val
+
+
+def _upstash_usage_totals_uncached() -> tuple:
     """(families, total_bytes, total_ops) for today: earlier processes (restored) + this process."""
     fams: dict = {}
     for src in (_upstash_usage_base if _upstash_usage_base_day == _upstash_usage_day else {}, _upstash_usage):
@@ -27154,6 +27197,7 @@ def _upstash_usage_persist(force: bool = False) -> None:
                     _UPSTASH_OFFICIAL_BASE.update(day=day, bytes=ob["bytes"], ops=ob.get("ops") or 0)
             _upstash_month_load(prev, day)  # B-1577
             _upstash_usage_base_day = day
+            _UPSTASH_USAGE_VER[0] += 1  # B-1968: restored counts invalidate the totals memo
             if not _upstash_usage_day:
                 _upstash_meter(_UPSTASH_USAGE_KEY, 0, "get")
         fams, b, o = _upstash_usage_totals()

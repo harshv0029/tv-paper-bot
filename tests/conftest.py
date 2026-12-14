@@ -428,6 +428,8 @@ def _upstash_usage_fresh_each_test(monkeypatch):
     import main
     monkeypatch.setattr(main, "_upstash_usage", {})
     monkeypatch.setattr(main, "_upstash_usage_base", {})
+    monkeypatch.setattr(main, "_UPSTASH_TOTALS_MEMO", {})  # B-1968 memos never cross tests
+    monkeypatch.setattr(main, "_TODAY_PNL_MEMO", {})
 
 
 @pytest.fixture(autouse=True)

@@ -88,10 +88,10 @@ def test_pins_are_scoped_to_the_sweep_and_released():
         with patch.object(data_fetch.yf, "download", side_effect=lambda *a, **k: calls.append(a) or _frame()):
             data_fetch.fetch_ohlc("PIN.NS", "5d", "5m")
             assert calls == []  # served from the pin
-            pins[("PIN.NS", "5d", "5m")] = (time.time() - data_fetch._CACHE_TTL_SECONDS - 1, _frame())
+            pins[("PIN.NS", "5d", "5m")] = (time.time() - data_fetch._PINNED_TTL_SECONDS - 1, _frame())
             data_fetch._DATA_CACHE.pop(("PIN.NS", "5d", "5m"), None)
             data_fetch.fetch_ohlc("PIN.NS", "5d", "5m")
-            assert len(calls) == 1  # an expired pin is not served (same TTL as the shared cache)
+            assert len(calls) == 1  # an expired pin is not served (B-1968: valid for one bar, _PINNED_TTL_SECONDS)
     finally:
         data_fetch._PINNED_FRAMES.reset(tok)
         data_fetch._DATA_CACHE.clear()

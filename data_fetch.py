@@ -15,6 +15,11 @@ from fastapi import HTTPException
 
 _DATA_CACHE: dict[tuple, tuple[float, pd.DataFrame]] = {}
 _CACHE_TTL_SECONDS = 180  # re-fetch at most every 3 minutes per (symbol, period, interval)
+# B-1968 (user 2026-12-14 "Do the revised 1968"): a frame the 5m bar sweep pinned stays valid for that whole sweep. The
+# sweep fetches only after its bar closed and stops at the next bar boundary (BAR_SWEEP_BAR_SECONDS = 300), so a pinned
+# frame is never more than one bar old. With the 180 s TTL, a 142 s prefetch left ~40 s of scanning before every frame
+# expired and each later symbol re-downloaded from Yahoo one at a time (11:20 IST: 36/187 scanned, ran_out_of_bar).
+_PINNED_TTL_SECONDS = 300
 # Hard ceiling on live entries, independent of TTL (2026-09-08, Render's
 # own "exceeded its memory limit" alert - a SECOND OOM after the
 # 2026-09-07 fix below, root-caused differently: TTL pruning only removes
@@ -108,7 +113,7 @@ def fetch_ohlc(symbol: str, period: str, interval: str) -> pd.DataFrame:
     pins = _PINNED_FRAMES.get()
     if pins:
         pinned = pins.get(key)
-        if pinned and (now - pinned[0]) < _CACHE_TTL_SECONDS:
+        if pinned and (now - pinned[0]) < _PINNED_TTL_SECONDS:  # B-1968: whole sweep, not the 180 s cache TTL
             return pinned[1].copy()
 
     with _CACHE_LOCK:
