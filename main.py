@@ -273,6 +273,68 @@ from starlette.middleware.gzip import GZipMiddleware  # noqa: E402
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 
+# B-1902 (user 2026-12-07: "Keep render usage limit within 25gb"): count the bytes every response actually sends
+# (after gzip: this middleware is added last, so it is the OUTERMOST one) per IST day and month, per path, for
+# /health render_egress. In-process only (no Upstash, no new Render traffic); a restart starts the counts again,
+# so month_mb is a lower bound and `since_boot` says from when. Read-only metering, no trading path touched.
+_RENDER_EGRESS_BUDGET_MB = 25 * 1024
+_RENDER_EGRESS_MAX_PATHS = 200
+_EGRESS = {"day": "", "month": "", "day_bytes": 0, "month_bytes": 0, "by_path": {}, "since_ts": time.time()}
+
+
+def _egress_add(path: str, n: int, now: float = None) -> None:
+    try:
+        t = dt.datetime.utcfromtimestamp(now if now is not None else time.time()) + dt.timedelta(hours=5, minutes=30)
+        day, month = t.strftime("%Y-%m-%d"), t.strftime("%Y-%m")
+        if _EGRESS["month"] != month:
+            _EGRESS.update(month=month, month_bytes=0)
+        if _EGRESS["day"] != day:
+            _EGRESS.update(day=day, day_bytes=0, by_path={})
+        _EGRESS["day_bytes"] += n
+        _EGRESS["month_bytes"] += n
+        bp = _EGRESS["by_path"]
+        key = path if (path in bp or len(bp) < _RENDER_EGRESS_MAX_PATHS) else "(other)"
+        bp[key] = bp.get(key, 0) + n
+    except Exception:  # noqa: BLE001 - metering must never break a response
+        pass
+
+
+def _egress_summary(now: float = None) -> dict:
+    import calendar
+    t = dt.datetime.utcfromtimestamp(now if now is not None else time.time()) + dt.timedelta(hours=5, minutes=30)
+    month_mb = _EGRESS["month_bytes"] / 1048576.0
+    days_in_month = calendar.monthrange(t.year, t.month)[1]
+    elapsed_days = max((t.day - 1) + (t.hour * 60 + t.minute) / 1440.0, 1 / 24.0)
+    pace_mb = month_mb / elapsed_days * days_in_month
+    level = "RED" if month_mb > _RENDER_EGRESS_BUDGET_MB else ("AMBER" if pace_mb > _RENDER_EGRESS_BUDGET_MB else "ok")
+    top = sorted(_EGRESS["by_path"].items(), key=lambda kv: -kv[1])[:10]
+    return {"day_ist": _EGRESS["day"], "day_mb": round(_EGRESS["day_bytes"] / 1048576.0, 2),
+            "month_mb": round(month_mb, 1), "month_pace_mb": round(pace_mb, 1),
+            "budget_mb": _RENDER_EGRESS_BUDGET_MB, "level": level,
+            "since_ist": (dt.datetime.utcfromtimestamp(_EGRESS["since_ts"]) + dt.timedelta(hours=5, minutes=30)).strftime("%Y-%m-%d %H:%M"),
+            "top_paths_mb_today": [[p, round(b / 1048576.0, 2)] for p, b in top]}
+
+
+class _EgressMeterMiddleware:
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") != "http":
+            return await self.app(scope, receive, send)
+        path = scope.get("path", "")
+
+        async def _send(msg):
+            if msg.get("type") == "http.response.body":
+                _egress_add(path, len(msg.get("body") or b""))
+            return await send(msg)
+
+        return await self.app(scope, receive, _send)
+
+
+app.add_middleware(_EgressMeterMiddleware)
+
+
 def get_db():
     conn = sqlite3.connect(DB_PATH, timeout=30)  # swing scan runs on its own thread concurrently with the tick
     conn.row_factory = sqlite3.Row
@@ -39250,7 +39312,7 @@ def category_labels():
 
 
 @app.get("/entry-funnel")
-def entry_funnel():
+def entry_funnel(rejects: int = 0):
     """Why entries are (not) happening today, SEPARATELY for each category
     (buy, short_sell, swing, bidirectional, futures, options), balance-free
     (no qty/price/detail text, which can carry capital figures). Per category:
@@ -39391,8 +39453,44 @@ def entry_funnel():
             queued = _queued_at_open_summary(_qc, day)
     except Exception as e:  # noqa: BLE001
         queued = {"error": str(e)}
+    if rejects:  # B-1739: opt-in so View 4's 30 s poll carries no extra bytes (Render egress, B-1902)
+        try:
+            _recent_rejected_triggers(day, tag_cats, out, min(max(int(rejects), 1), ENTRY_FUNNEL_RECENT_REJECTS_MAX))
+        except Exception as e:  # noqa: BLE001
+            for o in out.values():
+                o["recent_rejects"] = []
+            print(f"[entry-funnel] B-1739 recent rejects failed (non-fatal): {e}")
     return {"day": day, "categories": out, "as_of_epoch": now, "queued_at_open": queued,
             "today": {"day": day, "categories": out}, "rolling_24h": rolling}
+
+
+ENTRY_FUNNEL_RECENT_REJECTS_MAX = 50
+
+
+def _recent_rejected_triggers(day: str, tag_cats: dict, out: dict, limit: int) -> None:
+    """B-1739: the last `limit` rejected (skipped_*) real-entry triggers per category today, newest first, with
+    symbol, strategy tag, skip status, reject flag (viability / money / other), the trigger price the attempt saw
+    (price_est, a share/premium price, never a capital figure) and the IST time, so the daily review can price each
+    missed trigger at +1 h / close. Read-only: no qty, notional or detail text (balance-free like the rest of
+    /entry-funnel). Category mapping is the same as the today block (tag_cats, else side)."""
+    with closing(get_db()) as conn:
+        rows = conn.execute(
+            "SELECT ts, symbol, side, status, price_est, strategy FROM real_trades "
+            "WHERE day = ? AND status LIKE 'skipped%' AND (detail IS NULL OR detail NOT LIKE ?) "
+            "ORDER BY ts DESC, id DESC LIMIT ?",
+            (day, REAL_EXIT_ROW_MARK + "%", int(limit) * max(len(out), 1))).fetchall()
+    for o in out.values():
+        o["recent_rejects"] = []
+    for ts, sym, side, status, price, strat in rows:
+        for c in (tag_cats.get(strat) or [("short_sell" if str(side).upper().startswith("S") else "buy")]):
+            lst = out.get(c, {}).get("recent_rejects")
+            if lst is None or len(lst) >= limit:
+                continue
+            lst.append({"symbol": sym, "strategy": strat, "status": status,
+                        "flag": _entry_reject_flag(status),
+                        "trigger_price": round(float(price), 2) if price is not None else None,
+                        "ist": (dt.datetime.utcfromtimestamp(float(ts))
+                                + dt.timedelta(minutes=IST_OFFSET_MIN)).strftime("%H:%M:%S IST")})
 
 
 def _paper_entries_since(since_ts: float) -> dict:
@@ -41281,6 +41379,7 @@ async def health():
             **_memory_pressure_check(trim=False), **_git_tier_push_status(),
             "loop_lag_s": round(time.time() - _loop_heartbeat_ts, 1), "watchdog_alarms": _WATCHDOG_STATE["alarms"],
             "slow_requests": _slow_requests_summary(),  # B-1911: requests > 2 s (wall incl. queueing), newest last
+            "render_egress": _egress_summary(),  # B-1902: bytes sent after gzip, IST day/month, vs the 25 GB plan
             "watchdog_alarms_today": _watchdog_alarms_today(),
             "watchdog_alarm_events_today": _watchdog_alarm_events_today(),
             # B-1361: Render logs are not readable from the dev container, so /health carries the alarm stacks itself
