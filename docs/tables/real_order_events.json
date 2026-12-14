@@ -173795,7 +173795,43 @@
    "prev_state": "closed",
    "new_state": "open",
    "detail": "reason: NSE market opened (calendar session window): protection pass, then queued-entry replay | {\"segment\": \"nse\", \"calendar_open\": true, \"ticks\": {\"open\": false, \"reason\": \"only 0 nse symbols with a new trade in 120s (need 2; snapshots never count)\", \"symbols\": [], \"count\": 0, \"segment\": \"nse\"}, \"protection\": {\"ok\": true, \"ran\": \"joined the in-flight 5-min reconcile\", \"seconds\": 11.5}, \"replay\": {\"placed\": 0, \"dropped\": 0, \"requeued\": 0, \"considered\": 0}}"
+  },
+  {
+   "id": 28623,
+   "ts": 1797225549.0994294,
+   "symbol": "TATACOMM.NS",
+   "kotak_trading_symbol": "TATACOMM-EQ",
+   "leg": "short_cover",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "short 3",
+   "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+   "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 28624,
+   "ts": 1797225554.0291448,
+   "symbol": "TATACOMM.NS",
+   "kotak_trading_symbol": "TATACOMM-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261214000078945",
+   "prev_state": "resting @ Rs1830.0",
+   "new_state": "cancelled (position covering)",
+   "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 28625,
+   "ts": 1797225562.4794786,
+   "symbol": "TATACOMM.NS",
+   "kotak_trading_symbol": "TATACOMM-EQ",
+   "leg": "short_cover",
+   "event": "confirmed",
+   "order_id": "261214000212041",
+   "prev_state": "short 3",
+   "new_state": "no position",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-14T05:14:11Z"
+ "synced_at_utc": "2026-12-14T05:19:42Z"
 }
