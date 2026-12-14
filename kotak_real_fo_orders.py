@@ -354,8 +354,7 @@ def fo_remaining_long_qty(kotak_trading_symbol: str, qty: int):
     net = 0.0
     for r in prow:
         if isinstance(r, dict) and r.get("trdSym") == kotak_trading_symbol:
-            net += _to_float(r.get("flBuyQty")) or 0.0
-            net -= _to_float(r.get("flSellQty")) or 0.0
+            net += _pos_net_qty(r)  # B-1982: carry-forward + today
     working = 0  # market SELLs not yet filled: positions() does not show them
     for r in rows:
         if (isinstance(r, dict) and r.get("trdSym") == kotak_trading_symbol and str(r.get("trnsTp", "")).upper() == "S"
@@ -404,6 +403,14 @@ def _send_fo_sell_sl(kotak_trading_symbol: str, exchange_segment: str, qty: int,
             "raw_response": resp}
 
 
+def _pos_net_qty(r: dict) -> float:
+    """B-1982 (code review 2026-12-14): Kotak positions() net = (cfBuyQty + flBuyQty) - (cfSellQty + flSellQty).
+    flBuy/flSell are today's fills only, so an NRML option/future carried overnight read net 0 (row deleted, SL
+    skipped). Missing cf fields count as 0, so a row without them nets exactly as before."""
+    return ((_to_float(r.get("cfBuyQty")) or 0.0) + (_to_float(r.get("flBuyQty")) or 0.0)
+            - (_to_float(r.get("cfSellQty")) or 0.0) - (_to_float(r.get("flSellQty")) or 0.0))
+
+
 def fetch_kotak_option_state(kotak_trading_symbol: str) -> dict:
     """Governance steps 1-2 for one option: Kotak positions() net qty, then
     order_report() live SELL SL orders. Returns {"ok", "net_qty", "live_sls":
@@ -424,8 +431,7 @@ def fetch_kotak_option_state(kotak_trading_symbol: str) -> dict:
     net = 0.0
     for r in prow:
         if r.get("trdSym") == kotak_trading_symbol:
-            net += _to_float(r.get("flBuyQty")) or 0.0
-            net -= _to_float(r.get("flSellQty")) or 0.0
+            net += _pos_net_qty(r)  # B-1982: carry-forward + today
     live = []
     # B-1817: today's order-book view of the same symbol - filled BUY qty minus filled SELL qty minus SELL qty still
     # resting as a plain exit (not an SL). Positions can lag a fill by seconds; the order book does not.

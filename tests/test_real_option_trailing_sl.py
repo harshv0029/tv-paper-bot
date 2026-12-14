@@ -107,7 +107,8 @@ def test_exit_cancels_sl_then_sells_with_reason():
     _db()
     with closing(main.get_db()) as conn:
         _insert(conn)
-        with patch("kotak_real_fo_orders.fetch_kotak_option_state", return_value=_state(sls=[{"order_id": "S1", "trigger": 70.0, "qty": 25}])), \
+        _live = _state(sls=[{"order_id": "S1", "trigger": 70.0, "qty": 25}])
+        with patch("kotak_real_fo_orders.fetch_kotak_option_state", side_effect=[_live, _live, _state()]), \
              patch("kotak_real_orders.cancel_real_order", return_value={"ok": True}) as canc, \
              patch("kotak_real_fo_orders.place_real_fo_exit", return_value={"ok": True, "order_id": "X1"}):
             assert main._maybe_place_real_fo_put_exit(conn, "^NSEI", reason="paper short exit") is True
