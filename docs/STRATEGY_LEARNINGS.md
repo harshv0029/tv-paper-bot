@@ -3120,3 +3120,15 @@ Profit-booking / exit takeaway: exits that look spectacular in pooled stats (hug
   the last finished session instead (B-1971).
 - Profit-booking / exit takeaway: on wide-stop swings the binding cost is the flat DP charge at exit, not the stop; size must
   clear the DP floor or the trade should not be taken.
+
+### 2026-12-14 daily review: deploy cost and tiny shorts
+- Two market-hours deploys (13:40, 14:18 IST) each re-hydrated ~100 MB from Upstash and slowed the F&O pass to 226 s and
+  the equity sweep to 281 s for ~45 min; the day's Upstash budget ran out at 14:21 IST. A mid-session deploy costs both.
+- chan_kalman band_mr shorts were right on direction 3/3 but grossed Rs77 on Rs14.4k notional against ~Rs115 costs.
+- Profit-booking / exit takeaway: a quick mean-reversion cover that captures 0.1-1% cannot clear 0.8% costs; judge the
+  short tags on net per trade at n >= 20 before any exit change.
+
+### 2026-12-14 View 5 news daily learning
+- 495 headlines seen over 3 days; 0 real news trades; 1 paper entry (PATANJALI 15:18 IST, confirmed long); its 1-share real
+  leg was skipped on the DP floor. pass_state: 14 passes, 0 errors. Paper record: long 4 closed, 25% win, PFnet 1.40.
+- Profit-booking / exit takeaway: no exit data today; keep the 1d hold and judge on n >= 20.
