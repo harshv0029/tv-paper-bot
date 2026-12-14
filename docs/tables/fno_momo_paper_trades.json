@@ -73709,7 +73709,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 34.0, \"oi_change\": -1.0, \"oi_build\": \"short_covering\", \"oi_change_basis\": \"since 09:18 IST\", \"iv_pct\": 19.95, \"delta\": 0.4614, \"gamma\": 0.000337, \"theta_per_day\": -17.6635, \"vega_per_vol_pt\": 23.4811, \"theta_frac\": 0.0436, \"days_to_expiry\": 15.25}, \"index_pct\": 0.04, \"nifty_pct\": 0.03, \"rank\": 23, \"gate\": \"basic\"}",
    "trough_price": 405.55,
    "price_path": "[[1797220908.9,405.55],[1797220989.5,415.65],[1797220997.4,415.65],[1797221011.9,415.65],[1797221043.1,415.65],[1797221057.9,415.65],[1797221072.9,415.65],[1797221098.9,415.65],[1797221102.8,415.65],[1797221118.0,415.65],[1797221134.1,415.65],[1797221188.9,415.65]]"
+  },
+  {
+   "tag": "fno_atmchain_momo__atm10_mom5m15m_idxconfirm_delta_ivrel__long_opt__5m__trail2_hold15__v1",
+   "day": "2026-12-14",
+   "status": "open",
+   "contract": "NIFTY 25900 PE 15-Dec-2026",
+   "underlying": "NIFTY",
+   "option_type": "PE",
+   "opened_ts": 1797221314.3794942,
+   "entry_price": 110.35,
+   "peak_price": 110.35,
+   "stop_price": 108.143,
+   "last_price": 110.35,
+   "last_ts": 1797221314.3794942,
+   "entry_pchange": -4.29,
+   "open_reason": "ATM+0 NIFTY (ATM 25900.0) best score 31.17 of all ATM +-10 legs, 1211139 contracts, index -0.09% / NIFTY -0.09%, gate atmchain_v1; OI short_buildup, IV 18.62%, delta -0.4923, theta -42.8433/day (38.8% of premium); 5m 18.98% / 15m 36.57% / 1h None%, IV vs index median 18.62%, 1.24 days to expiry, OI change 108878.0 (since 09:15 IST)",
+   "close_ts": null,
+   "close_price": null,
+   "close_reason": null,
+   "gross_pct": null,
+   "net_pct": null,
+   "stop_at_exit": null,
+   "observed_exit_price": null,
+   "observed_net_pct": null,
+   "entry_meta": "{\"metrics\": {\"oi\": 217861.0, \"oi_change\": 108878.0, \"oi_build\": \"short_buildup\", \"oi_change_basis\": \"since 09:15 IST\", \"iv_pct\": 18.62, \"delta\": -0.4923, \"gamma\": 0.001417, \"theta_per_day\": -42.8433, \"vega_per_vol_pt\": 6.0307, \"theta_frac\": 0.3882, \"days_to_expiry\": 1.24, \"chg15_pct\": 36.57, \"chg5_pct\": 18.98, \"score\": 31.17, \"leverage\": 115.54}, \"index_pct\": -0.09, \"nifty_pct\": -0.09, \"rank\": 0, \"gate\": \"atmchain_v1\"}",
+   "trough_price": 110.35,
+   "price_path": "[[1797221314.4, 110.35]]"
   }
  ],
- "synced_at_utc": "2026-12-14T04:07:51Z"
+ "synced_at_utc": "2026-12-14T04:09:32Z"
 }
