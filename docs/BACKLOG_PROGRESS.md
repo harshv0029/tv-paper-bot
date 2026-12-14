@@ -11,7 +11,7 @@ Total rows: 1753 | closed: 1243 | not closed: 510
 | DONE | 672 |
 | CLOSED | 358 |
 | CLOSED-AS-EXPLAINED | 170 |
-| OPEN | 127 |
+| OPEN | 120 |
 | PARTIAL | 78 |
 | BLOCKED | 57 |
 | P1 | 39 |
@@ -23,11 +23,11 @@ Total rows: 1753 | closed: 1243 | not closed: 510
 | PARKED | 13 |
 | DONE-PENDING-VERIFY | 13 |
 | UNKNOWN | 13 |
+| COMMITTED | 13 |
 | P3 | 9 |
 | HARNESS-BUILT-RUN-PENDING | 7 |
 | IN | 7 |
 | OPEN-PARKED | 6 |
-| COMMITTED | 6 |
 | RESEARCH | 5 |
 | PENDING | 4 |
 | PARKED-REASONED | 4 |
@@ -311,13 +311,13 @@ Total rows: 1753 | closed: 1243 | not closed: 510
 | B-1936 | P1 | PARKED | 2026-12-09 | needs, owner |
 | B-1966 | P1 | BUILT | 2026-12-10 user: "Find better identifiers for the volume available in any contract or not?" Gap found: ever... | owner |
 | B-1973 | P1 | UNKNOWN | COMMITTED (suite 4605 passed on 3rd run; runs 1-2 each had one different order-dependent failure, both pass... | owed, verify |
-| B-1978 | P1 | OPEN | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [bug] mai... |  |
-| B-1979 | P1 | OPEN | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [bug] mai... | owner |
-| B-1981 | P1 | OPEN | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [bug] mai... |  |
-| B-1983 | P1 | OPEN | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [bug] mai... |  |
-| B-1984 | P1 | OPEN | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [bug] kot... |  |
+| B-1978 | P1 | COMMITTED | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [bug] mai... |  |
+| B-1979 | P1 | COMMITTED | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [bug] mai... | owner |
+| B-1981 | P1 | COMMITTED | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [bug] mai... |  |
+| B-1983 | P1 | OPEN | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [bug] mai... | needs |
+| B-1984 | P1 | COMMITTED | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [bug] kot... |  |
 | B-1985 | P1 | OPEN | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [bug] mai... | owed |
-| B-1986 | P1 | OPEN | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [bug] mai... |  |
+| B-1986 | P1 | COMMITTED | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [bug] mai... |  |
 | B-1987 | P1 | OPEN | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [perf] ko... | remaining |
 | B-1989 | P1 | OPEN | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [perf] ma... |  |
 | B-2002 | P1 | COMMITTED | 2026-12-14 IREDA PE answer (user "Did u try to place the PE for ireda"): YES, tried at 09:53:13 IST right a... | needs |
@@ -513,8 +513,8 @@ Total rows: 1753 | closed: 1243 | not closed: 510
 | B-1905 | P1 | IN | Books 7-12: 1m candles + extended stop/exit sweep | remaining |
 | B-1910 | P1 | IN | 2026-12-08 from B-1905 grid results: (a) validate the 4h tight-stop cells (dp_flash_fade atr0.5 trail 5.03 ... | remaining, follow-up |
 | B-1968 | P1 | OPEN | 2026-12-10 daily review /scan-sla: after the 14:57 IST boot the equity 5m bar sweep met 1 of 7 (max 284.6 s... | owed, verify, awaiting, waiting |
-| B-1980 | P1 | OPEN | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [bug] mai... |  |
-| B-1982 | P1 | OPEN | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [bug] kot... | remaining, verify |
+| B-1980 | P1 | COMMITTED | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [bug] mai... |  |
+| B-1982 | P1 | COMMITTED | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [bug] kot... | remaining, verify |
 | B-1988 | P1 | OPEN | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [perf] ma... |  |
 | B-513 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | owed, needs |
 | B-514 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | owed, needs |
