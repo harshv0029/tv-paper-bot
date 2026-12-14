@@ -260,7 +260,22 @@ def _fo_rows(underlying: str, option_type: str | None = None):
     rows, err = _fo_rows_uncached(underlying, option_type)
     if rows and err is None:
         _fo_rows_cache[key] = (_ist_date(), time.time(), list(rows))
+        _KOTAK_NO_FO.pop(key[0], None)
+    elif err and "no data found" in str(err).lower() and key[0] in STOCK_FO_UNDERLYINGS:
+        _KOTAK_NO_FO[key[0]] = _ist_date()  # B-2002: Kotak's nse_fo master has no contracts for this name today
     return rows, err
+
+
+# B-2002 (2026-12-14, IREDA): STOCK_FO_UNDERLYINGS is a static list; a name can be on it while Kotak's nse_fo master
+# has no contracts (IREDA: search_scrip "No data found", IRFC fine). Kotak's own answer is remembered for the IST day
+# (no scrip-master CSV download: zero extra Render egress, no memory spike), so later triggers on that name log
+# skipped_not_fo_stock instead of a fresh skipped_no_contract search each time.
+_KOTAK_NO_FO: dict = {}
+
+
+def kotak_has_no_fo(underlying: str) -> bool:
+    """True when Kotak's nse_fo search returned "No data found" for this stock underlying earlier today (IST)."""
+    return _KOTAK_NO_FO.get(str(underlying or "").upper()) == _ist_date()
 
 
 def _fo_rows_uncached(underlying: str, option_type: str | None = None):

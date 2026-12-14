@@ -56,6 +56,7 @@ def _entry(conn, clock, sl_ok=True):
                return_value={"ok": True, "qty": 10, "fill_price": 100.0, "order_id": "E1", "fill_price_confirmed": True}) as ent, \
          patch("kotak_real_orders.place_real_short_stop_loss",
                return_value={"ok": sl_ok, "order_id": "SL1", "trigger_price": 110.0, "detail": "rejected"}), \
+         patch("kotak_real_orders.cancel_all_open_buys", return_value={"ok": True, "cancelled": []}), \
          patch("kotak_real_orders.place_real_short_cover",
                return_value={"ok": True, "order_id": "C1", "fill_price": 100.0}) as cover:
         main._maybe_place_real_short_entry(conn, SYM)

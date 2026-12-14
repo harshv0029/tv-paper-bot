@@ -80,3 +80,18 @@ def test_attempts_split_stock_legs_and_view6_legs_b1974():
     assert [r["leg"] for r in stock] == ["IREDA:PUT"]
     assert len(index) == main.FO_ATTEMPTS_TODAY_MAX
     assert all(r["leg"].startswith(v6) for r in index)
+
+
+def test_setup_scan_rows_go_to_view6_list_b1974():
+    """B-1974 gap: index per-strike setup scans log '<CONTRACT>:SETUP' (no V6: prefix); they must not fill the
+    stock list."""
+    _fresh_db()
+    day = "2026-12-14"
+    with closing(main.get_db()) as conn:
+        _ins(conn, 1797221000.0, "IREDA:PUT", "skipped_no_contract", "x", day)
+        for i in range(main.FO_ATTEMPTS_TODAY_MAX + 3):
+            _ins(conn, 1797222000.0 + i, f"NIFTY25DEC{i}CE:SETUP", "skipped_not_option_pool", "y", day)
+        conn.commit()
+    assert [r["leg"] for r in main._fo_attempts_today(day)] == ["IREDA:PUT"]
+    v6 = main._fo_attempts_today(day, v6=True)
+    assert len(v6) == main.FO_ATTEMPTS_TODAY_MAX and all(r["leg"].endswith(":SETUP") for r in v6)

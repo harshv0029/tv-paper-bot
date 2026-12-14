@@ -868,21 +868,40 @@ def cancel_existing_resting_sl(kotak_trading_symbol: str) -> dict:
     return {"cancelled": cancelled, "detail": None}
 
 
-def cancel_all_open_sells(kotak_trading_symbol: str, exit_qty: int = 0) -> dict:
+def cancel_all_open_sells(kotak_trading_symbol: str, exit_qty: int = 0, product: str = None) -> dict:
     """B-1581: with exit_qty (the market close the caller sends next), runs under the symbol's stop lock and marks
     the close in flight first, so a concurrent protect pass cannot re-place a stop between this cancel and the
     close; the mark is dropped when the cancel fails (the caller then defers the close)."""
     if not exit_qty:
-        return _cancel_all_open_sells(kotak_trading_symbol)
+        return _cancel_all_open_sells(kotak_trading_symbol, product) if product else _cancel_all_open_sells(kotak_trading_symbol)
     with _sl_symbol_lock(kotak_trading_symbol):
         note_exit_in_flight(kotak_trading_symbol, "S", exit_qty, cancel_mark=True)  # B-1782
-        res = _cancel_all_open_sells(kotak_trading_symbol)
+        res = (_cancel_all_open_sells(kotak_trading_symbol, product) if product
+               else _cancel_all_open_sells(kotak_trading_symbol))
         if not res.get("ok"):
             clear_exit_in_flight(kotak_trading_symbol, "S")
         return res
 
 
-def _cancel_all_open_sells(kotak_trading_symbol: str) -> dict:
+def cancel_all_open_buys(kotak_trading_symbol: str, exit_qty: int = 0, product: str = None) -> dict:
+    """B-1977: short-side mirror of cancel_all_open_sells. A short's stop/target is a resting BUY; before the market
+    cover every open BUY on the symbol is cancelled and the book re-read, under the symbol lock with the cover marked
+    in flight. ok=True only when no open BUY remains; otherwise the caller defers the cover (no double cover)."""
+    if not exit_qty:
+        return _cancel_all_open_orders(kotak_trading_symbol, "B", product)
+    with _sl_symbol_lock(kotak_trading_symbol):
+        note_exit_in_flight(kotak_trading_symbol, "B", exit_qty, cancel_mark=True)
+        res = _cancel_all_open_orders(kotak_trading_symbol, "B", product)
+        if not res.get("ok"):
+            clear_exit_in_flight(kotak_trading_symbol, "B")
+        return res
+
+
+def _cancel_all_open_sells(kotak_trading_symbol: str, product: str = None) -> dict:
+    return _cancel_all_open_orders(kotak_trading_symbol, "S", product)
+
+
+def _cancel_all_open_orders(kotak_trading_symbol: str, side: str = "S", product: str = None) -> dict:
     """B-1369 (2026-10-26, owner: "read whole book which is active on Kotak, then cancel current SL for that symbol,
     then place market order to close"): step 1 + 2 of a stop-breach close. Reads Kotak's live order book, cancels
     EVERY non-terminal SELL on the symbol (SL, SL-M and plain limit: a converted stop or target also reserves the
@@ -894,7 +913,10 @@ def _cancel_all_open_sells(kotak_trading_symbol: str) -> dict:
         rows = order_rows_from_report(report)
         if rows is None:
             raise ValueError(f"order_report returned no data list: {str(report)[:160]}")
-        return [r for r in rows if r.get("trdSym") == kotak_trading_symbol and r.get("trnsTp") == "S"
+        # B-1977: with product, an intraday (MIS) exit never cancels a swing (CNC) holding's stop on the same stock;
+        # a row with no prod field is still cancelled (fail-safe against a double sell)
+        return [r for r in rows if r.get("trdSym") == kotak_trading_symbol and r.get("trnsTp") == side
+                and (not product or not r.get("prod") or str(r.get("prod")).upper() == str(product).upper())
                 and str(r.get("ordSt", "")).strip().lower() not in _TERMINAL_ORDER_STATUSES and r.get("nOrdNo")]
     try:
         found = _open_sells()
@@ -909,7 +931,8 @@ def _cancel_all_open_sells(kotak_trading_symbol: str) -> dict:
     except Exception as e:
         return {"ok": False, "cancelled": cancelled, "remaining": None, "detail": f"could not re-read order book: {e}"}
     return {"ok": not remaining, "cancelled": cancelled, "failed": failed, "remaining": remaining,
-            "detail": None if not remaining else "open sell order(s) still live after cancel"}
+            "detail": None if not remaining else
+            f"open {'sell' if side == 'S' else 'buy'} order(s) still live after cancel"}
 
 
 def cancel_existing_resting_sl_short(kotak_trading_symbol: str) -> dict:

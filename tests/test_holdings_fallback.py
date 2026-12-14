@@ -16,7 +16,7 @@ HOLD = {"data": [{"symbol": "NYKAA", "series": "EQ", "exchangeSegment": "nse_cm"
 def test_helper_parses_and_skips_zero_qty():
     with patch("kotak_neo.holdings", return_value=HOLD):
         assert main._kotak_holdings_open_by_trdsym() == {
-            "NYKAA-EQ": {"qty": 1, "avg_price": 340.11, "symbol": "NYKAA"}}
+            "NYKAA-EQ": {"qty": 1, "avg_price": 340.11, "symbol": "NYKAA", "gross_qty": 1}}
 
 
 def test_helper_none_on_failure_or_bad_shape():
