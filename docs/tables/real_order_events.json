@@ -173315,7 +173315,19 @@
    "prev_state": "queued at open",
    "new_state": "dropped",
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_dp_min_notional | swing sector_rotation__momentum_n200_main1p__long__1d__atr6d0_flclose_h20_l5_n5__v1: skipped_dp_min_notional: position Rs377.60 < Rs4,720 minimum: DP charge Rs23.60 would be 6.25% (max 0.5%)"
+  },
+  {
+   "id": 28587,
+   "ts": 1797220018.687575,
+   "symbol": "BOSCHLTD.NS",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "queued_trigger_dropped",
+   "order_id": null,
+   "prev_state": "queued at open",
+   "new_state": "dropped",
+   "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_low_balance | swing sector_rotation__momentum_n200_main1p__long__1d__atr6d0_flclose_h20_l5_n5__v1: skipped_low_balance: paper qty 1, real risk qty 0, 1 share = Rs56900.00 - capped to 0 by remaining daily cap Rs40826.10 (max 0) and/or real capital Rs40826.10 (max 0)"
   }
  ],
- "synced_at_utc": "2026-12-14T03:46:12Z"
+ "synced_at_utc": "2026-12-14T03:47:35Z"
 }
