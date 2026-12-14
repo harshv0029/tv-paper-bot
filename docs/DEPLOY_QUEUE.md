@@ -6,6 +6,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
+| B-2005 Upstash compression (viable stack + option candle chunks) | 5dad2d717 | 2026-12-14 ~17:10 IST, user 'Yes' to queue for 08:30 IST | No (storage format only) |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
