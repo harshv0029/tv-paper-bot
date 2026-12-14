@@ -10,6 +10,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
 |---|---|---|---|
+| B-1971 /fno-tape MGET fill + journal previous session; B-1968 step 1 wait sampler | 21c3d54ce | 2026-12-14 10:33 IST user "Deploy" (market hours: right away) | run 49216573332 | 10:39:39 (live dc6f4cd423fd) |
 | B-1942 + B-1943 View 6 restore + B-1945 Telegram skip cards + B-1946 viability history | e8148344d | 2026-12-09 ~11:10 IST user "Yes" to "deploy B-1942, B-1943, B-1945, B-1946" (market hours: right away) | run 48238413157 (2026-12-09 11:15 IST) | 11:19:49 (live b6a04aebff70) |
 | B-1905 wiring (clean grid, run 47994981266) + B-1899 + B-1911 + B-1913 outage fix | 766876753 (deploy run 48008519233, 12:41 IST, outage: 80/80 workers stuck) | 2026-12-08 ~11:45 IST user "deploy B-1905 wiring + B-1899 after the clean results" (market hours: deploy as soon as the clean results are committed) | run 48219751457 (2026-12-09 08:47 IST, 08:30 queue) | 08:52:22 (live b1c0ce63073d) |
 | B-1926 stage-4 PAPER permutations (Views 5/6/7) + View 6 duplicate-row cleanup | ec73027c8 | 2026-12-08 ~16:45 IST user "Yes" to "deploy B-1926" (08:30 IST queue) | run 48219751457 (2026-12-09 08:47 IST, 08:30 queue) | 08:52:22 (live b1c0ce63073d) |
