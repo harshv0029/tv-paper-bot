@@ -9,12 +9,44 @@
       "source": "holding",
       "entry_price": 416.15,
       "stop_loss": 348.38214547293524,
-      "sl_trigger_price": 373.25,
+      "sl_trigger_price": 373.7,
       "strategy": "oneil_leaders__firsthigh__long__1w__atr3_h26_srcmain__nonovl__v2",
       "entry_order_id": "261127000019570",
       "opened_at": 1795751692.4360433,
       "day": "2026-11-27",
       "first_seen_day": "2026-11-28"
+    },
+    {
+      "kotak_trading_symbol": "ADANIENT-EQ",
+      "symbol": "ADANIENT.NS",
+      "qty": 2,
+      "is_short": 0,
+      "owner": "swing",
+      "source": "position",
+      "entry_price": 2504.7,
+      "stop_loss": 2414.7322992639047,
+      "sl_trigger_price": 2414.8,
+      "strategy": "macddiv__hist_any__long__1h__atr3_w5__nonovl__v2",
+      "entry_order_id": "261214000023732",
+      "opened_at": 1797220028.9541843,
+      "day": "2026-12-14",
+      "first_seen_day": "2026-12-14"
+    },
+    {
+      "kotak_trading_symbol": "AMBUJACEM-EQ",
+      "symbol": "AMBUJACEM.NS",
+      "qty": 13,
+      "is_short": 0,
+      "owner": "swing",
+      "source": "position",
+      "entry_price": 366.85,
+      "stop_loss": 359.77557351503054,
+      "sl_trigger_price": 359.8,
+      "strategy": "macddiv__line_any__long__1h__atr3_w5__nonovl__v2",
+      "entry_order_id": "261214000025217",
+      "opened_at": 1797220044.799716,
+      "day": "2026-12-14",
+      "first_seen_day": "2026-12-14"
     },
     {
       "kotak_trading_symbol": "MAHABANK-EQ",
@@ -25,7 +57,7 @@
       "source": "holding",
       "entry_price": 97.08,
       "stop_loss": 89.50857434953961,
-      "sl_trigger_price": 95.01,
+      "sl_trigger_price": 96.63,
       "strategy": "oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2",
       "entry_order_id": "261130000017260",
       "opened_at": 1796024456.4239068,
@@ -57,7 +89,7 @@
       "source": "holding",
       "entry_price": 1207.5,
       "stop_loss": 1123.699951171875,
-      "sl_trigger_price": 1185.8,
+      "sl_trigger_price": 1218.4,
       "strategy": "minervini_vcp_livermore",
       "entry_order_id": "261109000519865",
       "opened_at": 1794206983.7167838,
@@ -65,5 +97,5 @@
       "first_seen_day": "2026-11-09"
     }
   ],
-  "synced_at_utc": "2026-12-11T18:51:20Z"
+  "synced_at_utc": "2026-12-14T18:10:25Z"
 }
