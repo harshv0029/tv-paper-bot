@@ -7,7 +7,11 @@ import news_signals as ns
 
 
 def test_gzip_is_outermost_so_redaction_sees_plain_json():
-    assert main.app.user_middleware[0].cls is GZipMiddleware
+    # B-1902: the passive egress meter (counts bytes only, never changes the body) sits outside gzip so it
+    # measures what Render actually sends; gzip must still wrap the redaction middleware.
+    order = [m.cls for m in main.app.user_middleware]
+    assert order[0] is main._EgressMeterMiddleware
+    assert order.index(GZipMiddleware) < order.index(main._AccountRedactMiddleware)
 
 
 def test_large_response_is_gzipped_when_asked():

@@ -252,14 +252,19 @@ jobs:
           # order_id), not id alone - the AUTOINCREMENT id restarts after a
           # Render wipe, so id-only dedupe silently dropped every new event
           # whose id collided with an old one (log frozen at id 557, 5 Oct).
+          # B-1898 (2026-12-14): id left out of the key - the same event was
+          # journaled 2-4 times under different ids (source of the re-insert not traced),
+          # 687 extra rows by 14-Dec, so journal P&L double-counted. One event =
+          # same ts + symbol + leg + event + order_id + states + detail; the
+          # lowest id is kept. A wiped-and-reused id still differs in ts.
           mkdir -p docs
           test -f docs/real_order_log.json || echo '[]' > docs/real_order_log.json
           jq -s '
             (.[0] // []) as $existing |
             (.[1].events // []) as $new |
             ($existing + $new)
-            | group_by([.id, .ts, .symbol, .event, .order_id] | tojson)
-            | map(.[0])
+            | group_by([.ts, .symbol, .kotak_trading_symbol, .leg, .event, .order_id, .prev_state, .new_state, .detail] | tojson)
+            | map(min_by(.id))
             | sort_by(.ts, .id)
           ' docs/real_order_log.json /tmp/real-order-log.json > /tmp/real_order_log_merged.json
           mv /tmp/real_order_log_merged.json docs/real_order_log.json

@@ -273,6 +273,68 @@ from starlette.middleware.gzip import GZipMiddleware  # noqa: E402
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 
+# B-1902 (user 2026-12-07: "Keep render usage limit within 25gb"): count the bytes every response actually sends
+# (after gzip: this middleware is added last, so it is the OUTERMOST one) per IST day and month, per path, for
+# /health render_egress. In-process only (no Upstash, no new Render traffic); a restart starts the counts again,
+# so month_mb is a lower bound and `since_boot` says from when. Read-only metering, no trading path touched.
+_RENDER_EGRESS_BUDGET_MB = 25 * 1024
+_RENDER_EGRESS_MAX_PATHS = 200
+_EGRESS = {"day": "", "month": "", "day_bytes": 0, "month_bytes": 0, "by_path": {}, "since_ts": time.time()}
+
+
+def _egress_add(path: str, n: int, now: float = None) -> None:
+    try:
+        t = dt.datetime.utcfromtimestamp(now if now is not None else time.time()) + dt.timedelta(hours=5, minutes=30)
+        day, month = t.strftime("%Y-%m-%d"), t.strftime("%Y-%m")
+        if _EGRESS["month"] != month:
+            _EGRESS.update(month=month, month_bytes=0)
+        if _EGRESS["day"] != day:
+            _EGRESS.update(day=day, day_bytes=0, by_path={})
+        _EGRESS["day_bytes"] += n
+        _EGRESS["month_bytes"] += n
+        bp = _EGRESS["by_path"]
+        key = path if (path in bp or len(bp) < _RENDER_EGRESS_MAX_PATHS) else "(other)"
+        bp[key] = bp.get(key, 0) + n
+    except Exception:  # noqa: BLE001 - metering must never break a response
+        pass
+
+
+def _egress_summary(now: float = None) -> dict:
+    import calendar
+    t = dt.datetime.utcfromtimestamp(now if now is not None else time.time()) + dt.timedelta(hours=5, minutes=30)
+    month_mb = _EGRESS["month_bytes"] / 1048576.0
+    days_in_month = calendar.monthrange(t.year, t.month)[1]
+    elapsed_days = max((t.day - 1) + (t.hour * 60 + t.minute) / 1440.0, 1 / 24.0)
+    pace_mb = month_mb / elapsed_days * days_in_month
+    level = "RED" if month_mb > _RENDER_EGRESS_BUDGET_MB else ("AMBER" if pace_mb > _RENDER_EGRESS_BUDGET_MB else "ok")
+    top = sorted(_EGRESS["by_path"].items(), key=lambda kv: -kv[1])[:10]
+    return {"day_ist": _EGRESS["day"], "day_mb": round(_EGRESS["day_bytes"] / 1048576.0, 2),
+            "month_mb": round(month_mb, 1), "month_pace_mb": round(pace_mb, 1),
+            "budget_mb": _RENDER_EGRESS_BUDGET_MB, "level": level,
+            "since_ist": (dt.datetime.utcfromtimestamp(_EGRESS["since_ts"]) + dt.timedelta(hours=5, minutes=30)).strftime("%Y-%m-%d %H:%M"),
+            "top_paths_mb_today": [[p, round(b / 1048576.0, 2)] for p, b in top]}
+
+
+class _EgressMeterMiddleware:
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") != "http":
+            return await self.app(scope, receive, send)
+        path = scope.get("path", "")
+
+        async def _send(msg):
+            if msg.get("type") == "http.response.body":
+                _egress_add(path, len(msg.get("body") or b""))
+            return await send(msg)
+
+        return await self.app(scope, receive, _send)
+
+
+app.add_middleware(_EgressMeterMiddleware)
+
+
 def get_db():
     conn = sqlite3.connect(DB_PATH, timeout=30)  # swing scan runs on its own thread concurrently with the tick
     conn.row_factory = sqlite3.Row
@@ -18802,14 +18864,24 @@ def _maybe_place_real_short_exit(conn, symbol: str, reason: str = None):
         conn, symbol, "short_cover", "intent", kotak_trading_symbol=real_row["kotak_trading_symbol"],
         prev_state=f"short {real_row['qty']}",
         new_state="cancel resting SL, then market BUY-to-cover to be sent to Kotak")
-    if real_row["sl_order_id"]:
-        _cancel = kotak_real_orders.cancel_real_order(real_row["sl_order_id"])
+    # B-1977: cancel EVERY open MIS BUY on the symbol from Kotak's live book (not just the stored SL id), re-read to
+    # confirm, and only then cover. Any BUY still live -> defer the cover (a live stop + market cover = double buy).
+    _cxl = kotak_real_orders.cancel_all_open_buys(real_row["kotak_trading_symbol"], exit_qty=int(real_row["qty"] or 0),
+                                                  product="MIS")
+    if not _cxl.get("ok"):
+        print(f"[REAL SHORT] cover DEFERRED for {real_row['kotak_trading_symbol']}: open buy(s) not cancelled "
+              f"({_cxl.get('detail')}) - no market cover sent")
         _why_log(
-            conn, symbol, "sl", "cancelled" if _cancel.get("ok") else "cancel_failed",
-            kotak_trading_symbol=real_row["kotak_trading_symbol"], order_id=real_row["sl_order_id"],
-            prev_state=f"resting @ Rs{real_row['sl_trigger_price']}",
-            new_state="cancelled (position covering)" if _cancel.get("ok") else "cancel failed - may still be resting",
-            detail=None if _cancel.get("ok") else _cancel.get("detail"),
+            conn, symbol, "short_cover", "cover_deferred", kotak_trading_symbol=real_row["kotak_trading_symbol"],
+            prev_state=f"short {real_row['qty']}",
+            new_state="open buy order(s) not yet cancelled - no market cover sent (no double buy)",
+            detail=str(_cxl.get("detail") or _cxl)[:200],
+        )
+        return
+    for _oid in _cxl.get("cancelled") or []:
+        _why_log(
+            conn, symbol, "sl", "cancelled", kotak_trading_symbol=real_row["kotak_trading_symbol"], order_id=_oid,
+            prev_state="resting", new_state="cancelled (position covering)",
         )
 
     result = kotak_real_orders.place_real_short_cover(real_row["kotak_trading_symbol"], real_row["qty"])
@@ -19950,50 +20022,27 @@ def _maybe_place_real_exit(conn, symbol: str, reason: str = None):
         conn, symbol, "exit", "intent", kotak_trading_symbol=row["kotak_trading_symbol"],
         prev_state=f"long {row['qty']} @ Rs{row['entry_price']:.2f}",
         new_state="cancel resting SL/target, then market SELL to be sent to Kotak")
-    # Cancel the resting real stop-loss FIRST (if one was ever placed) -
-    # best-effort, never blocks the exit below even if the cancel fails
-    # (e.g. the SL already fired, which is itself a valid reason
-    # real_positions still shows this row - see the reconcile endpoint).
-    # Left behind uncancelled, a stale SL sell order with nothing left
-    # to sell once this exit fills would just sit as a harmless rejected
-    # order at Kotak, not a real risk - but cancelling first keeps the
-    # order book clean and avoids that rejection noise.
-    if row["sl_order_id"]:
-        cancel_result = kotak_real_orders.cancel_real_order(row["sl_order_id"])
-        if cancel_result.get("ok"):
-            _why_log(
-                conn, symbol, "sl", "cancelled", kotak_trading_symbol=row["kotak_trading_symbol"],
-                order_id=row["sl_order_id"], prev_state=f"resting @ Rs{row['sl_trigger_price']}",
-                new_state="cancelled (position exiting)",
-            )
-        else:
-            print(f"[REAL TRADE] SL cancel failed for {row['kotak_trading_symbol']} "
-                  f"(order {row['sl_order_id']}): {cancel_result.get('detail')} - proceeding with exit anyway")
-            _why_log(
-                conn, symbol, "sl", "cancel_failed", kotak_trading_symbol=row["kotak_trading_symbol"],
-                order_id=row["sl_order_id"], prev_state=f"resting @ Rs{row['sl_trigger_price']}",
-                new_state="cancel failed - may still be resting", detail=cancel_result.get("detail"),
-            )
-    # Same reasoning, for the other resting leg (2026-09-08): whichever of
-    # SL/target actually triggered this exit, the OTHER one is still
-    # resting at Kotak with nothing left to sell once this order fills -
-    # cancel it too, best-effort, before placing the exit itself.
-    if row["target_order_id"]:
-        cancel_result = kotak_real_orders.cancel_real_order(row["target_order_id"])
-        if cancel_result.get("ok"):
-            _why_log(
-                conn, symbol, "target", "cancelled", kotak_trading_symbol=row["kotak_trading_symbol"],
-                order_id=row["target_order_id"], prev_state=f"resting @ Rs{row['target_price']}",
-                new_state="cancelled (position exiting)",
-            )
-        else:
-            print(f"[REAL TRADE] target cancel failed for {row['kotak_trading_symbol']} "
-                  f"(order {row['target_order_id']}): {cancel_result.get('detail')} - proceeding with exit anyway")
-            _why_log(
-                conn, symbol, "target", "cancel_failed", kotak_trading_symbol=row["kotak_trading_symbol"],
-                order_id=row["target_order_id"], prev_state=f"resting @ Rs{row['target_price']}",
-                new_state="cancel failed - may still be resting", detail=cancel_result.get("detail"),
-            )
+    # B-1977 (code review 2026-12-14): read Kotak's live book and cancel EVERY open SELL of this position's product
+    # (stored SL/target ids can be stale after a re-place or restart), re-read to confirm, and only then send the
+    # market sell. If any sell is still live the exit is deferred (no double sell / oversell); the next pass retries.
+    _cxl = kotak_real_orders.cancel_all_open_sells(row["kotak_trading_symbol"], exit_qty=int(row["qty"] or 0),
+                                                   product=_rp_product(row))
+    if not _cxl.get("ok"):
+        print(f"[REAL TRADE] exit DEFERRED for {row['kotak_trading_symbol']}: open sell(s) not cancelled "
+              f"({_cxl.get('detail')}) - no market sell sent")
+        _why_log(
+            conn, symbol, "exit", "exit_deferred", kotak_trading_symbol=row["kotak_trading_symbol"],
+            prev_state=f"long {row['qty']} @ Rs{row['entry_price']:.2f}",
+            new_state="open sell order(s) not yet cancelled - no market sell sent (no double sell)",
+            detail=str(_cxl.get("detail") or _cxl)[:200],
+        )
+        return
+    for _oid in _cxl.get("cancelled") or []:
+        _leg = "target" if row["target_order_id"] and str(_oid) == str(row["target_order_id"]) else "sl"
+        _why_log(
+            conn, symbol, _leg, "cancelled", kotak_trading_symbol=row["kotak_trading_symbol"], order_id=_oid,
+            prev_state="resting", new_state="cancelled (position exiting)",
+        )
 
     result = kotak_real_orders.place_real_exit(row["kotak_trading_symbol"], row["qty"], **_pkw(_rp_product(row)))
     if result.get("ok"):
@@ -22647,8 +22696,10 @@ def _fo_attempts_today(day: str, v6: bool = False) -> list:
         with closing(get_db()) as conn:
             rows = conn.execute(
                 f"SELECT ts, leg_key, kotak_trading_symbol, status, detail FROM real_fo_trades WHERE day = ? AND side = 'B' "
-                f"AND status NOT IN ({q}) AND {'' if v6 else 'NOT '}COALESCE(leg_key, '') LIKE ? ORDER BY ts DESC LIMIT ?",
-                (day, *_FO_ATTEMPTS_NOISE, FNO_V6_REAL_LEG_PREFIX + "%", FO_ATTEMPTS_TODAY_MAX)).fetchall()
+                # B-1974: index per-strike setup scans log leg_key "<CONTRACT>:SETUP"; they belong with View 6 too
+                f"AND status NOT IN ({q}) AND {'' if v6 else 'NOT '}(COALESCE(leg_key, '') LIKE ? "
+                f"OR COALESCE(leg_key, '') LIKE ?) ORDER BY ts DESC LIMIT ?",
+                (day, *_FO_ATTEMPTS_NOISE, FNO_V6_REAL_LEG_PREFIX + "%", "%:SETUP", FO_ATTEMPTS_TODAY_MAX)).fetchall()
         out = []
         for r in rows:
             detail = re.sub(r"Rs\.?\s?[\d,]+(?:\.\d+)?", "Rs<amt>", str(r["detail"] or ""))[:400]
@@ -23397,27 +23448,40 @@ def _force_close_all_positions(conn, reason: str) -> dict:
     real_close_failed = []
     import kotak_real_orders
     for row in conn.execute("SELECT * FROM real_positions").fetchall():
-        if row["sl_order_id"]:
-            cancel_result = kotak_real_orders.cancel_real_order(row["sl_order_id"])
-            if not cancel_result.get("ok"):
-                print(f"[REAL TRADE] KILL SWITCH SL cancel failed for {row['kotak_trading_symbol']} "
-                      f"(order {row['sl_order_id']}): {cancel_result.get('detail')} - proceeding with exit anyway")
+        # B-1976 (code review 2026-12-14): Kotak first. A row Kotak already shows flat (stop filled, restart-restored
+        # row) is cleared without a sell; an unreadable Kotak (None) still closes (the kill must not be blocked).
+        if _kotak_symbol_still_open(row["kotak_trading_symbol"]) is False:
+            conn.execute("DELETE FROM real_positions WHERE symbol = ?", (row["symbol"],))
             _log_real_order_event(
-                conn, row["symbol"], "sl", "cancelled" if cancel_result.get("ok") else "cancel_failed",
-                kotak_trading_symbol=row["kotak_trading_symbol"], order_id=row["sl_order_id"],
-                prev_state=f"resting @ Rs{row['sl_trigger_price']}", new_state="cancelled (kill switch)",
+                conn, row["symbol"], "exit", "skipped_duplicate", kotak_trading_symbol=row["kotak_trading_symbol"],
+                prev_state=f"tracked open (stale), long {row['qty']}", new_state="cleared - Kotak already shows this closed",
                 detail=reason,
             )
-        if row["target_order_id"]:
-            cancel_result = kotak_real_orders.cancel_real_order(row["target_order_id"])
-            if not cancel_result.get("ok"):
-                print(f"[REAL TRADE] KILL SWITCH target cancel failed for {row['kotak_trading_symbol']} "
-                      f"(order {row['target_order_id']}): {cancel_result.get('detail')} - proceeding with exit anyway")
+            _sync_real_positions_external(conn)
+            continue
+        # B-1976: cancel EVERY open sell of this product from Kotak's live book and confirm; a sell still live + a
+        # market sell = a double sell, so that row is listed as a failed close (loud) and no market sell is sent.
+        _cxl = kotak_real_orders.cancel_all_open_sells(row["kotak_trading_symbol"], exit_qty=int(row["qty"] or 0),
+                                                       product=_rp_product(row))
+        if not _cxl.get("ok"):
+            real_close_failed.append({
+                "symbol": row["symbol"], "kotak_trading_symbol": row["kotak_trading_symbol"], "qty": row["qty"],
+                "detail": f"open sell order(s) not cancelled - no market sell sent: {_cxl.get('detail')}",
+            })
+            print(f"[REAL TRADE] KILL SWITCH exit DEFERRED {row['kotak_trading_symbol']}: open sell(s) not cancelled "
+                  f"- POSITION STILL OPEN, NEEDS ATTENTION")
             _log_real_order_event(
-                conn, row["symbol"], "target", "cancelled" if cancel_result.get("ok") else "cancel_failed",
-                kotak_trading_symbol=row["kotak_trading_symbol"], order_id=row["target_order_id"],
-                prev_state=f"resting @ Rs{row['target_price']}", new_state="cancelled (kill switch)",
-                detail=reason,
+                conn, row["symbol"], "exit", "exit_deferred", kotak_trading_symbol=row["kotak_trading_symbol"],
+                prev_state=f"long {row['qty']} @ Rs{row['entry_price']:.2f}",
+                new_state="still open - open sell order(s) not cancelled, no market sell sent",
+                detail=f"{reason}: {str(_cxl.get('detail'))[:150]}",
+            )
+            continue
+        for _oid in _cxl.get("cancelled") or []:
+            _log_real_order_event(
+                conn, row["symbol"], "target" if str(_oid) == str(row["target_order_id"] or "") else "sl", "cancelled",
+                kotak_trading_symbol=row["kotak_trading_symbol"], order_id=_oid, prev_state="resting",
+                new_state="cancelled (kill switch)", detail=reason,
             )
         result = kotak_real_orders.place_real_exit(row["kotak_trading_symbol"], row["qty"], **_pkw(_rp_product(row)))
         if result.get("ok"):
@@ -23582,7 +23646,8 @@ def set_trading_control(action: str, reason: str | None = None):
 
     with closing(get_db()) as conn:
         if action == "kill":
-            summary = _force_close_all_positions(conn, reason or "manual_kill_switch")
+            # B-1976: pause FIRST and commit, so no tick opens a new entry while the close loop runs (it can take
+            # many Kotak round trips); then force-close.
             conn.execute(
                 "INSERT INTO trading_control (id, enabled, updated_at, updated_by, reason) "
                 "VALUES (1, 0, ?, 'user', ?) "
@@ -23590,6 +23655,8 @@ def set_trading_control(action: str, reason: str | None = None):
                 "updated_by=excluded.updated_by, reason=excluded.reason",
                 (time.time(), reason or "kill switch"),
             )
+            conn.commit()
+            summary = _force_close_all_positions(conn, reason or "manual_kill_switch")
             conn.commit()
             return {"status": "killed", "enabled": False, **summary}
 
@@ -30012,6 +30079,13 @@ def _maybe_place_equity_option_leg(conn, symbol, strategy, right="call", owner=N
                                      detail=f"B-1973 {_base} not in the stock F&O list; {owner} strategy_tag={strategy}")
             return
         leg_key = f"{fo_u}:{right.upper()}"
+        import nse_fo_chain as _nfc
+        if owner in ("buy", "short") and _nfc.kotak_has_no_fo(fo_u) and _swing_real_entry_session_open():
+            # B-2002: on the static F&O list but Kotak's nse_fo master has no contracts today (IREDA, 14 Dec)
+            _log_real_fo_attempt(conn, leg_key, "B", "skipped_not_fo_stock",
+                                 detail=f"B-2002 {fo_u}: Kotak nse_fo search returned no contracts today; "
+                                        f"{owner} strategy_tag={strategy}")
+            return
         if not _swing_real_entry_session_open():  # B-1951: never attempted while NSE is closed (the swing pass also runs off-hours)
             return
         if not _is_strategy_viable_for_real_money(strategy):
@@ -39250,7 +39324,7 @@ def category_labels():
 
 
 @app.get("/entry-funnel")
-def entry_funnel():
+def entry_funnel(rejects: int = 0):
     """Why entries are (not) happening today, SEPARATELY for each category
     (buy, short_sell, swing, bidirectional, futures, options), balance-free
     (no qty/price/detail text, which can carry capital figures). Per category:
@@ -39391,8 +39465,44 @@ def entry_funnel():
             queued = _queued_at_open_summary(_qc, day)
     except Exception as e:  # noqa: BLE001
         queued = {"error": str(e)}
+    if rejects:  # B-1739: opt-in so View 4's 30 s poll carries no extra bytes (Render egress, B-1902)
+        try:
+            _recent_rejected_triggers(day, tag_cats, out, min(max(int(rejects), 1), ENTRY_FUNNEL_RECENT_REJECTS_MAX))
+        except Exception as e:  # noqa: BLE001
+            for o in out.values():
+                o["recent_rejects"] = []
+            print(f"[entry-funnel] B-1739 recent rejects failed (non-fatal): {e}")
     return {"day": day, "categories": out, "as_of_epoch": now, "queued_at_open": queued,
             "today": {"day": day, "categories": out}, "rolling_24h": rolling}
+
+
+ENTRY_FUNNEL_RECENT_REJECTS_MAX = 50
+
+
+def _recent_rejected_triggers(day: str, tag_cats: dict, out: dict, limit: int) -> None:
+    """B-1739: the last `limit` rejected (skipped_*) real-entry triggers per category today, newest first, with
+    symbol, strategy tag, skip status, reject flag (viability / money / other), the trigger price the attempt saw
+    (price_est, a share/premium price, never a capital figure) and the IST time, so the daily review can price each
+    missed trigger at +1 h / close. Read-only: no qty, notional or detail text (balance-free like the rest of
+    /entry-funnel). Category mapping is the same as the today block (tag_cats, else side)."""
+    with closing(get_db()) as conn:
+        rows = conn.execute(
+            "SELECT ts, symbol, side, status, price_est, strategy FROM real_trades "
+            "WHERE day = ? AND status LIKE 'skipped%' AND (detail IS NULL OR detail NOT LIKE ?) "
+            "ORDER BY ts DESC, id DESC LIMIT ?",
+            (day, REAL_EXIT_ROW_MARK + "%", int(limit) * max(len(out), 1))).fetchall()
+    for o in out.values():
+        o["recent_rejects"] = []
+    for ts, sym, side, status, price, strat in rows:
+        for c in (tag_cats.get(strat) or [("short_sell" if str(side).upper().startswith("S") else "buy")]):
+            lst = out.get(c, {}).get("recent_rejects")
+            if lst is None or len(lst) >= limit:
+                continue
+            lst.append({"symbol": sym, "strategy": strat, "status": status,
+                        "flag": _entry_reject_flag(status),
+                        "trigger_price": round(float(price), 2) if price is not None else None,
+                        "ist": (dt.datetime.utcfromtimestamp(float(ts))
+                                + dt.timedelta(minutes=IST_OFFSET_MIN)).strftime("%H:%M:%S IST")})
 
 
 def _paper_entries_since(since_ts: float) -> dict:
@@ -41281,6 +41391,7 @@ async def health():
             **_memory_pressure_check(trim=False), **_git_tier_push_status(),
             "loop_lag_s": round(time.time() - _loop_heartbeat_ts, 1), "watchdog_alarms": _WATCHDOG_STATE["alarms"],
             "slow_requests": _slow_requests_summary(),  # B-1911: requests > 2 s (wall incl. queueing), newest last
+            "render_egress": _egress_summary(),  # B-1902: bytes sent after gzip, IST day/month, vs the 25 GB plan
             "watchdog_alarms_today": _watchdog_alarms_today(),
             "watchdog_alarm_events_today": _watchdog_alarm_events_today(),
             # B-1361: Render logs are not readable from the dev container, so /health carries the alarm stacks itself
@@ -42311,7 +42422,11 @@ def _heal_swing_holding_core(kotak_trading_symbol: str, held: dict, order_rows: 
             r.get("trdSym") == kotak_trading_symbol and _is_triggered_stop_row(r, "S") for r in order_rows):
         return {"status": "already_protected - nothing placed"}  # B-1556: a triggered stop counts as protection
     # B-1337: never place a SELL SL on shares Kotak's order book shows sold today (holdings() lists them until T+1)
-    if _today_complete_delivery_sells(order_rows, {kotak_trading_symbol}).get(kotak_trading_symbol, 0) >= (held.get("qty") or 0) > 0:
+    # B-1975: "held" from _kotak_holdings_open_by_trdsym is ALREADY net of today's sells, so compare the sold count
+    # with the gross (pre-netting) holding; comparing with the net qty double-counted a partial sell (10 held, 5 sold
+    # -> net 5, sold 5 >= 5 -> the remaining 5 shares were left with no SL). No gross_qty -> old fail-safe compare.
+    _gross = held.get("gross_qty") or held.get("qty") or 0
+    if _today_complete_delivery_sells(order_rows, {kotak_trading_symbol}).get(kotak_trading_symbol, 0) >= _gross > 0:
         return {"status": "sold_today - nothing placed (Kotak order book shows a complete sell covering the holding)"}
     import kotak_real_orders
     symbol = f"{held['symbol']}.NS"
@@ -42673,7 +42788,7 @@ def _kotak_holdings_open_by_trdsym() -> dict | None:
                 continue
             trd_sym = f"{sym}-{row.get('series') or 'EQ'}"
             out[trd_sym] = {"qty": int(qty), "avg_price": float(row.get("averagePrice", 0) or 0) or None,
-                            "symbol": sym}
+                            "symbol": sym, "gross_qty": int(qty)}  # B-1975: pre-netting qty for the heal guard
         except (TypeError, ValueError):
             continue
     # B-303 (2026-10-07): holdings() lags delivery settlement (T+1), so a share

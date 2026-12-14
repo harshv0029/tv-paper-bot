@@ -169,7 +169,8 @@ def test_a_rejection_with_no_competing_order_still_gets_permanently_flagged():
         )
         conn.commit()
         with patch("kotak_real_orders.place_real_exit",
-                   return_value={"ok": False, "detail": _T1_REJECTION_DETAIL}):
+                   return_value={"ok": False, "detail": _T1_REJECTION_DETAIL}), \
+                patch("kotak_real_orders.cancel_all_open_sells", return_value={"ok": True, "cancelled": []}):  # B-1977
             main._maybe_place_real_exit(conn, "TESTSTOCK.NS")
         assert main._is_t1_restricted(conn, "TESTSTOCK.NS") is True
 

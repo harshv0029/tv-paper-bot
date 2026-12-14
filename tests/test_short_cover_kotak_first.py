@@ -55,6 +55,29 @@ def test_cover_sent_when_nse_open(monkeypatch):
     import kotak_real_orders
     sent = []
     monkeypatch.setattr(kotak_real_orders, "place_real_short_cover", lambda t, q: sent.append((t, q)) or {"ok": True, "order_id": "1"})
+    # B-1977: the cover goes out only after every open BUY is confirmed cancelled
+    monkeypatch.setattr(kotak_real_orders, "cancel_all_open_buys", lambda t, exit_qty=0, product=None: {"ok": True, "cancelled": []})
     main._maybe_place_real_short_exit(conn, "YESBANK.NS", reason="emergency test")
     assert sent == [("YESBANK-EQ", 20)]
     assert events[-1] == "confirmed"
+
+
+def test_cover_deferred_when_open_buy_not_cancelled_b1977(monkeypatch):
+    """B-1977: a live BUY stop that could not be cancelled + a market cover = a double buy. Defer the cover."""
+    conn = _short_conn()
+    monkeypatch.setattr(main, "_kotak_symbol_still_open_short", lambda t: True)
+    monkeypatch.setattr(main, "category_market_open", lambda cat, now=None: True)
+    events = []
+    monkeypatch.setattr(main, "_log_real_order_event", lambda *a, **k: events.append(a[3]))
+    import kotak_real_orders
+    sent = []
+    monkeypatch.setattr(kotak_real_orders, "place_real_short_cover", lambda t, q: sent.append((t, q)) or {"ok": True, "order_id": "1"})
+    seen = {}
+    monkeypatch.setattr(kotak_real_orders, "cancel_all_open_buys",
+                        lambda t, exit_qty=0, product=None: seen.update(q=exit_qty, p=product) or
+                        {"ok": False, "remaining": ["9"], "detail": "open buy order(s) still live after cancel"})
+    main._maybe_place_real_short_exit(conn, "YESBANK.NS", reason="emergency test")
+    assert sent == []
+    assert "cover_deferred" in events
+    assert seen == {"q": 20, "p": "MIS"}
+    assert conn.execute("SELECT COUNT(*) FROM real_positions_short").fetchone()[0] == 1

@@ -39,3 +39,28 @@ def test_partial_sell_leaves_remainder(monkeypatch):
 def test_heal_refuses_sold_today_holding():
     res = main._heal_swing_holding_core("YESBANK-EQ", {"qty": 20, "avg_price": 16.38, "symbol": "YESBANK"}, [YES_SOLD])
     assert res.get("status", "").startswith("sold_today")
+
+
+def test_partial_sell_remainder_is_healed_not_skipped_b1975(monkeypatch):
+    """B-1975: 10 held, 5 sold today -> the helper already nets to 5; the heal must not net the 5 sold AGAIN
+    (5 >= 5 -> 'sold_today') and leave the remaining 5 shares with no SL."""
+    hold10 = dict(YES_HOLD, quantity=10)
+    sold5 = dict(YES_SOLD, qty="5", fldQty="5")
+    fake = types.SimpleNamespace(holdings=lambda: {"data": [hold10]}, positions=lambda: {"data": []},
+                                 order_report=lambda *a, **k: {"data": [sold5]})
+    monkeypatch.setitem(__import__("sys").modules, "kotak_neo", fake)
+    held = main._kotak_holdings_open_by_trdsym()["YESBANK-EQ"]
+    assert held["qty"] == 5 and held["gross_qty"] == 10
+    import kotak_real_orders
+    placed = []
+    monkeypatch.setattr(kotak_real_orders, "place_real_swing_stop",
+                        lambda *a, **k: placed.append((a, k)) or {"stat": "Ok", "nOrdNo": "1"}, raising=False)
+    res = main._heal_swing_holding_core("YESBANK-EQ", held, [sold5])
+    assert not str(res.get("status", "")).startswith("sold_today"), res
+
+
+def test_full_sell_still_skipped_with_gross_qty_b1975():
+    held = {"qty": 0, "gross_qty": 20, "avg_price": 16.38, "symbol": "YESBANK"}
+    # qty 0 never reaches the heal in practice (helper drops it); a stale gross-only row still refuses
+    res = main._heal_swing_holding_core("YESBANK-EQ", dict(held, qty=20), [YES_SOLD])
+    assert res.get("status", "").startswith("sold_today")
