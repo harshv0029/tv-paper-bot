@@ -1,0 +1,119 @@
+{
+ "run": "49547464423",
+ "script": "scripts/mcx_live_replay.py",
+ "calls": "main._mcx_daily_flags",
+ "interval": "1d",
+ "cost": "ROUND_TRIP_COST_PCT 0.8%",
+ "stop": "none (atrnone; option premium trailing SL attached live)",
+ "note": "B-2023: transcribed from the job log (artifact download blocked by proxy) 2026-12-15; the 12 new cells of the all-variants wiring; registry_* are the research sweep row, for comparison only",
+ "rows": [
+  {
+   "tag": "rsi_reversal__gc__long__1d__atrnone__v1",
+   "direction": "long",
+   "n": 10,
+   "pfnet": 0.501,
+   "pfgross": null,
+   "registry_pfnet": 1.078,
+   "registry_n": 11
+  },
+  {
+   "tag": "supertrend__si__long__1d__atrnone__v1",
+   "direction": "long",
+   "n": 28,
+   "pfnet": 1.057,
+   "pfgross": null,
+   "registry_pfnet": 1.027,
+   "registry_n": 31
+  },
+  {
+   "tag": "keltner_channel_breakout__si__long__1d__atrnone__v1",
+   "direction": "long",
+   "n": 29,
+   "pfnet": 1.365,
+   "pfgross": null,
+   "registry_pfnet": 1.262,
+   "registry_n": 33
+  },
+  {
+   "tag": "rsi_reversal__cl__long__1d__atrnone__v1",
+   "direction": "long",
+   "n": 13,
+   "pfnet": 0.985,
+   "pfgross": null,
+   "registry_pfnet": 1.313,
+   "registry_n": 13
+  },
+  {
+   "tag": "bollinger_mean_reversion__cl__long__1d__atrnone__v1",
+   "direction": "long",
+   "n": 22,
+   "pfnet": 1.353,
+   "pfgross": null,
+   "registry_pfnet": 1.088,
+   "registry_n": 21
+  },
+  {
+   "tag": "bollinger_mean_reversion__cl__short__1d__atrnone__v1",
+   "direction": "short",
+   "n": 18,
+   "pfnet": 1.194,
+   "pfgross": null,
+   "registry_pfnet": 1.068,
+   "registry_n": 18
+  },
+  {
+   "tag": "supertrend__cl__short__1d__atrnone__v1",
+   "direction": "short",
+   "n": 13,
+   "pfnet": 1.332,
+   "pfgross": null,
+   "registry_pfnet": 1.362,
+   "registry_n": 12
+  },
+  {
+   "tag": "bollinger_mean_reversion__ng__long__1d__atrnone__v1",
+   "direction": "long",
+   "n": 14,
+   "pfnet": 2.53,
+   "pfgross": null,
+   "registry_pfnet": 2.034,
+   "registry_n": 14
+  },
+  {
+   "tag": "supertrend__ng__long__1d__atrnone__v1",
+   "direction": "long",
+   "n": 19,
+   "pfnet": 1.385,
+   "pfgross": null,
+   "registry_pfnet": 1.146,
+   "registry_n": 19
+  },
+  {
+   "tag": "sma_crossover__ng__short__1d__atrnone__v1",
+   "direction": "short",
+   "n": 30,
+   "pfnet": 0.983,
+   "pfgross": null,
+   "registry_pfnet": 1.099,
+   "registry_n": 32
+  },
+  {
+   "tag": "supertrend__ng__short__1d__atrnone__v1",
+   "direction": "short",
+   "n": 18,
+   "pfnet": 1.205,
+   "pfgross": null,
+   "registry_pfnet": 1.328,
+   "registry_n": 17
+  },
+  {
+   "tag": "donchian_breakout__ng__short__1d__atrnone__v1",
+   "direction": "short",
+   "n": 16,
+   "pfnet": 2.116,
+   "pfgross": null,
+   "registry_pfnet": 2.423,
+   "registry_n": 16
+  }
+ ]
+}
