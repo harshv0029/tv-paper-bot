@@ -86912,7 +86912,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 338884.0, \"oi_change\": 260290.0, \"oi_build\": \"short_buildup\", \"oi_change_basis\": \"since 09:18 IST\", \"iv_pct\": 26.53, \"delta\": -0.3599, \"gamma\": 0.002623, \"theta_per_day\": -168.0174, \"vega_per_vol_pt\": 2.0109, \"theta_frac\": 4.7936, \"days_to_expiry\": 0.16, \"chg15_pct\": 42.48, \"chg5_pct\": 20.24, \"score\": 34.4, \"leverage\": 265.95}, \"index_pct\": -0.12, \"nifty_pct\": -0.12, \"rank\": -1, \"gate\": \"atmchain_v1\"}",
    "trough_price": 35.05,
    "price_path": "[[1797315215.6, 35.05]]"
+  },
+  {
+   "tag": "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm__long_opt__5m__trail2_hold15__v1",
+   "day": "2026-12-15",
+   "status": "open",
+   "contract": "FINNIFTY 29000 PE 29-Dec-2026",
+   "underlying": "FINNIFTY",
+   "option_type": "PE",
+   "opened_ts": 1797315312.2517507,
+   "entry_price": 461.25,
+   "peak_price": 461.25,
+   "stop_price": 452.025,
+   "last_price": 461.25,
+   "last_ts": 1797315312.2517507,
+   "entry_pchange": 7.58,
+   "open_reason": "ATM+3 FINNIFTY (ATM 28850.0) best score 6.33 of all ATM +-10 legs, 1024 contracts, index -0.47% / NIFTY -0.14%, gate atmchain_v1; OI short_covering, IV 18.4%, delta -0.5251, theta -11.9158/day (2.6% of premium); 5m 5.06% / 15m 3.81% / 1h None%, IV vs index median 18.43%, 14.16 days to expiry, OI change -46.0 (since 09:15 IST)",
+   "close_ts": null,
+   "close_price": null,
+   "close_reason": null,
+   "gross_pct": null,
+   "net_pct": null,
+   "stop_at_exit": null,
+   "observed_exit_price": null,
+   "observed_net_pct": null,
+   "entry_meta": "{\"metrics\": {\"oi\": 656.0, \"oi_change\": -46.0, \"oi_build\": \"short_covering\", \"oi_change_basis\": \"since 09:15 IST\", \"iv_pct\": 18.4, \"delta\": -0.5251, \"gamma\": 0.000381, \"theta_per_day\": -11.9158, \"vega_per_vol_pt\": 22.6153, \"theta_frac\": 0.0258, \"days_to_expiry\": 14.16, \"chg15_pct\": 3.81, \"chg5_pct\": 5.06, \"score\": 6.33, \"leverage\": 32.83}, \"index_pct\": -0.47, \"nifty_pct\": -0.14, \"rank\": 3, \"gate\": \"atmchain_v1\"}",
+   "trough_price": 461.25,
+   "price_path": "[[1797315312.3, 461.25]]"
   }
  ],
- "synced_at_utc": "2026-12-15T06:14:36Z"
+ "synced_at_utc": "2026-12-15T06:16:07Z"
 }
