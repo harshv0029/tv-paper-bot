@@ -174263,7 +174263,19 @@
    "prev_state": "Rs194.98",
    "new_state": "Rs190.23 (modified in place)",
    "detail": "reason: trailing stop-loss tightened; same order modified, no gap without a stop (B-1737)"
+  },
+  {
+   "id": 28663,
+   "ts": 1797321465.0641794,
+   "symbol": "GAIL.NS",
+   "kotak_trading_symbol": "GAIL-EQ",
+   "leg": "sl",
+   "event": "moved",
+   "order_id": "261215000565747",
+   "prev_state": "Rs190.23",
+   "new_state": "Rs189.91 (modified in place)",
+   "detail": "reason: trailing stop-loss tightened; same order modified, no gap without a stop (B-1737)"
   }
  ],
- "synced_at_utc": "2026-12-15T07:43:05Z"
+ "synced_at_utc": "2026-12-15T07:58:01Z"
 }
