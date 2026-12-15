@@ -174239,7 +174239,19 @@
    "prev_state": "no position",
    "new_state": "short 1 @ Rs189.26",
    "detail": "reason: paper short entry signal from strategy news_event__confirmed__short__1d__v1 passed the PFnet gate"
+  },
+  {
+   "id": 28661,
+   "ts": 1797320195.1362393,
+   "symbol": "GAIL.NS",
+   "kotak_trading_symbol": "GAIL-EQ",
+   "leg": "short_sl",
+   "event": "placed",
+   "order_id": "261215000565747",
+   "prev_state": "none",
+   "new_state": "resting BUY trigger Rs194.98",
+   "detail": "reason: resting buy-stop placed so the open short is protected"
   }
  ],
- "synced_at_utc": "2026-12-15T07:36:41Z"
+ "synced_at_utc": "2026-12-15T07:37:24Z"
 }
