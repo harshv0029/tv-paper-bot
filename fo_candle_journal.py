@@ -24,6 +24,8 @@ import json
 import time
 from datetime import datetime, timedelta, timezone
 
+from upstash_codec import pack, unpack  # B-2005: chunks stored zlib+base64, plain chunks still read
+
 PREFIX = "tv_paper_bot:focandles:v1"
 CHUNK_CHARS = 600_000
 ROWS_PER_CHUNK = 2000        # B-1568: row-aligned chunks (time order) so appended bars re-send only the tail chunks
@@ -138,7 +140,7 @@ def sync_to_remote(conn, get, set_, now: float | None = None, del_=None) -> int:
         hashes = [hashlib.sha256(c.encode()).hexdigest() for c in chunks]
         for i, chunk in enumerate(chunks):
             if i >= len(prev) or prev[i] != hashes[i]:
-                set_(_key(day, f"r{i}"), chunk)  # own keys: an old-format meta never points here
+                set_(_key(day, f"r{i}"), pack(chunk))  # B-2005 compressed; hashes stay on the raw JSON. own keys: an old-format meta never points here
         set_(_key(day, "meta"), json.dumps({"format": "rowchunks", "chunks": len(chunks), "rows": len(rows),
                                             "synced_at": now}))
         _last_hash[(day, "chunks")] = hashes
@@ -170,7 +172,7 @@ def _read_parts(get, day: str, meta: dict):
         part = get(_key(day, f"{pfx}{i}"))
         if part is None:
             return None
-        parts.append(part)
+        parts.append(unpack(part))  # B-2005
     return parts
 
 
@@ -249,5 +251,5 @@ def export_day_page(get, day: str, start: int = 0, n: int = 0, workers: int = 6)
     for part in parts:
         if part is None:
             return {"rows": [], "chunks_total": total, "complete": False}
-        rows.extend(json.loads(part))
+        rows.extend(json.loads(unpack(part)))  # B-2005
     return {"rows": [dict(zip(COLUMNS, r)) for r in rows], "chunks_total": total, "complete": True}

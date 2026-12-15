@@ -3120,3 +3120,23 @@ Profit-booking / exit takeaway: exits that look spectacular in pooled stats (hug
   the last finished session instead (B-1971).
 - Profit-booking / exit takeaway: on wide-stop swings the binding cost is the flat DP charge at exit, not the stop; size must
   clear the DP floor or the trade should not be taken.
+
+### 2026-12-14 daily review: deploy cost and tiny shorts
+- Two market-hours deploys (13:40, 14:18 IST) each re-hydrated ~100 MB from Upstash and slowed the F&O pass to 226 s and
+  the equity sweep to 281 s for ~45 min; the day's Upstash budget ran out at 14:21 IST. A mid-session deploy costs both.
+- chan_kalman band_mr shorts were right on direction 3/3 but grossed Rs77 on Rs14.4k notional against ~Rs115 costs.
+- Profit-booking / exit takeaway: a quick mean-reversion cover that captures 0.1-1% cannot clear 0.8% costs; judge the
+  short tags on net per trade at n >= 20 before any exit change.
+
+### 2026-12-14 View 5 news daily learning
+- 495 headlines seen over 3 days; 0 real news trades; 1 paper entry (PATANJALI 15:18 IST, confirmed long); its 1-share real
+  leg was skipped on the DP floor. pass_state: 14 passes, 0 errors. Paper record: long 4 closed, 25% win, PFnet 1.40.
+- Profit-booking / exit takeaway: no exit data today; keep the 1d hold and judge on n >= 20.
+
+### 2026-12-15 Weekly context review (B-2013)
+Always-loaded text is already lean (CLAUDE.md about 3k tokens); the remaining waste is unused connector tool lists and hand-parsing live logs. Under the code-permission thumb rule, helper scripts are code and need the user's yes, so the weekly review can only propose them.
+Profit-booking / exit takeaway: none (process entry); faster live-log checks shorten the time to diagnose sizing bugs like B-2012 that hide buying power.
+
+### 2026-12-15 View 6 single-leg options review (B-2014)
+3,105 paper trades over 12 days: PF 1.09 overall, carried by 3 trend days; median trade loses. Entries chase a 5-minute burst that is usually already over (median best rise after entry +0.67%). NIFTY is the only clearly positive index; FINNIFTY/MIDCPNIFTY lose mostly through stale quotes (thin books). Expiry-day buys lose. A trend-day classifier is the most promising lever; twelve days is too short to change real rules.
+Profit-booking / exit takeaway: time exits at 15-30 min beat the trailing SL in this sample, and winners give back about 4 points from the peak; test time-first exits and a trail that arms only after +1R.

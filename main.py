@@ -38572,7 +38572,8 @@ def _viable_stack_remote_raw():
     c = _VIABLE_STACK_RAW_CACHE
     if c["raw"] is not None and time.time() - c["ts"] < _VIABLE_STACK_RAW_TTL:
         return c["raw"]
-    raw = _upstash_get(_VIABLE_STACK_REDIS_KEY)
+    from upstash_codec import unpack  # B-2005: the key is stored zlib+base64 (plain JSON still read)
+    raw = unpack(_upstash_get(_VIABLE_STACK_REDIS_KEY))
     c.update(raw=raw, ts=time.time())
     return raw
 
@@ -38615,9 +38616,10 @@ def _viable_stack_push_direct(allow_drop: bool = False) -> bool:
         if not allow_drop and _VIABLE_STACK_RAW_CACHE["raw"] == payload:  # B-1806: remote already holds it, no SET
             st.update(last_push_ok=True, last_push_ts=time.time(), last_error=None, last_local_sig=local_sig)
             return True
-        _upstash_set(_VIABLE_STACK_REDIS_KEY, payload)
+        from upstash_codec import pack, unpack
+        _upstash_set(_VIABLE_STACK_REDIS_KEY, pack(payload))  # B-2005: ~3.4 MB JSON -> compressed
         # B-1698: lean mode trusts the SET's 200 (raise_for_status) instead of a ~3 MB read-back GET
-        ok = True if _upstash_lean() else _upstash_get(_VIABLE_STACK_REDIS_KEY) == payload
+        ok = True if _upstash_lean() else unpack(_upstash_get(_VIABLE_STACK_REDIS_KEY)) == payload
         _VIABLE_STACK_RAW_CACHE.update(raw=payload if ok else None, ts=time.time())
         st.update(last_push_ok=ok, last_push_ts=time.time(), last_error=None if ok else "read-back mismatch",
                   last_local_sig=local_sig if ok else None)

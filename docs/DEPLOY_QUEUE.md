@@ -6,6 +6,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
+| B-2005 Upstash compression (viable stack + option candle chunks) | 5dad2d717 | 2026-12-14 ~17:10 IST, user 'Yes' to queue for 08:30 IST | No (storage format only). 15-Dec 08:30 run skipped: task fired 08:41 IST, full suite red at 08:49 (tests/test_viable_stack_never_empty.py::test_git_file_restores_empty_stack, 21 rows vs 1; passes alone, order-dependent, B-2015). Carried to 16-Dec. |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
@@ -55,3 +56,4 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 | 2026-12-14 12:53 IST | B-1974 (attempts_today split: stock legs vs View 6 legs) | Deployed: run 49234725084 success, boot 12:57:53 IST on 568ad5196 (contains 201e02b60), RSS 64.4%; both lists live (attempts_today_v6 60 rows). Gap: the 53 index skipped_not_option_pool rows carry leg_key <CONTRACT>:SETUP (B-321 per-strike scan), not V6:, so they still land in the stock list (fix proposed) |
 | 2026-12-14 13:13 IST | B-1902 + B-1898 + B-1739 (egress meter on /health, order-log dedupe, /entry-funnel?rejects=N) in 3f7f2e90a | DEPLOYED 13:40 IST on user 'Deploy all' together with 13eb8db42 (see next row) |
 | 2026-12-14 13:36 IST | B-1975 + B-1976 + B-1977 + B-2002 + B-1974 :SETUP in 13eb8db42 (user 'Deploy all', market hours) | DEPLOYED: run 49241036705 success; boot_ist 13:40:33 IST; commit 8d73af74b (contains 13eb8db42 and 3f7f2e90a); rss_pct 60.5, memory ok; unprotected_positions [] |
+| 2026-12-14 14:14 IST | Batch A+B (B-1978, B-1979, B-1980, B-1981, B-1982, B-1984, B-1986) in 1d807e070 (user 'Build n deploy batch a' + 'Deploy both in one go', market hours) | DEPLOYED: run 49247027535 success; boot_ist 14:18:29 IST; commit 2a5deac9eed6 (contains 1d807e070); rss_pct 62.4, memory ok; unprotected_positions [] (re-checked 14:25 IST) |
