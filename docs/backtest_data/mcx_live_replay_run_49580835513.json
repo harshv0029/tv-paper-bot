@@ -1,0 +1,152 @@
+{
+ "run": "49580835513",
+ "job": "152671471737",
+ "source": "mcx-live-replay.yml job log (artifact store unreachable from the container), transcribed 2026-12-15 IST",
+ "note": "Re-run of run 49547464423's 12 cells with win % and avg held days logged; avg_held_hrs = days x 6.25 (1d rate). Small PFnet drift vs 49547464423 is proxy-data refresh.",
+ "rows": [
+  {
+   "tag": "rsi_reversal__gc__long__1d__atrnone__v1",
+   "direction": "long",
+   "n": 10,
+   "pfnet": 0.495,
+   "pfgross": null,
+   "win_pct": 60.0,
+   "avg_held_days": 42.7,
+   "avg_held_hrs": 266.88,
+   "registry_pfnet": 1.078,
+   "registry_n": 11
+  },
+  {
+   "tag": "supertrend__si__long__1d__atrnone__v1",
+   "direction": "long",
+   "n": 28,
+   "pfnet": 1.054,
+   "pfgross": null,
+   "win_pct": 35.7,
+   "avg_held_days": 23.04,
+   "avg_held_hrs": 144.0,
+   "registry_pfnet": 1.027,
+   "registry_n": 31
+  },
+  {
+   "tag": "keltner_channel_breakout__si__long__1d__atrnone__v1",
+   "direction": "long",
+   "n": 29,
+   "pfnet": 1.365,
+   "pfgross": null,
+   "win_pct": 34.5,
+   "avg_held_days": 17.38,
+   "avg_held_hrs": 108.62,
+   "registry_pfnet": 1.262,
+   "registry_n": 33
+  },
+  {
+   "tag": "rsi_reversal__cl__long__1d__atrnone__v1",
+   "direction": "long",
+   "n": 13,
+   "pfnet": 0.962,
+   "pfgross": null,
+   "win_pct": 38.5,
+   "avg_held_days": 56.54,
+   "avg_held_hrs": 353.38,
+   "registry_pfnet": 1.313,
+   "registry_n": 13
+  },
+  {
+   "tag": "bollinger_mean_reversion__cl__long__1d__atrnone__v1",
+   "direction": "long",
+   "n": 22,
+   "pfnet": 1.275,
+   "pfgross": null,
+   "win_pct": 72.7,
+   "avg_held_days": 14.5,
+   "avg_held_hrs": 90.62,
+   "registry_pfnet": 1.088,
+   "registry_n": 21
+  },
+  {
+   "tag": "bollinger_mean_reversion__cl__short__1d__atrnone__v1",
+   "direction": "short",
+   "n": 18,
+   "pfnet": 1.194,
+   "pfgross": null,
+   "win_pct": 55.6,
+   "avg_held_days": 13.33,
+   "avg_held_hrs": 83.31,
+   "registry_pfnet": 1.068,
+   "registry_n": 18
+  },
+  {
+   "tag": "supertrend__cl__short__1d__atrnone__v1",
+   "direction": "short",
+   "n": 13,
+   "pfnet": 1.365,
+   "pfgross": null,
+   "win_pct": 69.2,
+   "avg_held_days": 55.38,
+   "avg_held_hrs": 346.12,
+   "registry_pfnet": 1.362,
+   "registry_n": 12
+  },
+  {
+   "tag": "bollinger_mean_reversion__ng__long__1d__atrnone__v1",
+   "direction": "long",
+   "n": 14,
+   "pfnet": 2.53,
+   "pfgross": null,
+   "win_pct": 64.3,
+   "avg_held_days": 13.71,
+   "avg_held_hrs": 85.69,
+   "registry_pfnet": 2.034,
+   "registry_n": 14
+  },
+  {
+   "tag": "supertrend__ng__long__1d__atrnone__v1",
+   "direction": "long",
+   "n": 19,
+   "pfnet": 1.405,
+   "pfgross": null,
+   "win_pct": 47.4,
+   "avg_held_days": 36.53,
+   "avg_held_hrs": 228.31,
+   "registry_pfnet": 1.146,
+   "registry_n": 19
+  },
+  {
+   "tag": "sma_crossover__ng__short__1d__atrnone__v1",
+   "direction": "short",
+   "n": 30,
+   "pfnet": 0.983,
+   "pfgross": null,
+   "win_pct": 36.7,
+   "avg_held_days": 19.2,
+   "avg_held_hrs": 120.0,
+   "registry_pfnet": 1.099,
+   "registry_n": 32
+  },
+  {
+   "tag": "supertrend__ng__short__1d__atrnone__v1",
+   "direction": "short",
+   "n": 18,
+   "pfnet": 1.205,
+   "pfgross": null,
+   "win_pct": 44.4,
+   "avg_held_days": 30.17,
+   "avg_held_hrs": 188.56,
+   "registry_pfnet": 1.328,
+   "registry_n": 17
+  },
+  {
+   "tag": "donchian_breakout__ng__short__1d__atrnone__v1",
+   "direction": "short",
+   "n": 16,
+   "pfnet": 2.116,
+   "pfgross": null,
+   "win_pct": 50.0,
+   "avg_held_days": 26.0,
+   "avg_held_hrs": 162.5,
+   "registry_pfnet": 2.423,
+   "registry_n": 16
+  }
+ ]
+}
