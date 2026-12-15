@@ -2362,8 +2362,20 @@
    "buy_amt": 12904.36,
    "sell_qty": 68.0,
    "sell_amt": 12788.76,
-   "updated_at": 1797307279.7052858
+   "updated_at": 1797307591.427262
+  },
+  {
+   "day": "2026-12-15",
+   "trdsym": "IDEA-EQ",
+   "prod": "MIS",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 389.0,
+   "sell_amt": 4551.3,
+   "updated_at": 1797307591.427262
   }
  ],
- "synced_at_utc": "2026-12-15T04:01:27Z"
+ "synced_at_utc": "2026-12-15T04:08:51Z"
 }
