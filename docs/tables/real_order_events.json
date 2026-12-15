@@ -174083,7 +174083,43 @@
    "prev_state": "long 68 @ Rs189.77",
    "new_state": "cancel resting SL/target, then market SELL to be sent to Kotak",
    "detail": "reason: news_exit: confirmed news against a long: 'downgrades' reported by cnbctv18, ndtvprofit; stock news score -0.255 - GAIL Shares Rally 43%, But JPMorgan Downgrades To Neutral On March Quarter Margin Risk - NDTV Profit"
+  },
+  {
+   "id": 28648,
+   "ts": 1797307186.2589786,
+   "symbol": "GAIL.NS",
+   "kotak_trading_symbol": "GAIL-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261215000064228",
+   "prev_state": "resting",
+   "new_state": "cancelled (position exiting)",
+   "detail": "reason: news_exit: confirmed news against a long: 'downgrades' reported by cnbctv18, ndtvprofit; stock news score -0.255 - GAIL Shares Rally 43%, But JPMorgan Downgrades To Neutral On March Quarter Margin Risk - NDTV Profit"
+  },
+  {
+   "id": 28649,
+   "ts": 1797307195.2688828,
+   "symbol": "GAIL.NS",
+   "kotak_trading_symbol": "GAIL-EQ",
+   "leg": "exit",
+   "event": "confirmed",
+   "order_id": "261215000092692",
+   "prev_state": "long 68 @ Rs189.77",
+   "new_state": "closed, 68 @ Rs188.07",
+   "detail": "reason: news_exit: confirmed news against a long: 'downgrades' reported by cnbctv18, ndtvprofit; stock news score -0.255 - GAIL Shares Rally 43%, But JPMorgan Downgrades To Neutral On March Quarter Margin Risk - NDTV Profit"
+  },
+  {
+   "id": 28650,
+   "ts": 1797307199.8685834,
+   "symbol": "GAIL.NS",
+   "kotak_trading_symbol": "GAIL-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band__long__5m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2\", \"opened_at\": 1797306797.974353, \"day\": \"2026-12-15\", \"entry_price\": 189.77, \"stop_loss\": null, \"qty\": 68}}"
   }
  ],
- "synced_at_utc": "2026-12-15T03:59:47Z"
+ "synced_at_utc": "2026-12-15T04:00:30Z"
 }
