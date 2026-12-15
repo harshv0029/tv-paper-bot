@@ -86439,7 +86439,7 @@
    "peak_price": 594.3,
    "stop_price": 582.414,
    "last_price": 594.3,
-   "last_ts": 1797314415.2621033,
+   "last_ts": 1797314549.2650704,
    "entry_pchange": 11.86,
    "open_reason": "FINNIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 192 contracts, index -0.37% / NIFTY -0.1%, gate basic on atm10_top5; OI long_buildup, IV 19.96%, delta -0.5811, theta -12.5626/day (2.1% of premium)",
    "close_ts": null,
@@ -86452,7 +86452,7 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 90.0, \"oi_change\": 6.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:24 IST\", \"iv_pct\": 19.96, \"delta\": -0.5811, \"gamma\": 0.000344, \"theta_per_day\": -12.5626, \"vega_per_vol_pt\": 22.2221, \"theta_frac\": 0.0211, \"days_to_expiry\": 14.17}, \"index_pct\": -0.37, \"nifty_pct\": -0.1, \"rank\": 30, \"gate\": \"basic\"}",
    "trough_price": 594.3,
-   "price_path": "[[1797314268.7,594.3],[1797314372.2,594.3],[1797314415.3,594.3]]"
+   "price_path": "[[1797314268.7,594.3],[1797314372.2,594.3],[1797314415.3,594.3],[1797314489.0,594.3],[1797314496.7,594.3],[1797314536.2,594.3],[1797314549.3,594.3]]"
   },
   {
    "tag": "fno_mostactive_momo__top3_max_gain_oigreeks__long_opt__5m__trail2__v1",
@@ -86466,7 +86466,7 @@
    "peak_price": 594.3,
    "stop_price": 582.414,
    "last_price": 594.3,
-   "last_ts": 1797314415.272665,
+   "last_ts": 1797314549.7291152,
    "entry_pchange": 11.86,
    "open_reason": "FINNIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 192 contracts, index -0.38% / NIFTY -0.12%, gate oigreeks on atm10_top5; OI long_buildup, IV 20.1%, delta -0.5786, theta -12.7078/day (2.1% of premium)",
    "close_ts": null,
@@ -86479,8 +86479,8 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 90.0, \"oi_change\": 6.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:24 IST\", \"iv_pct\": 20.1, \"delta\": -0.5786, \"gamma\": 0.000342, \"theta_per_day\": -12.7078, \"vega_per_vol_pt\": 22.2531, \"theta_frac\": 0.0214, \"days_to_expiry\": 14.17}, \"index_pct\": -0.38, \"nifty_pct\": -0.12, \"rank\": 30, \"gate\": \"oigreeks\"}",
    "trough_price": 594.3,
-   "price_path": "[[1797314415.3, 594.3]]"
+   "price_path": "[[1797314415.3,594.3],[1797314489.2,594.3],[1797314497.5,594.3],[1797314536.3,594.3],[1797314549.7,594.3]]"
   }
  ],
- "synced_at_utc": "2026-12-15T06:01:11Z"
+ "synced_at_utc": "2026-12-15T06:02:45Z"
 }
