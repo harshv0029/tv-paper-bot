@@ -92,7 +92,9 @@ def test_wiring_sources_present_and_macddiv_in_swing_1h_pass():
     one_h = inspect.getsource(main._macddiv_long_1h_try_entry)
     assert "_is_strategy_wired" in one_h and "_maybe_place_real_swing_entry" in one_h
     assert "stop_loss" in one_h and "macddiv_long_cell_signal" in one_h
-    assert "_hourly_with_str_date" in inspect.getsource(main._run_long_swing_1h_pass)
+    # B-2016: the pass reads its hourly frame through _swing_1h_long_frame, which still drops the forming bar
+    assert "_swing_1h_long_frame" in inspect.getsource(main._run_long_swing_1h_pass)
+    assert "_hourly_with_str_date" in inspect.getsource(main._swing_1h_long_frame)
     src = inspect.getsource(main._chan_shape_try_entry)
     assert ("_is_strategy_viable_for_real_money" in src or "_is_strategy_wired" in src) and "_maybe_place_real_swing_entry" in src
     real = (inspect.getsource(main._maybe_place_real_swing_entry) + inspect.getsource(main._swing_long_entry_filled))  # B-1949 post-fill helper

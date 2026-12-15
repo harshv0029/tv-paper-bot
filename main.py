@@ -33804,6 +33804,35 @@ def _pl1d_long_4h_try_entry(conn, symbol, df1h, capital, risk_pct, fx=1.0, now=N
     return None
 
 
+def _swing_1h_long_frame(fetch, symbol):
+    """B-2016: ONE hourly download per symbol for the long 1h pass. With book cells wired, the BOOK_BARS_PERIOD
+    (150d) frame is fetched (the same cache key _book_bars_frames reads, so its fetch is a cache hit) and the 60d
+    cells get its last 60 calendar days, the window Yahoo's range=60d returns. Falls back to the old 60d fetch when
+    the long fetch fails or its slice has < 60 bars. Before: 60d + 150d = two Yahoo calls per symbol, 735 s a pass."""
+    if BOOK_BARS_CELLS:
+        try:
+            cut = _last_days_slice(fetch(symbol, BOOK_BARS_PERIOD, "1h"), 60)
+            if cut is not None and len(cut) >= 60:
+                return _hourly_with_str_date(cut)
+        except Exception:  # noqa: BLE001
+            pass
+    return _hourly_with_str_date(fetch(symbol, "60d", "1h"))
+
+
+def _last_days_slice(df, days, now_utc=None):
+    """Rows of a bar frame whose timestamp (Date column, else index) is within the last `days` days of now.
+    Naive timestamps are read as IST. None if the frame is empty or has no readable timestamps."""
+    if df is None or len(df) == 0:
+        return None
+    ts = pd.to_datetime(pd.Series(df["Date"].values if "Date" in df.columns else df.index), errors="coerce")
+    if ts.isna().all():
+        return None
+    if getattr(ts.dt, "tz", None) is None:
+        ts = ts.dt.tz_localize("Asia/Kolkata")
+    now_utc = now_utc if now_utc is not None else pd.Timestamp.now(tz="UTC")
+    return df[(ts >= now_utc - pd.Timedelta(days=days)).values]
+
+
 def _run_long_swing_1h_pass(conn, symbols, capital, today, done_syms, fetch=None):
     """1h leg of the LONG swing engine: exits for open macddiv cells first, then entries. Hourly bars with the
     still-forming bar dropped. Never raises per symbol."""
@@ -33815,13 +33844,13 @@ def _run_long_swing_1h_pass(conn, symbols, capital, today, done_syms, fetch=None
                                     and pos["strategy"] not in SWING_LONG_4H_TAGS and pos["strategy"] not in ISLAND_TFS_LONG_1H_TAGS and pos["strategy"] not in BOOK_BARS_CELLS) \
                     or (pos is None and symbol in done_syms):
                 try:  # B-1275: another engine's position / done today: every 1h cell still scanned + trigger evaluated, no order
-                    _df_scan = _hourly_with_str_date(fetch(symbol, "60d", "1h"))
+                    _df_scan = _swing_1h_long_frame(fetch, symbol)  # B-2016: one download per symbol
                     if _df_scan is not None and len(_df_scan) >= 60:
                         _scan_only_1h_long_cells(_df_scan, count=True, evaluate=True)
                 except Exception:
                     pass
                 continue
-            df = _hourly_with_str_date(fetch(symbol, "60d", "1h"))  # one 1h fetch per symbol per pass, shared by every 1h cell
+            df = _swing_1h_long_frame(fetch, symbol)  # B-2016: ONE 1h download per symbol per pass, shared by every 1h cell
             if df is None or len(df) < 60:
                 continue
             if pos is None:
@@ -41210,6 +41239,7 @@ def _memory_pressure_check(now_mb=None, trim=True) -> dict:
             print(f"[memory] trim failed (non-fatal): {e}")
     return {"memory_level": level, "memory_pct_now": pct, "memory_warn_pct": RSS_WARN_PCT,
             "memory_trims": _MEMORY_STATE["trims"], "stage_rss": _stage_rss_snapshot(),
+            "rss_peak_event": dict(_RSS_PEAK),  # B-2016
             "memory_guard": dict(_MEMORY_GUARD_STATE)}  # B-1619
 
 
@@ -41227,15 +41257,33 @@ def _current_rss_mb() -> float | None:
     try:
         with open("/proc/self/statm") as f:
             pages = int(f.read().split()[1])
-        return round(pages * os.sysconf("SC_PAGE_SIZE") / 1048576, 1)
+        mb = round(pages * os.sysconf("SC_PAGE_SIZE") / 1048576, 1)
     except Exception:
         return None
+    _note_rss_peak(mb)
+    return mb
+
+
+def _note_rss_peak(mb) -> None:
+    """B-2016: remember WHEN the highest current RSS since boot was seen and which _stage_rss stages were running.
+    /health rss_mb is ru_maxrss (a peak with no time), and no stage boundary saw the 1,740 MB peak of 15-Dec.
+    Read-only bookkeeping; never raises."""
+    try:
+        if mb is None or (_RSS_PEAK["mb"] is not None and mb <= _RSS_PEAK["mb"]):
+            return
+        _RSS_PEAK.update(mb=mb, ist=(dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=5, minutes=30)).strftime("%H:%M:%S IST"),
+                         stages=sorted(k for k, n in _STAGE_ACTIVE.items() if n > 0),
+                         prefetch_active=_PREFETCH_ACTIVE["n"])
+    except Exception:  # noqa: BLE001
+        pass
 
 
 # B-1447: RSS before/after each swing-scan stage and each tick prefetch, to find which stage drives the 85-87%
 # peaks (measure first, no blind constant change). Read-only bookkeeping: never trims, never blocks.
 _STAGE_RSS: dict = {}
 _PREFETCH_ACTIVE = {"n": 0}
+_STAGE_ACTIVE: dict = {}  # B-2016: stage -> number of runs in flight
+_RSS_PEAK: dict = {"mb": None, "ist": None, "stages": [], "prefetch_active": 0}  # B-2016
 
 
 @contextlib.contextmanager
@@ -41244,10 +41292,12 @@ def _stage_rss(stage: str, prefetch: bool = False):
     overlap = _PREFETCH_ACTIVE["n"] > 0
     if prefetch:
         _PREFETCH_ACTIVE["n"] += 1
+    _STAGE_ACTIVE[stage] = _STAGE_ACTIVE.get(stage, 0) + 1  # B-2016
     t0 = time.time()
     try:
         yield
     finally:
+        _STAGE_ACTIVE[stage] = max(0, _STAGE_ACTIVE.get(stage, 1) - 1)
         if prefetch:
             _PREFETCH_ACTIVE["n"] = max(0, _PREFETCH_ACTIVE["n"] - 1)
         overlap = overlap or (not prefetch and _PREFETCH_ACTIVE["n"] > 0)
