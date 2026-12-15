@@ -83844,10 +83844,10 @@
    "option_type": "CE",
    "opened_ts": 1797306465.3469095,
    "entry_price": 614.5,
-   "peak_price": 658.25,
-   "stop_price": 645.085,
-   "last_price": 658.25,
-   "last_ts": 1797306621.6247952,
+   "peak_price": 696.65,
+   "stop_price": 682.717,
+   "last_price": 696.65,
+   "last_ts": 1797306701.4413126,
    "entry_pchange": 33.17,
    "open_reason": "SENSEX ATM +-10 leg (best None% 5-min rise of the passing legs), 13106 contracts, index 0.26% / NIFTY 0.33%, gate basic on atm10_top5; OI flat, IV 17.81%, delta 0.5894, theta -111.0895/day (18.1% of premium)",
    "close_ts": null,
@@ -83860,8 +83860,35 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 16112.0, \"oi_change\": 0.0, \"oi_build\": \"flat\", \"oi_change_basis\": \"since 09:15 IST\", \"iv_pct\": 17.81, \"delta\": 0.5894, \"gamma\": 0.000327, \"theta_per_day\": -111.0895, \"vega_per_vol_pt\": 25.9484, \"theta_frac\": 0.1808, \"days_to_expiry\": 2.26}, \"index_pct\": 0.26, \"nifty_pct\": 0.33, \"rank\": 17, \"gate\": \"basic\"}",
    "trough_price": 614.5,
-   "price_path": "[[1797306465.3,614.5],[1797306561.0,632.25],[1797306603.3,632.25],[1797306615.8,632.25],[1797306621.6,658.25]]"
+   "price_path": "[[1797306465.3,614.5],[1797306561.0,632.25],[1797306603.3,632.25],[1797306615.8,632.25],[1797306621.6,658.25],[1797306701.4,696.65]]"
+  },
+  {
+   "tag": "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm__long_opt__5m__trail2_hold15__v1",
+   "day": "2026-12-15",
+   "status": "open",
+   "contract": "SENSEX 85200 CE 17-Dec-2026",
+   "underlying": "SENSEX",
+   "option_type": "CE",
+   "opened_ts": 1797306739.84815,
+   "entry_price": 351.0,
+   "peak_price": 351.0,
+   "stop_price": 343.98,
+   "last_price": 351.0,
+   "last_ts": 1797306739.84815,
+   "entry_pchange": 43.56,
+   "open_reason": "ATM+3 SENSEX (ATM 84900.0) best score 14.5867 of all ATM +-10 legs, 27469 contracts, index 0.35% / NIFTY 0.33%, gate atmchain_v1; OI long_buildup, IV 17.75%, delta 0.4131, theta -108.448/day (30.9% of premium); 5m 10.94% / 15m 10.94% / 1h None%, IV vs index median 18.04%, 2.26 days to expiry, OI change 2202.0 (since 09:15 IST)",
+   "close_ts": null,
+   "close_price": null,
+   "close_reason": null,
+   "gross_pct": null,
+   "net_pct": null,
+   "stop_at_exit": null,
+   "observed_exit_price": null,
+   "observed_net_pct": null,
+   "entry_meta": "{\"metrics\": {\"oi\": 11317.0, \"oi_change\": 2202.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:15 IST\", \"iv_pct\": 17.75, \"delta\": 0.4131, \"gamma\": 0.000329, \"theta_per_day\": -108.448, \"vega_per_vol_pt\": 25.9893, \"theta_frac\": 0.309, \"days_to_expiry\": 2.26, \"chg15_pct\": 10.94, \"chg5_pct\": 10.94, \"score\": 14.5867, \"leverage\": 99.92}, \"index_pct\": 0.35, \"nifty_pct\": 0.33, \"rank\": 3, \"gate\": \"atmchain_v1\"}",
+   "trough_price": 351.0,
+   "price_path": "[[1797306739.8, 351.0]]"
   }
  ],
- "synced_at_utc": "2026-12-15T03:51:32Z"
+ "synced_at_utc": "2026-12-15T03:53:27Z"
 }
