@@ -174275,7 +174275,31 @@
    "prev_state": "Rs190.23",
    "new_state": "Rs189.91 (modified in place)",
    "detail": "reason: trailing stop-loss tightened; same order modified, no gap without a stop (B-1737)"
+  },
+  {
+   "id": 28664,
+   "ts": 1797322673.9679356,
+   "symbol": "JUBLFOOD.NS",
+   "kotak_trading_symbol": "JUBLFOOD-EQ",
+   "leg": "short_entry",
+   "event": "confirmed",
+   "order_id": "261215000649720",
+   "prev_state": "no position",
+   "new_state": "short 11 @ Rs433.35",
+   "detail": "reason: paper short entry signal from strategy chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2 passed the PFnet gate"
+  },
+  {
+   "id": 28665,
+   "ts": 1797322689.3928804,
+   "symbol": "JUBLFOOD.NS",
+   "kotak_trading_symbol": "JUBLFOOD-EQ",
+   "leg": "short_sl",
+   "event": "placed",
+   "order_id": "261215000650197",
+   "prev_state": "none",
+   "new_state": "resting BUY trigger Rs447.00",
+   "detail": "reason: resting buy-stop placed so the open short is protected"
   }
  ],
- "synced_at_utc": "2026-12-15T07:58:01Z"
+ "synced_at_utc": "2026-12-15T08:18:17Z"
 }
