@@ -2351,7 +2351,19 @@
    "sell_qty": 3.0,
    "sell_amt": 5392.2,
    "updated_at": 1797272717.9649243
+  },
+  {
+   "day": "2026-12-15",
+   "trdsym": "GAIL-EQ",
+   "prod": "MIS",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 68.0,
+   "buy_amt": 12904.36,
+   "sell_qty": 0.0,
+   "sell_amt": 0.0,
+   "updated_at": 1797306955.1470313
   }
  ],
- "synced_at_utc": "2026-12-15T03:35:27Z"
+ "synced_at_utc": "2026-12-15T03:56:50Z"
 }
