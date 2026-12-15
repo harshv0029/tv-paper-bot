@@ -83915,7 +83915,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 11317.0, \"oi_change\": 2202.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:15 IST\", \"iv_pct\": 17.75, \"delta\": 0.4131, \"gamma\": 0.000329, \"theta_per_day\": -108.471, \"vega_per_vol_pt\": 25.9864, \"theta_frac\": 0.309, \"days_to_expiry\": 2.25, \"chg15_pct\": 10.94, \"chg5_pct\": 10.94, \"score\": 14.5867, \"leverage\": 99.92}, \"index_pct\": 0.35, \"nifty_pct\": 0.33, \"rank\": 3, \"gate\": \"atmchain_v1\"}",
    "trough_price": 313.0,
    "price_path": "[[1797306782.6,351.0],[1797306905.5,313.0]]"
+  },
+  {
+   "tag": "fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1",
+   "day": "2026-12-15",
+   "status": "closed",
+   "contract": "SENSEX 84700 CE 17-Dec-2026",
+   "underlying": "SENSEX",
+   "option_type": "CE",
+   "opened_ts": 1797306906.4530103,
+   "entry_price": 560.5,
+   "peak_price": 560.5,
+   "stop_price": 549.29,
+   "last_price": 529.1,
+   "last_ts": 1797306994.444492,
+   "entry_pchange": 33.71,
+   "open_reason": "SENSEX ATM +-10 leg (best None% 5-min rise of the passing legs), 41341 contracts, index 0.19% / NIFTY 0.34%, gate basic on atm10_top5; OI short_covering, IV 19.27%, delta 0.5325, theta -121.1645/day (21.6% of premium)",
+   "close_ts": 1797306994.444492,
+   "close_price": 529.1,
+   "close_reason": "trailing_sl",
+   "gross_pct": -5.6021,
+   "net_pct": -6.4021,
+   "stop_at_exit": 549.29,
+   "observed_exit_price": 529.1,
+   "observed_net_pct": -6.4021,
+   "entry_meta": "{\"metrics\": {\"oi\": 13621.0, \"oi_change\": -1749.0, \"oi_build\": \"short_covering\", \"oi_change_basis\": \"since 09:15 IST\", \"iv_pct\": 19.27, \"delta\": 0.5325, \"gamma\": 0.00031, \"theta_per_day\": -121.1645, \"vega_per_vol_pt\": 26.4811, \"theta_frac\": 0.2162, \"days_to_expiry\": 2.25}, \"index_pct\": 0.19, \"nifty_pct\": 0.34, \"rank\": 19, \"gate\": \"basic\"}",
+   "trough_price": 529.1,
+   "price_path": "[[1797306906.5,560.5],[1797306994.4,529.1]]"
   }
  ],
- "synced_at_utc": "2026-12-15T03:55:18Z"
+ "synced_at_utc": "2026-12-15T03:57:05Z"
 }
