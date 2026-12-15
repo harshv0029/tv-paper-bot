@@ -95336,7 +95336,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 136.0, \"oi_change\": -12.0, \"oi_build\": \"short_covering\", \"oi_change_basis\": \"since 09:19 IST\", \"iv_pct\": 20.34, \"delta\": 0.616, \"gamma\": 0.000661, \"theta_per_day\": -9.4025, \"vega_per_vol_pt\": 10.8576, \"theta_frac\": 0.0296, \"days_to_expiry\": 14.03}, \"index_pct\": 0.11, \"nifty_pct\": 0.05, \"rank\": 11, \"gate\": \"basic\"}",
    "trough_price": 317.15,
    "price_path": "[[1797325867.8,317.15],[1797325883.2,317.15],[1797325929.6,317.15],[1797325943.1,317.15],[1797326000.5,317.15],[1797326004.2,317.15],[1797326008.8,317.15],[1797326051.5,317.15],[1797326065.7,317.15],[1797326073.7,317.15],[1797326124.2,317.15],[1797326134.0,317.15],[1797326175.9,317.15]]"
+  },
+  {
+   "tag": "fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1",
+   "day": "2026-12-15",
+   "status": "open",
+   "contract": "MIDCPNIFTY 14375 CE 29-Dec-2026",
+   "underlying": "MIDCPNIFTY",
+   "option_type": "CE",
+   "opened_ts": 1797326488.2397559,
+   "entry_price": 317.15,
+   "peak_price": 317.15,
+   "stop_price": 310.807,
+   "last_price": 317.15,
+   "last_ts": 1797326513.7547033,
+   "entry_pchange": 15.6,
+   "open_reason": "MIDCPNIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 92 contracts, index 0.14% / NIFTY 0.03%, gate basic on atm10_top5; OI short_covering, IV 20.2%, delta 0.6184, theta -9.3452/day (2.9% of premium)",
+   "close_ts": null,
+   "close_price": null,
+   "close_reason": null,
+   "gross_pct": null,
+   "net_pct": null,
+   "stop_at_exit": null,
+   "observed_exit_price": null,
+   "observed_net_pct": null,
+   "entry_meta": "{\"metrics\": {\"oi\": 136.0, \"oi_change\": -12.0, \"oi_build\": \"short_covering\", \"oi_change_basis\": \"since 09:19 IST\", \"iv_pct\": 20.2, \"delta\": 0.6184, \"gamma\": 0.000664, \"theta_per_day\": -9.3452, \"vega_per_vol_pt\": 10.8369, \"theta_frac\": 0.0295, \"days_to_expiry\": 14.03}, \"index_pct\": 0.14, \"nifty_pct\": 0.03, \"rank\": 11, \"gate\": \"basic\"}",
+   "trough_price": 317.15,
+   "price_path": "[[1797326488.2,317.15],[1797326496.6,317.15],[1797326513.8,317.15]]"
   }
  ],
- "synced_at_utc": "2026-12-15T09:17:52Z"
+ "synced_at_utc": "2026-12-15T09:22:10Z"
 }
