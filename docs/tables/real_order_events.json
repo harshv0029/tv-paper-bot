@@ -174299,7 +174299,19 @@
    "prev_state": "none",
    "new_state": "resting BUY trigger Rs447.00",
    "detail": "reason: resting buy-stop placed so the open short is protected"
+  },
+  {
+   "id": 28666,
+   "ts": 1797322970.634231,
+   "symbol": "GAIL.NS",
+   "kotak_trading_symbol": "GAIL-EQ",
+   "leg": "sl",
+   "event": "moved",
+   "order_id": "261215000565747",
+   "prev_state": "Rs189.91",
+   "new_state": "Rs189.71 (modified in place)",
+   "detail": "reason: trailing stop-loss tightened; same order modified, no gap without a stop (B-1737)"
   }
  ],
- "synced_at_utc": "2026-12-15T08:18:17Z"
+ "synced_at_utc": "2026-12-15T08:23:40Z"
 }
