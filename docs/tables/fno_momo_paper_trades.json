@@ -83969,7 +83969,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 1816.0, \"oi_change\": -48.0, \"oi_build\": \"short_covering\", \"oi_change_basis\": \"since 09:19 IST\", \"iv_pct\": 16.76, \"delta\": 0.3724, \"gamma\": 0.000177, \"theta_per_day\": -32.6371, \"vega_per_vol_pt\": 48.3687, \"theta_frac\": 0.0603, \"days_to_expiry\": 14.25}, \"index_pct\": 0.47, \"nifty_pct\": 0.1, \"rank\": 39, \"gate\": \"basic\"}",
    "trough_price": 519.9,
    "price_path": "[[1797307210.8,540.9],[1797307303.9,530.2],[1797307312.6,530.2],[1797307384.5,519.9]]"
+  },
+  {
+   "tag": "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm__long_opt__5m__trail2_hold15__v1",
+   "day": "2026-12-15",
+   "status": "open",
+   "contract": "NIFTY 25850 PE 15-Dec-2026",
+   "underlying": "NIFTY",
+   "option_type": "PE",
+   "opened_ts": 1797308010.7491038,
+   "entry_price": 40.9,
+   "peak_price": 40.9,
+   "stop_price": 40.082,
+   "last_price": 40.9,
+   "last_ts": 1797308010.7491038,
+   "entry_pchange": -48.68,
+   "open_reason": "ATM-1 NIFTY (ATM 25900.0) best score 14.7733 of all ATM +-10 legs, 1482351 contracts, index -0.08% / NIFTY -0.08%, gate atmchain_v1; OI short_buildup, IV 25.65%, delta -0.3534, theta -130.1885/day (318.3% of premium); 5m 2.51% / 15m 36.79% / 1h None%, IV vs index median 25.82%, 0.24 days to expiry, OI change 54860.0 (since 09:18 IST)",
+   "close_ts": null,
+   "close_price": null,
+   "close_reason": null,
+   "gross_pct": null,
+   "net_pct": null,
+   "stop_at_exit": null,
+   "observed_exit_price": null,
+   "observed_net_pct": null,
+   "entry_meta": "{\"metrics\": {\"oi\": 133454.0, \"oi_change\": 54860.0, \"oi_build\": \"short_buildup\", \"oi_change_basis\": \"since 09:18 IST\", \"iv_pct\": 25.65, \"delta\": -0.3534, \"gamma\": 0.002178, \"theta_per_day\": -130.1885, \"vega_per_vol_pt\": 2.4729, \"theta_frac\": 3.1831, \"days_to_expiry\": 0.24, \"chg15_pct\": 36.79, \"chg5_pct\": 2.51, \"score\": 14.7733, \"leverage\": 223.9}, \"index_pct\": -0.08, \"nifty_pct\": -0.08, \"rank\": -1, \"gate\": \"atmchain_v1\"}",
+   "trough_price": 40.9,
+   "price_path": "[[1797308010.7, 40.9]]"
   }
  ],
- "synced_at_utc": "2026-12-15T04:04:48Z"
+ "synced_at_utc": "2026-12-15T04:14:40Z"
 }
