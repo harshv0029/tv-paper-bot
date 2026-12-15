@@ -11,7 +11,7 @@ Total rows: 1770 | closed: 1246 | not closed: 524
 | DONE | 675 |
 | CLOSED | 358 |
 | CLOSED-AS-EXPLAINED | 170 |
-| OPEN | 133 |
+| OPEN | 132 |
 | PARTIAL | 78 |
 | BLOCKED | 57 |
 | P1 | 39 |
@@ -20,8 +20,8 @@ Total rows: 1770 | closed: 1246 | not closed: 524
 | SUPERSEDED | 20 |
 | BUILT | 17 |
 | USER | 15 |
+| PARKED | 14 |
 | COMMITTED | 14 |
-| PARKED | 13 |
 | DONE-PENDING-VERIFY | 13 |
 | UNKNOWN | 13 |
 | P3 | 9 |
@@ -526,7 +526,7 @@ Total rows: 1770 | closed: 1246 | not closed: 524
 | B-1980 | P1 | COMMITTED | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [bug] mai... |  |
 | B-1982 | P1 | COMMITTED | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [bug] kot... | remaining, verify |
 | B-1988 | P1 | OPEN | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [perf] ma... |  |
-| B-2011 | P1 | OPEN | 2026-12-14 18:40 IST user "Slot 2,3,4 of view 1 viability not firing trade for real money |  |
+| B-2011 | P1 | PARKED | 2026-12-14 18:40 IST user "Slot 2,3,4 of view 1 viability not firing trade for real money |  |
 | B-513 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | owed, needs |
 | B-514 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | owed, needs |
 | B-515 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | needs |
