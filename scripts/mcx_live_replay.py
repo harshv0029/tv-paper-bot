@@ -163,7 +163,7 @@ def main_cli(argv=None):
         res.update({"registry_pfnet": s.metrics.pfnet, "registry_n": s.metrics.n_trades, "wired": s.name in wired,
                     "note": "underlying-only replay of the live signal fn; option-premium trailing SL not simulated"})
         out[s.name] = res
-        print(s.name, res["pfnet"], res["n"], "reg", s.metrics.pfnet, s.metrics.n_trades, flush=True)
+        print(s.name, res["pfnet"], res["n"], "reg", s.metrics.pfnet, s.metrics.n_trades, "win", res.get("win_pct"), "held_d", res.get("avg_held_days"), flush=True)
     os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
     json.dump(out, open(a.out, "w"), indent=1)
     print(format_table(out), flush=True)

@@ -1,0 +1,102 @@
+name: MCX category sweep (B-2023)
+# Backtests the bot's NSE buy / short / swing / swing-short / multi-day families on MCX proxies (GC=F, SI=F, CL=F, NG=F)
+# through the REAL main.py signal functions, the B-1907 exit sweep and the View 1 viability gate
+# (scripts/mcx_category_sweep.py). Read-only research: no Kotak, no orders, no commit. The JSON is uploaded as an artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      family:
+        description: "comma-separated family names / prefixes (empty = all)"
+        default: ""
+      sym:
+        description: "comma-separated symbol codes gc,si,cl,ng (empty = all four)"
+        default: ""
+      tf:
+        description: "comma-separated timeframes 5m,15m,1h,4h,1d (empty = all)"
+        default: ""
+      max_tags:
+        description: "max entry rules per family"
+        default: "3"
+      all_tfs:
+        description: "run every family on all five timeframes (true/false; longer)"
+        default: "false"
+      budget_min:
+        description: "stop starting new work after this many minutes (partial results are kept)"
+        default: "280"
+permissions:
+  contents: read
+concurrency:
+  group: mcx-category-sweep
+  cancel-in-progress: false
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: claude/confident-fermi-mlqbka
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Run sweep
+        env:
+          IN_FAMILY: ${{ github.event.inputs.family }}
+          IN_SYM: ${{ github.event.inputs.sym }}
+          IN_TF: ${{ github.event.inputs.tf }}
+          IN_MAX_TAGS: ${{ github.event.inputs.max_tags }}
+          IN_ALL_TFS: ${{ github.event.inputs.all_tfs }}
+          IN_BUDGET: ${{ github.event.inputs.budget_min }}
+        shell: bash {0}
+        run: |
+          extra=""
+          if [ "$IN_ALL_TFS" = "true" ]; then extra="--all-tfs"; fi
+          python scripts/mcx_category_sweep.py --family "$IN_FAMILY" --sym "$IN_SYM" --tf "$IN_TF" \
+            --max-tags "${IN_MAX_TAGS:-3}" --budget-min "${IN_BUDGET:-280}" $extra \
+            --out mcx_category_sweep_results.json > sweep.log 2>&1; rc=$?
+          grep -v '^\[' sweep.log | tail -60
+          exit $rc
+      - name: Print pooled passes to the log
+        if: always()
+        run: |
+          python - <<'EOF2'
+          import json, os
+          p = "mcx_category_sweep_results.json"
+          if os.path.exists(p):
+              d = json.load(open(p))
+              for k, g in sorted(d["pooled"].items()):
+                  if g.get("gt1"):
+                      print("POOLED_PASS", json.dumps({"tag": k, **g}, default=str))
+          EOF2
+      - name: Summary
+        if: always()
+        run: |
+          python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          p = "mcx_category_sweep_results.json"
+          if not os.path.exists(p):
+              print("No results file (see the Run sweep log)."); raise SystemExit
+          d = json.load(open(p))
+          s = d["summary"]
+          print("## MCX category sweep (B-2023)")
+          print(f"cells {s['cells']} | PFnet>1 {s['pfnet_gt1']} | pooled>1 {s['pooled_gt1']} | "
+                f"registry-viable {s['registry_viable']} | View-1-viable {s['view1_viable']}")
+          print("\n| category | cells | PFnet>1 | pooled>1 | View-1 viable |\n|---|---|---|---|---|")
+          for c, b in sorted(s["by_category"].items()):
+              print(f"| {c} | {b['cells']} | {b['pfnet_gt1']} | {b['pooled_gt1']} | {b['view1_viable']} |")
+          top = sorted((kv for kv in d["pooled"].items() if kv[1]["pfnet"] and kv[1]["gt1"] and kv[1]["n"] >= 30),
+                       key=lambda kv: -kv[1]["pfnet"])[:15]
+          print("\n### Top pooled (n >= 30)\n| pooled tag | PFnet | n |\n|---|---|---|")
+          for k, g in top:
+              print(f"| {k} | {g['pfnet']} | {g['n']} |")
+          print(f"\nskipped entries: {len(d['skipped'])}")
+          EOF
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mcx-category-sweep-results
+          path: |
+            mcx_category_sweep_results.json
+            sweep.log
+          if-no-files-found: warn
