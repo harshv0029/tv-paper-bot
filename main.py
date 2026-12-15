@@ -2220,6 +2220,17 @@ def init_db():
             )
             """
         )
+        # B-1989 (code review 2026-12-14): these two tables had no index, so their per-SL, per-cancel and per-tick
+        # lookups scanned every row (~28.5k and ~62k rows, growing daily). Speed only; no query result changes.
+        for _ix_sql in (
+            "CREATE INDEX IF NOT EXISTS idx_roe_symbol_ts ON real_order_events (symbol, ts)",
+            "CREATE INDEX IF NOT EXISTS idx_roe_order_id ON real_order_events (order_id)",
+            "CREATE INDEX IF NOT EXISTS idx_roe_kts_event ON real_order_events (kotak_trading_symbol, event)",
+            "CREATE INDEX IF NOT EXISTS idx_roe_ts ON real_order_events (ts)",
+            "CREATE INDEX IF NOT EXISTS idx_rft_day_side ON real_fo_trades (day, side)",
+            "CREATE INDEX IF NOT EXISTS idx_rft_leg_ts ON real_fo_trades (leg_key, ts)",
+        ):
+            conn.execute(_ix_sql)
         conn.commit()
 
 
@@ -36766,6 +36777,23 @@ def _log_swing_scan_done(t):
     _swing_scan_done_seq += 1  # B-1496: a finished pass may have raised a stored trail peak -> re-run the SL ratchet
 
 
+_fo_tick_inflight = threading.Lock()
+
+
+def _fo_tick_steps_single() -> bool:
+    """B-1988: the tick's wait_for(120 s) cancels only the await; the worker thread runs on. Start a new F&O pass only
+    when the previous one has finished, so slow Kotak calls never stack threads or run the option SL sync / entry
+    scans twice at once. False when skipped."""
+    if not _fo_tick_inflight.acquire(blocking=False):
+        print("[REAL F&O] previous F&O tick pass still running; skipped this tick (B-1988)")
+        return False
+    try:
+        _fo_tick_steps()
+        return True
+    finally:
+        _fo_tick_inflight.release()
+
+
 def _fo_tick_steps():
     """F&O steps of the scheduler tick, run OFF the event loop (they do blocking Kotak and yfinance
     fetches; run inline they stalled the loop and the later steps, e.g. the MCX scan, rarely ran).
@@ -37748,7 +37776,7 @@ async def _scheduler_tick():
     # 2026-10-08: trailing SL / heal for every open real single-strike option
     # (Kotak read first inside). Runs every tick; reuses the F&O switch.
     try:
-        await asyncio.wait_for(_timed_aw(asyncio.to_thread(_fo_tick_steps), "_fo_tick_steps"), timeout=120)
+        await asyncio.wait_for(_timed_aw(asyncio.to_thread(_fo_tick_steps_single), "_fo_tick_steps"), timeout=120)
     except Exception as e:
         print(f"[REAL F&O] option SL tick failed or timed out (non-fatal): {e}")
 
@@ -44386,7 +44414,7 @@ def _unprotected_backcheck_next_sleep(now_ist=None) -> float:
     if sp:
         open_at = n.replace(hour=sp[0] // 60, minute=sp[0] % 60, second=1, microsecond=0)
         window_end = open_at + dt.timedelta(minutes=15)
-    elif n.weekday() >= 5:
+    elif not _nse_regular_open_day(n):  # B-1985: holidays keep the plain 5-min cadence
         return base
     else:
         open_at = n.replace(hour=9, minute=15, second=1, microsecond=0)
@@ -44416,6 +44444,15 @@ _OPEN_PROTECT_MAX_WORKERS = 8
 _open_protect_last: dict = {}
 
 
+def _nse_regular_open_day(d) -> bool:
+    """B-1985: True when `d` (date/datetime) opens at the regular 09:15 IST: a weekday that is not an NSE holiday.
+    Special sessions (own open time) are handled separately by nse_special_session. Fails open (True)."""
+    try:
+        return d.weekday() < 5 and d.strftime("%Y-%m-%d") not in NSE_HOLIDAYS_2026
+    except Exception:  # noqa: BLE001
+        return True
+
+
 def _ist_now_aware() -> dt.datetime:
     return dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30)))
 
@@ -44428,13 +44465,15 @@ def _open_protect_next_arm(now_ist: dt.datetime) -> dt.datetime:
                           second=_OPEN_PROTECT_ARM_HMS[2], microsecond=0)
     give_up = now_ist.replace(hour=_OPEN_PROTECT_GIVE_UP_HMS[0], minute=_OPEN_PROTECT_GIVE_UP_HMS[1],
                               second=_OPEN_PROTECT_GIVE_UP_HMS[2], microsecond=0)
-    if now_ist.weekday() < 5:
+    if _nse_regular_open_day(now_ist):  # B-1985: NSE holidays too, not only weekends
         if now_ist < arm:
             return arm
         if now_ist < give_up:
             return now_ist
     nxt = arm + dt.timedelta(days=1)
-    while nxt.weekday() >= 5:
+    for _ in range(31):
+        if _nse_regular_open_day(nxt):
+            break
         nxt += dt.timedelta(days=1)
     return nxt
 
@@ -44446,7 +44485,7 @@ def _in_open_protect_window(now_ist: dt.datetime | None = None) -> bool:
     sp = nse_special_session(now_ist)  # B-1511: first 15 min of a special session
     if sp:
         return sp[0] <= now_ist.hour * 60 + now_ist.minute < sp[0] + 15
-    if now_ist.weekday() >= 5:
+    if not _nse_regular_open_day(now_ist):  # B-1985
         return False
     return (9, 15) <= (now_ist.hour, now_ist.minute) < (9, 30)
 
