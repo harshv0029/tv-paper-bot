@@ -174071,7 +174071,19 @@
    "prev_state": "none",
    "new_state": "resting SELL trigger Rs187.37",
    "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+   "id": 28647,
+   "ts": 1797307172.7826626,
+   "symbol": "GAIL.NS",
+   "kotak_trading_symbol": "GAIL-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 68 @ Rs189.77",
+   "new_state": "cancel resting SL/target, then market SELL to be sent to Kotak",
+   "detail": "reason: news_exit: confirmed news against a long: 'downgrades' reported by cnbctv18, ndtvprofit; stock news score -0.255 - GAIL Shares Rally 43%, But JPMorgan Downgrades To Neutral On March Quarter Margin Risk - NDTV Profit"
   }
  ],
- "synced_at_utc": "2026-12-15T03:54:44Z"
+ "synced_at_utc": "2026-12-15T03:59:47Z"
 }
