@@ -363,6 +363,14 @@ def get_live_ticks() -> dict:
     return dict(_live_ticks)
 
 
+def get_live_tick(symbol):
+    """B-1996: a copy of ONE symbol's tick (None when absent), for single-symbol lookups that used to copy the
+    whole dict via get_live_ticks().get(symbol). Same snapshot semantics: the caller never holds a reference into
+    the live dict (entries are replaced, never mutated, by the feed; the copy is belt and braces)."""
+    t = _live_ticks.get(symbol)
+    return dict(t) if isinstance(t, dict) else t
+
+
 def get_feed_status() -> dict:
     return dict(_feed_status)
 

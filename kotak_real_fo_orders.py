@@ -159,7 +159,7 @@ def _send_fo_limit_buy(kotak_trading_symbol: str, exchange_segment: str, qty: in
 def _fo_order_fill(order_id: str):
     """(filled qty, avg price, status) of one order from Kotak's order book, or None when unreadable."""
     try:
-        rep = kotak_neo.login().order_report()
+        rep = _kro._kotak_read("order_report")  # B-1987: shared read session
         rows = rep.get("data") if isinstance(rep, dict) else None
         if not isinstance(rows, list):
             return None
@@ -334,8 +334,7 @@ def fo_remaining_long_qty(kotak_trading_symbol: str, qty: int):
     a short when it triggers); 0 < remaining < qty -> protect only the remainder (a partial exit leg). Fails OPEN
     (qty, None) whenever Kotak cannot be read: protecting a held position beats skipping it."""
     try:
-        client = kotak_neo.login()
-        rows = _kro.order_rows_from_report(client.order_report())
+        rows = _kro.order_rows_from_report(_kro._kotak_read("order_report"))  # B-1987
     except Exception:  # noqa: BLE001
         return qty, None
     if rows is None:
@@ -345,7 +344,7 @@ def fo_remaining_long_qty(kotak_trading_symbol: str, qty: int):
     if closed + in_flight <= 0:
         return qty, None
     try:
-        pos = client.positions()
+        pos = _kro._kotak_read("positions")  # B-1987
         prow = pos.get("data") if isinstance(pos, dict) else None
         if not isinstance(prow, list):
             return qty, None
@@ -417,12 +416,11 @@ def fetch_kotak_option_state(kotak_trading_symbol: str) -> dict:
     [{order_id, trigger, qty}], "detail"}. ok=False means Kotak could not be
     read - callers must then take NO destructive action."""
     try:
-        client = kotak_neo.login()
-        pos = client.positions()
+        pos = _kro._kotak_read("positions")  # B-1987: shared read session
         prow = pos.get("data") if isinstance(pos, dict) else None
         if not isinstance(prow, list):
             return {"ok": False, "detail": f"positions unreadable: {pos}"}
-        rep = client.order_report()
+        rep = _kro._kotak_read("order_report")
         orows = rep.get("data") if isinstance(rep, dict) else None
         if not isinstance(orows, list):
             return {"ok": False, "detail": f"order_report unreadable: {rep}"}

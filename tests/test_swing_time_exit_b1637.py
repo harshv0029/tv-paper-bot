@@ -90,7 +90,7 @@ def test_sweep_exits_only_due_rows(db, monkeypatch):
     _add(db, "ADOPT.NS", "holding_atr_stop", "2026-11-17")
     _add(db, "OWN.NS", "order_block_delta", "2026-11-18")  # dated, not due: its own process is kept
     hit = []
-    monkeypatch.setattr(main, "_swing_market_exit_now", lambda c, s, why: hit.append((s, why)) or {"symbol": s})
+    monkeypatch.setattr(main, "_swing_market_exit_now", lambda c, s, why, **k: hit.append((s, why)) or {"symbol": s})
     main._swing_time_exit_sweep(db)
     assert [h[0] for h in hit] == ["ADOPT.NS"] and hit[0][1].startswith("time_exit_backstop")
 

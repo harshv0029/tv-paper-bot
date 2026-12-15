@@ -184,7 +184,7 @@ def test_breach_sweep_uses_the_trailed_level(db, monkeypatch):
     monkeypatch.setattr(main, "_swing_entry_stop", lambda c, s: 90.0)
     monkeypatch.setattr(main, "_swing_live_ltp", lambda s: 114.0)
     monkeypatch.setattr(main, "_swing_stop_breached_exit",
-                        lambda c, s, stop, ltp, label="entry-day stop": seen.append((s, stop, ltp, label)) or True)
+                        lambda c, s, stop, ltp, label="entry-day stop", **k: seen.append((s, stop, ltp, label)) or True)
     assert main._swing_entry_stop_breach_sweep(db) == ["S.NS"]
     assert seen[0][:3] == ("S.NS", pytest.approx(115.0), 114.0) and "B-1486" in seen[0][3]
 

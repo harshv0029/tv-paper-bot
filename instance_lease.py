@@ -11,6 +11,12 @@ one lease key in Upstash naming the instance allowed to trade:
 - A standby instance skips its scheduler tick and every real send returns ok=False (`standby_instance`).
 - Fail-open: with Upstash unset or unreachable the instance trades as before (no new outage mode); a standby
   verdict needs a positive read naming another holder.
+- B-2001 (2026-12-15): Upstash is refused outside 09:00-15:45 IST (B-1709/B-1865), so off-hours every lease call
+  fails and the role is "unknown". During an off-hours deploy overlap (08:30 daily deploy, outage auto-deploy) both
+  instances then sent, which matters for real MCX legs after 15:45. Now, while the lease is unknown for an
+  Upstash failure (configured but refused/unreachable), an instance booted less than TTL_S ago does not send
+  (`young_boot_unknown_lease`); older instances stay fail-open as before. The old instance is gone within TTL_S
+  of a normal deploy, so the new one sends from boot + TTL_S (180 s). Upstash unset (local/tests) is unchanged.
 """
 import os
 import threading
@@ -23,6 +29,8 @@ LEASE_KEY = "tv_paper_bot:instance_lease:v1"
 TTL_S = 180
 RENEW_S = 60
 STANDBY_RECHECK_S = 10  # a standby re-reads the key this often, so it takes over fast when the lease lapses
+
+BOOT_TS = time.time()  # B-2001: process boot (module import) time
 
 INSTANCE_ID = f"{os.environ.get('RENDER_INSTANCE_ID', 'local')}:{os.getpid()}:{uuid.uuid4().hex[:8]}"
 
@@ -97,13 +105,29 @@ def role(now=None, http_post=None, max_age=None) -> str:
     return _state["role"]
 
 
+def young_boot_unknown(now=None) -> bool:
+    """B-2001: True while the lease is unknown because Upstash failed (not unset) and this instance booted less than
+    TTL_S ago, i.e. an older instance may still be alive and sending (deploy overlap with Upstash off-hours)."""
+    if _state["role"] != "unknown" or not _state.get("error") or _state["error"] == "upstash unset":
+        return False
+    now = time.time() if now is None else now
+    return now - BOOT_TS < TTL_S
+
+
 def order_block_reason(http_post=None):
-    """None when this instance may send (leader, or lease unknown: fail-open); else the reason text."""
+    """None when this instance may send (leader, or lease unknown on an instance older than TTL_S: fail-open);
+    else the reason text."""
     # sends are rare: re-read at most STANDBY_RECHECK_S old, so a superseded leader stops within seconds
-    if role(http_post=http_post, max_age=STANDBY_RECHECK_S) != "standby":
-        return None
-    return (f"B-1648 standby instance {INSTANCE_ID}: lease held by {_state['holder']}; "
-            "this instance does not send real orders")
+    r = role(http_post=http_post, max_age=STANDBY_RECHECK_S)
+    if r == "standby":
+        return (f"B-1648 standby instance {INSTANCE_ID}: lease held by {_state['holder']}; "
+                "this instance does not send real orders")
+    if r == "unknown" and young_boot_unknown():
+        left = max(0, int(TTL_S - (time.time() - BOOT_TS)))
+        return (f"B-2001 young_boot_unknown_lease: instance {INSTANCE_ID} booted <{TTL_S}s ago and the lease is "
+                f"unreadable ({_state['error']}); an older instance may still be sending, so this one waits "
+                f"~{left}s before sending real orders")
+    return None
 
 
 def release(http_post=None) -> bool:
@@ -114,4 +138,5 @@ def release(http_post=None) -> bool:
 
 
 def status() -> dict:
-    return {"instance_id": INSTANCE_ID, **_state, "ttl_s": TTL_S, "renew_s": RENEW_S}
+    return {"instance_id": INSTANCE_ID, **_state, "ttl_s": TTL_S, "renew_s": RENEW_S, "boot_ts": BOOT_TS,
+            "young_boot_unknown": young_boot_unknown()}  # B-2001

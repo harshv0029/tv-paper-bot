@@ -40,6 +40,7 @@ def test_selector_rolls_to_expiry_that_fits(monkeypatch):
         def today(cls):
             return dt.date(2026, 10, 27)
     monkeypatch.setattr(nse_fo_chain.dt, "date", _D)
+    monkeypatch.setattr(nse_fo_chain, "_ist_date", lambda: dt.date(2026, 10, 27))  # B-2000: the module's IST today
     c, err = nse_fo_chain.select_nse_option_contract("NHPC", 72.74, "call",
                                                      expiry_ok=lambda e: e >= dt.date(2026, 11, 1))
     assert err is None and c["expiry"] == "2026-11-23"
