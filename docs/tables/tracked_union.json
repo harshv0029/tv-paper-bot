@@ -49,6 +49,22 @@
    "symbol": "AMBUJACEM.NS"
   },
   {
+   "day": "2026-12-15",
+   "entry_order_id": "261215000108396",
+   "entry_price": 11.7,
+   "first_seen_day": "2026-12-15",
+   "is_short": 1,
+   "kotak_trading_symbol": "IDEA-EQ",
+   "opened_at": 1797307448.4345882,
+   "owner": "short",
+   "qty": 389,
+   "sl_trigger_price": 12.11,
+   "source": "position",
+   "stop_loss": null,
+   "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2",
+   "symbol": "IDEA.NS"
+  },
+  {
    "day": "2026-11-30",
    "entry_order_id": "261130000017260",
    "entry_price": 97.08,
