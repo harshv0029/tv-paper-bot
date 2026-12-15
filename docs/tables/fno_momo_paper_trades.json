@@ -93662,7 +93662,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 25647.0, \"oi_change\": 11584.0, \"oi_build\": \"short_buildup\", \"oi_change_basis\": \"since 09:15 IST\", \"iv_pct\": 15.5, \"delta\": -0.5118, \"gamma\": 0.000406, \"theta_per_day\": -87.7447, \"vega_per_vol_pt\": 25.2639, \"theta_frac\": 0.2142, \"days_to_expiry\": 2.05, \"chg15_pct\": 9.51, \"chg5_pct\": 6.93, \"score\": 10.1, \"leverage\": 105.64}, \"index_pct\": -0.08, \"nifty_pct\": -0.01, \"rank\": 1, \"gate\": \"atmchain_v1\"}",
    "trough_price": 403.6,
    "price_path": "[[1797324466.8,409.55],[1797324524.6,403.6]]"
+  },
+  {
+   "tag": "fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1",
+   "day": "2026-12-15",
+   "status": "open",
+   "contract": "MIDCPNIFTY 14375 CE 29-Dec-2026",
+   "underlying": "MIDCPNIFTY",
+   "option_type": "CE",
+   "opened_ts": 1797324659.352153,
+   "entry_price": 317.15,
+   "peak_price": 317.15,
+   "stop_price": 310.807,
+   "last_price": 317.15,
+   "last_ts": 1797324696.4477012,
+   "entry_pchange": 15.6,
+   "open_reason": "MIDCPNIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 92 contracts, index 0.08% / NIFTY 0.02%, gate basic on atm10_top5; OI short_covering, IV 20.63%, delta 0.6112, theta -9.5238/day (3.0% of premium)",
+   "close_ts": null,
+   "close_price": null,
+   "close_reason": null,
+   "gross_pct": null,
+   "net_pct": null,
+   "stop_at_exit": null,
+   "observed_exit_price": null,
+   "observed_net_pct": null,
+   "entry_meta": "{\"metrics\": {\"oi\": 136.0, \"oi_change\": -12.0, \"oi_build\": \"short_covering\", \"oi_change_basis\": \"since 09:19 IST\", \"iv_pct\": 20.63, \"delta\": 0.6112, \"gamma\": 0.000654, \"theta_per_day\": -9.5238, \"vega_per_vol_pt\": 10.8991, \"theta_frac\": 0.03, \"days_to_expiry\": 14.05}, \"index_pct\": 0.08, \"nifty_pct\": 0.02, \"rank\": 11, \"gate\": \"basic\"}",
+   "trough_price": 317.15,
+   "price_path": "[[1797324659.4,317.15],[1797324696.4,317.15]]"
   }
  ],
- "synced_at_utc": "2026-12-15T08:50:12Z"
+ "synced_at_utc": "2026-12-15T08:51:44Z"
 }
