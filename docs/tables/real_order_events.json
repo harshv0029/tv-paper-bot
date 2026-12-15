@@ -174203,7 +174203,19 @@
    "prev_state": "resting",
    "new_state": "cancelled (position covering)",
    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 28658,
+   "ts": 1797310199.1347904,
+   "symbol": "IDEA.NS",
+   "kotak_trading_symbol": "IDEA-EQ",
+   "leg": "short_cover",
+   "event": "confirmed",
+   "order_id": "261215000247502",
+   "prev_state": "short 389",
+   "new_state": "no position",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-15T04:49:59Z"
+ "synced_at_utc": "2026-12-15T04:50:43Z"
 }
