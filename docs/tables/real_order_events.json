@@ -173975,7 +173975,79 @@
    "prev_state": "closed",
    "new_state": "open",
    "detail": "reason: NSE market opened (calendar session window): protection pass, then queued-entry replay | {\"segment\": \"nse\", \"calendar_open\": true, \"ticks\": {\"open\": true, \"reason\": \"13 nse symbols printed new trades today within 120s\", \"symbols\": [\"RELIANCE.NS\", \"SAIL.NS\", \"SBIN.NS\", \"SHRIRAMFIN.NS\", \"SUZLON.NS\", \"SWIGGY.NS\", \"TATACONSUM.NS\", \"TCS.NS\", \"TITAN.NS\", \"TMPV.NS\"], \"count\": 13, \"segment\": \"nse\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 2.0}, \"replay\": {\"placed\": 0, \"dropped\": 0, \"requeued\": 0, \"considered\": 0}}"
+  },
+  {
+   "id": 28639,
+   "ts": 1797306395.3297858,
+   "symbol": "MAHABANK.NS",
+   "kotak_trading_symbol": "MAHABANK-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261215000026985",
+   "prev_state": "none (retry)",
+   "new_state": "resting SELL trigger Rs93.88",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); placed at Rs93.88 (target stop Rs89.51); strategy stop Rs89.51 is outside the day's price band, so the stop rests at the band floor Rs93.88"
+  },
+  {
+   "id": 28640,
+   "ts": 1797306401.4738734,
+   "symbol": "UNIONBANK.NS",
+   "kotak_trading_symbol": "UNIONBANK-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261215000027712",
+   "prev_state": "none (retry)",
+   "new_state": "resting SELL trigger Rs197.56",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); placed at Rs197.56 (target stop Rs197.56)"
+  },
+  {
+   "id": 28641,
+   "ts": 1797306410.6435711,
+   "symbol": "ABCAPITAL.NS",
+   "kotak_trading_symbol": "ABCAPITAL-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261215000028701",
+   "prev_state": "none (retry)",
+   "new_state": "resting SELL trigger Rs373.25",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); placed at Rs373.25 (target stop Rs373.25)"
+  },
+  {
+   "id": 28642,
+   "ts": 1797306415.448543,
+   "symbol": "ZYDUSLIFE.NS",
+   "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261215000029210",
+   "prev_state": "none (retry)",
+   "new_state": "resting SELL trigger Rs1218.40",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); placed at Rs1218.40 (target stop Rs1218.40)"
+  },
+  {
+   "id": 28643,
+   "ts": 1797306427.0300982,
+   "symbol": "ADANIENT.NS",
+   "kotak_trading_symbol": "ADANIENT-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261215000030416",
+   "prev_state": "none (retry)",
+   "new_state": "resting SELL trigger Rs2414.80",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); placed at Rs2414.80 (target stop Rs2414.80)"
+  },
+  {
+   "id": 28644,
+   "ts": 1797306434.0429482,
+   "symbol": "AMBUJACEM.NS",
+   "kotak_trading_symbol": "AMBUJACEM-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261215000031337",
+   "prev_state": "none (retry)",
+   "new_state": "resting SELL trigger Rs359.80",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); placed at Rs359.80 (target stop Rs359.80)"
   }
  ],
- "synced_at_utc": "2026-12-15T03:45:10Z"
+ "synced_at_utc": "2026-12-15T03:47:36Z"
 }
