@@ -95363,7 +95363,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 136.0, \"oi_change\": -12.0, \"oi_build\": \"short_covering\", \"oi_change_basis\": \"since 09:19 IST\", \"iv_pct\": 20.2, \"delta\": 0.6184, \"gamma\": 0.000664, \"theta_per_day\": -9.3452, \"vega_per_vol_pt\": 10.8369, \"theta_frac\": 0.0295, \"days_to_expiry\": 14.03}, \"index_pct\": 0.14, \"nifty_pct\": 0.03, \"rank\": 11, \"gate\": \"basic\"}",
    "trough_price": 317.15,
    "price_path": "[[1797326488.2,317.15],[1797326496.6,317.15],[1797326513.8,317.15],[1797326543.8,317.15]]"
+  },
+  {
+   "tag": "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm__long_opt__5m__trail2_hold15__v1",
+   "day": "2026-12-15",
+   "status": "open",
+   "contract": "SENSEX 84500 PE 17-Dec-2026",
+   "underlying": "SENSEX",
+   "option_type": "PE",
+   "opened_ts": 1797326742.1290162,
+   "entry_price": 357.3,
+   "peak_price": 363.15,
+   "stop_price": 355.887,
+   "last_price": 363.15,
+   "last_ts": 1797326873.342327,
+   "entry_pchange": -36.45,
+   "open_reason": "ATM+0 SENSEX (ATM 84500.0) best score 9.6933 of all ATM +-10 legs, 841428 contracts, index -0.1% / NIFTY -0.05%, gate atmchain_v1; OI short_buildup, IV 15.19%, delta -0.4773, theta -86.822/day (24.3% of premium); 5m 7.18% / 15m 7.54% / 1h None%, IV vs index median 15.19%, 2.02 days to expiry, OI change 25267.0 (since 09:15 IST)",
+   "close_ts": null,
+   "close_price": null,
+   "close_reason": null,
+   "gross_pct": null,
+   "net_pct": null,
+   "stop_at_exit": null,
+   "observed_exit_price": null,
+   "observed_net_pct": null,
+   "entry_meta": "{\"metrics\": {\"oi\": 53800.0, \"oi_change\": 25267.0, \"oi_build\": \"short_buildup\", \"oi_change_basis\": \"since 09:15 IST\", \"iv_pct\": 15.19, \"delta\": -0.4773, \"gamma\": 0.000417, \"theta_per_day\": -86.822, \"vega_per_vol_pt\": 25.0668, \"theta_frac\": 0.243, \"days_to_expiry\": 2.02, \"chg15_pct\": 7.54, \"chg5_pct\": 7.18, \"score\": 9.6933, \"leverage\": 112.9}, \"index_pct\": -0.1, \"nifty_pct\": -0.05, \"rank\": 0, \"gate\": \"atmchain_v1\"}",
+   "trough_price": 357.3,
+   "price_path": "[[1797326742.1,357.3],[1797326847.4,363.15],[1797326873.3,363.15]]"
   }
  ],
- "synced_at_utc": "2026-12-15T09:24:20Z"
+ "synced_at_utc": "2026-12-15T09:28:04Z"
 }
