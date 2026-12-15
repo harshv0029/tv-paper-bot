@@ -84563,7 +84563,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 12296.0, \"oi_change\": -944.0, \"oi_build\": \"short_covering\", \"oi_change_basis\": \"since 09:15 IST\", \"iv_pct\": 19.11, \"delta\": -0.3683, \"gamma\": 0.0003, \"theta_per_day\": -101.1735, \"vega_per_vol_pt\": 24.7584, \"theta_frac\": 0.3158, \"days_to_expiry\": 2.22, \"chg15_pct\": 12.05, \"chg5_pct\": 2.54, \"score\": 6.5567, \"leverage\": 96.88}, \"index_pct\": -0.38, \"nifty_pct\": -0.35, \"rank\": -4, \"gate\": \"atmchain_v1\"}",
    "trough_price": 320.4,
    "price_path": "[[1797310132.2, 320.4]]"
+  },
+  {
+   "tag": "fno_mostactive_momo__fast5m_idxconfirm_delta_ivrel_alldte__long_opt__5m__trail2_hold15_atrstop1p0__v1",
+   "day": "2026-12-15",
+   "status": "open",
+   "contract": "FINNIFTY 28900 PE 29-Dec-2026",
+   "underlying": "FINNIFTY",
+   "option_type": "PE",
+   "opened_ts": 1797310166.0333202,
+   "entry_price": 398.4,
+   "peak_price": 398.4,
+   "stop_price": 381.667,
+   "last_price": 398.4,
+   "last_ts": 1797310166.0333202,
+   "entry_pchange": 4.5,
+   "open_reason": "FINNIFTY ATM +-10 leg (best 3.56% 5-min rise of the passing legs), 109 contracts, index -0.4% / NIFTY -0.35%, gate fast_v3 on atm10_top5; OI long_buildup, IV 18.28%, delta -0.4798, theta -12.0552/day (3.0% of premium); 5m 3.56% / 15m None% / 1h None%, IV vs index median 18.4%, 14.22 days to expiry, OI change 11.0 (since 09:21 IST); ATR stop 381.667 (k 1.0 x 5m ATR 34.875 x |delta| 0.4798)",
+   "close_ts": null,
+   "close_price": null,
+   "close_reason": null,
+   "gross_pct": null,
+   "net_pct": null,
+   "stop_at_exit": null,
+   "observed_exit_price": null,
+   "observed_net_pct": null,
+   "entry_meta": "{\"metrics\": {\"oi\": 236.0, \"oi_change\": 11.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:21 IST\", \"iv_pct\": 18.28, \"delta\": -0.4798, \"gamma\": 0.000383, \"theta_per_day\": -12.0552, \"vega_per_vol_pt\": 22.6934, \"theta_frac\": 0.0303, \"days_to_expiry\": 14.22, \"chg15_pct\": null, \"chg5_pct\": 3.56, \"chg60_pct\": null}, \"index_pct\": -0.4, \"nifty_pct\": -0.35, \"rank\": 17, \"gate\": \"fast_v3\", \"atr_stop\": {\"k\": 1.0, \"atr5m\": 34.875, \"delta\": 0.4798, \"stop\": 381.667, \"atr_src\": \"live\"}}",
+   "trough_price": 398.4,
+   "price_path": "[[1797310166.0, 398.4]]"
   }
  ],
- "synced_at_utc": "2026-12-15T04:49:45Z"
+ "synced_at_utc": "2026-12-15T04:50:26Z"
 }
