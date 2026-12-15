@@ -174191,7 +174191,19 @@
    "prev_state": "short 389",
    "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 28657,
+   "ts": 1797310143.9957993,
+   "symbol": "IDEA.NS",
+   "kotak_trading_symbol": "IDEA-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261215000109481",
+   "prev_state": "resting",
+   "new_state": "cancelled (position covering)",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-15T04:49:02Z"
+ "synced_at_utc": "2026-12-15T04:49:59Z"
 }
