@@ -174455,7 +174455,19 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"macddiv__line_any__long__1h__atr3_w5__nonovl__v2\", \"opened_at\": 1797220044.799716, \"day\": \"2026-12-14\", \"entry_price\": 366.85, \"stop_loss\": 359.77557351503054, \"qty\": 13}}"
+  },
+  {
+   "id": 28679,
+   "ts": 1797329001.1036499,
+   "symbol": "MAHABANK.NS",
+   "kotak_trading_symbol": null,
+   "leg": "sl",
+   "event": "cleared_no_live_sl_at_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "none",
+   "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
   }
  ],
- "synced_at_utc": "2026-12-15T09:59:41Z"
+ "synced_at_utc": "2026-12-15T10:03:28Z"
 }
