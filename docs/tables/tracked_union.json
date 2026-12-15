@@ -27,7 +27,7 @@
    "owner": "swing",
    "qty": 2,
    "sl_trigger_price": 2414.8,
-   "source": "position",
+   "source": "holding",
    "stop_loss": 2414.7322992639047,
    "strategy": "macddiv__hist_any__long__1h__atr3_w5__nonovl__v2",
    "symbol": "ADANIENT.NS"
@@ -43,10 +43,26 @@
    "owner": "swing",
    "qty": 13,
    "sl_trigger_price": 359.8,
-   "source": "position",
+   "source": "holding",
    "stop_loss": 359.77557351503054,
    "strategy": "macddiv__line_any__long__1h__atr3_w5__nonovl__v2",
    "symbol": "AMBUJACEM.NS"
+  },
+  {
+   "day": "2026-12-15",
+   "entry_order_id": "261215000061119",
+   "entry_price": 189.77,
+   "first_seen_day": "2026-12-15",
+   "is_short": 0,
+   "kotak_trading_symbol": "GAIL-EQ",
+   "opened_at": 1797306797.974353,
+   "owner": "intraday",
+   "qty": 68,
+   "sl_trigger_price": null,
+   "source": "position",
+   "stop_loss": null,
+   "strategy": "chan_kalman__band__long__5m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2",
+   "symbol": "GAIL.NS"
   },
   {
    "day": "2026-11-30",
