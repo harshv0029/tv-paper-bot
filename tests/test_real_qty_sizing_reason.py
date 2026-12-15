@@ -125,6 +125,9 @@ def test_confirmed_entry_logs_daily_cap_capped_reason():
         with closing(main.get_db()) as conn:
             _enable_real_trading(conn)
             _insert_paper_signal(conn, "TESTSTOCK.NS", qty=3)
+            # B-2012: only a SAVED fixed cap has today's spend taken off (live mode = live Net as is).
+            conn.execute("INSERT OR REPLACE INTO runtime_settings (key, value) VALUES ('real_daily_cap_inr', 1000000)")
+            conn.commit()
             # capital is huge (never binds); today's spend leaves only
             # Rs100 of daily cap headroom at ltp=100 -> max_by_cap=1 <
             # paper_qty=3, so qty is capped to 1 by the daily cap alone.

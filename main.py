@@ -18621,7 +18621,7 @@ def _maybe_place_real_short_entry(conn, symbol: str):
     # B-1430: real size from real exposure only (Kotak Net), not the paper qty shrunk by paper-only notional.
     basis_qty, basis_why = _real_intraday_qty_basis(
         symbol, strategy_tag, paper_qty, ltp, paper_row["stop_loss"] if paper_row else None, short=True)
-    remaining_cap_inr = _effective_real_daily_cap_inr(conn) - _real_today_spent_inr(conn)
+    remaining_cap_inr = _real_daily_remaining_inr(conn)
     real_capital_for_sizing = get_scheduler_capital_inr()
     max_by_cap = math.floor(remaining_cap_inr / ltp) if ltp > 0 else 0
     max_by_capital = math.floor(real_capital_for_sizing / ltp) if ltp > 0 else 0
@@ -19046,7 +19046,7 @@ def _maybe_place_real_entry(conn, symbol: str):
     # B-1430: real size from real exposure only (Kotak Net), not the paper qty shrunk by paper-only notional.
     basis_qty, basis_why = _real_intraday_qty_basis(
         symbol, strategy_tag, paper_qty, ltp, paper_row["stop_loss"] if paper_row else None, short=False)
-    remaining_cap_inr = _effective_real_daily_cap_inr(conn) - _real_today_spent_inr(conn)
+    remaining_cap_inr = _real_daily_remaining_inr(conn)
     real_capital_for_sizing = get_scheduler_capital_inr()
     max_by_cap = math.floor(remaining_cap_inr / ltp) if ltp > 0 else 0
     max_by_capital = math.floor(real_capital_for_sizing / ltp) if ltp > 0 else 0
@@ -24109,6 +24109,7 @@ def get_real_trading_control(request: Request):
         open_positions = [dict(r) for r in conn.execute("SELECT * FROM real_positions").fetchall()]
         today_spent_inr = _real_today_spent_inr(conn)
         daily_cap_inr = _effective_real_daily_cap_inr(conn)
+        today_remaining_inr = _real_daily_remaining_inr(conn)  # B-2012
         today_str = ist_now().strftime("%Y-%m-%d")
         t1_restricted_today = [
             dict(r) for r in conn.execute(
@@ -24138,7 +24139,7 @@ def get_real_trading_control(request: Request):
         "daily_cap_inr": daily_cap_inr,
         "today_ist_date": ist_now().strftime("%Y-%m-%d"),  # journal-sync.yml needs this, not just the amount
         "today_spent_inr": round(today_spent_inr, 2),
-        "today_remaining_inr": round(daily_cap_inr - today_spent_inr, 2),
+        "today_remaining_inr": round(today_remaining_inr, 2),
         "real_pnl_today_inr": round(real_pnl_today, 2) if real_pnl_today is not None else None,
         "real_pnl_source": "kotak_positions_today" if real_pnl_today is not None else "unavailable",
         "real_pnl_fetch_error": _real_trades_cache["error"],
@@ -28112,6 +28113,19 @@ def _effective_real_daily_cap_inr(conn) -> float:
     return float(row["value"]) if row is not None else get_scheduler_capital_inr()
 
 
+def _real_daily_remaining_inr(conn) -> float:
+    """B-2012 (user 2026-12-15 "Go with live amount on Kotak, as A"): the real buy room left today. With no saved
+    real_daily_cap_inr row the cap IS live Kotak Net, which already fell by every buy placed today, so subtracting
+    today's spend again counted each buy twice (14-Dec: Net Rs24,967.65 after Rs15,858.45 of buys, room shown
+    Rs9,109.20). Live mode now returns live Net as is (deposits/withdrawals show at once). A saved fixed cap is a
+    budget, not a balance, so it still has today's spend taken off. Per-trade risk (1% of Net / CAPITAL_TRANCHES),
+    the daily loss cap and the SL rules are unchanged."""
+    row = conn.execute("SELECT value FROM runtime_settings WHERE key = 'real_daily_cap_inr'").fetchone()
+    if row is None:
+        return get_scheduler_capital_inr()
+    return float(row["value"]) - _real_today_spent_inr(conn)
+
+
 # --- Real daily-loss cap: fixed day-open capital basis, joint across
 # equity + F&O (2026-09-08, explicit user instruction: "keep it as a % of
 # total money available at the beginning of day. kotak balance") ------------
@@ -30823,7 +30837,7 @@ def _maybe_place_real_swing_entry(conn, symbol, paper_qty, paper_entry_price, pa
     # never buy more than the paper signal called for, and never more than
     # real money can actually afford (remaining daily spend cap, real
     # capital) - min() of all three.
-    remaining_cap_inr = _effective_real_daily_cap_inr(conn) - _real_today_spent_inr(conn)
+    remaining_cap_inr = _real_daily_remaining_inr(conn)
     real_capital_for_sizing = get_scheduler_capital_inr()
     max_by_cap = math.floor(remaining_cap_inr / ltp) if ltp > 0 else 0
     max_by_capital = math.floor(real_capital_for_sizing / ltp) if ltp > 0 else 0
@@ -34204,7 +34218,7 @@ def _maybe_place_real_swing_short_entry(conn, symbol, paper_qty, paper_entry_pri
     _live_ltp = ltp  # B-1949: the live price, for the log; `ltp` below is the sizing/order price
     if _limit_px is not None:
         ltp = _limit_px
-    remaining = _effective_real_daily_cap_inr(conn) - _real_today_spent_inr(conn)
+    remaining = _real_daily_remaining_inr(conn)
     risk_qty = _real_swing_qty_by_risk(conn, symbol, ltp, paper_stop_loss, short=True) if paper_stop_loss else paper_qty  # B-1387
     _cap_now = get_scheduler_capital_inr()
     max_by_capital = math.floor(_cap_now / ltp)
