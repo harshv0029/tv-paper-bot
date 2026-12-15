@@ -174347,7 +174347,19 @@
    "prev_state": "Rs189.71",
    "new_state": "Rs189.52 (modified in place)",
    "detail": "reason: trailing stop-loss tightened; same order modified, no gap without a stop (B-1737)"
+  },
+  {
+   "id": 28670,
+   "ts": 1797326581.3928964,
+   "symbol": "GAIL.NS",
+   "kotak_trading_symbol": "GAIL-EQ",
+   "leg": "short_cover",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "short 1",
+   "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+   "detail": "reason: short paper exit: exited_short_eod_squareoff"
   }
  ],
- "synced_at_utc": "2026-12-15T08:47:59Z"
+ "synced_at_utc": "2026-12-15T09:23:25Z"
 }
