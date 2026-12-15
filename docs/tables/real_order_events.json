@@ -174179,7 +174179,19 @@
    "prev_state": "resting",
    "new_state": "filled @ Rs359.80",
    "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=S qty=13"
+  },
+  {
+   "id": 28656,
+   "ts": 1797310132.662092,
+   "symbol": "IDEA.NS",
+   "kotak_trading_symbol": "IDEA-EQ",
+   "leg": "short_cover",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "short 389",
+   "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-15T04:26:31Z"
+ "synced_at_utc": "2026-12-15T04:49:02Z"
 }
