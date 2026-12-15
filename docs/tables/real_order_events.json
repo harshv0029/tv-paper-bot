@@ -174119,7 +174119,31 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band__long__5m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2\", \"opened_at\": 1797306797.974353, \"day\": \"2026-12-15\", \"entry_price\": 189.77, \"stop_loss\": null, \"qty\": 68}}"
+  },
+  {
+   "id": 28651,
+   "ts": 1797307449.9655893,
+   "symbol": "IDEA.NS",
+   "kotak_trading_symbol": "IDEA-EQ",
+   "leg": "short_entry",
+   "event": "confirmed",
+   "order_id": "261215000108396",
+   "prev_state": "no position",
+   "new_state": "short 389 @ Rs11.70",
+   "detail": "reason: paper short entry signal from strategy chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2 passed the PFnet gate"
+  },
+  {
+   "id": 28652,
+   "ts": 1797307467.296602,
+   "symbol": "IDEA.NS",
+   "kotak_trading_symbol": "IDEA-EQ",
+   "leg": "short_sl",
+   "event": "placed",
+   "order_id": "261215000109481",
+   "prev_state": "none",
+   "new_state": "resting BUY trigger Rs12.11",
+   "detail": "reason: resting buy-stop placed so the open short is protected"
   }
  ],
- "synced_at_utc": "2026-12-15T04:00:30Z"
+ "synced_at_utc": "2026-12-15T04:07:48Z"
 }
