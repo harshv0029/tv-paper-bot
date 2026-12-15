@@ -33,22 +33,6 @@
    "symbol": "ADANIENT.NS"
   },
   {
-   "day": "2026-12-14",
-   "entry_order_id": "261214000025217",
-   "entry_price": 366.85,
-   "first_seen_day": "2026-12-14",
-   "is_short": 0,
-   "kotak_trading_symbol": "AMBUJACEM-EQ",
-   "opened_at": 1797220044.799716,
-   "owner": "swing",
-   "qty": 13,
-   "sl_trigger_price": 359.8,
-   "source": "holding",
-   "stop_loss": 359.77557351503054,
-   "strategy": "macddiv__line_any__long__1h__atr3_w5__nonovl__v2",
-   "symbol": "AMBUJACEM.NS"
-  },
-  {
    "day": "2026-12-15",
    "entry_order_id": "261215000108396",
    "entry_price": 11.7,
