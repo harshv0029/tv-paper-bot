@@ -174311,7 +174311,19 @@
    "prev_state": "Rs189.91",
    "new_state": "Rs189.71 (modified in place)",
    "detail": "reason: trailing stop-loss tightened; same order modified, no gap without a stop (B-1737)"
+  },
+  {
+   "id": 28667,
+   "ts": 1797324340.981508,
+   "symbol": "BLUESTARCO.NS",
+   "kotak_trading_symbol": "BLUESTARCO-EQ",
+   "leg": "entry",
+   "event": "confirmed",
+   "order_id": "261215000699994",
+   "prev_state": "no position",
+   "new_state": "long 3 @ Rs1754.10",
+   "detail": "reason: swing entry signal from strategy macddiv__line_any__long__1h__atr3_w5__nonovl__v2 passed the PFnet gate"
   }
  ],
- "synced_at_utc": "2026-12-15T08:23:40Z"
+ "synced_at_utc": "2026-12-15T08:45:51Z"
 }
