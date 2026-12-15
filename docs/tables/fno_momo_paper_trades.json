@@ -83844,10 +83844,10 @@
    "option_type": "CE",
    "opened_ts": 1797306465.3469095,
    "entry_price": 614.5,
-   "peak_price": 632.25,
-   "stop_price": 619.605,
-   "last_price": 632.25,
-   "last_ts": 1797306560.9781837,
+   "peak_price": 658.25,
+   "stop_price": 645.085,
+   "last_price": 658.25,
+   "last_ts": 1797306621.6247952,
    "entry_pchange": 33.17,
    "open_reason": "SENSEX ATM +-10 leg (best None% 5-min rise of the passing legs), 13106 contracts, index 0.26% / NIFTY 0.33%, gate basic on atm10_top5; OI flat, IV 17.81%, delta 0.5894, theta -111.0895/day (18.1% of premium)",
    "close_ts": null,
@@ -83860,8 +83860,8 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 16112.0, \"oi_change\": 0.0, \"oi_build\": \"flat\", \"oi_change_basis\": \"since 09:15 IST\", \"iv_pct\": 17.81, \"delta\": 0.5894, \"gamma\": 0.000327, \"theta_per_day\": -111.0895, \"vega_per_vol_pt\": 25.9484, \"theta_frac\": 0.1808, \"days_to_expiry\": 2.26}, \"index_pct\": 0.26, \"nifty_pct\": 0.33, \"rank\": 17, \"gate\": \"basic\"}",
    "trough_price": 614.5,
-   "price_path": "[[1797306465.3,614.5],[1797306561.0,632.25]]"
+   "price_path": "[[1797306465.3,614.5],[1797306561.0,632.25],[1797306603.3,632.25],[1797306615.8,632.25],[1797306621.6,658.25]]"
   }
  ],
- "synced_at_utc": "2026-12-15T03:49:41Z"
+ "synced_at_utc": "2026-12-15T03:51:32Z"
 }
