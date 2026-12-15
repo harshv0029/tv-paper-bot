@@ -4238,6 +4238,162 @@ NSE_HOLIDAYS_2026 = frozenset({"2026-10-20", "2026-11-10", "2026-11-24", "2026-1
 # NSE cash + F&O only; MCX symbols are never opened by this table.
 NSE_SPECIAL_SESSIONS = {"2026-11-08": (14 * 60 + 20, 15 * 60 + 30)}
 
+# B-2020 (user 2026-12-15, "fetch the exit n entry time from market only periodically"): the NSE trading-holiday list
+# is fetched from NSE (holiday-master, CM segment) at boot, 08:45 IST and every 30 min in session, and merged with
+# the static set above. Safety direction: wrongly calling an open day a holiday would skip open protection, wrongly
+# calling a holiday open only runs protection on a closed day. So for a year both sources cover, a day is a holiday
+# only when BOTH say so (disagreement = open); for a year only one source covers, that source decides. Live ticks
+# (_tick_open_override) still win over either. Fetch failure = static calendar. Re-fetchable cache, mirrored to one
+# Upstash key in market hours only (a few KB a month).
+NSE_STATIC_HOLIDAY_YEARS = frozenset({"2026"})
+EXCHANGE_CAL_FEED_KEY = "exchange_calendar_feed"
+EXCHANGE_CAL_REFRESH_SESSION_S = 30 * 60
+EXCHANGE_CAL_REFRESH_IDLE_S = 12 * 3600
+EXCHANGE_CAL_RETRY_S = 30 * 60
+_exchange_cal_feed: dict = {"nse": frozenset(), "years": frozenset(), "fetched_ts": 0.0, "source": "none"}
+_exchange_cal_state: dict = {"last_try_ts": 0.0, "last_error": None, "running": False}
+_exchange_cal_lock = threading.Lock()
+
+
+def _exchange_cal_parse(payload) -> dict | None:
+    """holiday-master JSON -> {"nse": set of ISO dates, "years": set}. None when the payload does not look right
+    (no CM list, fewer than 5 rows, or an unparseable date), so a garbled answer never replaces the calendar."""
+    try:
+        rows = (payload or {}).get("CM") if isinstance(payload, dict) else None
+        if not isinstance(rows, list) or len(rows) < 5:
+            return None
+        days = set()
+        for r in rows:
+            d = dt.datetime.strptime(str(r.get("tradingDate") or "").strip(), "%d-%b-%Y").date()
+            days.add(d.isoformat())
+        years = {d[:4] for d in days}
+        return {"nse": frozenset(days), "years": frozenset(years)}
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _exchange_cal_apply(parsed: dict, source: str, ts: float = None) -> None:
+    _exchange_cal_feed.update(nse=frozenset(parsed["nse"]), years=frozenset(parsed["years"]),
+                              fetched_ts=float(ts if ts is not None else time.time()), source=source)
+
+
+def nse_holiday(day) -> bool:
+    """B-2020: merged NSE trading-holiday check for an ISO date string (or date/datetime). Never raises (False)."""
+    try:
+        if not isinstance(day, str):
+            day = day.strftime("%Y-%m-%d")
+        day = day[:10]
+        year = day[:4]
+        in_static = year in NSE_STATIC_HOLIDAY_YEARS
+        feed = _exchange_cal_feed
+        in_feed = year in feed["years"]
+        if in_static and in_feed:
+            return day in NSE_HOLIDAYS_2026 and day in feed["nse"]
+        if in_feed:
+            return day in feed["nse"]
+        return day in NSE_HOLIDAYS_2026
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _us_dst_on(d) -> bool:
+    """US Eastern daylight time on calendar date `d`: second Sunday of March to the first Sunday of November."""
+    y = d.year
+    mar1 = dt.date(y, 3, 1)
+    start = mar1 + dt.timedelta(days=(6 - mar1.weekday()) % 7 + 7)
+    nov1 = dt.date(y, 11, 1)
+    end = nov1 + dt.timedelta(days=(6 - nov1.weekday()) % 7)
+    dd = d.date() if isinstance(d, dt.datetime) else d
+    return start <= dd < end
+
+
+def mcx_close_min(d=None) -> int:
+    """B-2020: MCX evening close in IST minutes: 23:55 while US daylight time is on, else 23:30."""
+    try:
+        d = d or (dt.datetime.utcnow() + dt.timedelta(minutes=IST_OFFSET_MIN))
+        return 23 * 60 + 55 if _us_dst_on(d) else 23 * 60 + 30
+    except Exception:  # noqa: BLE001
+        return 23 * 60 + 30
+
+
+def _exchange_cal_refresh_due(now_ist=None, now_ts: float = None) -> bool:
+    n = now_ist or (dt.datetime.utcnow() + dt.timedelta(minutes=IST_OFFSET_MIN))
+    t = now_ts if now_ts is not None else time.time()
+    if t - _exchange_cal_state["last_try_ts"] < 60:
+        return False
+    fetched = _exchange_cal_feed["fetched_ts"]
+    if not fetched or _exchange_cal_feed["source"] != "nse":
+        return t - _exchange_cal_state["last_try_ts"] >= EXCHANGE_CAL_RETRY_S or not _exchange_cal_state["last_try_ts"]
+    m = n.hour * 60 + n.minute
+    in_window = n.weekday() < 5 and 8 * 60 + 45 <= m < 15 * 60 + 30
+    return t - fetched >= (EXCHANGE_CAL_REFRESH_SESSION_S if in_window else EXCHANGE_CAL_REFRESH_IDLE_S)
+
+
+def _exchange_cal_fetch_nse():
+    opener, hdrs = _nse_opener("https://www.nseindia.com/resources/exchange-communication-holidays")
+    return _nse_get_json(opener, hdrs, "/api/holiday-master?type=trading", cap=500_000, timeout=12)
+
+
+def _exchange_cal_refresh(fetch=None, upstash_get=None, upstash_set=None, in_hours=None) -> str:
+    """One refresh pass (never raises): NSE fetch -> apply + mirror; on failure, restore the last mirror once."""
+    fetch = fetch or _exchange_cal_fetch_nse
+    in_hours = in_hours if in_hours is not None else _upstash_in_market_hours
+    _exchange_cal_state["last_try_ts"] = time.time()
+    try:
+        parsed = _exchange_cal_parse(fetch())
+        if parsed is None:
+            raise ValueError("holiday-master payload not recognised")
+        prev = (_exchange_cal_feed["nse"], _exchange_cal_feed["years"])
+        _exchange_cal_apply(parsed, "nse")
+        _exchange_cal_state["last_error"] = None
+        if prev != (parsed["nse"], parsed["years"]) and in_hours():
+            try:
+                (upstash_set or _upstash_set)(EXCHANGE_CAL_FEED_KEY, json.dumps(
+                    {"nse": sorted(parsed["nse"]), "fetched_ts": _exchange_cal_feed["fetched_ts"]}))
+            except Exception as e:  # noqa: BLE001
+                print(f"[B-2020] calendar mirror write failed (non-fatal): {e}")
+        return "nse"
+    except Exception as e:  # noqa: BLE001
+        _exchange_cal_state["last_error"] = str(e)[:200]
+        print(f"[B-2020] NSE holiday-master fetch failed; static calendar stays in force: {e}")
+    if _exchange_cal_feed["source"] == "none" and in_hours():
+        try:
+            raw = (upstash_get or _upstash_get)(EXCHANGE_CAL_FEED_KEY)
+            doc = json.loads(raw) if isinstance(raw, str) else raw
+            parsed = _exchange_cal_parse({"CM": [{"tradingDate": dt.date.fromisoformat(x).strftime("%d-%b-%Y")}
+                                                 for x in (doc or {}).get("nse") or []]})
+            if parsed:
+                _exchange_cal_apply(parsed, "upstash", (doc or {}).get("fetched_ts") or 0.0)
+                return "upstash"
+        except Exception as e:  # noqa: BLE001
+            print(f"[B-2020] calendar mirror restore failed (non-fatal): {e}")
+    return "static"
+
+
+def _exchange_cal_maybe_refresh_bg() -> bool:
+    """Scheduler hook: starts one background refresh when due (never blocks the tick, never overlaps)."""
+    try:
+        if os.environ.get("PYTEST_CURRENT_TEST") or not _exchange_cal_refresh_due():
+            return False  # tests never reach nseindia.com or change the shared calendar
+        if not _exchange_cal_lock.acquire(blocking=False):
+            return False
+
+        def _run():
+            try:
+                _exchange_cal_refresh()
+            finally:
+                _exchange_cal_lock.release()
+        _exchange_cal_state["last_try_ts"] = time.time()
+        try:
+            threading.Thread(target=_run, name="exchange-cal-refresh", daemon=True).start()
+        except Exception:
+            _exchange_cal_lock.release()
+            raise
+        return True
+    except Exception as e:  # noqa: BLE001
+        print(f"[B-2020] calendar refresh hook failed (non-fatal): {e}")
+        return False
+
 
 def nse_special_session(date=None):
     """(open_min, close_min) IST if `date` (dt.date/datetime/ISO str; default today IST) is a special session, else None."""
@@ -4400,7 +4556,7 @@ def _market_live_open(segment: str = "nse") -> bool:
 
 
 def _nse_regular_trading_day(day) -> bool:
-    return day.weekday() < 5 and day.strftime("%Y-%m-%d") not in NSE_HOLIDAYS_2026
+    return day.weekday() < 5 and not nse_holiday(day)  # B-2020: merged calendar
 
 
 # B-1885 (user 2026-12-07: "find a event where u can identify that it's mock drill and not real market opening ...
@@ -4482,7 +4638,7 @@ def _nse_calendar_trading_day(date=None) -> bool:
             return True
         if date.weekday() >= 5:
             return False
-        return date.strftime("%Y-%m-%d") not in NSE_HOLIDAYS_2026
+        return not nse_holiday(date)  # B-2020: merged calendar
     except Exception:
         return True
 # ORB_STRATEGY_PREFIX moved to constants.py (imported at top of this file) -
@@ -21404,6 +21560,18 @@ SINGLE_LEG_NSE_ENTRY_CUTOFF_MIN = 15 * 60
 SINGLE_LEG_NSE_EXIT_MIN = 15 * 60 + 10
 SINGLE_LEG_MCX_ENTRY_CUTOFF_MIN = 23 * 60
 SINGLE_LEG_MCX_EXIT_MIN = 23 * 60 + 10
+# B-2020: the two MCX minutes above are the US-winter values; the live check keeps the same distance before the
+# day's MCX close (mcx_close_min: 23:30 IST, 23:55 in US daylight time).
+SINGLE_LEG_MCX_CUTOFF_BEFORE_CLOSE = 23 * 60 + 30 - SINGLE_LEG_MCX_ENTRY_CUTOFF_MIN
+SINGLE_LEG_MCX_EXIT_BEFORE_CLOSE = 23 * 60 + 30 - SINGLE_LEG_MCX_EXIT_MIN
+
+
+def _single_leg_mcx_cutoff_min(now=None) -> int:
+    return mcx_close_min(now) - SINGLE_LEG_MCX_CUTOFF_BEFORE_CLOSE
+
+
+def _single_leg_mcx_exit_min(now=None) -> int:
+    return mcx_close_min(now) - SINGLE_LEG_MCX_EXIT_BEFORE_CLOSE
 
 
 def _option_contract_right(contract) -> str | None:
@@ -21462,7 +21630,8 @@ def _single_leg_entry_closed(segment, now=None) -> bool:
     """B-1951: True once a same-day single-leg buy is too late to make (its exchange's entry cutoff)."""
     now = now or ist_now()
     m = now.hour * 60 + now.minute
-    return m >= (SINGLE_LEG_MCX_ENTRY_CUTOFF_MIN if _single_leg_is_mcx(segment) else SINGLE_LEG_NSE_ENTRY_CUTOFF_MIN)
+    # B-2020: MCX cutoff tracks the day's MCX close (23:00 IST in US winter, 23:25 in US summer)
+    return m >= (_single_leg_mcx_cutoff_min(now) if _single_leg_is_mcx(segment) else SINGLE_LEG_NSE_ENTRY_CUTOFF_MIN)
 
 
 def _single_leg_must_exit_today(row, now=None) -> bool:
@@ -21472,7 +21641,7 @@ def _single_leg_must_exit_today(row, now=None) -> bool:
     if str(row["day"] or "") < now.strftime("%Y-%m-%d"):
         return True
     m = now.hour * 60 + now.minute
-    return m >= (SINGLE_LEG_MCX_EXIT_MIN if _single_leg_is_mcx(row["exchange_segment"]) else SINGLE_LEG_NSE_EXIT_MIN)
+    return m >= (_single_leg_mcx_exit_min(now) if _single_leg_is_mcx(row["exchange_segment"]) else SINGLE_LEG_NSE_EXIT_MIN)
 
 
 def _option_pool_allows(strategy_tag: str | None, right: str | None = None) -> bool:
@@ -24767,7 +24936,7 @@ def _exchange_purge_window(now_ist=None) -> bool:
     sp = nse_special_session(n)  # B-1511: a special session's own open replaces 09:15
     if sp:
         return mins >= cas or mins < sp[0]
-    if n.weekday() >= 5:
+    if n.weekday() >= 5 or nse_holiday(n):  # B-2020/B-2021: an NSE holiday is closed all day, like a weekend
         return True
     return mins >= cas or mins < 9 * 60 + 15
 
@@ -27212,14 +27381,16 @@ def category_market_open(cat: str, now=None) -> bool:
         sp = nse_special_session(now)
         if sp:
             return sp[0] <= m < sp[1]
-        if now.weekday() >= 5 or day in NSE_HOLIDAYS_2026:
+        if now.weekday() >= 5 or nse_holiday(day):  # B-2020: merged calendar
             return False
     elif key == "commodity":
         if now.weekday() >= 5 or day in MCX_FULL_HOLIDAYS_2026:
             return False
-    elif now.weekday() >= 5 or day in NSE_HOLIDAYS_2026:
+    elif now.weekday() >= 5 or nse_holiday(day):
         return False
     lo, hi = _CATEGORY_SESSIONS[key]
+    if key == "commodity":
+        hi = mcx_close_min(now)  # B-2020: 23:55 IST in US daylight time, else 23:30
     return lo <= m < hi
 
 
@@ -27970,6 +28141,26 @@ def get_sentiment_signals():
         "source": data["source"],
         "signals": data["signals"],
         "watchlist_proxy_map": proxies,
+    }
+
+
+@app.get("/exchange-calendar")
+def get_exchange_calendar():
+    """B-2020: what the merged exchange calendar sees (no account data). source: nse / upstash / none (= static)."""
+    feed = _exchange_cal_feed
+    today = ist_now()
+    nxt = [d for d in sorted(set(feed["nse"]) | set(NSE_HOLIDAYS_2026)) if d >= today.strftime("%Y-%m-%d")][:6]
+    return {
+        "source": feed["source"],
+        "fetched_ist": (dt.datetime.utcfromtimestamp(feed["fetched_ts"]) + dt.timedelta(minutes=IST_OFFSET_MIN)
+                        ).strftime("%Y-%m-%d %H:%M") if feed["fetched_ts"] else None,
+        "feed_years": sorted(feed["years"]),
+        "feed_count": len(feed["nse"]),
+        "last_error": _exchange_cal_state["last_error"],
+        "upcoming": [{"day": d, "holiday": nse_holiday(d), "feed": d in feed["nse"], "static": d in NSE_HOLIDAYS_2026}
+                     for d in nxt],
+        "today_nse_holiday": nse_holiday(today),
+        "mcx_close_ist_today": "%02d:%02d" % divmod(mcx_close_min(today), 60),
     }
 
 
@@ -37717,6 +37908,7 @@ async def _scheduler_tick():
         await _timed_aw(asyncio.to_thread(_maybe_sync_fo_option_candles_external), "_maybe_sync_fo_option_candles_external")
     except Exception as e:
         print(f"[fo_candle_journal] tick sync failed (non-fatal): {e}")
+    _exchange_cal_maybe_refresh_bg()  # B-2020: NSE holiday feed (boot, 08:45 IST, every 30 min in session; own thread)
     await _timed_aw(asyncio.to_thread(_upstash_usage_persist), "_upstash_usage_persist")  # B-1342: daily Upstash budget guard (never raises)
     if _scheduler_tick_count % _MEMORY_LOG_EVERY_N_TICKS == 0 or \
             time.time() - _MEMORY_TICK_HOUSEKEEP["last_ts"] >= _MEMORY_TICK_HOUSEKEEP_MAX_GAP_S:
@@ -42194,7 +42386,13 @@ def _exit_timing_open_rows(conn) -> list:
 
 
 EXIT_TIMING_FO_HOLD_GRACE_MIN = 10   # F&O hold window: checked by the 5-min governance pass, so allow two passes
-EXIT_TIMING_MCX_DEADLINE = dt.time(23, 20)  # MCX evening session ends 23:30 IST
+EXIT_TIMING_MCX_DEADLINE = dt.time(23, 20)  # MCX evening session ends 23:30 IST (US winter; B-2020 below)
+
+
+def _exit_timing_mcx_deadline(day) -> dt.time:
+    """B-2020: 10 min before that day's MCX close (23:20 IST in US winter, 23:45 in US daylight time)."""
+    m = mcx_close_min(day) - 10
+    return dt.time(m // 60, m % 60)
 _exit_timing_hold_cache: dict = {}  # (leg_key, opened_at, hold) -> deadline datetime
 
 
@@ -42223,7 +42421,8 @@ def _exit_timing_fo_row(conn, r) -> dict:
     import nse_fo_chain
     seg = str(r.get("exchange_segment") or "").lower()
     cat = "commodity" if "mcx" in seg else ("options" if r.get("strike") else "futures")
-    eod = EXIT_TIMING_MCX_DEADLINE if cat == "commodity" else EXIT_TIMING_SWING_DEADLINE
+    def eod_on(day):  # B-2020: an MCX deadline sits 10 min before that day's MCX close
+        return _exit_timing_mcx_deadline(day) if cat == "commodity" else EXIT_TIMING_SWING_DEADLINE
     cands = []
     if r.get("expiry"):
         exp = dt.date.fromisoformat(str(r["expiry"])[:10])
@@ -42231,9 +42430,9 @@ def _exit_timing_fo_row(conn, r) -> dict:
             d = exp - dt.timedelta(days=nse_fo_chain.PHYSICAL_SETTLEMENT_FORCE_CLOSE_DAYS_BEFORE_EXPIRY)
             while not is_nse_trading_day(d) and d < exp:
                 d += dt.timedelta(days=1)
-            cands.append((dt.datetime.combine(d, eod), 0, f"force close before physical settlement (expiry {exp})"))
+            cands.append((dt.datetime.combine(d, eod_on(d)), 0, f"force close before physical settlement (expiry {exp})"))
         else:
-            cands.append((dt.datetime.combine(exp, eod), 0, f"expiry day {exp}"))
+            cands.append((dt.datetime.combine(exp, eod_on(exp)), 0, f"expiry day {exp}"))
     if str(r.get("strategy_tag") or "").startswith("single_leg_swing_") and r.get("opened_at"):
         st = conn.execute("SELECT strategy FROM signal_state_swing WHERE symbol = ?",
                           (f"{r['underlying']}.NS",)).fetchone()
@@ -44448,7 +44647,7 @@ def _nse_regular_open_day(d) -> bool:
     """B-1985: True when `d` (date/datetime) opens at the regular 09:15 IST: a weekday that is not an NSE holiday.
     Special sessions (own open time) are handled separately by nse_special_session. Fails open (True)."""
     try:
-        return d.weekday() < 5 and d.strftime("%Y-%m-%d") not in NSE_HOLIDAYS_2026
+        return d.weekday() < 5 and not nse_holiday(d)  # B-2020: merged calendar
     except Exception:  # noqa: BLE001
         return True
 
@@ -45077,6 +45276,59 @@ def _find_unprotected_open_positions(kotak_open_by_trdsym: dict, order_rows: lis
                 "kotak_trading_symbol": trd_sym, "qty": int(info["qty"]), "is_short": info["is_short"],
             })
     return unprotected
+
+
+_NSE_PURGE_SEGMENTS = ("nse_cm", "nse_fo", "bse_cm", "bse_fo")
+_INTRADAY_PRODUCTS = ("MIS", "INTRADAY", "BO", "CO")
+
+
+def _unprotected_alarm_split(unprotected: list, holdings_unprotected: list, kotak_open_by_trdsym: dict,
+                             now_ist=None) -> dict:
+    """B-2021 (B-1735): which missing-SL rows are an alarm right now. An NSE/BSE cash or F&O row is EXPECTED while
+    _exchange_purge_window is on (the exchange cancelled every resting order at the CAS start; nights, weekends,
+    holidays). A currency (cde) row is expected outside 09:00-17:00 IST on an NSE trading day. An MCX row (and any
+    other segment) missing an SL is ALWAYS an alarm, and an MCX intraday position still open while MCX is closed is
+    its own alarm. Annotated copies only: the protection snapshot and /real-protection-status are unchanged."""
+    n = now_ist or ist_now()
+
+    def seg_of(trd, default):
+        raw = (kotak_open_by_trdsym.get(trd) or {}).get("raw") or {}
+        return str(raw.get("exSeg") or raw.get("exchangeSegment") or default).lower()
+
+    def expected(seg):
+        if seg in _NSE_PURGE_SEGMENTS:
+            return bool(_exchange_purge_window(n))
+        if seg.startswith("cde"):
+            return not category_market_open("currency", n)
+        return False
+
+    def annotate(rows, default_seg):
+        out = []
+        for r in rows or []:
+            seg = seg_of(r.get("kotak_trading_symbol"), default_seg)
+            out.append(dict(r, segment=seg, expected_purge=expected(seg)))
+        return out
+
+    pos = annotate(unprotected, "unknown")
+    hold = annotate(holdings_unprotected, "nse_cm")  # delivery holdings are cash-segment stock
+    mcx_after_close = []
+    if not category_market_open("commodity", n):
+        for trd, info in (kotak_open_by_trdsym or {}).items():
+            raw = (info or {}).get("raw") or {}
+            seg = str(raw.get("exSeg") or "").lower()
+            prod = str(raw.get("prod") or raw.get("product") or "").upper()
+            if "mcx" in seg and prod in _INTRADAY_PRODUCTS:
+                mcx_after_close.append({"kotak_trading_symbol": trd, "qty": int(info.get("qty") or 0),
+                                        "product": prod, "segment": seg})
+    pos_alarm = sum(1 for r in pos if not r["expected_purge"]) + len(mcx_after_close)
+    hold_alarm = sum(1 for r in hold if not r["expected_purge"])
+    return {
+        "unprotected_positions_annotated": pos, "holdings_unprotected_annotated": hold,
+        "mcx_intraday_after_close": mcx_after_close,
+        "unprotected_positions_alarm_count": pos_alarm, "holdings_unprotected_alarm_count": hold_alarm,
+        "unprotected_alarm_count": pos_alarm + hold_alarm,
+        "unprotected_expected_purge_count": sum(1 for r in pos + hold if r["expected_purge"]),
+    }
 
 
 def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
@@ -46007,7 +46259,18 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
         "governance_backfilled_swing_count": len(governance_backfilled_swing),
         "governance_backfilled_swing": governance_backfilled_swing,
         "unprotected_positions_count": len(unprotected), "unprotected_positions": unprotected,
+        **_unprotected_alarm_split_safe(unprotected, holdings_unprotected, kotak_open_by_trdsym),
     }
+
+
+def _unprotected_alarm_split_safe(unprotected, holdings_unprotected, kotak_open_by_trdsym) -> dict:
+    """B-2021: never lets the split break the reconcile; on error the fields are absent and the workflows fall
+    back to the raw counts (the loud direction)."""
+    try:
+        return _unprotected_alarm_split(unprotected, holdings_unprotected, kotak_open_by_trdsym)
+    except Exception as e:  # noqa: BLE001
+        print(f"[B-2021] unprotected alarm split failed (raw counts stay the alarm): {e}")
+        return {}
 
 
 @app.post("/kotak-neo/reconcile-real-positions")
