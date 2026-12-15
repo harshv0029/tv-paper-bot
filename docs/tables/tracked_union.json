@@ -43,7 +43,7 @@
    "owner": "swing",
    "qty": 3,
    "sl_trigger_price": 1706.3,
-   "source": "position",
+   "source": "position+holding",
    "stop_loss": 1706.2190511526348,
    "strategy": "macddiv__line_any__long__1h__atr3_w5__nonovl__v2",
    "symbol": "BLUESTARCO.NS"
