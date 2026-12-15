@@ -2362,7 +2362,7 @@
    "buy_amt": 0.0,
    "sell_qty": 13.0,
    "sell_amt": 4677.4,
-   "updated_at": 1797322472.9034393
+   "updated_at": 1797322810.4412942
   },
   {
    "day": "2026-12-15",
@@ -2374,7 +2374,7 @@
    "buy_amt": 12904.36,
    "sell_qty": 69.0,
    "sell_amt": 12978.02,
-   "updated_at": 1797322472.9034393
+   "updated_at": 1797322810.4412942
   },
   {
    "day": "2026-12-15",
@@ -2386,8 +2386,20 @@
    "buy_amt": 4492.95,
    "sell_qty": 389.0,
    "sell_amt": 4551.3,
-   "updated_at": 1797322472.9034393
+   "updated_at": 1797322810.4412942
+  },
+  {
+   "day": "2026-12-15",
+   "trdsym": "JUBLFOOD-EQ",
+   "prod": "MIS",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 11.0,
+   "sell_amt": 4766.85,
+   "updated_at": 1797322810.4412942
   }
  ],
- "synced_at_utc": "2026-12-15T08:14:36Z"
+ "synced_at_utc": "2026-12-15T08:21:30Z"
 }
