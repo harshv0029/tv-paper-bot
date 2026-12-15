@@ -13,12 +13,12 @@ def test_shipped_always_on():
 
 def test_always_sleeps_off_hours_any_month(monkeypatch):
     monkeypatch.setattr(main, "_UPSTASH_OFFHOURS_ZERO_ALWAYS", True)
-    assert main._upstash_offhours_zero(dt.datetime(2026, 12, 3, 21, 0)) is True    # Thu night
+    assert main._upstash_offhours_zero(dt.datetime(2026, 12, 3, 23, 50)) is True   # Thu night after MCX close + 15 (B-2024)
     assert main._upstash_offhours_zero(dt.datetime(2026, 12, 5, 11, 0)) is True    # Saturday
     assert main._upstash_offhours_zero(dt.datetime(2027, 1, 4, 8, 30)) is True     # before the window
     assert main._upstash_offhours_zero(dt.datetime(2026, 12, 4, 9, 0)) is False    # window opens 09:00
-    assert main._upstash_offhours_zero(dt.datetime(2026, 12, 4, 15, 45)) is False  # closes 15:45
-    assert main._upstash_offhours_zero(dt.datetime(2026, 12, 4, 15, 46)) is True
+    assert main._upstash_offhours_zero(dt.datetime(2026, 12, 4, 23, 45)) is False  # closes MCX close + 15 (B-2024)
+    assert main._upstash_offhours_zero(dt.datetime(2026, 12, 4, 23, 46)) is True
 
 
 def test_flag_off_restores_month_gate(monkeypatch):
@@ -49,4 +49,4 @@ def test_catchup_bg_waits_while_asleep(monkeypatch):
     monkeypatch.setattr(main, "_UPSTASH_OFFHOURS_ZERO_ALWAYS", True)
     monkeypatch.setitem(main._UPSTASH_OFFHOURS, "catchup_pending", True)
     monkeypatch.setattr(main, "_UPSTASH_CATCHUP_BG", {"thread": None})
-    assert main._upstash_offhours_catchup_bg(dt.datetime(2026, 12, 3, 21, 0)) is False
+    assert main._upstash_offhours_catchup_bg(dt.datetime(2026, 12, 3, 23, 50)) is False

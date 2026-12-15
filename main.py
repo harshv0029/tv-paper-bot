@@ -410,12 +410,20 @@ def _upstash_offhours_zero(now=None) -> bool:
         sp = sp_fn(t) if sp_fn else None
         if sp:
             return not (sp[0] - 15 <= m <= sp[1] + 15)
+        # B-2024 (user 2026-12-15 "upstash ... up time needs to be updated as per the new market open timing"):
+        # MCX trades weekdays until mcx_close_min() (23:30, 23:55 in US DST), NSE holidays included, so Upstash
+        # stays awake 09:00 -> MCX close + 15 min on every weekday. A close + 15 past midnight carries over.
+        end = 15 * 60 + 45
+        mc = globals().get("mcx_close_min")
+        try:
+            end = max(end, int(mc(t)) + 15) if mc else end
+        except Exception:  # noqa: BLE001
+            end = max(end, 23 * 60 + 45)
+        if end >= 24 * 60 and m <= end - 24 * 60 and (t - dt.timedelta(days=1)).weekday() < 5:
+            return False
         if t.weekday() >= 5:
             return True
-        td = globals().get("_nse_calendar_trading_day")
-        if td and not td(t.date()):
-            return True
-        return not (9 * 60 <= m <= 15 * 60 + 45)
+        return not (9 * 60 <= m <= end)
     except Exception:  # noqa: BLE001 - a calendar error inside the window must not stop real-money mirrors
         return False
 

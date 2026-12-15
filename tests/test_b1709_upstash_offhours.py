@@ -12,11 +12,12 @@ D = dt.datetime
 
 
 @pytest.mark.parametrize("t,zero", [
-    (D(2026, 11, 24, 23, 10), True),   # Tue night
+    (D(2026, 11, 24, 23, 10), False),  # Tue night: MCX session (B-2024)
+    (D(2026, 11, 24, 23, 46), True),   # after MCX close 23:30 + 15 (no US DST in late Nov)
     (D(2026, 11, 24, 8, 59), True),    # before 09:00
     (D(2026, 11, 25, 9, 0), False),
     (D(2026, 11, 25, 15, 45), False),
-    (D(2026, 11, 25, 15, 46), True),
+    (D(2026, 11, 25, 15, 46), False),  # B-2024: awake through the MCX evening
     (D(2026, 11, 28, 11, 0), True),    # Saturday
     (D(2026, 12, 1, 23, 0), False),    # December: rule ends with November
 ])
@@ -25,11 +26,11 @@ def test_window(t, zero, monkeypatch):
     assert main._upstash_offhours_zero(t) is zero
 
 
-def test_nse_holiday_weekday_is_off_hours(monkeypatch):
+def test_nse_holiday_weekday_stays_awake_for_mcx(monkeypatch):  # B-2024: MCX trades on NSE holidays
     monkeypatch.setattr(main, "_UPSTASH_OFFHOURS_ZERO_MONTHS", frozenset({"2026-11"}))
     monkeypatch.setattr(main, "_nse_calendar_trading_day", lambda d: False)
     monkeypatch.setattr(main, "nse_special_session", lambda t: None)
-    assert main._upstash_offhours_zero(D(2026, 11, 25, 11, 0)) is True
+    assert main._upstash_offhours_zero(D(2026, 11, 25, 11, 0)) is False
 
 
 def test_http_layer_refuses_every_upstash_call_off_hours(monkeypatch):
