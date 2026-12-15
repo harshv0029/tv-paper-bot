@@ -3136,3 +3136,7 @@ Profit-booking / exit takeaway: exits that look spectacular in pooled stats (hug
 ### 2026-12-15 Weekly context review (B-2013)
 Always-loaded text is already lean (CLAUDE.md about 3k tokens); the remaining waste is unused connector tool lists and hand-parsing live logs. Under the code-permission thumb rule, helper scripts are code and need the user's yes, so the weekly review can only propose them.
 Profit-booking / exit takeaway: none (process entry); faster live-log checks shorten the time to diagnose sizing bugs like B-2012 that hide buying power.
+
+### 2026-12-15 View 6 single-leg options review (B-2014)
+3,105 paper trades over 12 days: PF 1.09 overall, carried by 3 trend days; median trade loses. Entries chase a 5-minute burst that is usually already over (median best rise after entry +0.67%). NIFTY is the only clearly positive index; FINNIFTY/MIDCPNIFTY lose mostly through stale quotes (thin books). Expiry-day buys lose. A trend-day classifier is the most promising lever; twelve days is too short to change real rules.
+Profit-booking / exit takeaway: time exits at 15-30 min beat the trailing SL in this sample, and winners give back about 4 points from the peak; test time-first exits and a trail that arms only after +1R.
