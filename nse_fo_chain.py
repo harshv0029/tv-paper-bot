@@ -184,7 +184,7 @@ def must_force_close_before_expiry(underlying: str, expiry: str, as_of: dt.date 
     if not is_physically_settled(underlying):
         return False
     expiry_date = _parse_iso_date(expiry)
-    today = as_of or dt.date.today()
+    today = as_of or _ist_date()
     return (expiry_date - today).days <= PHYSICAL_SETTLEMENT_FORCE_CLOSE_DAYS_BEFORE_EXPIRY
 
 
@@ -249,6 +249,8 @@ _fo_rows_cache: dict = {}
 
 
 def _ist_date() -> dt.date:
+    """Today's IST date. B-2000 (2026-12-15): every DTE / expiry / force-close date in this module uses this, never
+    dt.date.today() (the server's UTC date, a day behind between 00:00 and 05:30 IST)."""
     return (dt.datetime.utcnow() + dt.timedelta(hours=5, minutes=30)).date()
 
 
@@ -372,7 +374,7 @@ def select_nse_future(underlying: str):
             exp = _parse_expiry(r["pExpiryDate"])
         except Exception:
             continue
-        dte = (exp - dt.date.today()).days
+        dte = (exp - _ist_date()).days
         if dte >= 0:
             with_dte.append((dte, exp, r))
     if not with_dte:
@@ -495,7 +497,7 @@ def sample_band(underlying, spot, band=SINGLE_LEG_STRIKE_BAND + 2, min_dte=0):
                     by.setdefault(_parse_expiry(r["pExpiryDate"]), []).append(r)
                 except Exception:
                     continue
-            today = dt.date.today()
+            today = _ist_date()
             pool = [e for e in by if min_dte <= (e - today).days <= OPTIONS_MAX_DTE] or [e for e in by if e >= today]
             if not pool:
                 continue
@@ -691,7 +693,7 @@ def select_nse_option_contract(underlying: str, spot: float, right: str, expiry_
             continue
         by_expiry.setdefault(exp, []).append(r)
 
-    today = dt.date.today()
+    today = _ist_date()
     candidates = [(exp, (exp - today).days) for exp in by_expiry if (exp - today).days >= 0]
     if expiry_ok is not None:
         # B-1386/B-1384: caller-side expiry filter (the option hold window); the nearest expiry that passes is used,
@@ -948,7 +950,7 @@ def select_nse_option_contract_by_expiry_class(underlying: str, spot: float, rig
             continue
         by_expiry.setdefault(exp, []).append(r)
 
-    today = dt.date.today()
+    today = _ist_date()
     upcoming = [e for e in by_expiry if (e - today).days >= 0]
     if not upcoming:
         return None, "no_upcoming_expiry"
@@ -1024,7 +1026,7 @@ def list_nse_option_strike_chain(underlying: str, right: str, expiry_class: str)
             continue
         by_expiry.setdefault(exp, []).append(r)
 
-    today = dt.date.today()
+    today = _ist_date()
     upcoming = [e for e in by_expiry if (e - today).days >= 0]
     if not upcoming:
         return None, "no_upcoming_expiry"

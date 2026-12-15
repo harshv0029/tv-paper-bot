@@ -57,6 +57,7 @@ def test_lapsed_lease_is_reclaimed_and_release_only_deletes_own(redis):
 
 
 def test_fail_open_when_upstash_down_or_unset(redis, monkeypatch):
+    monkeypatch.setattr(L, "BOOT_TS", 0.0)  # B-2001: an instance older than TTL_S stays fail-open
     redis.fail = True
     assert L.refresh() == "unknown" and L.order_block_reason() is None
     monkeypatch.setattr(L, "_creds", lambda: (None, None))

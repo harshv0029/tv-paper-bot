@@ -1,7 +1,23 @@
 import json
+import os
+import tempfile
 from contextlib import closing
 
+import pytest
+
 import main
+
+
+@pytest.fixture(autouse=True)
+def _private_db():
+    """B-2015: the suite runs on 4 xdist workers that share one paper_trades.db, so another worker's stack test could
+    insert rows between this file's DELETE and COUNT (08:49 IST 15-Dec: 21 == 1). Each test gets its own DB file;
+    conftest's _reset_viable_stack_state puts main.DB_PATH back afterwards."""
+    fd, path = tempfile.mkstemp(suffix=".db")
+    os.close(fd)
+    main.DB_PATH = path
+    main.init_db()
+    yield
 
 
 def _count():

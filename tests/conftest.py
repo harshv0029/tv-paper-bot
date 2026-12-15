@@ -1,6 +1,25 @@
 import os
 import pytest
 
+# B-2015 (user yes 2026-12-15): scripts/suite.sh runs pytest -n auto, and every xdist worker used to share one
+# ./paper_trades.db, so one worker's stack/state rows leaked into another worker's test mid-run (21 == 1 in
+# test_git_file_restores_empty_stack; a foreign viable-stack row in the options leaderboard). Each test process now
+# gets its own DB file, set before main is imported (main reads DB_PATH at import). An explicit DB_PATH is kept.
+if not os.environ.get("DB_PATH"):
+    import atexit as _atexit
+    import tempfile as _tempfile
+    _B2015_DB = os.path.join(_tempfile.gettempdir(),
+                             f"tvpb_test_{os.environ.get('PYTEST_XDIST_WORKER', 'main')}_{os.getpid()}.db")
+    os.environ["DB_PATH"] = _B2015_DB
+
+    def _b2015_drop_db(path=_B2015_DB):
+        for suffix in ("", "-wal", "-shm", "-journal"):
+            try:
+                os.remove(path + suffix)
+            except OSError:
+                pass
+    _atexit.register(_b2015_drop_db)
+
 
 @pytest.fixture(autouse=True)
 def _swing_entry_cutoff_off_by_default(monkeypatch):
@@ -489,3 +508,54 @@ def _b1960_activity_state_isolated(monkeypatch):
     except Exception:  # noqa: BLE001
         pass
     yield
+
+
+@pytest.fixture(autouse=True)
+def _no_real_scan_wait_sampler(monkeypatch):
+    """B-2015: _scan_wait_sampler_start() launches a process-lifetime daemon (B-1968). Under xdist one worker runs many
+    tests, so a sampler started by an earlier test kept sampling and added samples to
+    test_sample_keys_waiting_thread (2 == 1). Mark it started so no test launches the real thread; tests that
+    sample call _scan_wait_sample_once directly."""
+    import main
+    monkeypatch.setattr(main, "_SCAN_WAIT_SAMPLER", {"started": True, "samples": 0, "error": None})
+
+
+@pytest.fixture(autouse=True)
+def _b1995_b1996_legacy_paths(request, monkeypatch):
+    """B-1995/B-1996: existing tests mock kotak_neo.order_report per id and kotak_live_feed.get_live_ticks. Outside
+    tests/test_b1994_to_b1998_perf.py, the per-tick SL book cache is off and get_live_tick reads through the
+    (possibly patched) get_live_ticks, so those mocks keep driving the code exactly as before."""
+    if request.node.module.__name__.endswith("test_b1994_to_b1998_perf"):
+        return
+    try:
+        import main
+        import kotak_live_feed as _klf
+    except Exception:
+        return
+    monkeypatch.setattr(main, "_SL_BOOK_BATCH", False)
+    monkeypatch.setattr(_klf, "get_live_tick", lambda symbol: (_klf.get_live_ticks() or {}).get(symbol))
+
+
+@pytest.fixture(autouse=True)
+def _b1987_b1983_isolation(monkeypatch):
+    """B-1987: order-path reads use kotak_neo.shared_login(), which caches a client for 10 min; a fake client cached by
+    one test must never leak into the next (tests patch kotak_neo.login). B-1983: the T1 sellable cap and recent
+    top-up memory are per-process state, reset per test. B-1993: the modify re-read wait is 0 s in tests."""
+    try:
+        import kotak_neo
+        kotak_neo.invalidate_session()
+    except Exception:
+        pass
+    try:
+        import kotak_real_orders as _kro
+        _kro._T1_SELLABLE_CAP.clear()
+        _kro._RECENT_TOPUP.clear()
+        monkeypatch.setattr(_kro, "MODIFY_RECHECK_S", 0.0)
+    except Exception:
+        pass
+    yield
+    try:
+        import kotak_neo
+        kotak_neo.invalidate_session()
+    except Exception:
+        pass

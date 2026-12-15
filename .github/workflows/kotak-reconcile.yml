@@ -128,10 +128,13 @@ jobs:
           # on every single 5-min tick regardless of whether anything was
           # adopted. "Make sure that this does not repeat... Do some back
           # check during live market or live trades."
-          UNPROTECTED=$(jq -r '.unprotected_positions_count // 0' /tmp/reconcile-result.json)
-          echo "unprotected open positions (no live SL at the broker): $UNPROTECTED"
+          # B-2021 (B-1735): fail on the ALARM count - an NSE/BSE row missing its SL after the exchange's CAS purge
+          # (nights, weekends, holidays) is the expected state; MCX rows always count. Falls back to the raw count.
+          RAW_UNPROTECTED=$(jq -r '.unprotected_positions_count // 0' /tmp/reconcile-result.json)
+          UNPROTECTED=$(jq -r '.unprotected_positions_alarm_count // .unprotected_positions_count // 0' /tmp/reconcile-result.json)
+          echo "unprotected open positions (no live SL at the broker): $RAW_UNPROTECTED, of which alarm (not an expected exchange purge): $UNPROTECTED"
           if [[ "$UNPROTECTED" -gt 0 ]]; then
-            UNPROTECTED_SYMS=$(jq -r '[.unprotected_positions[].kotak_trading_symbol] | join(", ")' /tmp/reconcile-result.json)
+            UNPROTECTED_SYMS=$(jq -r '[(.unprotected_positions_annotated // .unprotected_positions)[] | select((.expected_purge // false) | not) | .kotak_trading_symbol] + [(.mcx_intraday_after_close // [])[] | .kotak_trading_symbol + " (MCX intraday open after close)"] | join(", ")' /tmp/reconcile-result.json)
             echo "::error::$UNPROTECTED open real position(s) have NO live stop-loss order at Kotak right now: $UNPROTECTED_SYMS - real money, no downside protection. See unprotected_positions in the log above, and /real-protection-status on the live dashboard."
             exit 1
           fi

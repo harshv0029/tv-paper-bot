@@ -23,6 +23,7 @@ import tempfile
 from contextlib import closing
 from unittest.mock import MagicMock, patch
 
+import kotak_real_orders
 import main
 
 
@@ -186,6 +187,7 @@ def test_reconcile_places_a_real_short_sl_synchronously_after_adopting():
         {"exSeg": "nse_cm", "trdSym": "TCS-EQ", "flBuyQty": "0", "flSellQty": "1", "sellAmt": "2100.00"},
     ]}
     fake_kotak_real_orders = MagicMock()
+    fake_kotak_real_orders.protection_shortfall = kotak_real_orders.protection_shortfall  # B-1983: real cover math
     fake_kotak_real_orders.place_real_short_stop_loss.return_value = {
         "ok": True, "order_id": "555", "trigger_price": 2142.0,
     }
@@ -215,6 +217,7 @@ def test_reconcile_heals_an_already_tracked_short_missing_its_sl_every_run():
         {"exSeg": "nse_cm", "trdSym": "TCS-EQ", "flBuyQty": "0", "flSellQty": "1", "sellAmt": "2100.00"},
     ]}
     fake_kotak_real_orders = MagicMock()
+    fake_kotak_real_orders.protection_shortfall = kotak_real_orders.protection_shortfall  # B-1983: real cover math
     fake_kotak_real_orders.place_real_short_stop_loss.return_value = {
         "ok": True, "order_id": "777", "trigger_price": 2142.0,
     }
@@ -244,6 +247,7 @@ def test_reconcile_does_not_falsely_flag_a_just_healed_short_as_unprotected():
         {"exSeg": "nse_cm", "trdSym": "TCS-EQ", "flBuyQty": "0", "flSellQty": "1", "sellAmt": "2100.00"},
     ]}
     fake_kotak_real_orders = MagicMock()
+    fake_kotak_real_orders.protection_shortfall = kotak_real_orders.protection_shortfall  # B-1983: real cover math
     fake_kotak_real_orders.place_real_short_stop_loss.return_value = {
         "ok": True, "order_id": "888", "trigger_price": 2142.0,
     }

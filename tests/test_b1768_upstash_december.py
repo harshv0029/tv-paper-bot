@@ -7,7 +7,7 @@ import main
 
 def test_offhours_zero_ends_with_november(monkeypatch):
     monkeypatch.setattr(main, "_UPSTASH_OFFHOURS_ZERO_MONTHS", frozenset({"2026-11"}))  # conftest empties it
-    assert main._upstash_offhours_zero(dt.datetime(2026, 11, 30, 20, 0)) is True
+    assert main._upstash_offhours_zero(dt.datetime(2026, 11, 30, 23, 50)) is True  # after MCX close + 15 (B-2024)
     assert main._upstash_offhours_zero(dt.datetime(2026, 12, 1, 2, 0)) is False
     assert main._upstash_offhours_zero(dt.datetime(2026, 12, 5, 20, 0)) is False  # Saturday night
 

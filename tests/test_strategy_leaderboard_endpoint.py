@@ -15,6 +15,31 @@ non-viable rows, capped at 5) to sr.viable_leaderboard() (every strategy
 clearing PFnet >= PFNET_LIVE_FLOOR, unbounded). Updated below."""
 import strategy_registry as sr
 import main
+from contextlib import closing
+
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _no_saved_viable_stack():
+    """B-2015: strategy_leaderboard() loads the newest saved viable definition from the DB; an earlier test on the same
+    xdist worker could leave stack rows (the real definition lists rsi__thrust__long__1d...), which made that index-option
+    row "viable" here. These tests check the registry with no saved definition, so the table starts empty and the
+    rows are put back afterwards."""
+    with closing(main.get_db()) as c:
+        saved = c.execute("SELECT created_at, label, names FROM strategy_viable_stack ORDER BY id").fetchall()
+        c.execute("DELETE FROM strategy_viable_stack")
+        c.commit()
+    main._VIABLE_OVERRIDES_CACHE.clear()
+    sr.VIABLE_OVERRIDES.clear()
+    sr.VIABLE_STACK_ACTIVE = False
+    yield
+    with closing(main.get_db()) as c:
+        c.execute("DELETE FROM strategy_viable_stack")
+        c.executemany("INSERT INTO strategy_viable_stack (created_at, label, names) VALUES (?,?,?)",
+                      [tuple(r) for r in saved])
+        c.commit()
+    main._VIABLE_OVERRIDES_CACHE.clear()
 
 
 def test_returns_one_key_per_trade_category():

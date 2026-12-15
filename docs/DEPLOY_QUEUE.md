@@ -6,6 +6,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
+| B-2023 MCX all-variants wiring: 19 daily cells (10 + 9 new, replay run 49547464423) on GC/SI/CL/NG, real option legs via the View 1 gate | 5c27585cd | 2026-12-15 ~19:00 IST user "Once they qualify the pfnet then deploy" | Real entry: yes (more MCX cells; risk unchanged, 1% per trade) |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
@@ -57,3 +58,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 | 2026-12-14 13:13 IST | B-1902 + B-1898 + B-1739 (egress meter on /health, order-log dedupe, /entry-funnel?rejects=N) in 3f7f2e90a | DEPLOYED 13:40 IST on user 'Deploy all' together with 13eb8db42 (see next row) |
 | 2026-12-14 13:36 IST | B-1975 + B-1976 + B-1977 + B-2002 + B-1974 :SETUP in 13eb8db42 (user 'Deploy all', market hours) | DEPLOYED: run 49241036705 success; boot_ist 13:40:33 IST; commit 8d73af74b (contains 13eb8db42 and 3f7f2e90a); rss_pct 60.5, memory ok; unprotected_positions [] |
 | 2026-12-14 14:14 IST | Batch A+B (B-1978, B-1979, B-1980, B-1981, B-1982, B-1984, B-1986) in 1d807e070 (user 'Build n deploy batch a' + 'Deploy both in one go', market hours) | DEPLOYED: run 49247027535 success; boot_ist 14:18:29 IST; commit 2a5deac9eed6 (contains 1d807e070); rss_pct 62.4, memory ok; unprotected_positions [] (re-checked 14:25 IST) |
+| 2026-12-15 16:33 IST | B-2012 (daily buy room = live Kotak Net, no double count) in c55b33c32 (user 'Deploy', after close) | QUEUED for the 16-Dec 08:30 IST deploy |
+| 2026-12-15 17:10 IST | B-1985 (09:15 open-protect skips NSE holidays), B-1988 (single-flight F&O tick pass), B-1989 (order-log/F&O DB indexes) (user 'Yes build all and Deploy once built', after close) | QUEUED for the 16-Dec 08:30 IST deploy |
+| 2026-12-15 17:15 IST | B-2020 (NSE holiday feed merged with the static list, MCX close 23:30/23:55 by US DST driving the commodity session and MCX cutoffs, purge window closed on NSE holidays, GET /exchange-calendar) + B-2021 (B-1735: reconcile alarm counts; off-hours NSE purge rows no longer fail the workflows, MCX always alarms) (user "Yes, commit and queue") | QUEUED for the 16-Dec 08:30 IST deploy; after deploy diag /exchange-calendar (source nse expected) |
+| 2026-12-15 19:40 IST | 14 code-review fixes in 336625f62: B-1983 (partial stop top-up), B-1987 (shared login reads), B-1990, B-1991, B-1992, B-1993 (modify re-read), B-1994, B-1995, B-1996, B-1997, B-1998, B-1999 (15:30 order gate), B-2000, B-2001 (young-instance send hold) (user "Close all 27 pointers and deploy", after close) | QUEUED for the 16-Dec 08:30 IST deploy; real SL/order changes shown to the user 2026-12-15 |

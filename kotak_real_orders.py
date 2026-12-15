@@ -240,6 +240,13 @@ _REPEAT_WINDOW_S = 300.0
 _LAST_REJECTION: dict = {}  # (trdSym, leg, short reject text) -> (first_ts, count)
 
 
+def _prune_last_rejection(now: float) -> None:
+    """B-1998: drop entries whose repeat window has passed. An expired entry behaves exactly like a missing one
+    (both start a fresh (now, 1) window), so this changes no report; it only stops the dict growing all day."""
+    for k in [k for k, v in _LAST_REJECTION.items() if now - v[0] > _REPEAT_WINDOW_S]:
+        _LAST_REJECTION.pop(k, None)
+
+
 def set_order_send_sink(fn) -> None:
     global _SEND_SINK
     _SEND_SINK = fn
@@ -272,6 +279,7 @@ def _report_send(leg: str, purpose: str, trdsym, res, order_id_hint=None) -> Non
             if cnt and now - first <= _REPEAT_WINDOW_S:
                 _LAST_REJECTION[key] = (first, cnt + 1)
                 return
+            _prune_last_rejection(now)
             _LAST_REJECTION[key] = (now, 1)
             sink = _SEND_SINK
             if sink is not None:
@@ -302,6 +310,7 @@ def _report_send(leg: str, purpose: str, trdsym, res, order_id_hint=None) -> Non
                 _LAST_REJECTION[key] = (first, cnt)
                 info = f"repeat #{cnt} within {int(_REPEAT_WINDOW_S)}s: {rej[:60]}"
             else:
+                _prune_last_rejection(now)
                 _LAST_REJECTION[key] = (now, 1)
                 info = f"Kotak rejRsn: {rej[:200]}"
             reason = f"{purpose}; Kotak rejected it"
@@ -316,7 +325,7 @@ def _report_send(leg: str, purpose: str, trdsym, res, order_id_hint=None) -> Non
             info = detail[:200] or None
             immediate = True
         if oid:
-            _ORDER_REASONS.setdefault(str(oid), reason)
+            _order_reason_put(str(oid), reason, overwrite=False)  # B-1998: capped + day-pruned like _note_rejected
         sink = _SEND_SINK
         if sink is not None:
             sink({"symbol": _symbol_from_trdsym(trdsym), "kotak_trading_symbol": trdsym, "leg": leg,
@@ -443,6 +452,47 @@ def _records_send(leg: str, purpose: str):
     return deco
 
 
+# B-1987 (2026-12-14 code review): every order-path READ (order_report/positions/holdings) did a full TOTP login of
+# its own (login() is fresh unless the 09:15 pin is armed), ~2-3 s each and throttled by Kotak at the open. Reads now
+# use kotak_neo.shared_login() (the 10-min shared session the read-only wrappers already use). On a session/auth
+# error (reply or exception text), the session is dropped and the read is retried ONCE on a fresh login() - the old
+# behaviour, kept as the fallback; any other exception propagates to the caller's existing handling. Order-placing/modify/cancel calls keep login() unchanged.
+_SESSION_ERR_MARKERS = ("session", "token", "unauthor", "authenticat", "not logged", "login", "expired", "jwt",
+                        "401", "403", "forbidden")
+
+
+def _is_session_error(resp) -> bool:
+    """True when a read reply is an error with no data list and its text names a session/auth problem."""
+    if not isinstance(resp, dict) or isinstance(resp.get("data"), list):
+        return False
+    if not (resp.get("error") or resp.get("Error") or resp.get("errMsg") or resp.get("emsg")
+            or str(resp.get("stat", "ok")).lower() not in ("ok", "success")):
+        return False
+    s = str(resp).lower()
+    return any(m in s for m in _SESSION_ERR_MARKERS)
+
+
+def _kotak_read(method: str, *args, **kwargs):
+    """B-1987: one READ-ONLY Kotak call (order_report/positions/holdings) on the shared session, falling back to one
+    fresh login() on a session/auth error. Raises what the shared call raised for a non-session exception, or what
+    the fresh-login fallback raises."""
+    try:
+        resp = getattr(kotak_neo.shared_login(), method)(*args, **kwargs)
+        if not _is_session_error(resp):
+            return resp
+        why = f"session error reply: {str(resp)[:120]}"
+    except Exception as e:  # noqa: BLE001
+        if not any(m in str(e).lower() for m in _SESSION_ERR_MARKERS):
+            raise  # a timeout / network error is not a session problem: the caller's own retry/fail-safe handles it
+        why = f"shared session raised: {type(e).__name__}: {str(e)[:120]}"
+    try:
+        kotak_neo.invalidate_session()
+    except Exception:  # noqa: BLE001
+        pass
+    print(f"[REAL] B-1987 {method}: {why}; retrying once on a fresh login")
+    return getattr(kotak_neo.login(), method)(*args, **kwargs)
+
+
 def _confirm_order_status(order_id: str) -> dict:
     """One order_report(order_id) call, right after placement - the only
     way to see whether an accepted order (a valid nOrdNo) was later
@@ -456,8 +506,7 @@ def _confirm_order_status(order_id: str) -> dict:
     returns status "unknown" (not "rejected") so a transient report-API
     hiccup can never be mistaken for an actual rejection."""
     try:
-        client = kotak_neo.login()
-        report = client.order_report(order_id=str(order_id))
+        report = _kotak_read("order_report", order_id=str(order_id))  # B-1987: shared read session
         rows = report.get("data") if isinstance(report, dict) else None
         row = next((r for r in (rows or []) if str(r.get("nOrdNo")) == str(order_id)), None)
     except Exception as e:
@@ -909,7 +958,7 @@ def _cancel_all_open_orders(kotak_trading_symbol: str, side: str = "S", product:
     ok=True only when the book was read and nothing open remains; the caller sends the market sell only then.
     Never raises."""
     def _open_sells():
-        report = kotak_neo.login().order_report()
+        report = _kotak_read("order_report")  # B-1987
         rows = order_rows_from_report(report)
         if rows is None:
             raise ValueError(f"order_report returned no data list: {str(report)[:160]}")
@@ -1232,7 +1281,7 @@ def _adopt_sl_after_lost_ack(kotak_trading_symbol: str, trigger_price: float):
     for wait in _LOST_ACK_RECHECKS:
         time.sleep(wait)
         try:
-            rows = kotak_neo.login().order_report().get("data") or []
+            rows = _kotak_read("order_report").get("data") or []  # B-1987
         except Exception:
             continue
         for row in rows:
@@ -1298,12 +1347,34 @@ def order_reason(order_id) -> "str | None":
     return _ORDER_REASONS.get(str(order_id)) if order_id else None
 
 
+_ORDER_REASONS_DAY = {"day": None}  # B-1998: IST day the stored reasons belong to
+
+
+def _ist_day() -> str:
+    return time.strftime("%Y-%m-%d", time.gmtime(time.time() + 19800))
+
+
+def _order_reason_put(oid: str, reason: str, overwrite: bool = True) -> None:
+    """B-1998: the one writer of _ORDER_REASONS. At the IST day rollover the earlier day's reasons are dropped
+    (Kotak's order book, which the reconcile reads, is today's only), then the B-1447 insertion-ordered cap applies
+    to every write (_report_send's setdefault used to bypass it)."""
+    day = _ist_day()
+    if _ORDER_REASONS_DAY["day"] != day:
+        if _ORDER_REASONS_DAY["day"] is not None:
+            _ORDER_REASONS.clear()
+        _ORDER_REASONS_DAY["day"] = day
+    if overwrite:
+        _ORDER_REASONS[oid] = reason
+    else:
+        _ORDER_REASONS.setdefault(oid, reason)
+    while len(_ORDER_REASONS) > _ORDER_REASONS_MAX:
+        _ORDER_REASONS.pop(next(iter(_ORDER_REASONS)), None)
+
+
 def _note_rejected(res: dict, reason: str) -> None:
     oid = res.get("rejected_order_id")
     if oid:
-        _ORDER_REASONS[str(oid)] = reason
-        while len(_ORDER_REASONS) > _ORDER_REASONS_MAX:
-            _ORDER_REASONS.pop(next(iter(_ORDER_REASONS)), None)
+        _order_reason_put(str(oid), reason)
 
 
 _BAND_REF_CACHE: dict = {}  # trdSym -> (ts, prev_close, last)
@@ -1740,6 +1811,7 @@ def place_real_stop_loss(kotak_trading_symbol: str, qty: int, trigger_price: flo
 
 
 _T1_AVAIL_RE = _re.compile(r"Check T1 holdings.*?Available\s*:\s*(\d+(?:\.\d+)?)", _re.I | _re.S)
+_T1_HOLDINGS_RE = _re.compile(r"T1 holdings", _re.I)  # B-1983: any Kotak RMS T1 rejection, with or without a count
 
 
 def _t1_available_qty(detail):
@@ -1776,6 +1848,7 @@ def _place_real_stop_loss_unlocked(kotak_trading_symbol: str, qty: int, trigger_
         _note_rejected(res, f"only {avail} of {qty} sellable per Kotak RMS; retried the stop for {avail} (B-1767)")
         r2 = _place_real_stop_loss_once(kotak_trading_symbol, avail, trigger_price, **_product_kw(product))
         if r2.get("ok"):
+            note_t1_sellable_cap(kotak_trading_symbol, avail)  # B-1983: the shortfall is T1, not an alarm, for a while
             r2.update(floor_info)
             r2["partial_qty"] = avail
             r2["requested_qty"] = int(qty)
@@ -1909,7 +1982,7 @@ def _read_order_rows_with_retry(sleep=None):
         if delay:
             sleep(delay)
         try:
-            report = kotak_neo.login().order_report()
+            report = _kotak_read("order_report")  # B-1987
             rows = order_rows_from_report(report)
             if isinstance(rows, list):
                 return rows, None
@@ -2013,6 +2086,9 @@ def _ensure_resting_sl_unlocked(kotak_trading_symbol: str, qty: int, trigger_pri
 # call for no real protection (the stop is never lowered by this; a later bigger raise still moves it).
 TRAIL_MIN_STEP_PCT = 0.10
 _MODIFY_DONE_STATES = ("complete", "traded", "cancelled", "canceled", "rejected")
+_MODIFY_LIVE_STATES = ("trigger pending", "open", "pending", "put order req received", "validation pending",
+                       "modify pending", "modify validation pending", "after market order req received")
+MODIFY_RECHECK_S = 1.0  # B-1993: one re-read of the order book after a modify whose first read still shows the old trigger
 
 
 def trail_step_too_small(current_trigger: float, desired: float) -> bool:
@@ -2057,10 +2133,192 @@ def modify_resting_stop(kotak_trading_symbol: str, order_id: str, qty: int, new_
     except (TypeError, ValueError):
         seen = 0.0
     if seen and abs(seen - trig) > 0.005:
-        return {"ok": False, "order_id": order_id, "detail": f"order book shows trigger {seen}, wanted {trig}",
-                "raw_response": resp}
+        # B-1993 (2026-12-14 code review): Kotak accepted the modify but its order book can lag a second behind. A
+        # single stale read used to return ok=False and the callers then cancelled + re-placed (a bare window) on
+        # lag alone. Re-read once after MODIFY_RECHECK_S; a still-live order showing the old trigger is "pending",
+        # not failed (the accepted modify is in flight); the next pass re-reads the book and acts on what it shows.
+        time.sleep(MODIFY_RECHECK_S)
+        status = _confirm_order_status(order_id)
+        st = str(status.get("status") or "").lower()
+        if st in _MODIFY_DONE_STATES:
+            return {"ok": False, "order_id": order_id, "terminal": True, "detail": f"order is {st} after modify",
+                    "raw_response": resp}
+        row = status.get("row") or {}
+        try:
+            seen = float(row.get("trgPrc") or 0)
+        except (TypeError, ValueError):
+            seen = 0.0
+        if seen and abs(seen - trig) > 0.005:
+            if st in _MODIFY_LIVE_STATES:
+                return {"ok": True, "order_id": str(order_id), "trigger_price": trig, "action": "modified",
+                        "pending": True, "status_confirmed": False, "raw_response": resp,
+                        "detail": f"modify accepted; order book still shows trigger {seen} (wanted {trig}) after "
+                                  f"a {MODIFY_RECHECK_S:g}s re-read - Kotak lag, order still {st} (B-1993)"}
+            return {"ok": False, "order_id": order_id, "detail": f"order book shows trigger {seen}, wanted {trig}",
+                    "raw_response": resp}
     return {"ok": True, "order_id": str(order_id), "trigger_price": trig, "action": "modified", "raw_response": resp,
             "status_confirmed": bool(seen)}
+
+
+# B-1983 (2026-12-14 code review): protection was "any live SL on the symbol", whatever its qty, so a B-1767 partial
+# stop (2 of 4), a fill that added qty, or bonus shares credited later left the rest bare with no alarm. Cover is now
+# the SUM of live stop qty per symbol; a shortfall is healed by TOPPING UP (one extra stop for only the uncovered qty
+# at the existing stop's trigger, no cancel, so no bare window). A B-1767 T1 partial (Kotak RMS says only N shares are
+# sellable now) records a sellable cap for T1_CAP_TTL_S; while the live cover reaches that cap the shortfall is not
+# an alarm, and after the TTL the next 5-min pass tries the top-up again (Kotak frees the rest at T+1 / credit).
+T1_CAP_TTL_S = 30 * 60
+_T1_SELLABLE_CAP: dict = {}  # trdSym -> {"qty": int, "ts": float}
+_RECENT_TOPUP: dict = {}  # trdSym -> [{"order_id", "qty", "ts"}]: a top-up the order book may not show yet
+
+
+def note_t1_sellable_cap(kotak_trading_symbol: str, qty) -> None:
+    try:
+        q = max(0, int(qty))
+    except (TypeError, ValueError):
+        return
+    _T1_SELLABLE_CAP[kotak_trading_symbol] = {"qty": q, "ts": time.time()}
+
+
+def t1_sellable_cap(kotak_trading_symbol: str):
+    """Sellable qty Kotak RMS last stated for the symbol (B-1767), or None when unknown or older than T1_CAP_TTL_S."""
+    e = _T1_SELLABLE_CAP.get(kotak_trading_symbol)
+    if not e:
+        return None
+    if time.time() - e["ts"] > T1_CAP_TTL_S:
+        _T1_SELLABLE_CAP.pop(kotak_trading_symbol, None)
+        return None
+    return e["qty"]
+
+
+def _stop_row_open_qty(row):
+    """Unfilled qty of a live stop row, or None when Kotak gave no readable qty."""
+    try:
+        q = int(float(row.get("qty")))
+    except (TypeError, ValueError):
+        return None
+    try:
+        filled = int(float(row.get("fldQty") or 0))
+    except (TypeError, ValueError):
+        filled = 0
+    return max(0, q - filled)
+
+
+def live_stop_cover(rows, kotak_trading_symbol: str, is_short: bool = False) -> dict:
+    """B-1983: live protective stops on the symbol from Kotak's order book. Returns {"qty": summed unfilled qty of
+    live SL/SL-M orders on the protective side (SELL for a long, BUY for a short) plus any top-up this process sent
+    that the book does not show yet, "orders": [{order_id, trigger, qty, product}], "triggered": a triggered stop is
+    working (B-1556: an exit in progress counts as fully covered), "unknown_qty": a live stop row had no readable qty
+    (counted as fully covering, the pre-B-1983 behaviour, so a Kotak field change never starts an alarm loop)}."""
+    side = "B" if is_short else "S"
+    out = {"qty": 0, "orders": [], "triggered": False, "unknown_qty": False}
+    seen_ids = set()
+    for row in rows or []:
+        if not isinstance(row, dict) or row.get("trdSym") != kotak_trading_symbol:
+            continue
+        seen_ids.add(str(row.get("nOrdNo")))
+        if is_triggered_stop_row(row, side):
+            out["triggered"] = True
+            continue
+        if row.get("trnsTp") != side or str(row.get("prcTp", "")).upper() not in ("SL", "SL-M"):
+            continue
+        if str(row.get("ordSt", row.get("stat", ""))).strip().lower() in _TERMINAL_ORDER_STATUSES:
+            continue
+        q = _stop_row_open_qty(row)
+        if q is None:
+            out["unknown_qty"] = True
+            continue
+        try:
+            trg = float(row.get("trgPrc") or 0)
+        except (TypeError, ValueError):
+            trg = 0.0
+        out["qty"] += q
+        out["orders"].append({"order_id": str(row.get("nOrdNo")), "trigger": trg, "qty": q,
+                              "product": row.get("prod")})
+    now = time.time()
+    for t in _RECENT_TOPUP.get(kotak_trading_symbol, []):
+        if now - t["ts"] < _RECENT_SL_WINDOW_S and t["order_id"] not in seen_ids and t.get("is_short") == is_short:
+            out["qty"] += t["qty"]
+            out["orders"].append({"order_id": t["order_id"], "trigger": t["trigger"], "qty": t["qty"],
+                                  "product": t.get("product")})
+    return out
+
+
+def protection_shortfall(rows, kotak_trading_symbol: str, held_qty, is_short: bool = False) -> dict:
+    """B-1983: {"covered_qty", "uncovered_qty", "t1_capped"} for one open position. uncovered_qty 0 = protected
+    (full cover, a triggered stop working, an unreadable stop qty, or a B-1767 T1 cap the live cover already meets)."""
+    held = int(held_qty or 0)
+    cov = live_stop_cover(rows, kotak_trading_symbol, is_short)
+    if cov["triggered"] or cov["unknown_qty"]:
+        return {"covered_qty": held, "uncovered_qty": 0, "t1_capped": False}
+    covered = cov["qty"]
+    if covered >= held:
+        return {"covered_qty": covered, "uncovered_qty": 0, "t1_capped": False}
+    cap = None if is_short else t1_sellable_cap(kotak_trading_symbol)
+    if covered > 0 and cap is not None and covered >= cap:
+        return {"covered_qty": covered, "uncovered_qty": 0, "t1_capped": True}
+    return {"covered_qty": covered, "uncovered_qty": held - covered, "t1_capped": False}
+
+
+def _send_top_up(kotak_trading_symbol: str, uncovered: int, trigger: float, product, is_short: bool,
+                 covered: int) -> dict:
+    """Places ONE extra stop for `uncovered` shares at `trigger` (the live stop's own level; no floor/clamp, no cancel).
+    A long top-up Kotak rejects as T1 ("Available:N") retries once for N when 0 < N < uncovered, else records the cap
+    so the shortfall is not an alarm loop (B-1767)."""
+    if is_short:
+        res = _place_real_short_stop_loss_once(kotak_trading_symbol, uncovered, trigger, str(product or "MIS").upper())
+    else:
+        res = _place_real_stop_loss_once(kotak_trading_symbol, uncovered, trigger, **_product_kw(product))
+        avail = _t1_available_qty(res.get("detail")) if not res.get("ok") else None
+        if avail is not None and 0 < avail < uncovered:
+            _note_rejected(res, f"top-up: only {avail} of {uncovered} more sellable per Kotak RMS; retried for {avail} "
+                                "(B-1767/B-1983)")
+            r2 = _place_real_stop_loss_once(kotak_trading_symbol, avail, trigger, **_product_kw(product))
+            if r2.get("ok"):
+                r2["partial_qty"] = avail
+                uncovered, res = avail, r2
+            else:
+                res = r2
+                avail = _t1_available_qty(r2.get("detail"))
+        if not res.get("ok") and (avail is not None or _T1_HOLDINGS_RE.search(str(res.get("detail") or ""))):
+            note_t1_sellable_cap(kotak_trading_symbol, covered)
+            res["t1_capped"] = True
+    if res.get("ok") and res.get("order_id"):
+        _RECENT_TOPUP.setdefault(kotak_trading_symbol, []).append(
+            {"order_id": str(res["order_id"]), "qty": int(uncovered), "trigger": float(res.get("trigger_price") or trigger),
+             "product": product, "is_short": is_short, "ts": time.time()})
+        _RECENT_TOPUP[kotak_trading_symbol] = [t for t in _RECENT_TOPUP[kotak_trading_symbol]
+                                               if time.time() - t["ts"] < _RECENT_SL_WINDOW_S]
+    res["topup_qty"] = int(uncovered)
+    res["covered_before"] = int(covered)
+    return res
+
+
+def top_up_resting_sl(kotak_trading_symbol: str, held_qty: int, rows, is_short: bool = False) -> dict:
+    """B-1983 heal for a position whose live stops cover fewer shares than it holds: one EXTRA stop for only the
+    uncovered qty at the existing stop's trigger (the tightest live one), same product. Never cancels the live stop.
+    `rows` = a fresh Kotak order book. Returns {"ok", "action", ...}: action "covered" (nothing missing),
+    "t1_capped" (Kotak RMS says the rest is not sellable yet), "no_live_stop" (nothing to top up: the caller's
+    normal place path owns a fully bare position), "topped_up" (order_id = the new stop) or "topup_failed"."""
+    if _before_equity_open() or _in_closing_session():
+        return {"ok": False, "order_id": None, "action": "skipped_closing_session",
+                "detail": "B-1983: no SL top-up outside 09:15 IST - CAS start (exchange rejects it)"}
+    with _sl_symbol_lock(kotak_trading_symbol):
+        sf = protection_shortfall(rows, kotak_trading_symbol, held_qty, is_short)
+        if sf["uncovered_qty"] <= 0:
+            return {"ok": True, "order_id": None, "action": "t1_capped" if sf["t1_capped"] else "covered",
+                    "covered_qty": sf["covered_qty"]}
+        cov = live_stop_cover(rows, kotak_trading_symbol, is_short)
+        if not cov["orders"]:
+            return {"ok": False, "order_id": None, "action": "no_live_stop", "detail": "no live stop to top up"}
+        best = (min if is_short else max)(cov["orders"], key=lambda o: o["trigger"])
+        if best["trigger"] <= 0:
+            return {"ok": False, "order_id": None, "action": "topup_failed", "detail": "live stop has no trigger"}
+        res = _send_top_up(kotak_trading_symbol, sf["uncovered_qty"], best["trigger"], best.get("product"), is_short,
+                           sf["covered_qty"])
+        res["action"] = "topped_up" if res.get("ok") else ("t1_capped" if res.get("t1_capped") else "topup_failed")
+        res["existing_order_id"] = best["order_id"]
+        res.setdefault("trigger_price", best["trigger"])
+        return res
 
 
 def _ensure_resting_sl_decide(kotak_trading_symbol: str, qty: int, trigger_price: float, desired: float,
@@ -2070,6 +2328,23 @@ def _ensure_resting_sl_decide(kotak_trading_symbol: str, qty: int, trigger_price
         if best["trigger"] >= desired - 0.005 and sum(o["qty"] for o in live) >= qty:
             return {"ok": True, "order_id": best["order_id"], "trigger_price": best["trigger"],
                     "action": "adopted_existing", "raw_response": None}
+        covered = sum(o["qty"] for o in live)
+        if best["trigger"] >= desired - 0.005 and covered < qty and not _in_closing_session():
+            # B-1983: the level is right but the live stops cover too few shares (a B-1767 T1 partial, a fill that
+            # added qty, bonus shares credited). Top up the missing qty; never cancel the resting stop (bare window).
+            cap = t1_sellable_cap(kotak_trading_symbol)
+            base = {"ok": True, "order_id": best["order_id"], "trigger_price": best["trigger"], "raw_response": None,
+                    "covered_qty": covered}
+            if covered > 0 and cap is not None and covered >= cap:
+                return dict(base, action="adopted_t1_partial",
+                            detail=f"{covered} of {qty} covered; Kotak RMS says only {cap} sellable now (B-1767)")
+            top = _send_top_up(kotak_trading_symbol, qty - covered, best["trigger"], "CNC", False, covered)
+            if top.get("ok"):
+                return dict(base, action="topped_up", topup_order_id=top.get("order_id"), topup_qty=top["topup_qty"])
+            # The resting stop still protects `covered` shares at the right level; the 5-min check keeps the
+            # shortfall loud (or quiet while T1-capped) and retries the top-up. Never cancel+place for a shortfall.
+            return dict(base, action="adopted_t1_partial" if top.get("t1_capped") else "topup_failed",
+                        partial=True, detail=f"top-up of {qty - covered} failed: {top.get('detail')}")
         if _in_closing_session():
             # 15:15 IST+: Kotak/NSE reject new cash SLs, so cancelling the live one here
             # would leave the position naked (B-308). Keep what rests; retry next session.

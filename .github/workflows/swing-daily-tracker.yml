@@ -49,8 +49,9 @@ jobs:
             jq -r '(.holdings_unprotected // [])[] | tostring' /tmp/r.json
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
-          HU=$(jq -r '(.holdings_unprotected // []) | length' /tmp/r.json)
-          UP=$(jq -r '.unprotected_positions_count // 0' /tmp/r.json)
+          # B-2021 (B-1735): alarm counts (an NSE row after the exchange's CAS purge is expected); raw-count fallback.
+          HU=$(jq -r '.holdings_unprotected_alarm_count // ((.holdings_unprotected // []) | length)' /tmp/r.json)
+          UP=$(jq -r '.unprotected_positions_alarm_count // .unprotected_positions_count // 0' /tmp/r.json)
           if [[ "$HU" -gt 0 || "$UP" -gt 0 ]]; then
             echo "::error::$HU delivery holding(s) / $UP position(s) have NO live SL at Kotak"
             exit 1

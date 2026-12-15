@@ -17,16 +17,21 @@ Flag: |delta| > 0.3 means the two disagree and is worth re-investigating. Both t
 | macddiv__line_any_mr__long__1h__atr3_w5__nonovl__v2 | macddiv__line_any__long__1h__atr3_w5__nonovl__v2 | 1.46 | 58015 | 0.73 | 57802 | -0.73 | replay lower |
 | month__effect_mr__short__15m__atr2d5_h25__v1 | month__effect__short__15m__atr2d5_h25__v1 | 1.70 | 202 | 1.06 | 2401 | -0.64 | replay lower |
 | month__effect_mr__short__15m__atr6_h125__v1 | month__effect__short__15m__atr6_h125__v1 | 1.30 | 202 | 0.69 | 2401 | -0.62 | replay lower |
+| rsi_reversal__gc_mr__long__1d__atrnone__v1 | rsi_reversal__gc__long__1d__atrnone__v1 | 1.08 | 11 | 0.49 | 10 | -0.58 | replay lower |
 | supertrend__cl_mr__long__1d__atrnone__v1 | supertrend__cl__long__1d__atrnone__v1 | 2.00 | 12 | 1.43 | 11 | -0.56 | replay lower |
 | macddiv__hist_any_mr__long__1h__atr3_w5__nonovl__v2 | macddiv__hist_any__long__1h__atr3_w5__nonovl__v2 | 1.14 | 93056 | 0.68 | 92829 | -0.46 | replay lower |
+| rsi_reversal__cl_mr__long__1d__atrnone__v1 | rsi_reversal__cl__long__1d__atrnone__v1 | 1.31 | 13 | 0.96 | 13 | -0.35 | replay lower |
 | donchian_breakout__cl_mr__long__1d__atrnone__v1 | donchian_breakout__cl__long__1d__atrnone__v1 | 1.16 | 17 | 0.82 | 16 | -0.34 | replay lower |
 | tasuki__gap_etf_mr__short__1d__atr2d5_h3__v1 | tasuki__gap_etf__short__1d__atr2d5_h3__v1 | 1.65 | 81 | 1.33 | 82 | -0.32 | replay lower |
 | tasuki__gap_etf_mr__short__1d__atr4_h3__v1 | tasuki__gap_etf__short__1d__atr4_h3__v1 | 1.65 | 81 | 1.33 | 82 | -0.32 | replay lower |
+| donchian_breakout__ng_mr__short__1d__atrnone__v1 | donchian_breakout__ng__short__1d__atrnone__v1 | 2.42 | 16 | 2.12 | 16 | -0.31 | replay lower |
 | gap__runaway_mr__long__1d__atr4_h20__v1 | gap__runaway__long__1d__atr4_h20__v1 | 1.46 | 1087 | 1.20 | 12898 | -0.26 | close |
 | base__cup_cheat_3c_mr__long__1h__atr4_h30__v1 | base__cup_cheat_3c__long__1h__atr4_h30__v1 | 1.24 | 130 | 0.99 | 3073 | -0.25 | close |
 | base__cup_cheat_3c_mr__long__1h__atr6_h30__v1 | base__cup_cheat_3c__long__1h__atr6_h30__v1 | 1.18 | 130 | 1.00 | 3061 | -0.18 | close |
 | rsi_reversal__ng_mr__long__1d__atrnone__v1 | rsi_reversal__ng__long__1d__atrnone__v1 | 1.69 | 14 | 1.52 | 13 | -0.17 | close |
 | base__cup_cheat_3c_mr__long__1h__atr2d5_h30__v1 | base__cup_cheat_3c__long__1h__atr2d5_h30__v1 | 1.15 | 133 | 1.01 | 3121 | -0.14 | close |
+| supertrend__ng_mr__short__1d__atrnone__v1 | supertrend__ng__short__1d__atrnone__v1 | 1.33 | 17 | 1.21 | 18 | -0.12 | close |
+| sma_crossover__ng_mr__short__1d__atrnone__v1 | sma_crossover__ng__short__1d__atrnone__v1 | 1.10 | 32 | 0.98 | 30 | -0.12 | close |
 | starc__fade_full_mr__short__1d__atr2d5_h20__v1 | starc__fade_full__short__1d__atr2d5_h20__v1 | 0.70 | 23916 | 0.59 | 24082 | -0.11 | close |
 | chan__pivot_tl_break_mr__long__1d__atr3_w5__v1 | chan__pivot_tl_break__long__1d__atr3_w5__v1 | 0.99 | 39780 | 0.92 | 40052 | -0.08 | close |
 | chan__pivot_tl_break_mr__long__1d__atr2_w5__v1 | chan__pivot_tl_break__long__1d__atr2_w5__v1 | 0.93 | 44712 | 0.87 | 45044 | -0.07 | close |
@@ -60,6 +65,7 @@ Flag: |delta| > 0.3 means the two disagree and is worth re-investigating. Both t
 | osc__div_class_mr__short__1d__atr1d5_kb_oscmacdh__v1 | osc__div_class__short__1d__atr1d5_kb_oscmacdh__v1 | 0.59 | 10317 | 0.59 | 10205 | -0.00 | close |
 | osc__div_class_mr__short__1d__atr2_kb_oscmacdh__v1 | osc__div_class__short__1d__atr2_kb_oscmacdh__v1 | 0.60 | 10081 | 0.60 | 9976 | 0.00 | close |
 | osc__div_class_mr__short__1d__atr3_kb_oscmacdh__v1 | osc__div_class__short__1d__atr3_kb_oscmacdh__v1 | 0.59 | 9839 | 0.59 | 9743 | 0.00 | close |
+| supertrend__cl_mr__short__1d__atrnone__v1 | supertrend__cl__short__1d__atrnone__v1 | 1.36 | 12 | 1.36 | 13 | 0.00 | close |
 | chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z2d0_fl1515__v2 | chan_kalman__band__short__15m__atr4d0_hold40_ve10d0e4_z2d0_fl1515__v2 | 1.28 | 1158 | 1.29 | 1204 | 0.01 | close |
 | base__cup_cheat_3c_mr__long__1h__atr6_h18__v1 | base__cup_cheat_3c__long__1h__atr6_h18__v1 | 0.89 | 133 | 0.89 | 3116 | 0.01 | close |
 | osc__div_class_mr__short__1d__atr1d5_kb_oscrsi__v1 | osc__div_class__short__1d__atr1d5_kb_oscrsi__v1 | 0.57 | 10659 | 0.58 | 10554 | 0.01 | close |
@@ -72,6 +78,7 @@ Flag: |delta| > 0.3 means the two disagree and is worth re-investigating. Both t
 | chan_kalman__band_mr__short__15m__atr1d5_hold40_ve10d0e4_z1d0_fl1515__v2 | chan_kalman__band__short__15m__atr1d5_hold40_ve10d0e4_z1d0_fl1515__v2 | 0.98 | 8845 | 1.00 | 9169 | 0.02 | close |
 | chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2 | chan_kalman__band__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2 | 1.05 | 8176 | 1.07 | 8496 | 0.02 | close |
 | chan_kalman__band_mr__short__15m__atr2d5_hold40_ve10d0e4_z1d0_fl1515__v2 | chan_kalman__band__short__15m__atr2d5_hold40_ve10d0e4_z1d0_fl1515__v2 | 1.01 | 8477 | 1.03 | 8799 | 0.02 | close |
+| supertrend__si_mr__long__1d__atrnone__v1 | supertrend__si__long__1d__atrnone__v1 | 1.03 | 31 | 1.05 | 28 | 0.03 | close |
 | envelope__0d05_fade_mr__long__1h__atr4_h18__v1 | envelope__0d05_fade__long__1h__atr4_h18__v1 | 0.97 | 2252 | 1.00 | 47983 | 0.03 | close |
 | osc__reversal_mr__long__1d__atr2_hi70_lo30_oscrsi__v1 | osc__reversal__long__1d__atr2_hi70_lo30_oscrsi__v1 | 0.82 | 26124 | 0.85 | 26749 | 0.03 | close |
 | osc__reversal_mr__long__1d__atr1d5_hi70_lo30_oscrsi__v1 | osc__reversal__long__1d__atr1d5_hi70_lo30_oscrsi__v1 | 0.79 | 28333 | 0.82 | 28983 | 0.03 | close |
@@ -106,9 +113,11 @@ Flag: |delta| > 0.3 means the two disagree and is worth re-investigating. Both t
 | chan_shape__mom_mr_mr__long__1d__atr4d0_hold5__nonovl__v2 | chan_shape__mom_mr__long__1d__atr4d0_hold5__nonovl__v2 | 0.69 | 65350 | 0.77 | 66290 | 0.08 | close |
 | chan_kalman__band_mr__short__5m__atr4d0_hold40_ve1d0e4_z1d0_fl1515__v2 | chan_kalman__band__short__5m__atr4d0_hold40_ve1d0e4_z1d0_fl1515__v2 | 0.70 | 53126 | 0.78 | 64190 | 0.08 | close |
 | envelope__0d05_fade_mr__long__1h__atr2d5_h30__v1 | envelope__0d05_fade__long__1h__atr2d5_h30__v1 | 0.94 | 2501 | 1.03 | 52966 | 0.09 | close |
+| keltner_channel_breakout__si_mr__long__1d__atrnone__v1 | keltner_channel_breakout__si__long__1d__atrnone__v1 | 1.26 | 33 | 1.36 | 29 | 0.10 | close |
 | chan_kalman__band_mr__short__5m__atr1d5_hold40_ve1d0e4_z2d0_fl1515__v2 | chan_kalman__band__short__5m__atr1d5_hold40_ve1d0e4_z2d0_fl1515__v2 | 1.23 | 11577 | 1.35 | 13153 | 0.12 | close |
 | envelope__0d05_fade_mr__short__1h__atr4_h18__v1 | envelope__0d05_fade__short__1h__atr4_h18__v1 | 0.48 | 3388 | 0.60 | 71355 | 0.12 | close |
 | envelope__0d05_fade_mr__short__1h__atr2d5_h18__v1 | envelope__0d05_fade__short__1h__atr2d5_h18__v1 | 0.46 | 3888 | 0.59 | 83334 | 0.12 | close |
+| bollinger_mean_reversion__cl_mr__short__1d__atrnone__v1 | bollinger_mean_reversion__cl__short__1d__atrnone__v1 | 1.07 | 18 | 1.19 | 18 | 0.13 | close |
 | chan_kalman__band_mr__short__5m__atr2d5_hold40_ve1d0e4_z2d0_fl1515__v2 | chan_kalman__band__short__5m__atr2d5_hold40_ve1d0e4_z2d0_fl1515__v2 | 1.25 | 11478 | 1.38 | 13087 | 0.13 | close |
 | chan_kalman__band_mr__short__5m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2 | chan_kalman__band__short__5m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2 | 1.28 | 11382 | 1.41 | 13009 | 0.13 | close |
 | gaps__common_fade_mr__long__1d__atr1d5_nb5__v1 | gaps__common_fade__long__1d__atr1d5_nb5__v1 | 1.09 | 5413 | 1.22 | 5250 | 0.13 | close |
@@ -122,6 +131,7 @@ Flag: |delta| > 0.3 means the two disagree and is worth re-investigating. Both t
 | gaps__common_fade_mr__long__1d__atr3_nb4__v1 | gaps__common_fade__long__1d__atr3_nb4__v1 | 1.04 | 6002 | 1.22 | 5612 | 0.17 | close |
 | envelope__0d05_fade_mr__short__1h__atr6_h30__v1 | envelope__0d05_fade__short__1h__atr6_h30__v1 | 0.46 | 3025 | 0.64 | 60941 | 0.18 | close |
 | gaps__common_fade_mr__long__1d__atr2_nb4__v1 | gaps__common_fade__long__1d__atr2_nb4__v1 | 1.03 | 6002 | 1.21 | 5614 | 0.19 | close |
+| bollinger_mean_reversion__cl_mr__long__1d__atrnone__v1 | bollinger_mean_reversion__cl__long__1d__atrnone__v1 | 1.09 | 21 | 1.27 | 22 | 0.19 | close |
 | base__cup_cheat_3c_mr__long__1h__atr2d5_h6__v1 | base__cup_cheat_3c__long__1h__atr2d5_h6__v1 | 0.30 | 153 | 0.49 | 3462 | 0.19 | close |
 | swingminrr__minervini_vcp_base_mr__long__1d__atr1d5__v1 | swingminrr__minervini_vcp_base__long__1d__atr1d5__v1 | 1.16 | 2606 | 1.35 | 2404 | 0.20 | close |
 | gaps__common_fade_mr__long__1d__atr1d5_nb4__v1 | gaps__common_fade__long__1d__atr1d5_nb4__v1 | 1.00 | 6002 | 1.20 | 5617 | 0.20 | close |
@@ -130,6 +140,7 @@ Flag: |delta| > 0.3 means the two disagree and is worth re-investigating. Both t
 | base__cup_cheat_3c_mr__long__1h__atr6_h6__v1 | base__cup_cheat_3c__long__1h__atr6_h6__v1 | 0.28 | 153 | 0.51 | 3456 | 0.23 | close |
 | swingminrr__minervini_vcp_gate_mr__long__1d__atr1d5_rr3__v1 | swingminrr__minervini_vcp_gate__long__1d__atr1d5_rr3__v1 | 2.06 | 111 | 2.30 | 110 | 0.23 | close |
 | gaps__common_fade_mr__long__1d__atr1d5_nb3__v1 | gaps__common_fade__long__1d__atr1d5_nb3__v1 | 1.03 | 6875 | 1.29 | 6522 | 0.25 | close |
+| supertrend__ng_mr__long__1d__atrnone__v1 | supertrend__ng__long__1d__atrnone__v1 | 1.15 | 19 | 1.41 | 19 | 0.26 | close |
 | gaps__common_fade_mr__long__1d__atr2_nb3__v1 | gaps__common_fade__long__1d__atr2_nb3__v1 | 1.06 | 6875 | 1.33 | 6518 | 0.27 | close |
 | gaps__common_fade_mr__long__1d__atr3_nb3__v1 | gaps__common_fade__long__1d__atr3_nb3__v1 | 1.08 | 6875 | 1.35 | 6514 | 0.27 | close |
 | swingminrr__minervini_vcp_gate_mr__long__1d__atr1d5_rr2__v1 | swingminrr__minervini_vcp_gate__long__1d__atr1d5_rr2__v1 | 1.26 | 341 | 1.59 | 327 | 0.33 | replay higher |
@@ -139,6 +150,7 @@ Flag: |delta| > 0.3 means the two disagree and is worth re-investigating. Both t
 | reversal__island_turn1cr_mr__long__1d__atr1d5_within8__segis__v2 | reversal__island_turn1cr__long__1d__atr1d5_within8__segis__v2 | 1.24 | 1316 | 1.70 | 1310 | 0.47 | replay higher |
 | reversal__island_turn1cr_mr__long__1d__atr1d5_within8__v1 | reversal__island_turn1cr__long__1d__atr1d5_within8__v1 | 1.27 | 3088 | 1.74 | 3353 | 0.48 | replay higher |
 | reversal__island_none_mr__long__1d__atr1d5_within8__segoos__v2 | reversal__island_none__long__1d__atr1d5_within8__segoos__v2 | 1.19 | 3358 | 1.68 | 3436 | 0.49 | replay higher |
+| bollinger_mean_reversion__ng_mr__long__1d__atrnone__v1 | bollinger_mean_reversion__ng__long__1d__atrnone__v1 | 2.03 | 14 | 2.53 | 14 | 0.50 | replay higher |
 | reversal__island_px20_mr__long__1d__atr1d5_within8__nonovl__v2 | reversal__island_px20__long__1d__atr1d5_within8__nonovl__v2 | 1.34 | 6950 | 1.86 | 6805 | 0.53 | replay higher |
 | brk20_min_rr__main_replay_mr__short__1d__atr4_rr3__v1 | brk20_min_rr__main_replay__short__1d__atr4_rr3__v1 | 2.58 | 273 | 3.15 | 280 | 0.57 | replay higher |
 | brk20_min_rr__main_replay_mr__short__1d__atr3_rr4__v1 | brk20_min_rr__main_replay__short__1d__atr3_rr4__v1 | 2.47 | 275 | 3.04 | 281 | 0.57 | replay higher |

@@ -116,7 +116,7 @@ def test_daily_cap_still_binds():
         for p in ps:
             p.start()
         try:
-            with patch.object(main, "_effective_real_daily_cap_inr", return_value=400.0), \
+            with patch.object(main, "_real_daily_remaining_inr", return_value=400.0), \
                  patch("kotak_real_orders.place_real_short_entry",
                        return_value={"ok": False, "detail": "test stop"}) as place:
                 main._maybe_place_real_short_entry(conn, "DABUR.NS")

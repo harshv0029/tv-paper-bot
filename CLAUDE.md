@@ -56,6 +56,9 @@ full file wins.
   coordinator merges their work by patch, runs the suite, and pushes once.
 
 ## Real-money safety (never relax without an explicit user ask)
+- **Thumb rule (user 2026-12-15, B-2018): risk management is the top-most priority.** It outranks bigger size, more entries and
+  faster profit. Never raise per-trade risk (1% of usable), the tranche split (CAPITAL_TRANCHES 2) or the daily loss cap to get
+  bigger trades; the user declined 10k-15k sizing for this reason. A change that raises risk is proposed only if the user asks.
 - No trade without an SL or SL-M, in any category.
 - The 09:15 IST open: protect every open holding first. The exchange cancels all resting
   orders at 15:15 IST (15:30 from 07-Dec-2026, revised CAS, B-1862). That is not a bug, and you never re-place an SL after it.

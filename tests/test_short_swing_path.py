@@ -245,6 +245,7 @@ def _entry_env(monkeypatch, confirmed=True, sl_ok=True, viable=True):
                                          else {"ok": False, "detail": "rejected"}))
     fake_feed = MagicMock()
     fake_feed.get_live_ticks.return_value = {"ABC.NS": {"ltp": 100.0, "trading_symbol": "ABC-EQ"}}
+    fake_feed.get_live_tick.side_effect = lambda s: fake_feed.get_live_ticks.return_value.get(s)  # B-1996
     fake_ko = MagicMock()
     fake_ko.place_real_short_entry.return_value = {"ok": True, "order_id": "E1", "qty": 3, "fill_price": 100.0,
                                                    "fill_price_confirmed": True}

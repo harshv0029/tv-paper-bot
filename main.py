@@ -410,12 +410,20 @@ def _upstash_offhours_zero(now=None) -> bool:
         sp = sp_fn(t) if sp_fn else None
         if sp:
             return not (sp[0] - 15 <= m <= sp[1] + 15)
+        # B-2024 (user 2026-12-15 "upstash ... up time needs to be updated as per the new market open timing"):
+        # MCX trades weekdays until mcx_close_min() (23:30, 23:55 in US DST), NSE holidays included, so Upstash
+        # stays awake 09:00 -> MCX close + 15 min on every weekday. A close + 15 past midnight carries over.
+        end = 15 * 60 + 45
+        mc = globals().get("mcx_close_min")
+        try:
+            end = max(end, int(mc(t)) + 15) if mc else end
+        except Exception:  # noqa: BLE001
+            end = max(end, 23 * 60 + 45)
+        if end >= 24 * 60 and m <= end - 24 * 60 and (t - dt.timedelta(days=1)).weekday() < 5:
+            return False
         if t.weekday() >= 5:
             return True
-        td = globals().get("_nse_calendar_trading_day")
-        if td and not td(t.date()):
-            return True
-        return not (9 * 60 <= m <= 15 * 60 + 45)
+        return not (9 * 60 <= m <= end)
     except Exception:  # noqa: BLE001 - a calendar error inside the window must not stop real-money mirrors
         return False
 
@@ -527,6 +535,43 @@ except Exception as _e:  # noqa: BLE001
 _REAL_POSITIONS_REDIS_KEY = "tv_paper_bot:real_positions:v1"
 
 
+# B-1992 (2026-12-15): the real-position mirrors used to ignore the Upstash answer, so a 401/403, a quota "error"
+# body or any HTTP 4xx/5xx left the durability snapshot stale with no alarm (hydrate then restored the old one).
+# Same payload as before; only the answer is now checked. Failures go to the B-1302 /health auth alarm (401/403)
+# and to _REAL_POS_MIRROR_FAIL (every failure kind), shown on /health as real_positions_mirror_fail.
+_REAL_POS_MIRROR_FAIL: dict = {"count": 0, "last_error": None, "last_key": None, "last_at": None, "last_ok_at": None}
+
+
+def _real_pos_mirror_check_resp(table: str, key: str, resp) -> bool:
+    """B-1992: True when Upstash accepted the SET; else logs, records and returns False. Never raises."""
+    try:
+        status = getattr(resp, "status_code", None)
+        status = status if isinstance(status, int) else None
+        err = None
+        if status is not None and status >= 400:
+            err = f"HTTP {status}"
+        try:
+            body = resp.json()
+        except Exception:  # noqa: BLE001 - a non-JSON answer is judged by its status alone
+            body = None
+        if isinstance(body, dict) and body.get("error"):
+            err = (err + ": " if err else "") + str(body["error"])[:200]
+        if not err:
+            _REAL_POS_MIRROR_FAIL["last_ok_at"] = time.time()
+            return True
+        _REAL_POS_MIRROR_FAIL.update(count=_REAL_POS_MIRROR_FAIL["count"] + 1, last_error=err[:200], last_key=key,
+                                     last_at=time.time())
+        print(f"[{table}_external] B-1992 Upstash refused the mirror write ({err[:200]}): snapshot is stale")
+        try:
+            _generic_mirror_note_error(table, "push", requests.exceptions.HTTPError(err, response=resp))
+        except Exception as e:  # noqa: BLE001
+            print(f"[{table}_external] B-1992 alarm note failed (non-fatal): {e}")
+        return False
+    except Exception as e:  # noqa: BLE001 - only the durability mirror; never break real trading
+        print(f"[{table}_external] B-1992 response check failed (non-fatal): {e}")
+        return False
+
+
 def _sync_real_positions_external(conn) -> None:
     """Pushes a full snapshot of real_positions to Upstash - call this right
     after every commit that touches real_positions (INSERT on entry, UPDATE
@@ -539,12 +584,13 @@ def _sync_real_positions_external(conn) -> None:
     try:
         rows = [dict(r) for r in conn.execute("SELECT * FROM real_positions").fetchall()]
         payload = json.dumps({"synced_at": time.time(), "rows": rows})
-        requests.post(
+        resp = requests.post(
             _upstash_set_url(_REAL_POSITIONS_REDIS_KEY),
             headers={"Authorization": f"Bearer {UPSTASH_REDIS_REST_TOKEN}"},
             data=payload.encode("utf-8"),
             timeout=5,
         )
+        _real_pos_mirror_check_resp("real_positions", _REAL_POSITIONS_REDIS_KEY, resp)  # B-1992
     except Exception as e:
         print(f"[real_positions_external] sync failed (non-fatal): {e}")
 
@@ -641,12 +687,13 @@ def _sync_real_positions_short_external(conn) -> None:
     try:
         rows = [dict(r) for r in conn.execute("SELECT * FROM real_positions_short").fetchall()]
         payload = json.dumps({"synced_at": time.time(), "rows": rows})
-        requests.post(
+        resp = requests.post(
             _upstash_set_url(_REAL_POSITIONS_SHORT_REDIS_KEY),
             headers={"Authorization": f"Bearer {UPSTASH_REDIS_REST_TOKEN}"},
             data=payload.encode("utf-8"),
             timeout=5,
         )
+        _real_pos_mirror_check_resp("real_positions_short", _REAL_POSITIONS_SHORT_REDIS_KEY, resp)  # B-1992
     except Exception as e:
         print(f"[real_positions_short_external] sync failed (non-fatal): {e}")
 
@@ -2220,6 +2267,17 @@ def init_db():
             )
             """
         )
+        # B-1989 (code review 2026-12-14): these two tables had no index, so their per-SL, per-cancel and per-tick
+        # lookups scanned every row (~28.5k and ~62k rows, growing daily). Speed only; no query result changes.
+        for _ix_sql in (
+            "CREATE INDEX IF NOT EXISTS idx_roe_symbol_ts ON real_order_events (symbol, ts)",
+            "CREATE INDEX IF NOT EXISTS idx_roe_order_id ON real_order_events (order_id)",
+            "CREATE INDEX IF NOT EXISTS idx_roe_kts_event ON real_order_events (kotak_trading_symbol, event)",
+            "CREATE INDEX IF NOT EXISTS idx_roe_ts ON real_order_events (ts)",
+            "CREATE INDEX IF NOT EXISTS idx_rft_day_side ON real_fo_trades (day, side)",
+            "CREATE INDEX IF NOT EXISTS idx_rft_leg_ts ON real_fo_trades (leg_key, ts)",
+        ):
+            conn.execute(_ix_sql)
         conn.commit()
 
 
@@ -4227,6 +4285,162 @@ NSE_HOLIDAYS_2026 = frozenset({"2026-10-20", "2026-11-10", "2026-11-24", "2026-1
 # NSE cash + F&O only; MCX symbols are never opened by this table.
 NSE_SPECIAL_SESSIONS = {"2026-11-08": (14 * 60 + 20, 15 * 60 + 30)}
 
+# B-2020 (user 2026-12-15, "fetch the exit n entry time from market only periodically"): the NSE trading-holiday list
+# is fetched from NSE (holiday-master, CM segment) at boot, 08:45 IST and every 30 min in session, and merged with
+# the static set above. Safety direction: wrongly calling an open day a holiday would skip open protection, wrongly
+# calling a holiday open only runs protection on a closed day. So for a year both sources cover, a day is a holiday
+# only when BOTH say so (disagreement = open); for a year only one source covers, that source decides. Live ticks
+# (_tick_open_override) still win over either. Fetch failure = static calendar. Re-fetchable cache, mirrored to one
+# Upstash key in market hours only (a few KB a month).
+NSE_STATIC_HOLIDAY_YEARS = frozenset({"2026"})
+EXCHANGE_CAL_FEED_KEY = "exchange_calendar_feed"
+EXCHANGE_CAL_REFRESH_SESSION_S = 30 * 60
+EXCHANGE_CAL_REFRESH_IDLE_S = 12 * 3600
+EXCHANGE_CAL_RETRY_S = 30 * 60
+_exchange_cal_feed: dict = {"nse": frozenset(), "years": frozenset(), "fetched_ts": 0.0, "source": "none"}
+_exchange_cal_state: dict = {"last_try_ts": 0.0, "last_error": None, "running": False}
+_exchange_cal_lock = threading.Lock()
+
+
+def _exchange_cal_parse(payload) -> dict | None:
+    """holiday-master JSON -> {"nse": set of ISO dates, "years": set}. None when the payload does not look right
+    (no CM list, fewer than 5 rows, or an unparseable date), so a garbled answer never replaces the calendar."""
+    try:
+        rows = (payload or {}).get("CM") if isinstance(payload, dict) else None
+        if not isinstance(rows, list) or len(rows) < 5:
+            return None
+        days = set()
+        for r in rows:
+            d = dt.datetime.strptime(str(r.get("tradingDate") or "").strip(), "%d-%b-%Y").date()
+            days.add(d.isoformat())
+        years = {d[:4] for d in days}
+        return {"nse": frozenset(days), "years": frozenset(years)}
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _exchange_cal_apply(parsed: dict, source: str, ts: float = None) -> None:
+    _exchange_cal_feed.update(nse=frozenset(parsed["nse"]), years=frozenset(parsed["years"]),
+                              fetched_ts=float(ts if ts is not None else time.time()), source=source)
+
+
+def nse_holiday(day) -> bool:
+    """B-2020: merged NSE trading-holiday check for an ISO date string (or date/datetime). Never raises (False)."""
+    try:
+        if not isinstance(day, str):
+            day = day.strftime("%Y-%m-%d")
+        day = day[:10]
+        year = day[:4]
+        in_static = year in NSE_STATIC_HOLIDAY_YEARS
+        feed = _exchange_cal_feed
+        in_feed = year in feed["years"]
+        if in_static and in_feed:
+            return day in NSE_HOLIDAYS_2026 and day in feed["nse"]
+        if in_feed:
+            return day in feed["nse"]
+        return day in NSE_HOLIDAYS_2026
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _us_dst_on(d) -> bool:
+    """US Eastern daylight time on calendar date `d`: second Sunday of March to the first Sunday of November."""
+    y = d.year
+    mar1 = dt.date(y, 3, 1)
+    start = mar1 + dt.timedelta(days=(6 - mar1.weekday()) % 7 + 7)
+    nov1 = dt.date(y, 11, 1)
+    end = nov1 + dt.timedelta(days=(6 - nov1.weekday()) % 7)
+    dd = d.date() if isinstance(d, dt.datetime) else d
+    return start <= dd < end
+
+
+def mcx_close_min(d=None) -> int:
+    """B-2020: MCX evening close in IST minutes: 23:55 while US daylight time is on, else 23:30."""
+    try:
+        d = d or (dt.datetime.utcnow() + dt.timedelta(minutes=IST_OFFSET_MIN))
+        return 23 * 60 + 55 if _us_dst_on(d) else 23 * 60 + 30
+    except Exception:  # noqa: BLE001
+        return 23 * 60 + 30
+
+
+def _exchange_cal_refresh_due(now_ist=None, now_ts: float = None) -> bool:
+    n = now_ist or (dt.datetime.utcnow() + dt.timedelta(minutes=IST_OFFSET_MIN))
+    t = now_ts if now_ts is not None else time.time()
+    if t - _exchange_cal_state["last_try_ts"] < 60:
+        return False
+    fetched = _exchange_cal_feed["fetched_ts"]
+    if not fetched or _exchange_cal_feed["source"] != "nse":
+        return t - _exchange_cal_state["last_try_ts"] >= EXCHANGE_CAL_RETRY_S or not _exchange_cal_state["last_try_ts"]
+    m = n.hour * 60 + n.minute
+    in_window = n.weekday() < 5 and 8 * 60 + 45 <= m < 15 * 60 + 30
+    return t - fetched >= (EXCHANGE_CAL_REFRESH_SESSION_S if in_window else EXCHANGE_CAL_REFRESH_IDLE_S)
+
+
+def _exchange_cal_fetch_nse():
+    opener, hdrs = _nse_opener("https://www.nseindia.com/resources/exchange-communication-holidays")
+    return _nse_get_json(opener, hdrs, "/api/holiday-master?type=trading", cap=500_000, timeout=12)
+
+
+def _exchange_cal_refresh(fetch=None, upstash_get=None, upstash_set=None, in_hours=None) -> str:
+    """One refresh pass (never raises): NSE fetch -> apply + mirror; on failure, restore the last mirror once."""
+    fetch = fetch or _exchange_cal_fetch_nse
+    in_hours = in_hours if in_hours is not None else _upstash_in_market_hours
+    _exchange_cal_state["last_try_ts"] = time.time()
+    try:
+        parsed = _exchange_cal_parse(fetch())
+        if parsed is None:
+            raise ValueError("holiday-master payload not recognised")
+        prev = (_exchange_cal_feed["nse"], _exchange_cal_feed["years"])
+        _exchange_cal_apply(parsed, "nse")
+        _exchange_cal_state["last_error"] = None
+        if prev != (parsed["nse"], parsed["years"]) and in_hours():
+            try:
+                (upstash_set or _upstash_set)(EXCHANGE_CAL_FEED_KEY, json.dumps(
+                    {"nse": sorted(parsed["nse"]), "fetched_ts": _exchange_cal_feed["fetched_ts"]}))
+            except Exception as e:  # noqa: BLE001
+                print(f"[B-2020] calendar mirror write failed (non-fatal): {e}")
+        return "nse"
+    except Exception as e:  # noqa: BLE001
+        _exchange_cal_state["last_error"] = str(e)[:200]
+        print(f"[B-2020] NSE holiday-master fetch failed; static calendar stays in force: {e}")
+    if _exchange_cal_feed["source"] == "none" and in_hours():
+        try:
+            raw = (upstash_get or _upstash_get)(EXCHANGE_CAL_FEED_KEY)
+            doc = json.loads(raw) if isinstance(raw, str) else raw
+            parsed = _exchange_cal_parse({"CM": [{"tradingDate": dt.date.fromisoformat(x).strftime("%d-%b-%Y")}
+                                                 for x in (doc or {}).get("nse") or []]})
+            if parsed:
+                _exchange_cal_apply(parsed, "upstash", (doc or {}).get("fetched_ts") or 0.0)
+                return "upstash"
+        except Exception as e:  # noqa: BLE001
+            print(f"[B-2020] calendar mirror restore failed (non-fatal): {e}")
+    return "static"
+
+
+def _exchange_cal_maybe_refresh_bg() -> bool:
+    """Scheduler hook: starts one background refresh when due (never blocks the tick, never overlaps)."""
+    try:
+        if os.environ.get("PYTEST_CURRENT_TEST") or not _exchange_cal_refresh_due():
+            return False  # tests never reach nseindia.com or change the shared calendar
+        if not _exchange_cal_lock.acquire(blocking=False):
+            return False
+
+        def _run():
+            try:
+                _exchange_cal_refresh()
+            finally:
+                _exchange_cal_lock.release()
+        _exchange_cal_state["last_try_ts"] = time.time()
+        try:
+            threading.Thread(target=_run, name="exchange-cal-refresh", daemon=True).start()
+        except Exception:
+            _exchange_cal_lock.release()
+            raise
+        return True
+    except Exception as e:  # noqa: BLE001
+        print(f"[B-2020] calendar refresh hook failed (non-fatal): {e}")
+        return False
+
 
 def nse_special_session(date=None):
     """(open_min, close_min) IST if `date` (dt.date/datetime/ISO str; default today IST) is a special session, else None."""
@@ -4389,7 +4603,7 @@ def _market_live_open(segment: str = "nse") -> bool:
 
 
 def _nse_regular_trading_day(day) -> bool:
-    return day.weekday() < 5 and day.strftime("%Y-%m-%d") not in NSE_HOLIDAYS_2026
+    return day.weekday() < 5 and not nse_holiday(day)  # B-2020: merged calendar
 
 
 # B-1885 (user 2026-12-07: "find a event where u can identify that it's mock drill and not real market opening ...
@@ -4471,7 +4685,7 @@ def _nse_calendar_trading_day(date=None) -> bool:
             return True
         if date.weekday() >= 5:
             return False
-        return date.strftime("%Y-%m-%d") not in NSE_HOLIDAYS_2026
+        return not nse_holiday(date)  # B-2020: merged calendar
     except Exception:
         return True
 # ORB_STRATEGY_PREFIX moved to constants.py (imported at top of this file) -
@@ -14480,7 +14694,7 @@ def _auto_signal_core(
             # symbol outside its coverage) - the function falls back to the
             # candle-close basis unchanged in that case.
             import kotak_live_feed
-            tick = kotak_live_feed.get_live_ticks().get(symbol)
+            tick = kotak_live_feed.get_live_tick(symbol)
             live_price = float(tick["ltp"]) if tick and tick.get("ltp") else None
             # Same live-price basis for every EXIT decision below (leading
             # target, staged-leg booking, target_hit, stop_hit) and for the
@@ -15289,7 +15503,7 @@ def _auto_signal_core(
                     result["action_taken"] = "skipped_t1_restricted"
                     return result
                 import kotak_live_feed
-                tick = kotak_live_feed.get_live_ticks().get(symbol)
+                tick = kotak_live_feed.get_live_tick(symbol)
                 if not tick or not tick.get("ltp") or not tick.get("trading_symbol"):
                     result["action_taken"] = "skipped_no_live_tick"
                     return result
@@ -15577,7 +15791,7 @@ def _chan_long_try_entry(conn, symbol, df, ts_utc, last_close, today_str, interv
             result["action_taken"] = "skipped_t1_restricted"
             return result
         import kotak_live_feed
-        tick = kotak_live_feed.get_live_ticks().get(symbol)
+        tick = kotak_live_feed.get_live_tick(symbol)
         if not tick or not tick.get("ltp") or not tick.get("trading_symbol"):
             result["action_taken"] = "skipped_no_live_tick"
             return result
@@ -15814,7 +16028,7 @@ def _chan_gap_long_try_entry(conn, symbol, df, ts_utc, last_close, today_str, in
             result["action_taken"] = "skipped_t1_restricted"
             return result
         import kotak_live_feed
-        tick = kotak_live_feed.get_live_ticks().get(symbol)
+        tick = kotak_live_feed.get_live_tick(symbol)
         if not tick or not tick.get("ltp") or not tick.get("trading_symbol"):
             result["action_taken"] = "skipped_no_live_tick"
             return result
@@ -16115,7 +16329,7 @@ def _short_signal_core(
         last_close = float(closes[-1])
 
         import kotak_live_feed
-        live_tick = kotak_live_feed.get_live_ticks().get(symbol)
+        live_tick = kotak_live_feed.get_live_tick(symbol)
         live_price = live_tick.get("ltp") if live_tick else None
         # 2026-10-10: same unit/contract-mismatch guard as the long path.
         if live_price is not None and last_close > 0 and not (0.5 < float(live_price) / last_close < 2.0):
@@ -18258,14 +18472,11 @@ def _log_real_order_event(conn, symbol, leg, event, kotak_trading_symbol=None, o
         (time.time(), symbol, kotak_trading_symbol, leg, event, order_id, prev_state, new_state, detail),
     )
     conn.commit()
-    # 2026-10-07 (user: sync within 5 min everywhere): push the order log to Upstash
-    # right now instead of waiting for the next tick, so a restart or overlapping
-    # deploy cannot lose the reason for an order that already reached Kotak.
-    try:
-        sync_generic_tables_external(only=("real_order_events",))
-    except Exception as e:
-        print(f"[order_log] immediate mirror failed (tick sync will retry): {e}")
-    # B-1355: the order log is git-tier, so the Upstash call above does not carry it. Wake the git push thread now:
+    # B-1991 (2026-12-15): the old "immediate Upstash mirror" call here was a no-op (real_order_events is git-tier,
+    # B-1309). The real mirrors: this table -> git via the B-1302 git tier (docs/tables/real_order_events.json, woken
+    # right now below) plus docs/real_order_log.json (journal-sync); the orders themselves (order ids, entry/exit)
+    # are in real_trades / real_fo_trades / kotak_fill_ledger, which ARE in the Upstash generic mirror.
+    # B-1355: wake the git push thread now:
     # NATIONALUM 23-Oct sold at 09:22:27 IST, Render restarted at 09:22:35, and the last git push was 09:21:26.
     _git_tier_push_wake.set()
 
@@ -18342,11 +18553,7 @@ def _kotak_send_sink(ev) -> None:
             n = _flush_pending_kotak_sends(conn)
         finally:
             conn.close()
-        if n:
-            try:
-                sync_generic_tables_external(only=("real_order_events",))
-            except Exception as e:  # noqa: BLE001
-                print(f"[order_log] immediate mirror failed (tick sync will retry): {e}")
+        if n:  # B-1991: git tier is the real mirror of this table (see _log_real_order_event)
             _git_tier_push_wake.set()
     except Exception as e:  # noqa: BLE001 - stays queued; the next log call / tick writes it
         print(f"[order_log] B-1448 send sink deferred (non-fatal): {e}")
@@ -18567,7 +18774,7 @@ def _maybe_place_real_short_entry(conn, symbol: str):
         return
 
     import kotak_live_feed
-    tick = kotak_live_feed.get_live_ticks().get(symbol)
+    tick = kotak_live_feed.get_live_tick(symbol)
     if not tick or not tick.get("ltp") or not tick.get("trading_symbol"):
         _log_real_attempt(conn, symbol, "S", "skipped_no_live_tick")
         return
@@ -18621,7 +18828,7 @@ def _maybe_place_real_short_entry(conn, symbol: str):
     # B-1430: real size from real exposure only (Kotak Net), not the paper qty shrunk by paper-only notional.
     basis_qty, basis_why = _real_intraday_qty_basis(
         symbol, strategy_tag, paper_qty, ltp, paper_row["stop_loss"] if paper_row else None, short=True)
-    remaining_cap_inr = _effective_real_daily_cap_inr(conn) - _real_today_spent_inr(conn)
+    remaining_cap_inr = _real_daily_remaining_inr(conn)
     real_capital_for_sizing = get_scheduler_capital_inr()
     max_by_cap = math.floor(remaining_cap_inr / ltp) if ltp > 0 else 0
     max_by_capital = math.floor(real_capital_for_sizing / ltp) if ltp > 0 else 0
@@ -18766,6 +18973,15 @@ _SHORT_EXIT_NO_ROW_LOGGED: set = set()  # B-1580 (symbol, IST day) already logge
 _SHORT_COVER_CLOSED_LOGGED: set = set()  # B-313: (symbol, IST date) already logged as skipped_market_closed
 
 
+def _add_today_key(keys: set, key: tuple) -> None:
+    """B-1998: add a (symbol, IST day) key, first dropping every key of an earlier day (those can never match
+    again), so these once-per-day log sets stop growing for the life of the process."""
+    day = key[1]
+    for k in [k for k in keys if k[1] != day]:
+        keys.discard(k)
+    keys.add(key)
+
+
 def _nse_closed_for_short_cover() -> bool:
     """B-313: True only when the NSE session is confidently closed; any error reads as open (old behaviour)."""
     try:
@@ -18825,7 +19041,7 @@ def _maybe_place_real_short_exit(conn, symbol: str, reason: str = None):
         # branch can call this every tick; a paper-only short has no real row by design). No order is sent.
         _key = (symbol, time.strftime("%Y-%m-%d", time.gmtime(time.time() + 19800)))
         if _key not in _SHORT_EXIT_NO_ROW_LOGGED:
-            _SHORT_EXIT_NO_ROW_LOGGED.add(_key)
+            _add_today_key(_SHORT_EXIT_NO_ROW_LOGGED, _key)  # B-1998
             print(f"[REAL SHORT] cover skipped for {symbol}: no real_positions_short row ({reason or _REASON_UNSTATED})")
             _why_log(conn, symbol, "short_cover", "skipped_no_real_row",
                      new_state="no real short row in this app; no order sent")
@@ -18849,7 +19065,7 @@ def _maybe_place_real_short_exit(conn, symbol: str, reason: str = None):
     if _nse_closed_for_short_cover():
         _key = (symbol, ist_now().strftime("%Y-%m-%d"))
         if _key not in _SHORT_COVER_CLOSED_LOGGED:
-            _SHORT_COVER_CLOSED_LOGGED.add(_key)
+            _add_today_key(_SHORT_COVER_CLOSED_LOGGED, _key)  # B-1998
             _why_log(conn, symbol, "short_cover", "skipped_market_closed", kotak_trading_symbol=real_row["kotak_trading_symbol"],
                      prev_state=f"short {real_row['qty']} (app row)",
                      new_state="NSE market closed; no cover sent (Kotak cannot fill). Re-checked at the open")
@@ -18980,7 +19196,7 @@ def _maybe_place_real_entry(conn, symbol: str):
         return
 
     import kotak_live_feed
-    tick = kotak_live_feed.get_live_ticks().get(symbol)
+    tick = kotak_live_feed.get_live_tick(symbol)
     if not tick or not tick.get("ltp") or not tick.get("trading_symbol"):
         _log_real_attempt(conn, symbol, "B", "skipped_no_live_tick")
         return
@@ -19046,7 +19262,7 @@ def _maybe_place_real_entry(conn, symbol: str):
     # B-1430: real size from real exposure only (Kotak Net), not the paper qty shrunk by paper-only notional.
     basis_qty, basis_why = _real_intraday_qty_basis(
         symbol, strategy_tag, paper_qty, ltp, paper_row["stop_loss"] if paper_row else None, short=False)
-    remaining_cap_inr = _effective_real_daily_cap_inr(conn) - _real_today_spent_inr(conn)
+    remaining_cap_inr = _real_daily_remaining_inr(conn)
     real_capital_for_sizing = get_scheduler_capital_inr()
     max_by_cap = math.floor(remaining_cap_inr / ltp) if ltp > 0 else 0
     max_by_capital = math.floor(real_capital_for_sizing / ltp) if ltp > 0 else 0
@@ -20257,6 +20473,43 @@ def _ensure_signal_state_for_real_position_short(conn, real_row) -> bool:
     return True
 
 
+# B-1995: _real_sl_order_is_live ran one order_report per real intraday long/short row every ~30 s tick. The whole
+# book is now read at most once per _SL_BOOK_TTL_S (shorter than the tick) and every row's sl_order_id is looked up
+# in it. An id missing from it, or a failed/unparseable book read, falls back to the per-id read (never "not live").
+_SL_BOOK_TTL_S = 15.0
+_SL_BOOK_BATCH = True  # tests/conftest.py turns it off outside its own tests (their per-id mocks stay exact)
+_SL_BOOK_CACHE: dict = {"ts": 0.0, "status": None}  # status: {order id: lowercased ordSt} or None
+_SL_BOOK_LOCK = threading.Lock()
+
+
+def _sl_book_status(order_id) -> str | None:
+    """Lowercased ordSt of `order_id` from a whole-book read no older than _SL_BOOK_TTL_S, or None (not found,
+    empty status, or the read failed: the caller then reads that order on its own). Never raises."""
+    if not _SL_BOOK_BATCH:
+        return None
+    try:
+        with _SL_BOOK_LOCK:
+            now = time.monotonic()
+            if _SL_BOOK_CACHE["status"] is None or now - _SL_BOOK_CACHE["ts"] > _SL_BOOK_TTL_S:
+                import kotak_neo
+                _SL_BOOK_CACHE.update(ts=now, status={})  # a failed read stays {} for the TTL: rows go per-id
+                try:
+                    resp = kotak_neo.order_report()
+                except Exception:  # noqa: BLE001
+                    resp = None
+                rows = resp.get("data") if isinstance(resp, dict) else None
+                if isinstance(rows, list):
+                    st: dict = {}
+                    for r in rows:
+                        if isinstance(r, dict) and r.get("nOrdNo") is not None:
+                            st.setdefault(str(r["nOrdNo"]), str(r.get("ordSt", "")).strip().lower())
+                    _SL_BOOK_CACHE["status"] = st
+            st = _SL_BOOK_CACHE["status"]
+        return (st or {}).get(str(order_id)) or None
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _real_sl_order_is_live(order_id: str) -> bool | None:
     """True if `order_id`'s own status at Kotak (via order_report) is a
     genuinely still-resting/pending state; False if it's dead with no
@@ -20283,14 +20536,17 @@ def _real_sl_order_is_live(order_id: str) -> bool | None:
     column as proof of live protection forever, with no active
     reconciliation against Kotak's own order book to catch this."""
     import kotak_neo
-    try:
-        resp = kotak_neo.order_report(order_id=order_id)
-    except Exception:
-        return None
-    rows = resp.get("data") if isinstance(resp, dict) else None
-    if not rows or not isinstance(rows, list) or not isinstance(rows[0], dict):
-        return None
-    ord_st = str(rows[0].get("ordSt", "")).strip().lower()
+    ord_st = _sl_book_status(order_id)  # B-1995: one whole-book read per tick serves every row's lookup
+    if not ord_st:
+        # not in the cached book (a just-placed SL), or the batch read failed: the per-id read, unchanged
+        try:
+            resp = kotak_neo.order_report(order_id=order_id)
+        except Exception:
+            return None
+        rows = resp.get("data") if isinstance(resp, dict) else None
+        if not rows or not isinstance(rows, list) or not isinstance(rows[0], dict):
+            return None
+        ord_st = str(rows[0].get("ordSt", "")).strip().lower()
     if not ord_st:
         return None
     # Confirmed live values (2026-09-22): "trigger pending" (resting,
@@ -21393,6 +21649,18 @@ SINGLE_LEG_NSE_ENTRY_CUTOFF_MIN = 15 * 60
 SINGLE_LEG_NSE_EXIT_MIN = 15 * 60 + 10
 SINGLE_LEG_MCX_ENTRY_CUTOFF_MIN = 23 * 60
 SINGLE_LEG_MCX_EXIT_MIN = 23 * 60 + 10
+# B-2020: the two MCX minutes above are the US-winter values; the live check keeps the same distance before the
+# day's MCX close (mcx_close_min: 23:30 IST, 23:55 in US daylight time).
+SINGLE_LEG_MCX_CUTOFF_BEFORE_CLOSE = 23 * 60 + 30 - SINGLE_LEG_MCX_ENTRY_CUTOFF_MIN
+SINGLE_LEG_MCX_EXIT_BEFORE_CLOSE = 23 * 60 + 30 - SINGLE_LEG_MCX_EXIT_MIN
+
+
+def _single_leg_mcx_cutoff_min(now=None) -> int:
+    return mcx_close_min(now) - SINGLE_LEG_MCX_CUTOFF_BEFORE_CLOSE
+
+
+def _single_leg_mcx_exit_min(now=None) -> int:
+    return mcx_close_min(now) - SINGLE_LEG_MCX_EXIT_BEFORE_CLOSE
 
 
 def _option_contract_right(contract) -> str | None:
@@ -21451,7 +21719,8 @@ def _single_leg_entry_closed(segment, now=None) -> bool:
     """B-1951: True once a same-day single-leg buy is too late to make (its exchange's entry cutoff)."""
     now = now or ist_now()
     m = now.hour * 60 + now.minute
-    return m >= (SINGLE_LEG_MCX_ENTRY_CUTOFF_MIN if _single_leg_is_mcx(segment) else SINGLE_LEG_NSE_ENTRY_CUTOFF_MIN)
+    # B-2020: MCX cutoff tracks the day's MCX close (23:00 IST in US winter, 23:25 in US summer)
+    return m >= (_single_leg_mcx_cutoff_min(now) if _single_leg_is_mcx(segment) else SINGLE_LEG_NSE_ENTRY_CUTOFF_MIN)
 
 
 def _single_leg_must_exit_today(row, now=None) -> bool:
@@ -21461,7 +21730,7 @@ def _single_leg_must_exit_today(row, now=None) -> bool:
     if str(row["day"] or "") < now.strftime("%Y-%m-%d"):
         return True
     m = now.hour * 60 + now.minute
-    return m >= (SINGLE_LEG_MCX_EXIT_MIN if _single_leg_is_mcx(row["exchange_segment"]) else SINGLE_LEG_NSE_EXIT_MIN)
+    return m >= (_single_leg_mcx_exit_min(now) if _single_leg_is_mcx(row["exchange_segment"]) else SINGLE_LEG_NSE_EXIT_MIN)
 
 
 def _option_pool_allows(strategy_tag: str | None, right: str | None = None) -> bool:
@@ -24065,6 +24334,12 @@ def get_real_trades_today_bot_only():
     }
 
 
+_REAL_ORDER_LOG_MAX_DAYS = 31  # B-1990
+_REAL_ORDER_LOG_MAX_ROWS = 5000  # B-1990: ~2 MB at ~400 B/row, the worst case one call can send
+_REAL_ORDER_LOG_COLS = ("id, ts, symbol, kotak_trading_symbol, leg, event, order_id, prev_state, new_state, "
+                        "detail")  # B-1990: every column of real_order_events (what SELECT * returned)
+
+
 @app.get("/real-order-log")
 def get_real_order_log(days: int = 1):
     """The order STATE-TRANSITION log - explicit user instruction
@@ -24084,12 +24359,24 @@ def get_real_order_log(days: int = 1):
     No token required - same reasoning as /real-trades-today-bot-only:
     this is the same real order data already exposed there, just reshaped
     into a state-transition view."""
-    cutoff = time.time() - max(days, 1) * 86400
+    # B-1990 (2026-12-15): days was unbounded (days=400 sent the whole table, ~13.7 MB of Render egress against the
+    # 25 GB/month budget). Clamped to 1..31 and capped at _REAL_ORDER_LOG_MAX_ROWS (newest first; "truncated" says
+    # when the cap cut it). Same columns as before, named. Callers use days 1..10 (order-log page, View 4,
+    # journal-sync, kotak-pnl-audit, diagnostics), all inside the clamp.
+    try:
+        days = int(days)
+    except (TypeError, ValueError):
+        days = 1
+    days = min(max(days, 1), _REAL_ORDER_LOG_MAX_DAYS)
+    cutoff = time.time() - days * 86400
     with closing(get_db()) as conn:
         rows = conn.execute(
-            "SELECT * FROM real_order_events WHERE ts >= ? ORDER BY ts DESC", (cutoff,)
+            f"SELECT {_REAL_ORDER_LOG_COLS} FROM real_order_events WHERE ts >= ? ORDER BY ts DESC LIMIT ?",
+            (cutoff, _REAL_ORDER_LOG_MAX_ROWS + 1),
         ).fetchall()
-    return {"count": len(rows), "events": [dict(r) for r in rows]}
+    truncated = len(rows) > _REAL_ORDER_LOG_MAX_ROWS
+    rows = rows[:_REAL_ORDER_LOG_MAX_ROWS]
+    return {"count": len(rows), "days": days, "truncated": truncated, "events": [dict(r) for r in rows]}
 
 
 @app.get("/order-log")
@@ -24109,6 +24396,7 @@ def get_real_trading_control(request: Request):
         open_positions = [dict(r) for r in conn.execute("SELECT * FROM real_positions").fetchall()]
         today_spent_inr = _real_today_spent_inr(conn)
         daily_cap_inr = _effective_real_daily_cap_inr(conn)
+        today_remaining_inr = _real_daily_remaining_inr(conn)  # B-2012
         today_str = ist_now().strftime("%Y-%m-%d")
         t1_restricted_today = [
             dict(r) for r in conn.execute(
@@ -24138,7 +24426,7 @@ def get_real_trading_control(request: Request):
         "daily_cap_inr": daily_cap_inr,
         "today_ist_date": ist_now().strftime("%Y-%m-%d"),  # journal-sync.yml needs this, not just the amount
         "today_spent_inr": round(today_spent_inr, 2),
-        "today_remaining_inr": round(daily_cap_inr - today_spent_inr, 2),
+        "today_remaining_inr": round(today_remaining_inr, 2),
         "real_pnl_today_inr": round(real_pnl_today, 2) if real_pnl_today is not None else None,
         "real_pnl_source": "kotak_positions_today" if real_pnl_today is not None else "unavailable",
         "real_pnl_fetch_error": _real_trades_cache["error"],
@@ -24755,7 +25043,7 @@ def _exchange_purge_window(now_ist=None) -> bool:
     sp = nse_special_session(n)  # B-1511: a special session's own open replaces 09:15
     if sp:
         return mins >= cas or mins < sp[0]
-    if n.weekday() >= 5:
+    if n.weekday() >= 5 or nse_holiday(n):  # B-2020/B-2021: an NSE holiday is closed all day, like a weekend
         return True
     return mins >= cas or mins < 9 * 60 + 15
 
@@ -24823,7 +25111,7 @@ def _news_live_ltp(symbol: str, now_ts: float = None) -> float:
         if not _swing_real_entry_session_open():  # NSE trading day (holidays excluded) AND session hours
             return 0.0
         import kotak_live_feed
-        t = kotak_live_feed.get_live_ticks().get(symbol) or {}
+        t = kotak_live_feed.get_live_tick(symbol) or {}
         ltp = float(t.get("ltp") or 0)
         seen = t.get("last_trade_epoch") or t.get("updated_at_utc")
         now = time.time() if now_ts is None else float(now_ts)
@@ -24876,7 +25164,7 @@ def _news_market_reacting(symbol: str, direction: str, ltp: float, stock: dict, 
         if move < NEWS_LATE_MIN_DAY_MOVE_PCT:
             return False, f"stock not reacting: {move:+.2f}% vs previous close Rs{prev:.2f} (need +{NEWS_LATE_MIN_DAY_MOVE_PCT}%)"
         import kotak_live_feed
-        ticks = kotak_live_feed.get_live_ticks()
+        ticks = {"^NSEI": kotak_live_feed.get_live_tick("^NSEI"), symbol: kotak_live_feed.get_live_tick(symbol)}  # B-1996
         n_done, _ = _bars("^NSEI")
         n_ltp = float((ticks.get("^NSEI") or {}).get("ltp") or 0)
         if n_done is None or not len(n_done) or n_ltp <= 0:
@@ -24921,7 +25209,7 @@ def _news_opened_outside_session(opened_ts) -> bool:
     holidays excluded), i.e. it opened on a stale tick before B-1545 and no real order could have followed."""
     try:
         loc = dt.datetime.utcfromtimestamp(float(opened_ts)) + dt.timedelta(minutes=IST_OFFSET_MIN)
-        return not (_nse_calendar_trading_day(loc) and _nse_equity_calendar_open(loc))
+        return not (_nse_calendar_trading_day(loc) and _nse_equity_calendar_open(loc, display=True))  # B-1999
     except Exception:
         return False
 
@@ -27200,14 +27488,16 @@ def category_market_open(cat: str, now=None) -> bool:
         sp = nse_special_session(now)
         if sp:
             return sp[0] <= m < sp[1]
-        if now.weekday() >= 5 or day in NSE_HOLIDAYS_2026:
+        if now.weekday() >= 5 or nse_holiday(day):  # B-2020: merged calendar
             return False
     elif key == "commodity":
         if now.weekday() >= 5 or day in MCX_FULL_HOLIDAYS_2026:
             return False
-    elif now.weekday() >= 5 or day in NSE_HOLIDAYS_2026:
+    elif now.weekday() >= 5 or nse_holiday(day):
         return False
     lo, hi = _CATEGORY_SESSIONS[key]
+    if key == "commodity":
+        hi = mcx_close_min(now)  # B-2020: 23:55 IST in US daylight time, else 23:30
     return lo <= m < hi
 
 
@@ -27961,6 +28251,26 @@ def get_sentiment_signals():
     }
 
 
+@app.get("/exchange-calendar")
+def get_exchange_calendar():
+    """B-2020: what the merged exchange calendar sees (no account data). source: nse / upstash / none (= static)."""
+    feed = _exchange_cal_feed
+    today = ist_now()
+    nxt = [d for d in sorted(set(feed["nse"]) | set(NSE_HOLIDAYS_2026)) if d >= today.strftime("%Y-%m-%d")][:6]
+    return {
+        "source": feed["source"],
+        "fetched_ist": (dt.datetime.utcfromtimestamp(feed["fetched_ts"]) + dt.timedelta(minutes=IST_OFFSET_MIN)
+                        ).strftime("%Y-%m-%d %H:%M") if feed["fetched_ts"] else None,
+        "feed_years": sorted(feed["years"]),
+        "feed_count": len(feed["nse"]),
+        "last_error": _exchange_cal_state["last_error"],
+        "upcoming": [{"day": d, "holiday": nse_holiday(d), "feed": d in feed["nse"], "static": d in NSE_HOLIDAYS_2026}
+                     for d in nxt],
+        "today_nse_holiday": nse_holiday(today),
+        "mcx_close_ist_today": "%02d:%02d" % divmod(mcx_close_min(today), 60),
+    }
+
+
 @app.get("/runtime-settings")
 def get_runtime_settings():
     """Current effective value of every live-editable threshold, plus its
@@ -28110,6 +28420,19 @@ def _effective_real_daily_cap_inr(conn) -> float:
         "SELECT value FROM runtime_settings WHERE key = 'real_daily_cap_inr'"
     ).fetchone()
     return float(row["value"]) if row is not None else get_scheduler_capital_inr()
+
+
+def _real_daily_remaining_inr(conn) -> float:
+    """B-2012 (user 2026-12-15 "Go with live amount on Kotak, as A"): the real buy room left today. With no saved
+    real_daily_cap_inr row the cap IS live Kotak Net, which already fell by every buy placed today, so subtracting
+    today's spend again counted each buy twice (14-Dec: Net Rs24,967.65 after Rs15,858.45 of buys, room shown
+    Rs9,109.20). Live mode now returns live Net as is (deposits/withdrawals show at once). A saved fixed cap is a
+    budget, not a balance, so it still has today's spend taken off. Per-trade risk (1% of Net / CAPITAL_TRANCHES),
+    the daily loss cap and the SL rules are unchanged."""
+    row = conn.execute("SELECT value FROM runtime_settings WHERE key = 'real_daily_cap_inr'").fetchone()
+    if row is None:
+        return get_scheduler_capital_inr()
+    return float(row["value"]) - _real_today_spent_inr(conn)
 
 
 # --- Real daily-loss cap: fixed day-open capital basis, joint across
@@ -29952,8 +30275,14 @@ def _nse_equity_market_open_now() -> bool:
     return _nse_equity_calendar_open(now_local) or _tick_open_override(now_local, "nse")  # B-1512: ticks prove open
 
 
-def _nse_equity_calendar_open(now_local) -> bool:
-    """Calendar-only half of _nse_equity_market_open_now (B-1512)."""
+def _nse_equity_calendar_open(now_local, display: bool = False) -> bool:
+    """Calendar-only half of _nse_equity_market_open_now (B-1512).
+
+    B-1999 (2026-12-14 code review): the regular session used to end at <= 15:30, so the whole 15:30 minute read as
+    open for order-sending gates although from 07-Dec-2026 the cash Closing Auction Session starts at 15:30 (SL/market
+    orders rejected). Order gates (the default) now end strictly before kotak_real_orders.nse_cas_start_min(day)
+    (15:15 before 07-Dec-2026, 15:30 from then). display=True keeps the inclusive 15:30 end for display/diagnostic
+    callers only (no order is sent off it)."""
     mins_now = now_local.hour * 60 + now_local.minute
     sp = nse_special_session(now_local)  # B-1511: Muhurat etc. use their own window
     if sp:
@@ -29964,7 +30293,22 @@ def _nse_equity_calendar_open(now_local) -> bool:
     # holiday the bot sent ~1,000 SL orders Kotak rejected ("ADAPTER is down") and read it as a broker outage.
     if not _nse_calendar_trading_day(now_local.date()):
         return False
-    return (9 * 60 + 15) <= mins_now <= (15 * 60 + 30)
+    if display:
+        return (9 * 60 + 15) <= mins_now <= (15 * 60 + 30)
+    return (9 * 60 + 15) <= mins_now < _nse_cas_start_min_safe(now_local.date())  # B-1999
+
+
+def _nse_cas_start_min_safe(day) -> int:
+    """B-1999: kotak_real_orders.nse_cas_start_min(day) for the order gates; never raises (a gate must not), falling
+    back to the same B-1862 rule (15:15 before 07-Dec-2026, 15:30 from then) if the module cannot answer."""
+    try:
+        import kotak_real_orders
+        v = kotak_real_orders.nse_cas_start_min(day)
+        if isinstance(v, int) and not isinstance(v, bool):
+            return v
+    except Exception:  # noqa: BLE001
+        pass
+    return 15 * 60 + 30 if (day.year, day.month, day.day) >= (2026, 12, 7) else 15 * 60 + 15
 
 
 # How far the live price may have drifted from the signal's own
@@ -30113,7 +30457,7 @@ def _maybe_place_equity_option_leg(conn, symbol, strategy, right="call", owner=N
             _log_real_fo_attempt(conn, leg_key, "B", "skipped_after_entry_cutoff", detail=f"swing strategy_tag={strategy}")  # B-1945
             return
         import kotak_live_feed, nse_fo_chain
-        tick = kotak_live_feed.get_live_ticks().get(symbol)
+        tick = kotak_live_feed.get_live_tick(symbol)
         spot = float(tick["ltp"]) if tick and tick.get("ltp") else 0.0
         if spot <= 0:
             _log_real_fo_attempt(conn, leg_key, "B", "skipped_no_live_tick", detail=f"swing strategy_tag={strategy}")  # B-1945
@@ -30755,7 +31099,7 @@ def _maybe_place_real_swing_entry(conn, symbol, paper_qty, paper_entry_price, pa
         return
 
     import kotak_live_feed
-    tick = kotak_live_feed.get_live_ticks().get(symbol)
+    tick = kotak_live_feed.get_live_tick(symbol)
     if not tick or not tick.get("ltp") or not tick.get("trading_symbol"):
         global _swing_no_tick_seen
         _swing_no_tick_seen = True  # B-1561: the swing pass re-runs in 60 s
@@ -30823,7 +31167,7 @@ def _maybe_place_real_swing_entry(conn, symbol, paper_qty, paper_entry_price, pa
     # never buy more than the paper signal called for, and never more than
     # real money can actually afford (remaining daily spend cap, real
     # capital) - min() of all three.
-    remaining_cap_inr = _effective_real_daily_cap_inr(conn) - _real_today_spent_inr(conn)
+    remaining_cap_inr = _real_daily_remaining_inr(conn)
     real_capital_for_sizing = get_scheduler_capital_inr()
     max_by_cap = math.floor(remaining_cap_inr / ltp) if ltp > 0 else 0
     max_by_capital = math.floor(real_capital_for_sizing / ltp) if ltp > 0 else 0
@@ -31077,7 +31421,7 @@ def _maybe_sync_real_swing_stop_loss(conn):
             continue
         try:
             import kotak_live_feed
-            _t = kotak_live_feed.get_live_ticks().get(row["symbol"]) or {}
+            _t = kotak_live_feed.get_live_tick(row["symbol"]) or {}
             _ltp = float(_t.get("ltp") or 0)
         except Exception:
             _ltp = 0.0
@@ -34164,7 +34508,7 @@ def _maybe_place_real_swing_short_entry(conn, symbol, paper_qty, paper_entry_pri
                           detail="no new real swing entries from 15:14 IST (SL cannot rest after 15:15)")
         return
     import kotak_live_feed
-    tick = kotak_live_feed.get_live_ticks().get(symbol)
+    tick = kotak_live_feed.get_live_tick(symbol)
     if not tick or not tick.get("ltp") or not tick.get("trading_symbol"):
         _log_real_attempt(conn, symbol, "S", "skipped_no_live_tick", strategy=strategy)
         return
@@ -34204,7 +34548,7 @@ def _maybe_place_real_swing_short_entry(conn, symbol, paper_qty, paper_entry_pri
     _live_ltp = ltp  # B-1949: the live price, for the log; `ltp` below is the sizing/order price
     if _limit_px is not None:
         ltp = _limit_px
-    remaining = _effective_real_daily_cap_inr(conn) - _real_today_spent_inr(conn)
+    remaining = _real_daily_remaining_inr(conn)
     risk_qty = _real_swing_qty_by_risk(conn, symbol, ltp, paper_stop_loss, short=True) if paper_stop_loss else paper_qty  # B-1387
     _cap_now = get_scheduler_capital_inr()
     max_by_capital = math.floor(_cap_now / ltp)
@@ -35655,7 +35999,7 @@ def _log_sl_fills_from_kotak(conn, order_rows) -> int:
             n += 1
         if n:
             conn.commit()
-            sync_generic_tables_external(only=("real_order_events",))
+            _git_tier_push_wake.set()  # B-1991: git tier is the real mirror (the Upstash call here was a no-op)
     except Exception as e:
         print(f"[order_log] SL-fill logging failed (non-fatal): {e}")
     return n
@@ -35754,7 +36098,7 @@ def _log_unlogged_kotak_orders(conn, order_rows) -> int:
             n += 1
         if n:
             conn.commit()
-            sync_generic_tables_external(only=("real_order_events",))
+            _git_tier_push_wake.set()  # B-1991: git tier is the real mirror (the Upstash call here was a no-op)
     except Exception as e:
         print(f"[order_log] unlogged-kotak-orders check failed (non-fatal): {e}")
     return n
@@ -36752,6 +37096,23 @@ def _log_swing_scan_done(t):
     _swing_scan_done_seq += 1  # B-1496: a finished pass may have raised a stored trail peak -> re-run the SL ratchet
 
 
+_fo_tick_inflight = threading.Lock()
+
+
+def _fo_tick_steps_single() -> bool:
+    """B-1988: the tick's wait_for(120 s) cancels only the await; the worker thread runs on. Start a new F&O pass only
+    when the previous one has finished, so slow Kotak calls never stack threads or run the option SL sync / entry
+    scans twice at once. False when skipped."""
+    if not _fo_tick_inflight.acquire(blocking=False):
+        print("[REAL F&O] previous F&O tick pass still running; skipped this tick (B-1988)")
+        return False
+    try:
+        _fo_tick_steps()
+        return True
+    finally:
+        _fo_tick_inflight.release()
+
+
 def _fo_tick_steps():
     """F&O steps of the scheduler tick, run OFF the event loop (they do blocking Kotak and yfinance
     fetches; run inline they stalled the loop and the later steps, e.g. the MCX scan, rarely ran).
@@ -37356,8 +37717,7 @@ async def _scheduler_tick():
     with closing(get_db()) as conn:
         try:  # B-1448: write Kotak-send outcomes no caller row covered (accepted sends > 30 s old, queued rejections)
             if _flush_pending_kotak_sends(conn):
-                sync_generic_tables_external(only=("real_order_events",))
-                _git_tier_push_wake.set()
+                _git_tier_push_wake.set()  # B-1991: git tier is the real mirror of real_order_events
         except Exception as e:  # noqa: BLE001
             print(f"[order_log] B-1448 tick flush failed (non-fatal): {e}")
         if _no_entry_day_check(conn):  # B-1509: durable record of a trading day with zero real entries
@@ -37675,6 +38035,7 @@ async def _scheduler_tick():
         await _timed_aw(asyncio.to_thread(_maybe_sync_fo_option_candles_external), "_maybe_sync_fo_option_candles_external")
     except Exception as e:
         print(f"[fo_candle_journal] tick sync failed (non-fatal): {e}")
+    _exchange_cal_maybe_refresh_bg()  # B-2020: NSE holiday feed (boot, 08:45 IST, every 30 min in session; own thread)
     await _timed_aw(asyncio.to_thread(_upstash_usage_persist), "_upstash_usage_persist")  # B-1342: daily Upstash budget guard (never raises)
     if _scheduler_tick_count % _MEMORY_LOG_EVERY_N_TICKS == 0 or \
             time.time() - _MEMORY_TICK_HOUSEKEEP["last_ts"] >= _MEMORY_TICK_HOUSEKEEP_MAX_GAP_S:
@@ -37734,7 +38095,7 @@ async def _scheduler_tick():
     # 2026-10-08: trailing SL / heal for every open real single-strike option
     # (Kotak read first inside). Runs every tick; reuses the F&O switch.
     try:
-        await asyncio.wait_for(_timed_aw(asyncio.to_thread(_fo_tick_steps), "_fo_tick_steps"), timeout=120)
+        await asyncio.wait_for(_timed_aw(asyncio.to_thread(_fo_tick_steps_single), "_fo_tick_steps"), timeout=120)
     except Exception as e:
         print(f"[REAL F&O] option SL tick failed or timed out (non-fatal): {e}")
 
@@ -37759,15 +38120,14 @@ def _flush_kotak_sends_on_shutdown():
     """B-68 follow-up (2026-11-02): an ACCEPTED Kotak send waits up to _PENDING_KOTAK_SEND_MAX_AGE_S in memory
     before its row is written. A Render restart inside that window used to lose it, and the next reconcile then
     tagged the app's own fill `kotak_order_not_in_app_log` (indistinguishable from a manual Kotak order, as with
-    NHPC on 28 Oct). On a graceful shutdown write every queued send now and mirror it to Upstash."""
+    NHPC on 28 Oct). On a graceful shutdown write every queued send now (git-tier mirror, B-1991)."""
     try:
         conn = sqlite3.connect(DB_PATH, timeout=5)
         try:
-            n = _flush_pending_kotak_sends(conn, min_age=0.0)
+            # B-1991: no Upstash call (git-tier table, it was a no-op); _push_order_log_on_shutdown pushes it to git
+            _flush_pending_kotak_sends(conn, min_age=0.0)
         finally:
             conn.close()
-        if n:
-            sync_generic_tables_external(only=("real_order_events",))
     except Exception as e:  # noqa: BLE001 - shutdown must never raise
         print(f"[order_log] shutdown flush of pending Kotak sends failed (non-fatal): {e}")
     try:  # B-1648: hand the send lease over now instead of after its TTL (stops this instance's sends too)
@@ -41470,6 +41830,7 @@ async def health():
             "upstash_checked_at": _UPSTASH_PROBE["checked_at"], "upstash_last_ok_at": _UPSTASH_PROBE["last_ok_at"],
             "mirror_auth_alarm": _GENERIC_MIRROR_AUTH_ALARM["active"],  # B-1302: loud flag, details below
             "mirror_auth_alarm_detail": dict(_GENERIC_MIRROR_AUTH_ALARM),
+            "real_positions_mirror_fail": dict(_REAL_POS_MIRROR_FAIL),  # B-1992
             "upstash_stale_db": dict(_UPSTASH_STALE_DB),  # B-1574
             "upstash_slot": {k: _UPSTASH_SLOT_STATE[k] for k in ("slots", "active", "chosen_by", "switches")},
             "instance_lease": instance_lease.status()}  # B-1648
@@ -41904,15 +42265,71 @@ def _swing_trail_floor(conn, symbol: str):
 _swing_exitfamily_trail_floor = _swing_trail_floor  # B-1427 name kept as an alias
 
 
+class _SwingExitSnap:
+    """B-1994: one swing exit sweep's Kotak reads. holdings(), positions() and order_report() are read once (lazily,
+    only when a row is actually due) and shared by every due row, instead of 3-4 reads per row. A failed read is not
+    cached (the next row retries, as before). Once a row reaches its cancel/sell step, order_sent() drops the cached
+    order book, so the next row nets its sold shares from a book read AFTER that order. The cancel step itself
+    (kotak_real_orders.cancel_all_open_sells) always reads the live book under the symbol lock, unchanged: a stop
+    placed after this snapshot can never be missed by the cancel (no double sell)."""
+
+    def __init__(self):
+        self._h = self._p = self._b = _KOTAK_FETCH
+
+    @staticmethod
+    def _read(fn):
+        try:
+            return fn()
+        except Exception:  # noqa: BLE001
+            return None
+
+    def _holdings(self):
+        import kotak_neo
+        if self._h is _KOTAK_FETCH:
+            r = self._read(kotak_neo.holdings)
+            if isinstance(r, dict) and isinstance(r.get("data"), list):
+                self._h = r
+            return r
+        return self._h
+
+    def _positions(self):
+        import kotak_neo
+        if self._p is _KOTAK_FETCH:
+            r = self._read(kotak_neo.positions)
+            if isinstance(r, dict) and isinstance(r.get("data"), list):
+                self._p = r
+            return r
+        return self._p
+
+    def book_resp(self):
+        import kotak_neo
+        if self._b is _KOTAK_FETCH:
+            r = self._read(kotak_neo.order_report)
+            if isinstance(r, dict) and isinstance(r.get("data"), list):
+                self._b = r
+            return r
+        return self._b
+
+    def held(self) -> dict | None:
+        h = self._holdings()
+        if not (isinstance(h, dict) and isinstance(h.get("data"), list)):
+            return None  # unreadable holdings: the caller defers, exactly as the per-row read does
+        return _kotak_holdings_open_by_trdsym(h, self._positions(), self.book_resp())
+
+    def order_sent(self) -> None:
+        self._b = _KOTAK_FETCH
+
+
 def _swing_live_ltp(symbol: str) -> float:
     try:
         import kotak_live_feed
-        return float((kotak_live_feed.get_live_ticks().get(symbol) or {}).get("ltp") or 0)
+        return float((kotak_live_feed.get_live_tick(symbol) or {}).get("ltp") or 0)
     except Exception:
         return 0.0
 
 
-def _swing_stop_breached_exit(conn, symbol: str, stop: float, ltp: float, label: str = "entry-day stop") -> bool:
+def _swing_stop_breached_exit(conn, symbol: str, stop: float, ltp: float, label: str = "entry-day stop",
+                              snap: "_SwingExitSnap | None" = None) -> bool:
     """B-1367/B-1369: the market is at/below the fixed entry-day stop, so the stop has been hit. Owner rule (26-Oct):
     close immediately - (1) read Kotak holdings + the whole live order book, (2) cancel every open sell on the symbol
     (the current SL included), (3) only then a market SELL for Kotak's held qty. Never lowers the stop. Returns True
@@ -41931,13 +42348,15 @@ def _swing_stop_breached_exit(conn, symbol: str, stop: float, ltp: float, label:
     import kotak_real_orders
     trd = row["kotak_trading_symbol"]
     why = f"{label} Rs{stop:.2f} breached (live Rs{ltp:.2f}); the stop is never lowered, so the holding is sold"
-    held = _kotak_holdings_open_by_trdsym()  # step 1: Kotak first
+    held = _kotak_holdings_open_by_trdsym() if snap is None else snap.held()  # step 1: Kotak first
     if held is None:
         _log_real_order_event(conn, symbol, "exit", "breach_exit_deferred", kotak_trading_symbol=trd,
                               new_state="holdings unreadable - retry next pass", reason=why)
         return True
     if trd not in held:
         return False  # Kotak shows nothing held; the reconcile clears the row
+    if snap is not None:
+        snap.order_sent()  # B-1994: orders may go out from here; the next row re-reads the book
     cxl = kotak_real_orders.cancel_all_open_sells(trd, exit_qty=int(held[trd].get("qty") or row["qty"] or 0))  # step 2
     if not cxl.get("ok"):
         _log_real_order_event(conn, symbol, "exit", "breach_exit_deferred", kotak_trading_symbol=trd,
@@ -41977,7 +42396,7 @@ def _swing_exit_if_stop_through_market(conn, symbol: str, res: dict) -> bool:
         return False
 
 
-def _swing_market_exit_now(conn, symbol: str, why: str) -> dict:
+def _swing_market_exit_now(conn, symbol: str, why: str, snap: "_SwingExitSnap | None" = None) -> dict:
     """B-1637: close ONE real swing long now, the breach-exit way (B-1369 owner rule): (1) Kotak holdings first,
     (2) read the whole live book and cancel every open sell on the symbol (the resting SL included), (3) market SELL
     Kotak's held qty through the swing engine's own exit (_maybe_place_real_swing_exit, reason logged). Never sells
@@ -41990,7 +42409,7 @@ def _swing_market_exit_now(conn, symbol: str, why: str) -> dict:
         return {"symbol": symbol, "status": "not_tracked"}
     import kotak_real_orders
     trd = row["kotak_trading_symbol"]
-    held = _kotak_holdings_open_by_trdsym()
+    held = _kotak_holdings_open_by_trdsym() if snap is None else snap.held()
     if held is None:
         _log_real_order_event(conn, symbol, "exit", "time_exit_deferred", kotak_trading_symbol=trd,
                               new_state="holdings unreadable - retry next pass", reason=why)
@@ -42001,7 +42420,7 @@ def _swing_market_exit_now(conn, symbol: str, why: str) -> dict:
     # a FRESH order book; an unreadable book sends nothing. Shares already sold are never sold twice.
     try:
         import kotak_neo
-        book = (kotak_neo.order_report() or {}).get("data")
+        book = ((kotak_neo.order_report() if snap is None else snap.book_resp()) or {}).get("data")
     except Exception:  # noqa: BLE001
         book = None
     if not isinstance(book, list):
@@ -42021,6 +42440,8 @@ def _swing_market_exit_now(conn, symbol: str, why: str) -> dict:
                               prev_state=f"tracked; Kotak holdings net {held[trd].get('qty')} (gross {held[trd].get('gross_qty')}), sold today {sold_today}",
                               new_state="row closed from Kotak's order book, nothing sent", reason=why)
         return {"symbol": symbol, "status": "already_sold_today"}
+    if snap is not None:
+        snap.order_sent()  # B-1994: orders may go out from here; the next row re-reads the book
     cxl = kotak_real_orders.cancel_all_open_sells(trd, exit_qty=qty_left)  # B-1581: close marked in flight
     if not cxl.get("ok"):
         _log_real_order_event(conn, symbol, "exit", "time_exit_deferred", kotak_trading_symbol=trd,
@@ -42070,6 +42491,7 @@ def _swing_time_exit_sweep(conn) -> list:
     if _nse_closed_day(_n) or not (dt.time(9, 20) <= _n.time() < dt.time(15, 10)):
         return []
     out = []
+    snap = _SwingExitSnap()  # B-1994: Kotak read once per sweep, not per due row
     for r in conn.execute("SELECT * FROM real_positions_swing").fetchall():
         try:
             if r["strategy"] in _SWING_PLACEHOLDER_TAGS:  # B-1884: look the real tag up before treating it as unknown
@@ -42083,7 +42505,7 @@ def _swing_time_exit_sweep(conn) -> list:
             due, exp, basis = _swing_time_exit_due(r, _n.date(), _n.time())
             if due:
                 out.append(_swing_market_exit_now(
-                    conn, r["symbol"], f"time_exit_backstop: expected exit {exp} reached ({basis})"[:300]))
+                    conn, r["symbol"], f"time_exit_backstop: expected exit {exp} reached ({basis})"[:300], snap=snap))
         except Exception as e:  # noqa: BLE001
             print(f"[REAL SWING] B-1637 time-exit check failed for {r['symbol']} (non-fatal): {e}")
     return out
@@ -42152,7 +42574,13 @@ def _exit_timing_open_rows(conn) -> list:
 
 
 EXIT_TIMING_FO_HOLD_GRACE_MIN = 10   # F&O hold window: checked by the 5-min governance pass, so allow two passes
-EXIT_TIMING_MCX_DEADLINE = dt.time(23, 20)  # MCX evening session ends 23:30 IST
+EXIT_TIMING_MCX_DEADLINE = dt.time(23, 20)  # MCX evening session ends 23:30 IST (US winter; B-2020 below)
+
+
+def _exit_timing_mcx_deadline(day) -> dt.time:
+    """B-2020: 10 min before that day's MCX close (23:20 IST in US winter, 23:45 in US daylight time)."""
+    m = mcx_close_min(day) - 10
+    return dt.time(m // 60, m % 60)
 _exit_timing_hold_cache: dict = {}  # (leg_key, opened_at, hold) -> deadline datetime
 
 
@@ -42181,7 +42609,8 @@ def _exit_timing_fo_row(conn, r) -> dict:
     import nse_fo_chain
     seg = str(r.get("exchange_segment") or "").lower()
     cat = "commodity" if "mcx" in seg else ("options" if r.get("strike") else "futures")
-    eod = EXIT_TIMING_MCX_DEADLINE if cat == "commodity" else EXIT_TIMING_SWING_DEADLINE
+    def eod_on(day):  # B-2020: an MCX deadline sits 10 min before that day's MCX close
+        return _exit_timing_mcx_deadline(day) if cat == "commodity" else EXIT_TIMING_SWING_DEADLINE
     cands = []
     if r.get("expiry"):
         exp = dt.date.fromisoformat(str(r["expiry"])[:10])
@@ -42189,9 +42618,9 @@ def _exit_timing_fo_row(conn, r) -> dict:
             d = exp - dt.timedelta(days=nse_fo_chain.PHYSICAL_SETTLEMENT_FORCE_CLOSE_DAYS_BEFORE_EXPIRY)
             while not is_nse_trading_day(d) and d < exp:
                 d += dt.timedelta(days=1)
-            cands.append((dt.datetime.combine(d, eod), 0, f"force close before physical settlement (expiry {exp})"))
+            cands.append((dt.datetime.combine(d, eod_on(d)), 0, f"force close before physical settlement (expiry {exp})"))
         else:
-            cands.append((dt.datetime.combine(exp, eod), 0, f"expiry day {exp}"))
+            cands.append((dt.datetime.combine(exp, eod_on(exp)), 0, f"expiry day {exp}"))
     if str(r.get("strategy_tag") or "").startswith("single_leg_swing_") and r.get("opened_at"):
         st = conn.execute("SELECT strategy FROM signal_state_swing WHERE symbol = ?",
                           (f"{r['underlying']}.NS",)).fetchone()
@@ -42397,6 +42826,7 @@ def _swing_entry_stop_breach_sweep(conn) -> list:
     """B-1369: every tick (~30 s, off the event loop) check each real swing long against its ENTRY-DAY stop, whether or
     not an SL is resting: a resting SL-limit can be gapped through and sit unfilled, so a breach is closed at market."""
     out = []
+    snap = _SwingExitSnap()  # B-1994: Kotak read once per sweep (lazily, only when a row is breached)
     for r in conn.execute("SELECT symbol FROM real_positions_swing").fetchall():
         sym = r["symbol"]
         stop = _swing_entry_stop(conn, sym)
@@ -42410,7 +42840,7 @@ def _swing_entry_stop_breach_sweep(conn) -> list:
             continue
         ltp = _swing_live_ltp(sym)
         try:
-            if _swing_stop_breached_exit(conn, sym, stop, ltp, label=_lbl):
+            if _swing_stop_breached_exit(conn, sym, stop, ltp, label=_lbl, snap=snap):
                 out.append(sym)
         except Exception as e:  # noqa: BLE001
             print(f"[REAL SWING] breach sweep failed for {sym} (non-fatal): {e}")
@@ -42489,6 +42919,19 @@ def _heal_swing_holding_core(kotak_trading_symbol: str, held: dict, order_rows: 
            and str(r.get("prcTp", "")).upper() in ("SL", "SL-M")
            and str(r.get("ordSt", r.get("stat", ""))).lower() not in terminal for r in order_rows) or any(
             r.get("trdSym") == kotak_trading_symbol and _is_triggered_stop_row(r, "S") for r in order_rows):
+        # B-1983: a live stop covering only part of the holding is topped up for the missing qty (no cancel).
+        import kotak_real_orders
+        _held_q = int(held.get("qty") or 0)
+        if kotak_real_orders.protection_shortfall(order_rows, kotak_trading_symbol, _held_q)["uncovered_qty"] > 0:
+            top = kotak_real_orders.top_up_resting_sl(kotak_trading_symbol, _held_q, order_rows)
+            with closing(get_db()) as conn:
+                _log_sl_top_up(conn, f"{held['symbol']}.NS", kotak_trading_symbol, _held_q, top,
+                               "delivery holding's live stop qty was below its held qty (5-min holdings heal)")
+                conn.commit()
+            return {"symbol": f"{held['symbol']}.NS", "qty": _held_q, "stop": top.get("trigger_price"),
+                    "sl_ok": top.get("action") in ("topped_up", "covered", "t1_capped"),
+                    "sl_error": None if top.get("ok") else top.get("detail"),
+                    "status": f"partial cover: {top.get('action')}"}
         return {"status": "already_protected - nothing placed"}  # B-1556: a triggered stop counts as protection
     # B-1337: never place a SELL SL on shares Kotak's order book shows sold today (holdings() lists them until T+1)
     # B-1975: "held" from _kotak_holdings_open_by_trdsym is ALREADY net of today's sells, so compare the sold count
@@ -42847,8 +43290,14 @@ def _ghost_log_removed(conn, table: str, row, why: str) -> None:
         print(f"[reconcile] B-1909 ghost_removed log failed (non-fatal): {e}")
 
 
-def _kotak_holdings_open_by_trdsym() -> dict | None:
-    """Fresh Kotak holdings() (delivery shares - swing positions live here,
+_KOTAK_FETCH = object()  # B-1994: "read it from Kotak now" (the default) vs a response prefetched once per sweep
+
+
+def _kotak_holdings_open_by_trdsym(holdings_resp=_KOTAK_FETCH, positions_resp=_KOTAK_FETCH,
+                                   order_resp=_KOTAK_FETCH) -> dict | None:
+    """B-1994: each *_resp, when given, is that Kotak call's response already read this sweep (None = the read
+    failed); omitted, it is read here as before.
+    Fresh Kotak holdings() (delivery shares - swing positions live here,
     NOT in positions(), confirmed by the B-46b probe 2026-10-06: NYKAA was
     in holdings, absent from positions()). Returns {trading_symbol: {"qty",
     "avg_price", "symbol"}} for nse_cm rows with quantity > 0, keyed like
@@ -42857,7 +43306,7 @@ def _kotak_holdings_open_by_trdsym() -> dict | None:
     unknown as "not held")."""
     try:
         import kotak_neo
-        resp = kotak_neo.holdings()
+        resp = kotak_neo.holdings() if holdings_resp is _KOTAK_FETCH else holdings_resp
         rows = resp.get("data") if isinstance(resp, dict) else None
         if not isinstance(rows, list):
             return None
@@ -42888,7 +43337,7 @@ def _kotak_holdings_open_by_trdsym() -> dict | None:
     sold_pos: dict = {}
     try:
         import kotak_neo
-        presp = kotak_neo.positions()
+        presp = kotak_neo.positions() if positions_resp is _KOTAK_FETCH else positions_resp
         prows = presp.get("data") if isinstance(presp, dict) else None
         for prow in (prows or []):
             if not isinstance(prow, dict) or prow.get("exSeg") != "nse_cm":
@@ -42904,7 +43353,7 @@ def _kotak_holdings_open_by_trdsym() -> dict | None:
     sold_ob: dict = {}
     try:
         import kotak_neo
-        oresp = kotak_neo.order_report()
+        oresp = kotak_neo.order_report() if order_resp is _KOTAK_FETCH else order_resp
         orows = oresp.get("data") if isinstance(oresp, dict) else None
         sold_ob = _today_complete_delivery_sells(orows or [], set(out))
     except Exception:
@@ -44154,7 +44603,7 @@ def _market_open_event_check(conn, protect=None, replay=None) -> list:
                     st.update(fired_day=day, fired_at=float(prior[0]))
                 else:
                     ev = _market_live_evidence(seg)
-                    cal = bool(seg == "nse" and _nse_equity_calendar_open(ist_now()))
+                    cal = bool(seg == "nse" and _nse_equity_calendar_open(ist_now(), display=True))  # B-1999: log
                     why = "calendar session window" if cal else "live ticks: " + str(ev.get("reason"))
                     st.update(fired_day=day, fired_at=time.time())
                     prot = protect()  # (a) protect every holding / position FIRST
@@ -44372,7 +44821,7 @@ def _unprotected_backcheck_next_sleep(now_ist=None) -> float:
     if sp:
         open_at = n.replace(hour=sp[0] // 60, minute=sp[0] % 60, second=1, microsecond=0)
         window_end = open_at + dt.timedelta(minutes=15)
-    elif n.weekday() >= 5:
+    elif not _nse_regular_open_day(n):  # B-1985: holidays keep the plain 5-min cadence
         return base
     else:
         open_at = n.replace(hour=9, minute=15, second=1, microsecond=0)
@@ -44402,25 +44851,37 @@ _OPEN_PROTECT_MAX_WORKERS = 8
 _open_protect_last: dict = {}
 
 
+def _nse_regular_open_day(d) -> bool:
+    """B-1985: True when `d` (date/datetime) opens at the regular 09:15 IST: a weekday that is not an NSE holiday.
+    Special sessions (own open time) are handled separately by nse_special_session. Fails open (True)."""
+    try:
+        return d.weekday() < 5 and not nse_holiday(d)  # B-2020: merged calendar
+    except Exception:  # noqa: BLE001
+        return True
+
+
 def _ist_now_aware() -> dt.datetime:
     return dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30)))
 
 
-def _open_protect_next_arm(now_ist: dt.datetime) -> dt.datetime:
+def _open_protect_next_arm(now_ist: dt.datetime, done_day: dt.date | None = None) -> dt.datetime:
     """When the open-protect pass should next start. Today 09:14:55 IST if that is still ahead on a weekday; NOW if
     a restart lands inside 09:14:55-09:20 on a weekday (protect immediately, never wait a day); else the next
-    weekday's 09:14:55."""
+    weekday's 09:14:55. B-1997: done_day = the IST date of the last pass that covered every holding; when it is
+    today, today is skipped (the pass is not re-run until 09:20), and arming moves to the next weekday."""
     arm = now_ist.replace(hour=_OPEN_PROTECT_ARM_HMS[0], minute=_OPEN_PROTECT_ARM_HMS[1],
                           second=_OPEN_PROTECT_ARM_HMS[2], microsecond=0)
     give_up = now_ist.replace(hour=_OPEN_PROTECT_GIVE_UP_HMS[0], minute=_OPEN_PROTECT_GIVE_UP_HMS[1],
                               second=_OPEN_PROTECT_GIVE_UP_HMS[2], microsecond=0)
-    if now_ist.weekday() < 5:
+    if _nse_regular_open_day(now_ist) and done_day != now_ist.date():  # B-1985 holidays; B-1997 done today
         if now_ist < arm:
             return arm
         if now_ist < give_up:
             return now_ist
     nxt = arm + dt.timedelta(days=1)
-    while nxt.weekday() >= 5:
+    for _ in range(31):
+        if _nse_regular_open_day(nxt):
+            break
         nxt += dt.timedelta(days=1)
     return nxt
 
@@ -44432,7 +44893,7 @@ def _in_open_protect_window(now_ist: dt.datetime | None = None) -> bool:
     sp = nse_special_session(now_ist)  # B-1511: first 15 min of a special session
     if sp:
         return sp[0] <= now_ist.hour * 60 + now_ist.minute < sp[0] + 15
-    if now_ist.weekday() >= 5:
+    if not _nse_regular_open_day(now_ist):  # B-1985
         return False
     return (9, 15) <= (now_ist.hour, now_ist.minute) < (9, 30)
 
@@ -44607,18 +45068,22 @@ def _open_protect_loop(now_fn=_ist_now_aware, sleep=time.sleep, rounds=None, run
     Never raises."""
     run = run or _open_protect_run
     n = 0
+    done_day = None  # B-1997: IST date of the last pass that covered every holding (a failed/partial pass: not set)
     while rounds is None or n < rounds:
         try:
-            wait = (_open_protect_next_arm(now_fn()) - now_fn()).total_seconds()
+            wait = (_open_protect_next_arm(now_fn(), done_day) - now_fn()).total_seconds()
             if wait > 0:
                 sleep(wait)
             import kotak_neo
             if not kotak_neo.missing_credentials():
-                run(now_fn=now_fn, sleep=sleep)
+                pass_day = now_fn().date()
+                summary = run(now_fn=now_fn, sleep=sleep)
+                if isinstance(summary, dict) and summary.get("ok"):
+                    done_day = pass_day
         except Exception as e:  # noqa: BLE001
             print(f"[open_protect] pass failed (non-fatal; the 5-min reconcile still heals): {e}")
         n += 1
-        if _open_protect_next_arm(now_fn()) <= now_fn():
+        if _open_protect_next_arm(now_fn(), done_day) <= now_fn():
             sleep(60)  # a pass that ended early inside the window must not re-run back to back
 
 
@@ -45004,26 +45469,123 @@ def _find_unprotected_open_positions(kotak_open_by_trdsym: dict, order_rows: lis
     app may safely PLACE orders for a position (adopt), never for whether
     to WARN about one.
 
-    Returns a list of {"kotak_trading_symbol", "qty", "is_short"} for
-    every open position with no matching live SL found - empty when
-    everything open is covered."""
-    terminal = {"complete", "rejected", "cancelled", "cancelled by user", "cancelledbyuser", "expired"}
+    Returns a list of {"kotak_trading_symbol", "qty", "is_short"} for every
+    open position whose live stops do not cover its qty, plus
+    "covered_qty"/"uncovered_qty" when it is a partial cover - empty when
+    everything open is covered.
+
+    B-1983 (2026-12-14 code review): "covered" is the SUM of live stop qty
+    on the symbol (kotak_real_orders.protection_shortfall), not "any live
+    SL": a B-1767 partial stop, a fill that added qty or bonus shares
+    credited later left the rest bare with no alarm. covered_qty > 0 marks
+    a partial (healed by a top-up, never cancel+place). A triggered stop
+    (B-1556) or a stop row with no readable qty still counts as full cover,
+    and a B-1767 T1 partial is not flagged while the live cover meets the
+    sellable qty Kotak RMS stated (recorded for 30 min, then re-tried), so
+    the alarm never loops on shares Kotak will not let us sell yet. `qty`
+    is the caller's held qty, already net of T+1 holdings lags."""
+    import kotak_real_orders
     unprotected = []
     for trd_sym, info in kotak_open_by_trdsym.items():
-        protective_side = "B" if info["is_short"] else "S"
-        has_live_sl = any(
-            row.get("trdSym") == trd_sym
-            and row.get("trnsTp") == protective_side
-            and str(row.get("prcTp", "")).upper() in ("SL", "SL-M")
-            and str(row.get("ordSt", row.get("stat", ""))).lower() not in terminal
-            for row in order_rows
-        ) or any(row.get("trdSym") == trd_sym and _is_triggered_stop_row(row, protective_side)
-                 for row in order_rows)  # B-1556: a triggered stop still working is an exit in progress
-        if not has_live_sl:
-            unprotected.append({
-                "kotak_trading_symbol": trd_sym, "qty": int(info["qty"]), "is_short": info["is_short"],
-            })
+        held = int(info["qty"])
+        sf = kotak_real_orders.protection_shortfall(order_rows, trd_sym, held, bool(info["is_short"]))
+        if sf["uncovered_qty"] > 0:
+            u = {"kotak_trading_symbol": trd_sym, "qty": held, "is_short": info["is_short"]}
+            if sf["covered_qty"] > 0:  # a partial cover: what rests and what is bare (a bare one keeps the old shape)
+                u.update(covered_qty=int(sf["covered_qty"]), uncovered_qty=int(sf["uncovered_qty"]))
+            unprotected.append(u)
     return unprotected
+
+
+_NSE_PURGE_SEGMENTS = ("nse_cm", "nse_fo", "bse_cm", "bse_fo")
+_INTRADAY_PRODUCTS = ("MIS", "INTRADAY", "BO", "CO")
+
+
+def _unprotected_alarm_split(unprotected: list, holdings_unprotected: list, kotak_open_by_trdsym: dict,
+                             now_ist=None) -> dict:
+    """B-2021 (B-1735): which missing-SL rows are an alarm right now. An NSE/BSE cash or F&O row is EXPECTED while
+    _exchange_purge_window is on (the exchange cancelled every resting order at the CAS start; nights, weekends,
+    holidays). A currency (cde) row is expected outside 09:00-17:00 IST on an NSE trading day. An MCX row (and any
+    other segment) missing an SL is ALWAYS an alarm, and an MCX intraday position still open while MCX is closed is
+    its own alarm. Annotated copies only: the protection snapshot and /real-protection-status are unchanged."""
+    n = now_ist or ist_now()
+
+    def seg_of(trd, default):
+        raw = (kotak_open_by_trdsym.get(trd) or {}).get("raw") or {}
+        return str(raw.get("exSeg") or raw.get("exchangeSegment") or default).lower()
+
+    def expected(seg):
+        if seg in _NSE_PURGE_SEGMENTS:
+            return bool(_exchange_purge_window(n))
+        if seg.startswith("cde"):
+            return not category_market_open("currency", n)
+        return False
+
+    def annotate(rows, default_seg):
+        out = []
+        for r in rows or []:
+            seg = seg_of(r.get("kotak_trading_symbol"), default_seg)
+            out.append(dict(r, segment=seg, expected_purge=expected(seg)))
+        return out
+
+    pos = annotate(unprotected, "unknown")
+    hold = annotate(holdings_unprotected, "nse_cm")  # delivery holdings are cash-segment stock
+    mcx_after_close = []
+    if not category_market_open("commodity", n):
+        for trd, info in (kotak_open_by_trdsym or {}).items():
+            raw = (info or {}).get("raw") or {}
+            seg = str(raw.get("exSeg") or "").lower()
+            prod = str(raw.get("prod") or raw.get("product") or "").upper()
+            if "mcx" in seg and prod in _INTRADAY_PRODUCTS:
+                mcx_after_close.append({"kotak_trading_symbol": trd, "qty": int(info.get("qty") or 0),
+                                        "product": prod, "segment": seg})
+    pos_alarm = sum(1 for r in pos if not r["expected_purge"]) + len(mcx_after_close)
+    hold_alarm = sum(1 for r in hold if not r["expected_purge"])
+    return {
+        "unprotected_positions_annotated": pos, "holdings_unprotected_annotated": hold,
+        "mcx_intraday_after_close": mcx_after_close,
+        "unprotected_positions_alarm_count": pos_alarm, "holdings_unprotected_alarm_count": hold_alarm,
+        "unprotected_alarm_count": pos_alarm + hold_alarm,
+        "unprotected_expected_purge_count": sum(1 for r in pos + hold if r["expected_purge"]),
+    }
+
+
+def _log_sl_top_up(conn, symbol: str, kotak_trading_symbol: str, held: int, top: dict, source: str) -> None:
+    """B-1983: one reasoned order-log line for a stop top-up attempt (placed / failed / skipped while T1-capped)."""
+    act = top.get("action")
+    if act in ("covered", "skipped_closing_session", "no_live_stop"):
+        return
+    side = "BUY" if top.get("is_short") else "SELL"
+    why = (f"{source}: live stops covered {top.get('covered_before', top.get('covered_qty'))} of {held} held shares; "
+           f"topped up only the uncovered qty at the existing stop trigger, no cancel (B-1983)")
+    if act == "topped_up":
+        _log_real_order_event(conn, symbol, "sl", "placed", kotak_trading_symbol=kotak_trading_symbol,
+                              order_id=top.get("order_id"), prev_state=f"partial stop cover (existing "
+                              f"{top.get('existing_order_id')})",
+                              new_state=f"extra resting {side} stop x{top.get('topup_qty')} trigger "
+                                        f"Rs{float(top.get('trigger_price') or 0):.2f}",
+                              detail=str(top.get("detail") or "")[:200] or None, reason=why)
+    elif act == "t1_capped":
+        _log_real_order_event(conn, symbol, "sl", "skipped", kotak_trading_symbol=kotak_trading_symbol,
+                              detail=str(top.get("detail") or "")[:200] or None,
+                              reason=why.replace("topped up only", "could not top up") +
+                              "; Kotak RMS says the rest is not sellable yet (T1/credit, B-1767), retried in 30 min")
+    else:
+        _log_real_order_event(conn, symbol, "sl", "failed", kotak_trading_symbol=kotak_trading_symbol,
+                              prev_state="partial stop cover", new_state="partial stop cover (top-up failed)",
+                              detail=str(top.get("detail") or "")[:200] or None, reason=why)
+
+
+def _partial_cover_held_qty(row_qty, trd: str, swing_holdings, kotak_open_by_trdsym) -> int:
+    """B-1983: shares a swing row really holds at Kotak now = min(row qty, holdings qty already net of today's sells
+    (T+1 lag, B-303) + today's net long position qty). Holdings unreadable -> the row qty (protect, the fail-safe)."""
+    if swing_holdings is None:
+        return int(row_qty or 0)
+    kq = int((swing_holdings.get(trd) or {}).get("qty") or 0)
+    pos = (kotak_open_by_trdsym or {}).get(trd)
+    if pos and not pos.get("is_short"):
+        kq += int(pos.get("qty") or 0)
+    return max(0, min(int(row_qty or 0), kq))
 
 
 def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
@@ -45794,6 +46356,19 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
         _swing_missing_sl = (conn.execute("SELECT * FROM real_positions_swing WHERE sl_order_id IS NULL").fetchall()
                              if _nse_equity_market_open_now() and not _exchange_purge_window() else [])  # B-1444
         import kotak_real_orders
+        # B-1983: also rows that HAVE a stop whose live qty is below what the row holds (a B-1767 partial, an added
+        # fill, credited bonus shares). Healed by a top-up of only the missing qty, never by cancel+place.
+        _swing_partial_sl = []
+        if _nse_equity_market_open_now() and not _exchange_purge_window():
+            for _pr in conn.execute("SELECT * FROM real_positions_swing WHERE sl_order_id IS NOT NULL "
+                                    "AND qty > 0").fetchall():
+                _held = _partial_cover_held_qty(_pr["qty"], _pr["kotak_trading_symbol"], swing_holdings,
+                                                kotak_open_by_trdsym)
+                if _held <= 0:
+                    continue
+                _sf = kotak_real_orders.protection_shortfall(order_rows, _pr["kotak_trading_symbol"], _held)
+                if _sf["uncovered_qty"] > 0 and _sf["covered_qty"] > 0:
+                    _swing_partial_sl.append((_pr, _held))
         # B-1412: the same stop the per-tick retry uses (stored stop floored at the entry-day stop), so the two
         # paths never fight over two different levels (BANKINDIA 2026-10-29: 115.72 here vs 126.73 there).
         _bf_stops = [_swing_stop_floored(conn, r["symbol"], r["stop_loss"]) for r in _swing_missing_sl]
@@ -45839,6 +46414,19 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
                 backfill_entry["sl_failure_detail"] = sl_result.get("detail")
                 _flag_if_t1_restricted(conn, r["symbol"], sl_result.get("detail"))
             governance_backfilled_swing.append(backfill_entry)
+
+        for _pr, _held in _swing_partial_sl:
+            try:
+                _top = kotak_real_orders.top_up_resting_sl(_pr["kotak_trading_symbol"], _held, order_rows)
+            except Exception as e:  # noqa: BLE001
+                _top = {"ok": False, "action": "topup_failed", "detail": f"top-up raised: {e}"}
+            _log_sl_top_up(conn, _pr["symbol"], _pr["kotak_trading_symbol"], _held, _top,
+                           "swing row's live stop qty was below its held qty (5-min governance backfill)")
+            governance_backfilled_swing.append({
+                "symbol": _pr["symbol"], "qty": _pr["qty"], "held_qty": _held, "stop_loss": _pr["stop_loss"],
+                "sl_topup": _top.get("action"), "topup_qty": _top.get("topup_qty"),
+                "sl_order_id": _top.get("order_id"), "sl_placed": _top.get("action") == "topped_up",
+                "sl_failure_detail": None if _top.get("ok") else _top.get("detail")})
 
         try:
             governance_backfilled_swing.extend(_heal_real_swing_short_sl(conn, order_rows))
@@ -45888,6 +46476,31 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
     # with no live SL (ATR rule), tracked or not. Only when adopt is set (the
     # same gate as the other auto-heal blocks), only off a fresh holdings
     # fetch, then re-fetch the order book so the check below sees the result.
+    # B-1983: an open Kotak position (intraday long/short, today's delivery buy) whose live stops cover only part of
+    # its qty gets a top-up stop for the missing qty at the live stop's trigger - no cancel, so no bare window. A
+    # fully bare one stays with its owning engine's backfill above; this only completes a partial cover.
+    positions_topped_up: list = []
+    if _nse_equity_market_open_now() and not _exchange_purge_window():
+        try:
+            import kotak_real_orders as _kro_tu
+            for u in _find_unprotected_open_positions(kotak_open_by_trdsym, order_rows):
+                if not u.get("covered_qty"):
+                    continue
+                trd = u["kotak_trading_symbol"]
+                top = _kro_tu.top_up_resting_sl(trd, u["qty"], order_rows, is_short=bool(u["is_short"]))
+                top["is_short"] = bool(u["is_short"])
+                with closing(get_db()) as _tu_conn:
+                    _log_sl_top_up(_tu_conn, _kro_tu._symbol_from_trdsym(trd), trd, u["qty"], top,
+                                   "open Kotak position's live stop qty was below its held qty (5-min check)")
+                    _tu_conn.commit()
+                positions_topped_up.append({"kotak_trading_symbol": trd, "qty": u["qty"], "is_short": u["is_short"],
+                                            "action": top.get("action"), "topup_qty": top.get("topup_qty"),
+                                            "order_id": top.get("order_id"), "detail": top.get("detail")})
+            if any(t["action"] == "topped_up" for t in positions_topped_up):
+                fresh = kotak_neo.order_report()
+                order_rows = (fresh.get("data") or []) if isinstance(fresh, dict) else order_rows
+        except Exception as e:  # noqa: BLE001
+            print(f"[reconcile] B-1983 position stop top-up failed (non-fatal, alarm still fires): {e}")
     holdings_healed: list = []
     # 2026-10-06 profit audit (B-59): outside NSE hours Kotak rejects every SL
     # placement, so the 5-min reconcile produced dozens of rejected retries per
@@ -45943,7 +46556,7 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
         "qty_corrected_count": len(qty_corrected), "qty_corrected": qty_corrected,
         "holdings_unprotected": holdings_unprotected,
         "swing_past_time_limit": _swing_past_time_limit_safe(),
-        "holdings_healed": holdings_healed,
+        "holdings_healed": holdings_healed, "positions_topped_up": positions_topped_up,
         "holdings_checked": None if swing_holdings is None else len(swing_holdings),
         "removed_ghost_count": len(removed_ghosts), "removed_ghosts": removed_ghosts,
         "untracked_open_positions_count": len(untracked), "untracked_open_positions": untracked,
@@ -45954,7 +46567,18 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
         "governance_backfilled_swing_count": len(governance_backfilled_swing),
         "governance_backfilled_swing": governance_backfilled_swing,
         "unprotected_positions_count": len(unprotected), "unprotected_positions": unprotected,
+        **_unprotected_alarm_split_safe(unprotected, holdings_unprotected, kotak_open_by_trdsym),
     }
+
+
+def _unprotected_alarm_split_safe(unprotected, holdings_unprotected, kotak_open_by_trdsym) -> dict:
+    """B-2021: never lets the split break the reconcile; on error the fields are absent and the workflows fall
+    back to the raw counts (the loud direction)."""
+    try:
+        return _unprotected_alarm_split(unprotected, holdings_unprotected, kotak_open_by_trdsym)
+    except Exception as e:  # noqa: BLE001
+        print(f"[B-2021] unprotected alarm split failed (raw counts stay the alarm): {e}")
+        return {}
 
 
 @app.post("/kotak-neo/reconcile-real-positions")
@@ -50013,12 +50637,31 @@ def _fno_fut_close(conn, row, reason: str, now_ts: float, fut_px: float, opt_px)
     _FNO_FUT_HEALTH["closed"] += 1
 
 
+_FNO_FUT_DECIDED_DAY = {"day": None}
+
+
+def _fno_fut_prune_decided(srcs: dict, today: str) -> None:
+    """B-1998: once per IST day, drop decided keys whose paper source is no longer open AND did not enter today.
+    A closed source never returns (a re-entry has a new entry_ts, so a new key); keys still open stay decided."""
+    if _FNO_FUT_DECIDED_DAY["day"] == today:
+        return
+    for k in list(_FNO_FUT_DECIDED):
+        try:
+            entered = (dt.datetime.utcfromtimestamp(int(k[2])) + dt.timedelta(minutes=IST_OFFSET_MIN)).strftime("%Y-%m-%d")
+        except Exception:  # noqa: BLE001
+            entered = None
+        if k not in srcs and entered != today:
+            _FNO_FUT_DECIDED.pop(k, None)
+    _FNO_FUT_DECIDED_DAY["day"] = today
+
+
 def _fno_fut_step(conn, now=None, now_ts=None, allow_open: bool = True) -> dict:
     """One pass: mark open rows, close those whose paper source closed (or intraday EOD / expiry day), open new ones."""
     now = now or ist_now()
     now_ts = now_ts or time.time()
     mins = now.hour * 60 + now.minute
     srcs = _fno_fut_sources(conn)
+    _fno_fut_prune_decided(srcs, now.strftime("%Y-%m-%d"))
     out = {"opened": 0, "closed": 0, "marked": 0}
     for row in conn.execute(f"SELECT * FROM {_FNO_FUT_TABLE} WHERE status = 'open'").fetchall():
         fpx = _fno_fut_price(row["fut_token"], now_ts)

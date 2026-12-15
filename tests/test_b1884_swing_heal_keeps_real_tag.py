@@ -63,7 +63,7 @@ def test_sweep_restores_tag_so_holding_is_not_sold(db, monkeypatch):
     sold = []
     monkeypatch.setattr(main, "ist_now", lambda: dt.datetime(2026, 12, 7, 9, 27))
     monkeypatch.setattr(main, "_nse_closed_day", lambda n: False)
-    monkeypatch.setattr(main, "_swing_market_exit_now", lambda c, s, why: sold.append(s) or {"symbol": s})
+    monkeypatch.setattr(main, "_swing_market_exit_now", lambda c, s, why, **k: sold.append(s) or {"symbol": s})
     _tu(db, day="2026-12-04")
     _swing(db, "holding_atr_stop")
     main._swing_time_exit_sweep(db)
@@ -73,7 +73,7 @@ def test_sweep_restores_tag_so_holding_is_not_sold(db, monkeypatch):
 def test_sweep_holds_unknown_heal_row_today_exits_next_day(db, monkeypatch):
     sold = []
     monkeypatch.setattr(main, "_nse_closed_day", lambda n: False)
-    monkeypatch.setattr(main, "_swing_market_exit_now", lambda c, s, why: sold.append(s) or {"symbol": s})
+    monkeypatch.setattr(main, "_swing_market_exit_now", lambda c, s, why, **k: sold.append(s) or {"symbol": s})
     _swing(db, "holding_atr_stop", day="2026-12-07")
     monkeypatch.setattr(main, "ist_now", lambda: dt.datetime(2026, 12, 7, 9, 27))
     main._swing_time_exit_sweep(db)

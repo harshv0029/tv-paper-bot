@@ -1,4 +1,4 @@
-"""Writes docs/mcx_live_cells.json: every exact-rule (no ATR stop) 1d MCX sweep cell with PFnet > 1, whose ATR-stopped variants also clear PFNET_LIVE_FLOOR (1.0), on a
+"""Writes docs/mcx_live_cells.json: every exact-rule (no ATR stop) 1d MCX sweep cell with PFnet > 1 (B-2023: the one wiring condition), not failed by its replay, on a
 symbol that has a verified Kotak MCX mini mapping (GC/SI/CL/NG). main._MCX_DAILY_CELLS trades this list."""
 import json, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -21,11 +21,10 @@ for tag, m in r.items():
         continue
     if tag in REPLAY and REPLAY[tag] < 1.0:
         continue
-    # 2026-10-11 user: no trade without a stop. Wire only if BOTH stopped variants (ATR 1.5 and 2.5) also clear the floor.
-    st = [r.get("__".join(p[:4] + [a, p[5]]), {}).get("pfnet") for a in ("atr1d5", "atr2d5")]
-    if not all(x and x >= PFNET_LIVE_FLOOR for x in st):
-        continue
-    cells.append([tag, SYM[p[1]], p[0], PARAMS.get(p[0], {}), min(st)])
+    # B-2023 (user 2026-12-15 "wire every variant with PFnet > 1.00"): pooled PFnet > 1 is the one wiring condition (plus replay >= 1 above).
+    # The old extra filter (both ATR-stopped siblings must also clear) is dropped. ATR-stopped tags are NOT wired as their own cells: the live
+    # path exits on the signal flag + the option leg's own SL and never runs the underlying ATR stop, so an ATR-only pass would trade as atrnone.
+    cells.append([tag, SYM[p[1]], p[0], PARAMS.get(p[0], {}), round(float(m["pfnet"]), 3)])
 cells.sort(key=lambda c: -c[4])
 json.dump({"cells": cells}, open(os.path.join(D, "mcx_live_cells.json"), "w"), indent=0)
 print(len(cells))
