@@ -3140,3 +3140,7 @@ Profit-booking / exit takeaway: none (process entry); faster live-log checks sho
 ### 2026-12-15 View 6 single-leg options review (B-2014)
 3,105 paper trades over 12 days: PF 1.09 overall, carried by 3 trend days; median trade loses. Entries chase a 5-minute burst that is usually already over (median best rise after entry +0.67%). NIFTY is the only clearly positive index; FINNIFTY/MIDCPNIFTY lose mostly through stale quotes (thin books). Expiry-day buys lose. A trend-day classifier is the most promising lever; twelve days is too short to change real rules.
 Profit-booking / exit takeaway: time exits at 15-30 min beat the trailing SL in this sample, and winners give back about 4 points from the peak; test time-first exits and a trail that arms only after +1R.
+
+### 2026-12-15 View 5 news daily learning
+512 headlines; 17 news decisions (entry allow 11, exit hold 6); no blocks, no news-driven exits, no new news trades; pass_state 7 passes, 0 errors. News paper book: long 2 closed, win 0%, -0.86% total (too few trades to judge). Same day: real P&L -Rs44.57; View 6 fired 478 option entries, 0 placed (parked 266, not viable 211).
+Profit-booking / exit takeaway: quiet news day; holds were right to stay (no confirmed adverse news). No rule change off one day.
