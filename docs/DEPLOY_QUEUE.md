@@ -6,7 +6,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
-| B-2023 MCX all-variants wiring: 19 daily cells (10 + 9 new, replay run 49547464423) on GC/SI/CL/NG, real option legs via the View 1 gate | (this commit) | 2026-12-15 ~19:00 IST user "Once they qualify the pfnet then deploy" | Real entry: yes (more MCX cells; risk unchanged, 1% per trade) |
+| B-2023 MCX all-variants wiring: 19 daily cells (10 + 9 new, replay run 49547464423) on GC/SI/CL/NG, real option legs via the View 1 gate | 5c27585cd | 2026-12-15 ~19:00 IST user "Once they qualify the pfnet then deploy" | Real entry: yes (more MCX cells; risk unchanged, 1% per trade) |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
