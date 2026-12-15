@@ -6,11 +6,11 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
-| B-2005 Upstash compression (viable stack + option candle chunks) | 5dad2d717 | 2026-12-14 ~17:10 IST, user 'Yes' to queue for 08:30 IST | No (storage format only). 15-Dec 08:30 run skipped: task fired 08:41 IST, full suite red at 08:49 (tests/test_viable_stack_never_empty.py::test_git_file_restores_empty_stack, 21 rows vs 1; passes alone, order-dependent, B-2015). Carried to 16-Dec. |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
 |---|---|---|---|
+| B-2005 Upstash compression (viable stack + option candle chunks) | 5dad2d717 (main d74e8c793) | 49455031043 (user 'Deploy now' 15-Dec 08:56 IST; suite had 1 order-dependent failure, B-2015, fix later per user) | 2026-12-15 09:00:33 IST; upstash_ok true, rss 52.6%, unprotected [] at 09:04 IST |
 | B-1971 /fno-tape MGET fill + journal previous session; B-1968 step 1 wait sampler | 21c3d54ce | 2026-12-14 10:33 IST user "Deploy" (market hours: right away) | run 49216573332 | 10:39:39 (live dc6f4cd423fd) |
 | B-1942 + B-1943 View 6 restore + B-1945 Telegram skip cards + B-1946 viability history | e8148344d | 2026-12-09 ~11:10 IST user "Yes" to "deploy B-1942, B-1943, B-1945, B-1946" (market hours: right away) | run 48238413157 (2026-12-09 11:15 IST) | 11:19:49 (live b6a04aebff70) |
 | B-1905 wiring (clean grid, run 47994981266) + B-1899 + B-1911 + B-1913 outage fix | 766876753 (deploy run 48008519233, 12:41 IST, outage: 80/80 workers stuck) | 2026-12-08 ~11:45 IST user "deploy B-1905 wiring + B-1899 after the clean results" (market hours: deploy as soon as the clean results are committed) | run 48219751457 (2026-12-09 08:47 IST, 08:30 queue) | 08:52:22 (live b1c0ce63073d) |
