@@ -174443,7 +174443,19 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2\", \"opened_at\": 1797322672.771096, \"day\": \"2026-12-15\", \"entry_price\": 433.35, \"stop_loss\": null, \"qty\": 11}}"
+  },
+  {
+   "id": 28678,
+   "ts": 1797328690.3838415,
+   "symbol": "AMBUJACEM.NS",
+   "kotak_trading_symbol": "AMBUJACEM-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"macddiv__line_any__long__1h__atr3_w5__nonovl__v2\", \"opened_at\": 1797220044.799716, \"day\": \"2026-12-14\", \"entry_price\": 366.85, \"stop_loss\": 359.77557351503054, \"qty\": 13}}"
   }
  ],
- "synced_at_utc": "2026-12-15T09:27:25Z"
+ "synced_at_utc": "2026-12-15T09:59:41Z"
 }
