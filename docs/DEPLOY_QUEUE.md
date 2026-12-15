@@ -6,7 +6,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
-| B-2005 Upstash compression (viable stack + option candle chunks) | 5dad2d717 | 2026-12-14 ~17:10 IST, user 'Yes' to queue for 08:30 IST | No (storage format only) |
+| B-2005 Upstash compression (viable stack + option candle chunks) | 5dad2d717 | 2026-12-14 ~17:10 IST, user 'Yes' to queue for 08:30 IST | No (storage format only). 15-Dec 08:30 run skipped: task fired 08:41 IST, full suite red at 08:49 (tests/test_viable_stack_never_empty.py::test_git_file_restores_empty_stack, 21 rows vs 1; passes alone, order-dependent, B-2015). Carried to 16-Dec. |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
