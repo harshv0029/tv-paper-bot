@@ -174359,7 +174359,91 @@
    "prev_state": "short 1",
    "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
    "detail": "reason: short paper exit: exited_short_eod_squareoff"
+  },
+  {
+   "id": 28671,
+   "ts": 1797326592.781264,
+   "symbol": "GAIL.NS",
+   "kotak_trading_symbol": "GAIL-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261215000565747",
+   "prev_state": "resting",
+   "new_state": "cancelled (position covering)",
+   "detail": "reason: short paper exit: exited_short_eod_squareoff"
+  },
+  {
+   "id": 28672,
+   "ts": 1797326600.74595,
+   "symbol": "GAIL.NS",
+   "kotak_trading_symbol": "GAIL-EQ",
+   "leg": "short_cover",
+   "event": "confirmed",
+   "order_id": "261215000779759",
+   "prev_state": "short 1",
+   "new_state": "no position",
+   "detail": "reason: short paper exit: exited_short_eod_squareoff"
+  },
+  {
+   "id": 28673,
+   "ts": 1797326613.5025363,
+   "symbol": "JUBLFOOD.NS",
+   "kotak_trading_symbol": "JUBLFOOD-EQ",
+   "leg": "short_cover",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "short 11",
+   "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+   "detail": "reason: short paper exit: exited_short_flatten_1515"
+  },
+  {
+   "id": 28674,
+   "ts": 1797326624.7392924,
+   "symbol": "JUBLFOOD.NS",
+   "kotak_trading_symbol": "JUBLFOOD-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261215000650197",
+   "prev_state": "resting",
+   "new_state": "cancelled (position covering)",
+   "detail": "reason: short paper exit: exited_short_flatten_1515"
+  },
+  {
+   "id": 28675,
+   "ts": 1797326632.8035405,
+   "symbol": "JUBLFOOD.NS",
+   "kotak_trading_symbol": "JUBLFOOD-EQ",
+   "leg": "short_cover",
+   "event": "confirmed",
+   "order_id": "261215000781176",
+   "prev_state": "short 11",
+   "new_state": "no position",
+   "detail": "reason: short paper exit: exited_short_flatten_1515"
+  },
+  {
+   "id": 28676,
+   "ts": 1797326691.5998273,
+   "symbol": "GAIL.NS",
+   "kotak_trading_symbol": "GAIL-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"news_event__confirmed__short__1d__v1\", \"opened_at\": 1797320180.1253781, \"day\": \"2026-12-15\", \"entry_price\": 189.26, \"stop_loss\": null, \"qty\": 1}}"
+  },
+  {
+   "id": 28677,
+   "ts": 1797326691.6334615,
+   "symbol": "JUBLFOOD.NS",
+   "kotak_trading_symbol": "JUBLFOOD-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2\", \"opened_at\": 1797322672.771096, \"day\": \"2026-12-15\", \"entry_price\": 433.35, \"stop_loss\": null, \"qty\": 11}}"
   }
  ],
- "synced_at_utc": "2026-12-15T09:23:25Z"
+ "synced_at_utc": "2026-12-15T09:27:25Z"
 }
