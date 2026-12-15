@@ -530,7 +530,7 @@ Total rows: 1774 | closed: 1246 | not closed: 528
 | B-1988 | P1 | BUILT | 2026-12-14 code review (user "Use 4th agent to go through whole code ... enter them as backlog"): [perf] ma... |  |
 | B-2011 | P1 | PARKED | 2026-12-14 18:40 IST user "Slot 2,3,4 of view 1 viability not firing trade for real money |  |
 | B-2022 | P1 | OPEN | Daily strategy discovery for Views 5-9 at 17:00 IST (user "5pm"; scheduled task "Daily strategy discovery (... |  |
-| B-2023 | P1 | OPEN | 2026-12-15 user: "Short sell / Intraday buy / Swing and others" against MCX symbols | follow-up |
+| B-2023 | P1 | OPEN | 2026-12-15 user: "Short sell / Intraday buy / Swing and others" against MCX symbols | owed, follow-up |
 | B-513 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | owed, needs |
 | B-514 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | owed, needs |
 | B-515 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | needs |
