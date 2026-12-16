@@ -175667,7 +175667,31 @@
    "prev_state": "short 1",
    "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 28828,
+   "ts": 1797394113.0570107,
+   "symbol": "SIEMENS.NS",
+   "kotak_trading_symbol": "SIEMENS-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261216000075108",
+   "prev_state": "resting",
+   "new_state": "cancelled (position covering)",
+   "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 28829,
+   "ts": 1797394118.6204,
+   "symbol": "SIEMENS.NS",
+   "kotak_trading_symbol": "SIEMENS-EQ",
+   "leg": "short_cover",
+   "event": "confirmed",
+   "order_id": "261216000092523",
+   "prev_state": "short 1",
+   "new_state": "no position",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-16T04:08:40Z"
+ "synced_at_utc": "2026-12-16T04:09:18Z"
 }
