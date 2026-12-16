@@ -175835,7 +175835,19 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"macddiv__line_any__long__1h__atr3_w5__nonovl__v2\", \"opened_at\": 1797324340.9467058, \"day\": \"2026-12-15\", \"entry_price\": 1754.1, \"stop_loss\": 1706.2190511526348, \"qty\": 3}}"
+  },
+  {
+   "id": 28842,
+   "ts": 1797398891.6346045,
+   "symbol": "SIEMENS.NS",
+   "kotak_trading_symbol": "SIEMENS-EQ",
+   "leg": "short_cover",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "short 2",
+   "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-16T05:08:47Z"
+ "synced_at_utc": "2026-12-16T05:28:20Z"
 }
