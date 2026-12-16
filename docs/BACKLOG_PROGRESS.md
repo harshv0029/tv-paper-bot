@@ -11,12 +11,12 @@ Total rows: 1783 | closed: 1250 | not closed: 533
 | DONE | 679 |
 | CLOSED | 358 |
 | CLOSED-AS-EXPLAINED | 170 |
-| OPEN | 121 |
+| OPEN | 117 |
 | PARTIAL | 78 |
 | BLOCKED | 57 |
 | P1 | 39 |
+| BUILT | 39 |
 | P2 | 38 |
-| BUILT | 37 |
 | DONE-MERGED | 22 |
 | SUPERSEDED | 20 |
 | USER | 15 |
@@ -42,6 +42,7 @@ Total rows: 1783 | closed: 1250 | not closed: 533
 | BUILT-ON-BRANCH | 2 |
 | F | 2 |
 | DAILY | 2 |
+| STAGE | 2 |
 | HARNESS-RUN-DONE | 1 |
 | DONE-ON-BRANCH | 1 |
 | WAITING-ON-WORKFLOW | 1 |
@@ -399,7 +400,7 @@ Total rows: 1783 | closed: 1250 | not closed: 533
 | B-2007 | P2 | OPEN | 2026-12-14 view-speed run 49266326491: cold round View 2 11.95 s and View 5 14.2 s (> 10 s, B-1918); warm r... |  |
 | B-2016 | P2 | OPEN | 2026-12-15 render-watch 10:20 IST (RED on memory): rss_pct 85.0 (1,740 / 2,048 MB) at uptime 80 min after t... | needs, follow-up, awaiting, waiting |
 | B-2027 | P2 | OPEN | 2026-12-16 render-watch 10:20 IST: Upstash usage check red since 14-Dec because the month is ahead of pace ... | owed |
-| B-2032 | P2 | OPEN | 2026-12-16 daily review: kotak-reconcile (04:03 IST) and Swing Daily Tracker (05:20 IST) red on Kotak posit... | needs |
+| B-2032 | P2 | BUILT | 2026-12-16 daily review: kotak-reconcile (04:03 IST) and Swing Daily Tracker (05:20 IST) red on Kotak posit... | awaiting, waiting |
 | B-1456 | P3 | PARKED | 2026-11-03 00:35 IST |  |
 | B-1457 | P3 | FROM | 2026-11-03 00:35 IST | owed, needs |
 | B-1503 | P3 | OPEN | 2026-11-06 | owed, follow-up |
@@ -533,9 +534,9 @@ Total rows: 1783 | closed: 1250 | not closed: 533
 | B-2011 | P1 | PARKED | 2026-12-14 18:40 IST user "Slot 2,3,4 of view 1 viability not firing trade for real money |  |
 | B-2022 | P1 | OPEN | Daily strategy discovery for Views 5-9 at 17:00 IST (user "5pm"; scheduled task "Daily strategy discovery (... |  |
 | B-2023 | P1 | OPEN | 2026-12-15 user: "Short sell / Intraday buy / Swing and others" against MCX symbols | owed, follow-up |
-| B-2029 | P1 | OPEN | 2026-12-16 daily review: IDFCFIRSTB queued overnight swing trigger replayed at 09:15 IST kept the signal's ... | needs |
-| B-2030 | P1 | OPEN | 2026-12-16 daily review /scan-sla: view6_view7_fno_pass missed its 60 s budget 47/192 runs since 12:04 IST ... | needs |
-| B-2031 | P1 | OPEN | 2026-12-16 daily review /scan-sla: equity_5m_bar_sweep 4/41 misses (max 282.4 s at 14:50 IST, headroom 5.9%... | needs |
+| B-2029 | P1 | BUILT | 2026-12-16 daily review: IDFCFIRSTB queued overnight swing trigger replayed at 09:15 IST kept the signal's ... | needs, awaiting, waiting |
+| B-2030 | P1 | STAGE | 2026-12-16 daily review /scan-sla: view6_view7_fno_pass missed its 60 s budget 47/192 runs since 12:04 IST ... |  |
+| B-2031 | P1 | STAGE | 2026-12-16 daily review /scan-sla: equity_5m_bar_sweep 4/41 misses (max 282.4 s at 14:50 IST, headroom 5.9%... |  |
 | B-513 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | owed, needs |
 | B-514 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | owed, needs |
 | B-515 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | needs |
