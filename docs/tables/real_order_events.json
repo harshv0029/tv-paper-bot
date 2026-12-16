@@ -175799,7 +175799,43 @@
    "prev_state": "resting",
    "new_state": "filled @ Rs197.56",
    "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=S qty=1"
+  },
+  {
+   "id": 28839,
+   "ts": 1797397650.2586687,
+   "symbol": "MAHABANK.NS",
+   "kotak_trading_symbol": "MAHABANK-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2\", \"opened_at\": 1796024456.4239068, \"day\": \"2026-11-30\", \"entry_price\": 97.08, \"stop_loss\": 89.50857434953961, \"qty\": 2}}"
+  },
+  {
+   "id": 28840,
+   "ts": 1797397650.2628558,
+   "symbol": "UNIONBANK.NS",
+   "kotak_trading_symbol": "UNIONBANK-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"oneil_rsscreen__top__long__1w__atr3_h26_rs90_rsn200_srcmain__nonovl__v2\", \"opened_at\": 1795413326.7947297, \"day\": \"2026-11-23\", \"entry_price\": 211.55, \"stop_loss\": 178.49500383649553, \"qty\": 1}}"
+  },
+  {
+   "id": 28841,
+   "ts": 1797397650.2644143,
+   "symbol": "BLUESTARCO.NS",
+   "kotak_trading_symbol": "BLUESTARCO-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"macddiv__line_any__long__1h__atr3_w5__nonovl__v2\", \"opened_at\": 1797324340.9467058, \"day\": \"2026-12-15\", \"entry_price\": 1754.1, \"stop_loss\": 1706.2190511526348, \"qty\": 3}}"
   }
  ],
- "synced_at_utc": "2026-12-16T05:07:41Z"
+ "synced_at_utc": "2026-12-16T05:08:47Z"
 }
