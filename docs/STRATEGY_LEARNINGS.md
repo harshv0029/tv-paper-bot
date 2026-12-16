@@ -3162,3 +3162,7 @@ Profit-booking / exit takeaway: a confirmed narrow-sector news shock is a same-d
 ## 2026-12-16 daily review: queued overnight triggers and gap opens (B-2029)
 IDFCFIRSTB's overnight swing trigger replayed at the 09:15 open after a ~1% gap down, inside the price tolerance, but kept the signal's absolute stop; the stop distance fell from ~1.6% to 0.63% and was hit in 3 minutes. A price-tolerance check on the entry alone is not enough: the stop distance must also survive the gap.
 Profit-booking / exit takeaway: when a queued entry fills at a different price than the signal, re-check the stop distance (re-anchor or skip), or the open's noise turns it into a near-certain small loss plus costs.
+
+## 2026-12-16 B-2022 daily discovery: sector-shock momentum/fade (View 5 proxy), 54 cells, none viable
+Proxy for confirmed sector news: sector median move <= -1.5% (bear) or >= +1.5% (bull) by 10:30 IST with >= 70% breadth, PSU Banks split out (B-2028); entry at the 10:30 close, exit by ATR stop k 0.5-4.0 x R targets 1-3 or the 15:15 close; 105 days of 5m bars, 0.8% cost. Best: secshock__mom_bear__short__5m__k4d0_t3R__v1 PFnet 0.358 (n 300, avg -0.54%/trade, win 32%); bull momentum best 0.245; fades 0.19 / 0.14. Gross edge of shorting a bear-shock sector is about +0.26% per trade to the close, a third of the 0.8% cost.
+Profit-booking / exit takeaway: a sector shock is worth acting on only as an exit/avoid (B-2028), not as a new intraday entry; the follow-through after 10:30 is too small to pay the round-trip cost.
