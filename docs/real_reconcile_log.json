@@ -4534,5 +4534,63 @@
     "governance_backfilled_swing": [],
     "unprotected_positions_count": 0,
     "unprotected_positions": []
+  },
+  {
+    "reconciled_at_utc": 1797429347.5032814,
+    "real_balance_inr": 35490.02,
+    "qty_corrected_count": 0,
+    "qty_corrected": [],
+    "holdings_unprotected": [
+      {
+        "kotak_trading_symbol": "ABCAPITAL-EQ",
+        "qty": 1,
+        "is_short": false
+      },
+      {
+        "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+        "qty": 1,
+        "is_short": false
+      }
+    ],
+    "swing_past_time_limit": [],
+    "holdings_healed": [],
+    "positions_topped_up": [],
+    "holdings_checked": 2,
+    "removed_ghost_count": 0,
+    "removed_ghosts": [],
+    "untracked_open_positions_count": 0,
+    "untracked_open_positions": [],
+    "adopted_count": 0,
+    "adopted": [],
+    "governance_backfilled_count": 0,
+    "governance_backfilled": [],
+    "governance_backfilled_short_count": 0,
+    "governance_backfilled_short": [],
+    "governance_backfilled_swing_count": 0,
+    "governance_backfilled_swing": [],
+    "unprotected_positions_count": 0,
+    "unprotected_positions": [],
+    "unprotected_positions_annotated": [],
+    "holdings_unprotected_annotated": [
+      {
+        "kotak_trading_symbol": "ABCAPITAL-EQ",
+        "qty": 1,
+        "is_short": false,
+        "segment": "nse_cm",
+        "expected_purge": true
+      },
+      {
+        "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+        "qty": 1,
+        "is_short": false,
+        "segment": "nse_cm",
+        "expected_purge": true
+      }
+    ],
+    "mcx_intraday_after_close": [],
+    "unprotected_positions_alarm_count": 0,
+    "holdings_unprotected_alarm_count": 0,
+    "unprotected_alarm_count": 0,
+    "unprotected_expected_purge_count": 2
   }
 ]
