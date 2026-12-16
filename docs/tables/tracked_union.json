@@ -33,22 +33,6 @@
    "symbol": "ADANIENT.NS"
   },
   {
-   "day": "2026-12-16",
-   "entry_order_id": "261216000105597",
-   "entry_price": 3742.6,
-   "first_seen_day": "2026-12-16",
-   "is_short": 1,
-   "kotak_trading_symbol": "SIEMENS-EQ",
-   "opened_at": 1797394362.1541204,
-   "owner": "short",
-   "qty": 2,
-   "sl_trigger_price": 3818.8,
-   "source": "position",
-   "stop_loss": null,
-   "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2",
-   "symbol": "SIEMENS.NS"
-  },
-  {
    "day": "2026-11-09",
    "entry_order_id": "261109000519865",
    "entry_price": 1207.5,
