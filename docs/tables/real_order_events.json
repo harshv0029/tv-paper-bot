@@ -175763,7 +175763,19 @@
    "prev_state": "none",
    "new_state": "resting BUY trigger Rs3818.80",
    "detail": "reason: resting buy-stop placed so the open short is protected"
+  },
+  {
+   "id": 28836,
+   "ts": 1797395157.7088435,
+   "symbol": "UNIONBANK.NS",
+   "kotak_trading_symbol": "UNIONBANK-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 real_positions_swing row removed: absent from Kotak positions and holdings | {\"table\": \"real_positions_swing\", \"row\": {\"strategy\": \"oneil_rsscreen__top__long__1w__atr3_h26_rs90_rsn200_srcmain__nonovl__v2\", \"opened_at\": 1795413326.7947297, \"day\": \"2026-11-23\", \"entry_price\": 211.55, \"stop_loss\": 178.49500383649553, \"qty\": 1}}"
   }
  ],
- "synced_at_utc": "2026-12-16T04:15:11Z"
+ "synced_at_utc": "2026-12-16T04:26:25Z"
 }
