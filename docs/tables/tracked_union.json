@@ -9,76 +9,12 @@
       "source": "holding",
       "entry_price": 416.15,
       "stop_loss": 348.38214547293524,
-      "sl_trigger_price": 373.7,
+      "sl_trigger_price": 373.25,
       "strategy": "oneil_leaders__firsthigh__long__1w__atr3_h26_srcmain__nonovl__v2",
       "entry_order_id": "261127000019570",
       "opened_at": 1795751692.4360433,
       "day": "2026-11-27",
       "first_seen_day": "2026-11-28"
-    },
-    {
-      "kotak_trading_symbol": "ADANIENT-EQ",
-      "symbol": "ADANIENT.NS",
-      "qty": 2,
-      "is_short": 0,
-      "owner": "swing",
-      "source": "holding",
-      "entry_price": 2504.7,
-      "stop_loss": 2414.7322992639047,
-      "sl_trigger_price": 2414.8,
-      "strategy": "macddiv__hist_any__long__1h__atr3_w5__nonovl__v2",
-      "entry_order_id": "261214000023732",
-      "opened_at": 1797220028.9541843,
-      "day": "2026-12-14",
-      "first_seen_day": "2026-12-14"
-    },
-    {
-      "kotak_trading_symbol": "BLUESTARCO-EQ",
-      "symbol": "BLUESTARCO.NS",
-      "qty": 3,
-      "is_short": 0,
-      "owner": "swing",
-      "source": "position+holding",
-      "entry_price": 1754.1,
-      "stop_loss": 1706.2190511526348,
-      "sl_trigger_price": 1706.3,
-      "strategy": "macddiv__line_any__long__1h__atr3_w5__nonovl__v2",
-      "entry_order_id": "261215000699994",
-      "opened_at": 1797324340.9467058,
-      "day": "2026-12-15",
-      "first_seen_day": "2026-12-15"
-    },
-    {
-      "kotak_trading_symbol": "MAHABANK-EQ",
-      "symbol": "MAHABANK.NS",
-      "qty": 2,
-      "is_short": 0,
-      "owner": "swing",
-      "source": "holding",
-      "entry_price": 97.08,
-      "stop_loss": 89.50857434953961,
-      "sl_trigger_price": 96.63,
-      "strategy": "oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2",
-      "entry_order_id": "261130000017260",
-      "opened_at": 1796024456.4239068,
-      "day": "2026-11-30",
-      "first_seen_day": "2026-11-30"
-    },
-    {
-      "kotak_trading_symbol": "UNIONBANK-EQ",
-      "symbol": "UNIONBANK.NS",
-      "qty": 1,
-      "is_short": 0,
-      "owner": "swing",
-      "source": "holding",
-      "entry_price": 211.55,
-      "stop_loss": 178.49500383649553,
-      "sl_trigger_price": 197.56,
-      "strategy": "oneil_rsscreen__top__long__1w__atr3_h26_rs90_rsn200_srcmain__nonovl__v2",
-      "entry_order_id": "261123000433268",
-      "opened_at": 1795413326.7947297,
-      "day": "2026-11-23",
-      "first_seen_day": "2026-11-23"
     },
     {
       "kotak_trading_symbol": "ZYDUSLIFE-EQ",
@@ -89,7 +25,7 @@
       "source": "holding",
       "entry_price": 1207.5,
       "stop_loss": 1123.699951171875,
-      "sl_trigger_price": 1218.4,
+      "sl_trigger_price": 1145.7,
       "strategy": "minervini_vcp_livermore",
       "entry_order_id": "261109000519865",
       "opened_at": 1794206983.7167838,
@@ -97,5 +33,5 @@
       "first_seen_day": "2026-11-09"
     }
   ],
-  "synced_at_utc": "2026-12-15T22:22:49Z"
+  "synced_at_utc": "2026-12-16T13:49:59Z"
 }
