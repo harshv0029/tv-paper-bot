@@ -3349,6 +3349,11 @@ def _extend_with_sweeps():
         REGISTRY.extend(_b1801.build())
     except Exception:
         pass
+    try:
+        import strategy_registry_b2022 as _b2022  # B-2022 daily discovery research cells (below floor, never wired)
+        REGISTRY.extend(_b2022.build())
+    except Exception:
+        pass
 
 
 _extend_with_sweeps()
