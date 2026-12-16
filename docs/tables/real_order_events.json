@@ -175655,7 +175655,19 @@
    "prev_state": "resting",
    "new_state": "filled @ Rs1706.30",
    "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=S qty=3"
+  },
+  {
+   "id": 28827,
+   "ts": 1797394109.648024,
+   "symbol": "SIEMENS.NS",
+   "kotak_trading_symbol": "SIEMENS-EQ",
+   "leg": "short_cover",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "short 1",
+   "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-16T04:06:59Z"
+ "synced_at_utc": "2026-12-16T04:08:40Z"
 }
