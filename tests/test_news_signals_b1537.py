@@ -43,7 +43,7 @@ def test_aggregate_recency_trust_shrinkage_and_age_cutoff():
     one = ns.aggregate(ns.parse_rss(_rss([("XYZ surges", 0, "moneycontrol.com")])), NOW)
     assert 0 < one["score"] <= 0.5  # shrinkage: one headline never reads as +1
     old = ns.aggregate(ns.parse_rss(_rss([("XYZ crashes", 60, "moneycontrol.com")])), NOW)
-    assert old == {"score": 0.0, "n": 0, "hard_neg": [], "hard_pos": [], "top": []}
+    assert old == {"score": 0.0, "n": 0, "hard_neg": [], "hard_pos": [], "top": [], "neg_pubs": [], "pos_pubs": []}  # B-2028
     trusted = ns.aggregate(ns.parse_rss(_rss([("XYZ surges", 0, "moneycontrol.com")])), NOW)["score"]
     untrusted = ns.aggregate(ns.parse_rss(_rss([("XYZ surges", 0, "blog.example")])), NOW)["score"]
     assert trusted > untrusted > 0
@@ -58,7 +58,9 @@ def test_market_and_sector_scores_route_headlines_by_keyword():
         ("Sensex, Nifty surge to record high", 1, "moneycontrol.com"),
     ]))
     ms = ns.market_and_sector_scores(items, NOW)
-    assert ms["sectors"]["Financial Services"]["score"] < -0.4 and ms["sectors"]["Financial Services"]["n"] == 3
+    # B-2028: the PSU-bank headline scores "PSU Banks" only, no longer "Financial Services"
+    assert ms["sectors"]["Financial Services"]["score"] < -0.4 and ms["sectors"]["Financial Services"]["n"] == 2
+    assert ms["sectors"]["PSU Banks"]["score"] < -0.4 and ms["sectors"]["PSU Banks"]["n"] == 1
     assert ms["sectors"]["Healthcare"]["score"] > 0 and "Technology" not in ms["sectors"]
     assert ms["market"]["score"] > 0
 

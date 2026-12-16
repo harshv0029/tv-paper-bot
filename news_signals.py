@@ -83,6 +83,10 @@ NEGATIVE = {
     "recall": 1, "usfda warning": 1.5, "warning letter": 1.5, "fii selling": 1, "fiis sell": 1, "rate hike": 1,
     "lower circuit": 1.5, "bearish": 1, "layoffs": 0.8, "block deal sale": 0.8, "stake sale": 0.6, "war": 1,
     "tariff": 0.8, "tariffs": 0.8,
+    # B-2028 (user 2026-12-16, PSU bank sell-off on the Supreme Court pension ruling): soft words only, never hard.
+    "falling": 0.7, "slide": 0.7, "slides": 0.7, "sliding": 0.7,
+    "court ruling": 0.6, "adverse ruling": 1.2, "pension": 0.6, "pension burden": 1.2, "pension liability": 1.2,
+    "headwind": 1, "headwinds": 1, "wiped out": 1.2, "wipes out": 1.2, "wiped off": 1.2, "wipes off": 1.2,
 }
 HARD_NEGATIVE = ("fraud", "scam", "sebi bars", "sebi ban", "default", "defaults", "insolvency", "bankruptcy",
                  "raid", "raids", "downgrade", "downgrades", "downgraded", "usfda warning", "warning letter",
@@ -92,8 +96,14 @@ HARD_POSITIVE = ("upgrade", "upgrades", "upgraded", "order win", "wins order", "
 
 # Headline keyword -> docs/sector_map.json sector name (yfinance sectors).
 SECTOR_KEYWORDS = {
+    # B-2028: PSU banks get their own news sector, so a PSU-only shock is not averaged away by private banks,
+    # insurers and NBFCs. A PSU-bank headline counts for "PSU Banks" only, never for "Financial Services", so a
+    # PSU-only shock never blocks private banks, insurers and NBFCs (market_and_sector_scores).
+    "PSU Banks": ("psu bank", "psu banks", "psu banking", "psu lender", "psu lenders", "psb", "psbs", "public sector bank",
+                  "public sector banks", "state-run bank", "state-run banks", "state-run lender", "state-run lenders",
+                  "state-owned bank", "state-owned banks", "government bank", "government banks", "nifty psu bank"),
     "Financial Services": ("bank", "banks", "banking", "nbfc", "nbfcs", "lender", "lenders", "insurer", "insurers",
-                           "insurance", "rbi", "psu bank", "psu banks", "bank nifty", "financials"),
+                           "insurance", "rbi", "bank nifty", "financials"),
     "Technology": ("it stocks", "it sector", "it firms", "software", "tech stocks", "nifty it", "it services"),
     "Healthcare": ("pharma", "pharmaceutical", "drugmaker", "drugmakers", "hospital", "hospitals", "healthcare",
                    "usfda"),
@@ -109,6 +119,17 @@ SECTOR_KEYWORDS = {
     "Real Estate": ("realty", "real estate", "developer", "developers", "housing"),
     "Communication Services": ("telecom", "telco", "telcos", "media", "5g"),
 }
+# B-2028: the news sector of these symbols is "PSU Banks" (docs/sector_map.json keeps "Financial Services" for the
+# sector cap; this mapping is used by the news module only).
+PSU_BANK_SYMBOLS = frozenset(s + ".NS" for s in ("SBIN", "PNB", "BANKBARODA", "CANBK", "UNIONBANK", "BANKINDIA",
+                                                 "INDIANB", "IOB", "UCOBANK", "CENTRALBK", "MAHABANK", "PSB"))
+
+
+def news_sector(symbol: str, base_sector: str = None):
+    """B-2028: the news-module sector of a symbol: "PSU Banks" for a PSU bank, else its sector_map sector."""
+    return "PSU Banks" if symbol in PSU_BANK_SYMBOLS else base_sector
+
+
 MARKET_KEYWORDS = ("nifty", "sensex", "market", "markets", "d-street", "dalal street", "fii", "fiis", "dii",
                    "diis", "rupee", "gift nifty", "indices", "equities", "stocks")
 
@@ -225,6 +246,7 @@ def aggregate(items: list, now: float = None) -> dict:
     num = den = 0.0
     n = 0
     hard_neg, hard_pos, top = [], [], []
+    neg_pubs, pos_pubs = set(), set()
     for it in items:
         age_h = 6.0 if it.get("ts") is None else max(0.0, (now - it["ts"]) / 3600.0)
         if age_h > MAX_AGE_HOURS:
@@ -241,13 +263,18 @@ def aggregate(items: list, now: float = None) -> dict:
                          "hard": (sc["hard_neg"] + sc["hard_pos"])[:2]}))
         if _source_weight(it.get("source")) >= 1.0:  # a hard event counts only from a trusted publisher
             pub = publisher_of(it.get("source"))
+            if sc["score"] < 0 and pub:
+                neg_pubs.add(pub)  # B-2028: trusted publishers carrying a negative headline (sector signal)
+            elif sc["score"] > 0 and pub:
+                pos_pubs.add(pub)
             if it.get("subject"):  # B-1928: multi-company headline -> only this stock's own clause carries hard events
                 sc = score_headline(it["subject"])
             hard_neg += [(p, it["title"], pub) for p in sc["hard_neg"]]
             hard_pos += [(p, it["title"], pub) for p in sc["hard_pos"]]
     top.sort(key=lambda x: -x[0])
     return {"score": round(num / (den + 1.0), 3) if n else 0.0, "n": n,
-            "hard_neg": hard_neg[:12], "hard_pos": hard_pos[:12], "top": [t for _, t in top[:6]]}
+            "hard_neg": hard_neg[:12], "hard_pos": hard_pos[:12], "top": [t for _, t in top[:6]],
+            "neg_pubs": sorted(neg_pubs), "pos_pubs": sorted(pos_pubs)}
 
 
 _cache: dict = {}
@@ -438,7 +465,8 @@ def feed(limit: int = 80, now: float = None) -> list:
         t = " " + it["title"].lower() + " "
         sc = score_headline(it["title"])
         scopes = (["market"] if _MARKET_RE.search(t) else []) + (
-            [] if _FOREIGN_RE.search(t) else [s_ for s_, rx in _SECTOR_RE.items() if rx.search(t)])
+            [] if _FOREIGN_RE.search(t) else [s_ for s_, rx in _SECTOR_RE.items() if rx.search(t)
+                                              and not (s_ == "Financial Services" and _SECTOR_RE["PSU Banks"].search(t))])  # B-2028
         out.append({"title": it["title"], "ts": it["ts"], "age_h": round((now - it["ts"]) / 3600, 1),
                     "source": (it.get("source") or "")[:40], "link": (it.get("link") or "")[:300], "score": sc["score"],
                     "hard": (sc["hard_neg"] + sc["hard_pos"])[:2], "scopes": scopes})
@@ -452,10 +480,42 @@ def market_and_sector_scores(items: list = None, now: float = None) -> dict:
     sectors = {}
     for sec, rx in _SECTOR_RE.items():
         sub = [it for it in items if rx.search(" " + it["title"].lower() + " ")
-               and not _FOREIGN_RE.search(it["title"].lower())]  # overseas headlines never score an Indian sector
+               and not _FOREIGN_RE.search(it["title"].lower())  # overseas headlines never score an Indian sector
+               and not (sec == "Financial Services" and _SECTOR_RE["PSU Banks"].search(" " + it["title"].lower() + " "))]
         if sub:
             sectors[sec] = aggregate(sub, now)
     return {"market": aggregate(mk, now), "sectors": sectors, "headlines": len(items)}
+
+
+SECTOR_BLOCK_SCORE = 0.4      # B-2028: sector score at or beyond +/-this ...
+SECTOR_BLOCK_MIN_N = 3        # ... over at least this many sector headlines ...
+SECTOR_BLOCK_MIN_PUBS = 2     # ... with headlines that way from at least this many different trusted publishers
+
+
+def sector_signal(sec: dict, sector: str = ""):
+    """B-2028 (user 2026-12-16): confirmed sector news -> {"direction": "bear"|"bull", "reason"} or None.
+    bear: score <= -SECTOR_BLOCK_SCORE over >= SECTOR_BLOCK_MIN_N headlines with negative headlines from
+    >= SECTOR_BLOCK_MIN_PUBS different trusted publishers; bull: the mirror. The bot then (main.py) exits its own
+    intraday and swing positions in that sector against the news, blocks new entries against it for the IST day,
+    and lets triggers in the news direction trade as normal."""
+    if not sec or int(sec.get("n") or 0) < SECTOR_BLOCK_MIN_N:
+        return None
+    score = float(sec.get("score") or 0)
+    for direction, ok, pubs in (("bear", score <= -SECTOR_BLOCK_SCORE, sec.get("neg_pubs") or []),
+                                ("bull", score >= SECTOR_BLOCK_SCORE, sec.get("pos_pubs") or [])):
+        if ok and len(pubs) >= SECTOR_BLOCK_MIN_PUBS:
+            sign = -1 if direction == "bear" else 1
+            top = next((t["title"] for t in (sec.get("top") or []) if sign * float(t.get("score") or 0) > 0), "")
+            return {"direction": direction,
+                    "reason": (f"confirmed {'negative' if sign < 0 else 'positive'} sector news ({sector}): score "
+                               f"{sec['score']} over {sec['n']} headlines, {', '.join(pubs[:4])} - {top[:90]}")}
+    return None
+
+
+def sector_block(sec: dict, sector: str = ""):
+    """B-2028: the reason when the sector news is confirmed NEGATIVE (blocks new longs), else None."""
+    sig = sector_signal(sec, sector)
+    return sig["reason"] if sig and sig["direction"] == "bear" else None
 
 
 STOCK_AVOID_SCORE = 0.5   # |stock score| at or beyond this, against the trade direction, with >= 2 headlines
