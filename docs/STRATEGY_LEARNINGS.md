@@ -3172,3 +3172,13 @@ Profit-booking / exit takeaway: a sector shock is worth acting on only as an exi
 - Risk unchanged: qty is sized on the re-anchored stop, so the rupee loss at the stop stays at 1% of usable (B-2018).
 - Coverage: swing long + swing short (the only queued-trigger engine). Intraday buy/short/F&O/MCX enter on the current bar, so the gap case cannot arise there; no change.
 - Profit-booking / exit takeaway: a stop is a % of the price you actually paid, not a fixed rupee level from yesterday's signal; a gap that eats the stop distance turns a planned 1R into a near-certain noise stop-out.
+
+## 2026-12-16 B-2023 MCX paper engine built (intraday / swing / multi-day on GC, SI, CL, NG)
+- The MCX category sweep (8a59e6d46) was built on 15-Dec but not run until 16-Dec 20:45 IST (run 49830128436): a research
+  run needs no ask; holding it cost a day of MCX paper evidence. Lesson: dispatch read-only research the same day it is built.
+- Live paper reuses the sweep's adapters and exit maths (mcx_intraday.step_bar == sweep.simulate, parity-tested for every
+  B-1907 exit mode and ATR k, intraday 23:00 flat and multi-day max-hold), so paper results are comparable to the backtest.
+- Coverage: buy, short (intraday 5m/15m/1h), swing, swing_short, multiday (1h/4h/1d) on MCX proxies; real orders for MCX
+  intraday cells: none yet (needs the user's yes on the real-entry rule; B-2018 risk caps unchanged).
+- Profit-booking / exit takeaway: one paper cell per signal keeps the exit with the best pooled return per day, so a trail or
+  R-target that books profit faster is preferred over a wider hold when both clear pooled PFnet > 1.00.
