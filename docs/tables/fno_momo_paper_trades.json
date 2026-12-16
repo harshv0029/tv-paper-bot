@@ -97010,7 +97010,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 5416.0, \"oi_change\": 1444.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:17 IST\", \"iv_pct\": 15.79, \"delta\": -0.4789, \"gamma\": 0.000208, \"theta_per_day\": -23.2507, \"vega_per_vol_pt\": 48.3653, \"theta_frac\": 0.0319, \"days_to_expiry\": 13.25, \"chg15_pct\": 17.48, \"chg5_pct\": 6.08, \"chg60_pct\": null}, \"index_pct\": -0.56, \"nifty_pct\": -0.34, \"rank\": 24, \"gate\": \"fast_v3\"}",
    "trough_price": 723.8,
    "price_path": "[[1797393703.8,728.35],[1797393782.3,723.8]]"
+  },
+  {
+   "tag": "fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1",
+   "day": "2026-12-16",
+   "status": "open",
+   "contract": "SENSEX 83500 PE 17-Dec-2026",
+   "underlying": "SENSEX",
+   "option_type": "PE",
+   "opened_ts": 1797393786.6199682,
+   "entry_price": 124.2,
+   "peak_price": 124.2,
+   "stop_price": 121.716,
+   "last_price": 124.2,
+   "last_ts": 1797393786.6199682,
+   "entry_pchange": 79.09,
+   "open_reason": "SENSEX ATM +-10 leg (best None% 5-min rise of the passing legs), 370946 contracts, index -0.43% / NIFTY -0.32%, gate basic on atm10_top5; OI long_buildup, IV 17.81%, delta -0.2397, theta -105.3712/day (84.8% of premium)",
+   "close_ts": null,
+   "close_price": null,
+   "close_reason": null,
+   "gross_pct": null,
+   "net_pct": null,
+   "stop_at_exit": null,
+   "observed_exit_price": null,
+   "observed_net_pct": null,
+   "entry_meta": "{\"metrics\": {\"oi\": 62645.0, \"oi_change\": 27378.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:15 IST\", \"iv_pct\": 17.81, \"delta\": -0.2397, \"gamma\": 0.000355, \"theta_per_day\": -105.3712, \"vega_per_vol_pt\": 15.2751, \"theta_frac\": 0.8484, \"days_to_expiry\": 1.25}, \"index_pct\": -0.43, \"nifty_pct\": -0.32, \"rank\": 10, \"gate\": \"basic\"}",
+   "trough_price": 124.2,
+   "price_path": "[[1797393786.6, 124.2]]"
   }
  ],
- "synced_at_utc": "2026-12-16T04:03:18Z"
+ "synced_at_utc": "2026-12-16T04:04:18Z"
 }
