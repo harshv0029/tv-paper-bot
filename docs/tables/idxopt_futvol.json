@@ -55,7 +55,35 @@
       "boundary": "15:15",
       "ts": 1797241511.2249832,
       "cum_volume": 1768260.0
+    },
+    {
+      "underlying": "NIFTY",
+      "day": "2026-12-16",
+      "boundary": "12:15",
+      "ts": 1797403532.4001725,
+      "cum_volume": 1516385.0
+    },
+    {
+      "underlying": "NIFTY",
+      "day": "2026-12-16",
+      "boundary": "13:15",
+      "ts": 1797407188.2333953,
+      "cum_volume": 1808625.0
+    },
+    {
+      "underlying": "NIFTY",
+      "day": "2026-12-16",
+      "boundary": "14:15",
+      "ts": 1797410876.7477918,
+      "cum_volume": 1969240.0
+    },
+    {
+      "underlying": "NIFTY",
+      "day": "2026-12-16",
+      "boundary": "15:15",
+      "ts": 1797414312.181731,
+      "cum_volume": 2193945.0
     }
   ],
-  "synced_at_utc": "2026-12-14T18:09:11Z"
+  "synced_at_utc": "2026-12-16T13:49:35Z"
 }
