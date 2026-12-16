@@ -21,7 +21,7 @@ def test_held_anywhere_each_table():
 
 def test_every_equity_entry_uses_the_cross_table_check():
     src = open(main.__file__).read()
-    assert src.count("_held_in = _symbol_held_anywhere(conn, symbol)  # B-1924") == 3
+    assert src.count("_held_in = _symbol_held_for_product(conn, symbol, _kotak_trdsym_for(symbol), ") == 3  # B-2026
     for single in ('SELECT 1 FROM real_positions WHERE symbol = ?", (symbol,)).fetchone():\n        _log_real_attempt(conn, symbol, "B", "skipped_already_open")',
                    'SELECT 1 FROM real_positions_swing WHERE symbol = ?", (symbol,)).fetchone():\n        _log_real_attempt(conn, symbol, "B", "skipped_already_open"'):
         assert single not in src

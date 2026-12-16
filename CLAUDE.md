@@ -130,6 +130,7 @@ full file wins.
 - Views 8/9 (B-1930, user 2026-12-08): PAPER ONLY, `fno_futhedge.py` + `_fno_fut_*`. A View 1-viable buy/short/swing/
   swing-short paper entry on an F&O stock opens 1 lot of its future (View 8) and future + bought put/call hedge (View 9);
   closes when that paper trade closes. /trade-view8, /trade-view9, /fno-fut-paper.
+- **Thumb rule (user 2026-12-16, B-2025): Telegram cards stay RAW.** Never change their format, keying or content to make them read better; explain a confusing card in chat instead.
 - Telegram (B-1933, user 2026-12-08): `telegram_notify.py` + `_tg_*` send a card per viability-passed real attempt (re-sent on any
   change) and :20 / 16:00 status; the watchdog and 4 PM review also dispatch `telegram-notify.yml`. Never put account ids in a message.
 - `docs/STRATEGY_LEARNINGS.md`: add an entry for every strategy, result or exit discussion.
