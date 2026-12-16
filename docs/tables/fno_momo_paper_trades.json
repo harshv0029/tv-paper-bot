@@ -98670,7 +98670,7 @@
    "peak_price": 357.15,
    "stop_price": 314.292,
    "last_price": 357.15,
-   "last_ts": 1797396628.3374362,
+   "last_ts": 1797396689.7352228,
    "entry_pchange": 70.36,
    "open_reason": "FINNIFTY ATM +-10 leg (best 7.9% 5-min rise of the passing legs), 25 contracts, index -0.51% / NIFTY -0.44%, gate pullback_v4 on atm10_top5; OI long_buildup, IV 19.04%, delta -0.4472, theta -13.2067/day (3.7% of premium); 5m 7.9% / 15m 1.58% / 1h None%, IV vs index median 18.8%, 13.22 days to expiry, OI change 1.0 (since 09:21 IST)",
    "close_ts": null,
@@ -98683,7 +98683,7 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 11.0, \"oi_change\": 1.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:21 IST\", \"iv_pct\": 19.04, \"delta\": -0.4472, \"gamma\": 0.00038, \"theta_per_day\": -13.2067, \"vega_per_vol_pt\": 21.5963, \"theta_frac\": 0.037, \"days_to_expiry\": 13.22, \"chg15_pct\": 1.58, \"chg5_pct\": 7.9, \"chg60_pct\": null}, \"index_pct\": -0.51, \"nifty_pct\": -0.44, \"rank\": 10, \"gate\": \"pullback_v4\"}",
    "trough_price": 357.15,
-   "price_path": "[[1797396614.2,357.15],[1797396619.2,357.15],[1797396628.3,357.15]]"
+   "price_path": "[[1797396614.2,357.15],[1797396619.2,357.15],[1797396628.3,357.15],[1797396689.7,357.15]]"
   },
   {
    "tag": "fno_mostactive_momo__trendday_nobreadth_pullback5m_delta_ivrel_alldte_0930to1430__long_opt__5m__trail12_tgt12_hold15__v1",
@@ -98697,7 +98697,7 @@
    "peak_price": 357.15,
    "stop_price": 314.292,
    "last_price": 357.15,
-   "last_ts": 1797396628.3446243,
+   "last_ts": 1797396689.9654124,
    "entry_pchange": 70.36,
    "open_reason": "FINNIFTY ATM +-10 leg (best 7.9% 5-min rise of the passing legs), 25 contracts, index -0.51% / NIFTY -0.44%, gate pullback_v4 on atm10_top5; OI long_buildup, IV 19.04%, delta -0.4472, theta -13.2067/day (3.7% of premium); 5m 7.9% / 15m 1.58% / 1h None%, IV vs index median 18.8%, 13.22 days to expiry, OI change 1.0 (since 09:21 IST)",
    "close_ts": null,
@@ -98710,8 +98710,8 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 11.0, \"oi_change\": 1.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:21 IST\", \"iv_pct\": 19.04, \"delta\": -0.4472, \"gamma\": 0.00038, \"theta_per_day\": -13.2067, \"vega_per_vol_pt\": 21.5962, \"theta_frac\": 0.037, \"days_to_expiry\": 13.22, \"chg15_pct\": 1.58, \"chg5_pct\": 7.9, \"chg60_pct\": null}, \"index_pct\": -0.51, \"nifty_pct\": -0.44, \"rank\": 10, \"gate\": \"pullback_v4\"}",
    "trough_price": 357.15,
-   "price_path": "[[1797396614.7,357.15],[1797396620.3,357.15],[1797396628.3,357.15]]"
+   "price_path": "[[1797396614.7,357.15],[1797396620.3,357.15],[1797396628.3,357.15],[1797396690.0,357.15]]"
   }
  ],
- "synced_at_utc": "2026-12-16T04:50:50Z"
+ "synced_at_utc": "2026-12-16T04:52:20Z"
 }
