@@ -2411,7 +2411,19 @@
    "sell_qty": 11.0,
    "sell_amt": 4766.85,
    "updated_at": 1797359395.1160045
+  },
+  {
+   "day": "2026-12-16",
+   "trdsym": "IDFCFIRSTB-EQ",
+   "prod": "CNC",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 93.0,
+   "buy_amt": 7572.06,
+   "sell_qty": 93.0,
+   "sell_amt": 7524.63,
+   "updated_at": 1797393015.4224403
   }
  ],
- "synced_at_utc": "2026-12-16T03:33:45Z"
+ "synced_at_utc": "2026-12-16T03:52:03Z"
 }
