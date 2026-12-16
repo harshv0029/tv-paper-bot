@@ -3158,3 +3158,7 @@ The Supreme Court pension-updation ruling hit PSU banks only (NIFTY PSU BANK -2.
 Profit-booking / exit takeaway: on a confirmed narrow-sector shock, skip new longs in that sector (PSU banks: all horizons); elsewhere skip only same-day buys and let swing longs catch the bounce.
 Follow-up (same day, final rule): exits too. Exit-leg proxy backtest: on a PSU shock morning, selling held PSU longs at 10:30 IST saved +0.38% to the close and +0.54% over 3 days; in other sectors the same swing exit cost about 0.7% (2.7% on 2% shocks) because those sectors bounced. The user chose risk-first: exit own intraday and swing positions against confirmed sector news, day only.
 Profit-booking / exit takeaway: a confirmed narrow-sector news shock is a same-day exit for positions against it; watch the non-PSU swing exits in live data, the proxy says they often sell near the low.
+
+## 2026-12-16 daily review: queued overnight triggers and gap opens (B-2029)
+IDFCFIRSTB's overnight swing trigger replayed at the 09:15 open after a ~1% gap down, inside the price tolerance, but kept the signal's absolute stop; the stop distance fell from ~1.6% to 0.63% and was hit in 3 minutes. A price-tolerance check on the entry alone is not enough: the stop distance must also survive the gap.
+Profit-booking / exit takeaway: when a queued entry fills at a different price than the signal, re-check the stop distance (re-anchor or skip), or the open's noise turns it into a near-certain small loss plus costs.
