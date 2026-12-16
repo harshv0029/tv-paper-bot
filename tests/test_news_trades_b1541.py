@@ -115,7 +115,7 @@ def test_view5_publishes_the_news_chain(monkeypatch):
     monkeypatch.setattr(ns.time, "time", lambda: NOW)
     monkeypatch.setattr(ns, "_fetch", lambda url: _rss([("Bank Nifty slumps as PSU banks tumble", 1, "moneycontrol.com"), ("Old story", 90, "moneycontrol.com")]))
     f = ns.feed(10, NOW)
-    assert len(f) == 1 and f[0]["scopes"] == ["market", "Financial Services"] and f[0]["score"] == -1.0
+    assert len(f) == 1 and f[0]["scopes"] == ["market", "PSU Banks"] and f[0]["score"] == -1.0
     ns._cache.clear()
     page = open("static/trade-view5.html").read()
     assert 'id="feed"' in page and "chain(r.evidence)" in page and 'rel="noopener noreferrer"' in page and "/^https:" in page

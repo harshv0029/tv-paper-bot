@@ -96,3 +96,59 @@ def test_gate_logs_skipped_news_avoid_for_sector_block(monkeypatch):
     assert main._news_gate_entry(_C(), "SBIN.NS", "B", "long", "tag") is True
     assert logged == [("SBIN.NS", "B", "skipped_news_avoid")]
     main._NEWS_SECTOR_BLOCK.clear()
+
+
+BULL_DAY = [
+    ("PSU bank stocks surge after government announces capital infusion", "moneycontrol.com"),
+    ("PSU banks rally; brokerage upgrades state-run lenders", "economictimes.com"),
+    ("Public sector banks jump to record high on strong results", "livemint.com"),
+]
+
+
+def test_bull_sector_news_blocks_shorts_not_longs(monkeypatch):
+    main._NEWS_ACTIONABLE.clear()
+    main._NEWS_SECTOR_BLOCK.clear()
+    monkeypatch.setattr(main, "_news_live_ltp", lambda s, t=None: 100.0)
+    ms = ns.market_and_sector_scores(_items(BULL_DAY), NOW)
+    sig = ns.sector_signal(ms["sectors"]["PSU Banks"], "PSU Banks")
+    assert sig and sig["direction"] == "bull"
+    main._news_refresh_sector_blocks(ms, NOW)
+    assert main._news_blocks_entry("SBIN.NS", "short") and main._news_blocks_entry("SBIN.NS", "long") is None
+    # a confirmed opposite reading the same day replaces the direction
+    main._news_refresh_sector_blocks(ns.market_and_sector_scores(_items(PSU_DAY), NOW), NOW)
+    assert main._NEWS_SECTOR_BLOCK["PSU Banks"]["direction"] == "bear"
+    assert main._news_blocks_entry("SBIN.NS", "long") and main._news_blocks_entry("SBIN.NS", "short") is None
+    main._NEWS_SECTOR_BLOCK.clear()
+
+
+def test_sector_news_exits_own_positions_against_it_through_their_engine(monkeypatch):
+    """Bear PSU news: the bot's own intraday + swing PSU longs exit via their own engines; its short and a
+    non-PSU long stay; logged news_sector_exit."""
+    import sqlite3
+    main._NEWS_ACTIONABLE.clear()
+    main._NEWS_SECTOR_BLOCK.clear()
+    monkeypatch.setattr(main, "_news_live_ltp", lambda s, t=None: 100.0)
+    monkeypatch.setattr(main, "_swing_live_ltp", lambda s: 100.0)
+    monkeypatch.setattr(main, "_sector_of_symbol", lambda: {"HDFCBANK.NS": "Financial Services"})
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    for t in ("real_positions", "real_positions_short", "real_positions_swing", "real_positions_swing_short"):
+        conn.execute(f"CREATE TABLE {t} (symbol TEXT)")
+    conn.execute("CREATE TABLE news_signal_events (ts REAL, day TEXT, symbol TEXT, direction TEXT, kind TEXT, "
+                 "category TEXT, action TEXT, reason TEXT, headline TEXT, ref_price REAL, evidence TEXT, mode TEXT, "
+                 "actionable INTEGER, tick_live INTEGER, UNIQUE (day, symbol, direction, kind))")
+    conn.execute("INSERT INTO real_positions VALUES ('MAHABANK.NS')")
+    conn.execute("INSERT INTO real_positions VALUES ('HDFCBANK.NS')")
+    conn.execute("INSERT INTO real_positions_swing VALUES ('SBIN.NS')")
+    conn.execute("INSERT INTO real_positions_short VALUES ('PNB.NS')")
+    calls = []
+    for fn in ("_maybe_place_real_exit", "_maybe_place_real_short_exit", "_maybe_place_real_swing_exit",
+               "_maybe_place_real_swing_short_exit"):
+        monkeypatch.setattr(main, fn, lambda c, sym, reason=None, _f=fn: calls.append((_f, sym, reason)))
+    main._news_refresh_sector_blocks(ns.market_and_sector_scores(_items(PSU_DAY), time.time()), time.time())
+    done = main._news_exit_real_holdings(conn, time.time())
+    assert sorted(d[0] for d in done) == ["MAHABANK.NS", "SBIN.NS"]
+    assert {(f, s) for f, s, _ in calls} == {("_maybe_place_real_exit", "MAHABANK.NS"), ("_maybe_place_real_swing_exit", "SBIN.NS")}
+    assert all(r.startswith("news_sector_exit") for _, _, r in calls)
+    assert main._news_exit_real_holdings(conn, time.time()) == []  # once per symbol/direction/day
+    main._NEWS_SECTOR_BLOCK.clear()

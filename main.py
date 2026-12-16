@@ -25117,6 +25117,49 @@ def _news_evidence(stock: dict) -> str:
 
 
 _NEWS_ACTIONABLE: dict = {}          # (symbol, direction) -> {"ts", "reason", "headline", "publishers"}; re-fetchable cache
+_NEWS_SECTOR_BLOCK: dict = {}        # B-2028: news sector -> {"ts", "day", "direction" bear|bull, "reason"}; today only
+
+
+def _news_refresh_sector_blocks(ms: dict, now_ts: float = None) -> int:
+    """B-2028 (user 2026-12-16: "If psu going down based on news then immediately exit the existing psu symbols and
+    avoid long side intra day and inter day trade, but take short side ... impact for the day only, next day again
+    check the news"): records every sector whose news is confirmed (news_signals.sector_signal) with its direction.
+    A sector keeps its direction for the rest of that IST day (a fade in the score does not lift it; a confirmed
+    opposite reading replaces it); the next IST day starts empty and is read afresh. Recomputed each news pass, so a
+    restart re-arms it on the next pass. Returns how many sectors carry a signal today."""
+    now_ts = time.time() if now_ts is None else now_ts
+    day = (dt.datetime.utcfromtimestamp(now_ts) + dt.timedelta(hours=5, minutes=30)).strftime("%Y-%m-%d")
+    for sec in [k for k, v in _NEWS_SECTOR_BLOCK.items() if v.get("day") != day]:
+        _NEWS_SECTOR_BLOCK.pop(sec, None)
+    for sec, agg in ((ms or {}).get("sectors") or {}).items():
+        sig = news_signals.sector_signal(agg, sec)
+        if not sig:
+            continue
+        old = _NEWS_SECTOR_BLOCK.get(sec)
+        if not old or old.get("direction") != sig["direction"]:
+            _NEWS_SECTOR_BLOCK[sec] = {"ts": now_ts, "day": day, **sig}
+            print(f"[NEWS SECTOR] {sec}: {sig['direction']} for {day}: {sig['reason']}")
+    return len(_NEWS_SECTOR_BLOCK)
+
+
+def _news_sector_block_reason(symbol: str, direction: str = "long", now_ts: float = None):
+    """B-2028: the reason a NEW real entry / an open position in `direction` is against today's confirmed news of this
+    symbol's sector (PSU Banks for a PSU bank, and its sector_map sector): bear news is against longs, bull news
+    against shorts. None otherwise. Memory-only; never fetches, never raises."""
+    try:
+        now_ts = time.time() if now_ts is None else now_ts
+        day = (dt.datetime.utcfromtimestamp(now_ts) + dt.timedelta(hours=5, minutes=30)).strftime("%Y-%m-%d")
+        against = "bear" if direction == "long" else "bull"
+        base = _sector_of_symbol().get(symbol)
+        for sec in dict.fromkeys((news_signals.news_sector(symbol, base), base)):
+            hit = _NEWS_SECTOR_BLOCK.get(sec) if sec else None
+            if hit and hit.get("day") == day and hit.get("direction") == against:
+                return f"news_sector_exit/avoid ({sec} {against}): {hit['reason']}"
+    except Exception:
+        return None
+    return None
+
+
 _news_sweep_cursor = [0]
 
 
@@ -25575,7 +25618,8 @@ def _news_exit_real_holdings(conn, now_ts: float) -> list:
                 continue
             try:
                 with _SCAN_DECISION_LOCK:
-                    globals()[fn_name](conn, sym, reason=f"news_exit: {reason}"[:300])
+                    globals()[fn_name](conn, sym, reason=(reason if reason.startswith("news_sector_exit") else  # B-2028
+                                                          f"news_exit: {reason}")[:300])
                 conn.execute(
                     "INSERT INTO news_signal_events (ts, day, symbol, direction, kind, category, action, reason, headline, "
                     "ref_price, evidence, mode, actionable, tick_live) VALUES (?,?,?,?,'exit',?,'exit',?,?,?,?,'live',1,1) "
@@ -25822,10 +25866,13 @@ def _news_blocks_entry(symbol: str, direction: str):
     try:
         hit = _NEWS_ACTIONABLE.get((symbol, direction))
         if not hit or time.time() - float(hit["ts"]) > NEWS_ACTIONABLE_TTL_S:
+            hit = None
+        sec_reason = _news_sector_block_reason(symbol, direction) if not hit else None  # B-2028
+        if not hit and not sec_reason:
             return None
         if not (_news_live_ltp(symbol) > 0):
             return None  # no fresh in-session tick (B-1545): the news module does not act
-        return hit["reason"]
+        return hit["reason"] if hit else sec_reason
     except Exception:
         return None
 
@@ -25889,7 +25936,7 @@ def _news_monitor_log(conn, cands: list, day: str, now_ts: float, ms: dict = Non
     smap, n = _sector_of_symbol(), 0
     for symbol, direction, kind, cat, took, fallback_price in cands[:NEWS_MONITOR_MAX_PER_PASS]:
         try:  # B-1547: one bad candidate never stops the rest
-            sector = smap.get(symbol)
+            sector = news_signals.news_sector(symbol, smap.get(symbol))  # B-2028: PSU Banks for a PSU bank
             if kind == "entry":
                 v = news_signals.entry_verdict(symbol, direction, sector=sector, ms=ms)
             else:
@@ -25989,6 +26036,8 @@ def _news_monitor_pass() -> dict:
     now = ist_now()
     now_ts, day = time.time(), now.strftime("%Y-%m-%d")
     out = {"open_trades": _news_pass_stage("open_trades", lambda: _news_open_trades_pass(now_ts), errors)}
+    out["sector_blocks"] = _news_pass_stage(  # B-2028: before the log stage, so today's blocks are armed early
+        "sector_blocks", lambda: _news_refresh_sector_blocks(news_signals.market_and_sector_scores(), now_ts), errors)
 
     def _log_stage():
         with closing(get_db()) as conn:
@@ -26123,6 +26172,7 @@ def news_monitor_view(days: int = 30):
                               "the sentiment weakens, the news reverses, the stop hits, or after one week"],
                "pass_state": _news_pass_status(),  # B-1547
                "actionable_now": [{"symbol": k[0], "direction": k[1], **v} for k, v in list(_NEWS_ACTIONABLE.items())],
+               "sector_blocks_today": [{"sector": k, **v} for k, v in list(_NEWS_SECTOR_BLOCK.items())],  # B-2028
                "mode_note": "live: blocks entries, exits holdings, and buys 1 real share on confirmed + confident good news and shorts 1 real share intraday (MIS, covered by 15:14 IST) on confirmed + confident bad news, each with a live tick (viability gate skipped, user override). Adds: paper",
                "caused": [r for r in rows if r["mode"] == "live"], "events": rows[:400]}
         try:
@@ -26188,7 +26238,7 @@ def news_signals_view(symbol: str = "", direction: str = "long"):
         if symbol:
             sym = symbol.upper()
             out["symbol"], out["direction"] = sym, direction
-            out["entry"] = news_signals.entry_verdict(sym, direction, sector=_sector_of_symbol().get(sym), ms=ms)
+            out["entry"] = news_signals.entry_verdict(sym, direction, sector=news_signals.news_sector(sym, _sector_of_symbol().get(sym)), ms=ms)
             out["exit"] = news_signals.exit_verdict(sym, direction, stock=out["entry"].get("stock"))
         return out
     except Exception as e:
