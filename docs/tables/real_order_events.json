@@ -175955,7 +175955,19 @@
    "prev_state": "resting",
    "new_state": "filled @ Rs2414.80",
    "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=S qty=2"
+  },
+  {
+   "id": 28852,
+   "ts": 1797415269.8034146,
+   "symbol": "UPL.NS",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "queued_trigger_expired",
+   "order_id": null,
+   "prev_state": "queued at open",
+   "new_state": "expired",
+   "detail": "reason: queued trigger was not placed before its session ended | swing macddiv__hist_any__long__1h__atr3_w5__nonovl__v2: skipped_session_ended: session 2026-12-16 ended unplaced; last: never replayed"
   }
  ],
- "synced_at_utc": "2026-12-16T08:56:04Z"
+ "synced_at_utc": "2026-12-16T10:01:19Z"
 }
