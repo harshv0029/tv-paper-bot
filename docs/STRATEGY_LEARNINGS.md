@@ -3166,3 +3166,9 @@ Profit-booking / exit takeaway: when a queued entry fills at a different price t
 ## 2026-12-16 B-2022 daily discovery: sector-shock momentum/fade (View 5 proxy), 54 cells, none viable
 Proxy for confirmed sector news: sector median move <= -1.5% (bear) or >= +1.5% (bull) by 10:30 IST with >= 70% breadth, PSU Banks split out (B-2028); entry at the 10:30 close, exit by ATR stop k 0.5-4.0 x R targets 1-3 or the 15:15 close; 105 days of 5m bars, 0.8% cost. Best: secshock__mom_bear__short__5m__k4d0_t3R__v1 PFnet 0.358 (n 300, avg -0.54%/trade, win 32%); bull momentum best 0.245; fades 0.19 / 0.14. Gross edge of shorting a bear-shock sector is about +0.26% per trade to the close, a third of the 0.8% cost.
 Profit-booking / exit takeaway: a sector shock is worth acting on only as an exit/avoid (B-2028), not as a new intraday entry; the follow-through after 10:30 is too small to pay the round-trip cost.
+
+### 2026-12-16 B-2029 built: stop re-anchor when the live price moved toward the stop
+- A swing long whose live price is below its signal price (gap-down open on a queued trigger, or a late retry) now keeps the signal's own % stop distance from the live price (IDFCFIRSTB: 80.91 -> ~80.14 at 81.42). Swing short mirrors it above. A stop is never moved closer; above-signal and limit-at-signal entries keep the original stop.
+- Risk unchanged: qty is sized on the re-anchored stop, so the rupee loss at the stop stays at 1% of usable (B-2018).
+- Coverage: swing long + swing short (the only queued-trigger engine). Intraday buy/short/F&O/MCX enter on the current bar, so the gap case cannot arise there; no change.
+- Profit-booking / exit takeaway: a stop is a % of the price you actually paid, not a fixed rupee level from yesterday's signal; a gap that eats the stop distance turns a planned 1R into a near-certain noise stop-out.
