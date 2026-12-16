@@ -3148,3 +3148,7 @@ Profit-booking / exit takeaway: quiet news day; holds were right to stay (no con
 ## 2026-12-15 B-2023: MCX cells need their own replay row, not the research row
 Registering run 49580835513 gave each of the 12 wired MCX cells its own `_mr` row with PFnet, n, win % and hold hours. The stack's hold limit and pf_min then judge the replay numbers, not the research proxy: only crude-oil Bollinger mean-reversion long (PFnet 1.275, n 22, win 72.7%, hold 14.5 d) changed from blocked to admitted.
 Profit-booking / exit takeaway: short-hold, high-win mean-reversion cells clear the hold limit; long-hold trend cells (supertrend, 30-56 d) stay blocked even with PFnet > 1.
+
+### 2026-12-16 B-2026: net per product, not per symbol (MAHABANK)
+A CNC swing holding (2) and an intraday MIS buy of the same stock were treated as one symbol: the MIS entry was skipped as "already open" and, had both been open, an MIS exit could have read the CNC holding as still open. Kotak keeps CNC and MIS as separate rows; the bot now nets cash against cash and MIS against MIS at the moment of the attempt, from Kotak (positions + holdings), and every exit/SL/reconcile helper filters by product.
+Profit-booking / exit takeaway: an exit sells only its own product's quantity; the 15:10 IST square-off now sells the MIS leg even when a CNC holding of the same stock exists.

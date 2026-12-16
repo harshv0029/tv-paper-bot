@@ -12462,6 +12462,26 @@ def _kotak_row_product(raw) -> str | None:
     return p if p in ("CNC", "MIS") else None
 
 
+def _kotak_prod_class(value) -> str | None:
+    """B-2026 (user 2026-12-16: one stock may be held as CNC and MIS at once; "Cash against cash, MIS against MIS"):
+    product class of a Kotak row (dict with `prod`) or a product string. "MIS" for MIS/INTRADAY, "CNC" for any other
+    product (CNC, NRML, MTF), None when the row carries no product (unknown: never excluded by a product filter)."""
+    p = value.get("prod") if isinstance(value, dict) else value
+    p = str(p or "").strip().upper()
+    if not p:
+        return None
+    return "MIS" if p in ("MIS", "INTRADAY") else "CNC"
+
+
+def _kotak_prod_ok(row, product) -> bool:
+    """B-2026: does a Kotak nse_cm row belong to `product`? product None = every row (the pre-B-2026 whole-symbol
+    behaviour); a row with no product field always counts. Used by every trdSym matcher that takes `product`."""
+    if not product:
+        return True
+    rp = _kotak_prod_class(row)
+    return rp is None or rp == _kotak_prod_class(product)
+
+
 def _place_real_stop_loss_with_retry(kotak_trading_symbol: str, qty: float, trigger_price: float,
                                       attempts: int = _SL_RETRY_ATTEMPTS, product: str = "CNC") -> dict:
     """Fail-closed retry wrapper around kotak_real_orders.place_real_stop_loss.
@@ -18759,7 +18779,7 @@ def _maybe_place_real_short_entry(conn, symbol: str):
         return
 
 
-    _held_in = _symbol_held_anywhere(conn, symbol)  # B-1924
+    _held_in = _symbol_held_for_product(conn, symbol, _kotak_trdsym_for(symbol), "MIS")  # B-1924 / B-2026
     if _held_in and _held_in != "real_positions_swing_short":  # that one keeps its own owner flag below
         _log_real_attempt(conn, symbol, "S", "skipped_already_open", detail=f"symbol already held in {_held_in}")
         return
@@ -19050,7 +19070,7 @@ def _maybe_place_real_short_exit(conn, symbol: str, reason: str = None):
     # B-313 (Kotak-first): never send a buy-to-cover for a position Kotak does not show as short
     # (a stale row outlived NYKAA/DRREDDY longs and fired ~20 overnight cover attempts). A confirmed
     # "not short" clears the stale row; an unreadable fetch (None) falls through as before.
-    if _kotak_symbol_still_open_short(real_row["kotak_trading_symbol"]) is False:
+    if _kotak_symbol_still_open_short(real_row["kotak_trading_symbol"]) is False:  # B-2026: MIS rows only (default)
         conn.execute("DELETE FROM real_positions_short WHERE symbol = ?", (symbol,))
         conn.commit()
         _sync_real_positions_short_external(conn)
@@ -19181,7 +19201,7 @@ def _maybe_place_real_entry(conn, symbol: str):
         _log_real_attempt(conn, symbol, "B", "skipped_etf_range_gate", detail="ETF entry range gate: " + _etf_why)
         return
 
-    _held_in = _symbol_held_anywhere(conn, symbol)  # B-1924
+    _held_in = _symbol_held_for_product(conn, symbol, _kotak_trdsym_for(symbol), INTRADAY_REAL_PRODUCT)  # B-2026
     if _held_in:
         _log_real_attempt(conn, symbol, "B", "skipped_already_open", detail=f"symbol already held in {_held_in}")
         return
@@ -19597,7 +19617,7 @@ def _maybe_place_real_entry(conn, symbol: str):
         )
 
 
-def _kotak_symbol_still_open(kotak_trading_symbol: str) -> bool | None:
+def _kotak_symbol_still_open(kotak_trading_symbol: str, product: str | None = None) -> bool | None:
     """Ground-truth check against Kotak's OWN positions(), same query
     shape as get_real_capital_deployed_inr - added 2026-09-08 after a
     live-confirmed duplicate-exit finding (see _maybe_place_real_exit):
@@ -19616,7 +19636,10 @@ def _kotak_symbol_still_open(kotak_trading_symbol: str) -> bool | None:
     position for this exact trading symbol, False if it shows none/fully
     squared off, or None on a fetch failure (fails OPEN - never used to
     silently swallow a legitimate exit over a transient API hiccup; see
-    the caller)."""
+    the caller).
+
+    B-2026: `product` ("MIS"/"CNC", None = any row) limits it to that product's rows, so an MIS exit never reads a
+    CNC position of the same stock as its own (and the reverse)."""
     try:
         import kotak_neo
         positions = kotak_neo.positions()
@@ -19626,6 +19649,8 @@ def _kotak_symbol_still_open(kotak_trading_symbol: str) -> bool | None:
     for row in rows:
         if row.get("trdSym") != kotak_trading_symbol or row.get("exSeg") != "nse_cm":
             continue
+        if not _kotak_prod_ok(row, product):
+            continue  # B-2026
         try:
             fl_buy = float(row.get("flBuyQty", 0) or 0)
             fl_sell = float(row.get("flSellQty", 0) or 0)
@@ -19644,7 +19669,7 @@ def _kotak_swing_symbol_still_held(kotak_trading_symbol: str) -> bool | None:
     as open OR in holdings(). False only when BOTH fetched fine and neither shows
     it; None (fail open, as before) when either fetch failed and the other did
     not show it."""
-    pos = _kotak_symbol_still_open(kotak_trading_symbol)
+    pos = _kotak_symbol_still_open(kotak_trading_symbol, "CNC")  # B-2026: a swing holding is CNC; MIS rows are not it
     if pos is True:
         return True
     holdings = _kotak_holdings_open_by_trdsym()
@@ -19655,28 +19680,36 @@ def _kotak_swing_symbol_still_held(kotak_trading_symbol: str) -> bool | None:
     return False
 
 
-def _real_held_qty(kotak_trading_symbol: str) -> float | None:
+def _real_held_qty(kotak_trading_symbol: str, product: str | None = None) -> float | None:
     """Ground-truth CURRENT quantity actually held at Kotak for this exact
     trading symbol (flBuyQty - flSellQty), same query shape and fields as
     _kotak_symbol_still_open - 2026-09-23, live SUZLON.NS finding. Returns
     None on a fetch failure (never 0 - a failed read must never be
-    mistaken for a genuinely flat/closed position)."""
+    mistaken for a genuinely flat/closed position).
+
+    B-2026: with `product`, the SUM of that product's rows only (a CNC row and an MIS row of the same stock are two
+    positions); product None keeps the old first-row answer."""
     try:
         import kotak_neo
         positions = kotak_neo.positions()
         rows = positions.get("data") or [] if isinstance(positions, dict) else []
     except Exception:
         return None
+    total = 0.0
     for row in rows:
         if row.get("trdSym") != kotak_trading_symbol or row.get("exSeg") != "nse_cm":
             continue
+        if not _kotak_prod_ok(row, product):
+            continue  # B-2026
         try:
             fl_buy = float(row.get("flBuyQty", 0) or 0)
             fl_sell = float(row.get("flSellQty", 0) or 0)
         except (TypeError, ValueError):
             return None
-        return fl_buy - fl_sell
-    return 0.0
+        if not product:
+            return fl_buy - fl_sell
+        total += fl_buy - fl_sell
+    return total
 
 
 def _reconcile_real_qty(conn, real_row):
@@ -19709,7 +19742,7 @@ def _reconcile_real_qty(conn, real_row):
     unchanged) - the same "unknown -> don't force a change" stance as
     every other broker reconciliation in this file. Returns the
     (possibly re-fetched, corrected) real_row for the caller to use."""
-    held = _real_held_qty(real_row["kotak_trading_symbol"])
+    held = _real_held_qty(real_row["kotak_trading_symbol"], _rp_product(real_row))  # B-2026: own product only
     if held is None or held <= 0:
         return real_row  # unreadable, or Kotak shows it fully closed - let the normal exit/cleanup paths handle that
     if held == real_row["qty"]:
@@ -19726,7 +19759,7 @@ def _reconcile_real_qty(conn, real_row):
     return conn.execute("SELECT * FROM real_positions WHERE symbol = ?", (real_row["symbol"],)).fetchone()
 
 
-def _real_held_qty_short(kotak_trading_symbol: str) -> float | None:
+def _real_held_qty_short(kotak_trading_symbol: str, product: str | None = "MIS") -> float | None:
     """Short mirror of _real_held_qty (2026-09-30, "make short positions
     equally mirrored as done in buy positions") - flSellQty - flBuyQty,
     positive when genuinely short. _real_held_qty's own `fl_buy - fl_sell`
@@ -19747,6 +19780,8 @@ def _real_held_qty_short(kotak_trading_symbol: str) -> float | None:
             continue
         if str(row.get("prod", "")).upper() == "CNC":
             continue  # B-1753: every real intraday short is MIS; a delivery row of the same symbol is not its qty
+        if not _kotak_prod_ok(row, product):
+            continue  # B-2026
         try:
             fl_buy = float(row.get("flBuyQty", 0) or 0)
             fl_sell = float(row.get("flSellQty", 0) or 0)
@@ -19767,7 +19802,7 @@ def _reconcile_real_qty_short(conn, real_row):
     best-effort, fail-quiet-on-unreadable contract as the long version:
     returns real_row unchanged on a failed or non-positive read, letting
     the normal exit/cleanup paths handle a genuinely closed position."""
-    held = _real_held_qty_short(real_row["kotak_trading_symbol"])
+    held = _real_held_qty_short(real_row["kotak_trading_symbol"])  # B-2026: MIS rows only (the default)
     if held is None or held <= 0:
         return real_row
     if held == real_row["qty"]:
@@ -19822,7 +19857,8 @@ def _maybe_place_real_partial_exit(conn, symbol: str, staged_exit: dict):
         return  # no real position was ever opened for this paper trade - nothing to partially exit
     # B-68 follow-up (2026-11-02): engine-ownership rule, same guard as _maybe_place_real_exit - the intraday
     # partial-exit ladder never sells a symbol the swing engine owns (e.g. a swing_rerouted_orphan row).
-    if (conn.execute("SELECT 1 FROM real_positions_swing WHERE symbol = ?", (symbol,)).fetchone()
+    if _rp_product(row) != "MIS" and (  # B-2026: an MIS row is never the swing engine's CNC holding
+            conn.execute("SELECT 1 FROM real_positions_swing WHERE symbol = ?", (symbol,)).fetchone()
             or conn.execute("SELECT 1 FROM signal_state_swing WHERE symbol = ?", (symbol,)).fetchone()):
         print(f"[REAL] intraday partial exit REFUSED for {symbol}: owned by the swing engine")
         return
@@ -20134,7 +20170,7 @@ def _maybe_place_real_partial_exit(conn, symbol: str, staged_exit: dict):
         # (ground truth) for any bot-placed resting target on this symbol
         # and cancels it first, so advancing to the next leg can never
         # stack a duplicate target order on top of an orphaned one.
-        kotak_real_orders.cancel_existing_resting_target(row["kotak_trading_symbol"])
+        kotak_real_orders.cancel_existing_resting_target(row["kotak_trading_symbol"], **_pkw(_rp_product(row)))  # B-2026
     next_leg = next((l for l in legs if l["leg"] != "trail" and l["status"] == "open"), None)
     if sl_confirmed and next_leg and next_leg.get("target_price"):
         target_result = kotak_real_orders.place_real_target(
@@ -20197,7 +20233,8 @@ def _maybe_place_real_exit(conn, symbol: str, reason: str = None):
     _real_swing = conn.execute("SELECT 1 FROM real_positions_swing WHERE symbol = ?", (symbol,)).fetchone()
     _paper_swing = conn.execute("SELECT 1 FROM signal_state_swing WHERE symbol = ?", (symbol,)).fetchone()
     _own_strategy = row["strategy"] if "strategy" in row.keys() else None
-    if _real_swing or (_paper_swing and not _own_strategy):
+    # B-2026: an MIS row is its own intraday position even when the swing engine holds the same stock as CNC
+    if _rp_product(row) != "MIS" and (_real_swing or (_paper_swing and not _own_strategy)):
         print(f"[REAL] intraday exit REFUSED for {symbol}: owned by the swing engine")
         _why_log(conn, symbol, "exit", "refused_swing_owned",
                  detail=f"real_swing_row={bool(_real_swing)} paper_swing_row={bool(_paper_swing)} "
@@ -20215,7 +20252,7 @@ def _maybe_place_real_exit(conn, symbol: str, reason: str = None):
     # sell for a position that may already be closed - None (fetch
     # failed) still proceeds, since refusing a genuinely-needed exit is
     # worse than risking a check that couldn't run.
-    still_open = _kotak_symbol_still_open(row["kotak_trading_symbol"])
+    still_open = _kotak_symbol_still_open(row["kotak_trading_symbol"], _rp_product(row))  # B-2026
     if still_open is False:
         conn.execute("DELETE FROM real_positions WHERE symbol = ?", (symbol,))
         conn.commit()
@@ -20365,7 +20402,7 @@ def _ensure_signal_state_for_real_position(conn, real_row) -> bool:
     ).fetchone()
     if already:
         return False
-    still_open = _kotak_symbol_still_open(real_row["kotak_trading_symbol"])
+    still_open = _kotak_symbol_still_open(real_row["kotak_trading_symbol"], _rp_product(real_row))  # B-2026
     if still_open is False:
         conn.execute("DELETE FROM real_positions WHERE symbol = ?", (real_row["symbol"],))
         conn.commit()
@@ -20394,7 +20431,7 @@ def _ensure_signal_state_for_real_position(conn, real_row) -> bool:
     return True
 
 
-def _kotak_symbol_still_open_short(kotak_trading_symbol: str) -> bool | None:
+def _kotak_symbol_still_open_short(kotak_trading_symbol: str, product: str | None = "MIS") -> bool | None:
     """Short mirror of _kotak_symbol_still_open (2026-09-30, "make it auto
     heal" for shorts too) - that function's own `fl_buy > 0` check makes it
     return False for EVERY genuine short (a pure short has flBuyQty == 0),
@@ -20410,6 +20447,8 @@ def _kotak_symbol_still_open_short(kotak_trading_symbol: str) -> bool | None:
     for row in rows:
         if row.get("trdSym") != kotak_trading_symbol or row.get("exSeg") != "nse_cm":
             continue
+        if not _kotak_prod_ok(row, product):
+            continue  # B-2026: only this short's own product
         try:
             fl_buy = float(row.get("flBuyQty", 0) or 0)
             fl_sell = float(row.get("flSellQty", 0) or 0)
@@ -20444,7 +20483,7 @@ def _ensure_signal_state_for_real_position_short(conn, real_row) -> bool:
     ).fetchone()
     if already:
         return False
-    still_open = _kotak_symbol_still_open_short(real_row["kotak_trading_symbol"])
+    still_open = _kotak_symbol_still_open_short(real_row["kotak_trading_symbol"])  # B-2026: MIS rows only (default)
     if still_open is False:
         conn.execute("DELETE FROM real_positions_short WHERE symbol = ?", (real_row["symbol"],))
         conn.commit()
@@ -20717,6 +20756,8 @@ def _reroute_orphan_intraday_to_swing(conn, real_row) -> bool:
     if moved."""
     if real_row["strategy"] or real_row["sl_order_id"] or real_row["target_order_id"]:
         return False
+    if _rp_product(real_row) == "MIS":
+        return False  # B-2026: an MIS position is squared off today; it is never a swing (CNC) holding
     symbol = real_row["symbol"]
     entry = float(real_row["entry_price"])
     stop, _src = _orphan_prev_day_stop(conn, real_row["symbol"], entry)
@@ -21018,7 +21059,7 @@ def _maybe_sync_real_stop_loss(conn, symbol: str):
     # as before - failing open here, same as every other use of this
     # check, since refusing a genuinely needed SL over a transient API
     # hiccup is worse than one more retry next tick.
-    if _kotak_symbol_still_open(real_row["kotak_trading_symbol"]) is False:
+    if _kotak_symbol_still_open(real_row["kotak_trading_symbol"], _rp_product(real_row)) is False:
         print(f"[REAL TRADE] {real_row['kotak_trading_symbol']} shows no open position at Kotak - "
               f"skipping SL placement (likely exiting/already closed, stale real_positions row "
               f"will be cleared by the exit path or next reconcile)")
@@ -21057,7 +21098,7 @@ def _maybe_sync_real_stop_loss(conn, symbol: str):
         # so a leftover live SL is cancelled before a fresh one is placed,
         # instead of accumulating a silent duplicate every time this
         # exact race recurs.
-        kotak_real_orders.cancel_existing_resting_sl(real_row["kotak_trading_symbol"])
+        kotak_real_orders.cancel_existing_resting_sl(real_row["kotak_trading_symbol"], **_pkw(_rp_product(real_row)))  # B-2026
 
     sl_result = _place_real_stop_loss_with_retry(real_row["kotak_trading_symbol"], real_row["qty"], new_stop,
                                                  **_pkw(_rp_product(real_row)))
@@ -21243,7 +21284,7 @@ def _maybe_sync_real_stop_loss_short(conn, symbol: str):
               f"clock run toward its own escalation instead of resetting on a fresh accept")
         return
 
-    if _kotak_symbol_still_open_short(real_row["kotak_trading_symbol"]) is False:
+    if _kotak_symbol_still_open_short(real_row["kotak_trading_symbol"]) is False:  # B-2026: MIS only (default)
         print(f"[REAL SHORT] {real_row['kotak_trading_symbol']} shows no open short at Kotak - "
               f"skipping SL placement (likely covering/already closed, stale real_positions_short "
               f"row will be cleared by the exit path or next reconcile)")
@@ -21259,7 +21300,7 @@ def _maybe_sync_real_stop_loss_short(conn, symbol: str):
                   f"(order {real_row['sl_order_id']}): {cancel_result.get('detail')} - skipping this sync, will retry next tick")
             return
     else:
-        kotak_real_orders.cancel_existing_resting_sl_short(real_row["kotak_trading_symbol"])
+        kotak_real_orders.cancel_existing_resting_sl_short(real_row["kotak_trading_symbol"], product="MIS")  # B-2026
 
     sl_result = _place_real_stop_loss_with_retry_short(real_row["kotak_trading_symbol"], real_row["qty"], new_stop)
     if sl_result.get("ok"):
@@ -23660,7 +23701,7 @@ def _force_close_all_positions(conn, reason: str) -> dict:
     for row in conn.execute("SELECT * FROM real_positions").fetchall():
         # B-1976 (code review 2026-12-14): Kotak first. A row Kotak already shows flat (stop filled, restart-restored
         # row) is cleared without a sell; an unreadable Kotak (None) still closes (the kill must not be blocked).
-        if _kotak_symbol_still_open(row["kotak_trading_symbol"]) is False:
+        if _kotak_symbol_still_open(row["kotak_trading_symbol"], _rp_product(row)) is False:
             conn.execute("DELETE FROM real_positions WHERE symbol = ?", (row["symbol"],))
             _log_real_order_event(
                 conn, row["symbol"], "exit", "skipped_duplicate", kotak_trading_symbol=row["kotak_trading_symbol"],
@@ -24868,10 +24909,20 @@ def _real_open_positions_build():
     _kotak_rows_pre = positions_resp.get("data") or [] if isinstance(positions_resp, dict) else []
     _our_pre = ({r["kotak_trading_symbol"] for r in rows} | {r["kotak_trading_symbol"] for r in short_rows}
                 | {r["kotak_trading_symbol"] for r in swing_rows})
+    # B-2026: (trdSym, product) each tracked row stands for, so an MIS position next to a tracked CNC holding of the
+    # same stock (or the reverse) still shows as untracked. A Kotak row with no product keeps the whole-symbol test.
+    _our_pre_keys = ({(r["kotak_trading_symbol"], _rp_product(r)) for r in rows}
+                     | {(r["kotak_trading_symbol"], "MIS") for r in short_rows}
+                     | {(r["kotak_trading_symbol"], "CNC") for r in swing_rows})
+
+    def _rop_tracked(trd, kr):
+        p = _kotak_prod_class(kr)
+        return trd in _our_pre if p is None else (trd, p) in _our_pre_keys
+
     _ext_syms = []
     for _kr in _kotak_rows_pre if isinstance(_kotak_rows_pre, list) else []:
         _t = _kr.get("trdSym") if isinstance(_kr, dict) else None
-        if _t and _t not in _our_pre and _kr.get("exSeg") == "nse_cm":
+        if _t and not _rop_tracked(_t, _kr) and _kr.get("exSeg") == "nse_cm":
             _ext_syms.append(_t[:-3] + ".NS" if _t.endswith("-EQ") else f"{_t}.NS")
     for _t, _h in (_holdings_open or {}).items():
         if _t not in _our_pre:
@@ -24898,7 +24949,7 @@ def _real_open_positions_build():
                 if net_qty == 0:
                     continue  # fully squared off - not an open position
                 trd_sym = kr.get("trdSym")
-                if not trd_sym or trd_sym in our_trdsyms:
+                if not trd_sym or _rop_tracked(trd_sym, kr):  # B-2026: per product
                     continue
                 # is_short (2026-09-30 fix, same sign convention already
                 # used by kotak_neo_reconcile_real_positions above): net_qty
@@ -30767,10 +30818,95 @@ def _kotak_bought_today(kotak_symbol):
 _EQUITY_REAL_TABLES = ("real_positions", "real_positions_short", "real_positions_swing", "real_positions_swing_short")
 
 
+def _kotak_product_net_qty(kotak_trading_symbol, product):
+    """B-2026 (user 2026-12-16 "net at that moment only / Cash against cash / MIS against MIS / fetch ... directly from
+    Kotak"): live NSE cash-segment net qty of ONE product for this symbol, read from Kotak at call time.
+    CNC = demat holdings + today's CNC position (flBuyQty - flSellQty; a holding sold today is a negative CNC row,
+    so it nets to 0). MIS = today's MIS position only. F&O and MCX legs never count. None on any read failure."""
+    prod = str(product or "CNC").upper()
+    try:
+        import kotak_neo
+        pos = kotak_neo.positions()
+        rows = (pos.get("data") or []) if isinstance(pos, dict) else None
+        if rows is None:
+            return None
+        net = 0.0
+        for row in rows:
+            if not isinstance(row, dict) or row.get("trdSym") != kotak_trading_symbol or row.get("exSeg") != "nse_cm":
+                continue
+            rp = str(row.get("prod") or "").upper()
+            rp = "MIS" if rp in ("MIS", "INTRADAY") else "CNC"
+            if rp != prod:
+                continue
+            net += float(row.get("flBuyQty", 0) or 0) - float(row.get("flSellQty", 0) or 0)
+        if prod == "CNC":
+            hold = kotak_neo.holdings()
+            hrows = (hold.get("data") or []) if isinstance(hold, dict) else None
+            if hrows is None:
+                return None
+            for r in hrows:
+                if (isinstance(r, dict) and r.get("exchangeSegment") == "nse_cm"
+                        and f"{r.get('symbol')}-{r.get('series') or 'EQ'}" == kotak_trading_symbol):
+                    net += float(r.get("quantity", 0) or 0)
+        return net
+    except Exception:  # noqa: BLE001 - a failed read is never "flat"
+        return None
+
+
+def _db_rows_for_product(conn, symbol, product):
+    """B-2026: this app's real rows for the symbol that hold the SAME Kotak product (MIS: intraday buy rows with
+    product MIS + intraday shorts; CNC: swing long/short + legacy CNC intraday rows). Returns the first table or None."""
+    prod = str(product or "CNC").upper()
+    try:
+        mis_long = conn.execute("SELECT 1 FROM real_positions WHERE symbol = ? AND UPPER(COALESCE(product, 'CNC')) = 'MIS'",
+                                (symbol,)).fetchone()
+        cnc_long = conn.execute("SELECT 1 FROM real_positions WHERE symbol = ? AND UPPER(COALESCE(product, 'CNC')) != 'MIS'",
+                                (symbol,)).fetchone()
+    except Exception:  # noqa: BLE001 - an old DB without the product column: every row counts as held
+        mis_long = cnc_long = conn.execute("SELECT 1 FROM real_positions WHERE symbol = ?", (symbol,)).fetchone()
+    tables = (("real_positions", mis_long), ("real_positions_short", None)) if prod == "MIS" else \
+        (("real_positions", cnc_long), ("real_positions_swing", None), ("real_positions_swing_short", None))
+    for tbl, hit in tables:
+        if hit is None and tbl != "real_positions":
+            hit = conn.execute(f"SELECT 1 FROM {tbl} WHERE symbol = ?", (symbol,)).fetchone()
+        if hit:
+            return tbl
+    return None
+
+
+def _kotak_trdsym_for(symbol):
+    """B-2026: Kotak trading symbol from the live feed (None when the feed has no tick: then the old check runs)."""
+    try:
+        import kotak_live_feed
+        t = kotak_live_feed.get_live_tick(symbol) or {}
+        return t.get("trading_symbol") or None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _symbol_held_for_product(conn, symbol, kotak_trading_symbol, product):
+    """B-2026: the held check at the moment of a real entry, netted per product from Kotak live (CNC against CNC,
+    MIS against MIS). Held when Kotak's live net for that product is not 0, or this app has a same-product row
+    (a just-placed entry Kotak has not shown yet). A Kotak read failure falls back to the B-1924 any-table check.
+    A resting limit entry still counts (B-1949). Returns a reason string, or None."""
+    net = _kotak_product_net_qty(kotak_trading_symbol, product) if kotak_trading_symbol else None
+    if net is None:
+        return _symbol_held_anywhere(conn, symbol)
+    if abs(net) > 1e-9:
+        return f"kotak {str(product).upper()} net qty {net:g}"
+    tbl = _db_rows_for_product(conn, symbol, product)
+    if tbl:
+        return tbl
+    if _limit_entry_resting(conn, symbol):
+        return "pending_limit_entries"
+    return None
+
+
 def _symbol_held_anywhere(conn, symbol):
     """B-1924 (user 2026-12-08, B-1921 on hold): a stock already in the portfolio or in any entered real trade list
     (intraday buy/short, swing long/short; adopted Kotak holdings live in the swing table as orphans) gets no new
-    real entry from any strategy. Returns the holding table name, or None."""
+    real entry from any strategy. Returns the holding table name, or None. B-2026: entries now use
+    _symbol_held_for_product (Kotak live, per product); this stays the fallback when Kotak cannot be read."""
     for _tbl in _EQUITY_REAL_TABLES:
         if conn.execute(f"SELECT 1 FROM {_tbl} WHERE symbol = ?", (symbol,)).fetchone():
             return _tbl
@@ -31047,7 +31183,7 @@ def _maybe_place_real_swing_entry(conn, symbol, paper_qty, paper_entry_price, pa
     if not _news_tag:
         _log_swing_option_not_allowed(conn, symbol, strategy, "call")  # B-1970: swing never buys an option
 
-    _held_in = _symbol_held_anywhere(conn, symbol)  # B-1924
+    _held_in = _symbol_held_for_product(conn, symbol, _kotak_trdsym_for(symbol), "CNC")  # B-1924 / B-2026
     if _held_in:
         _log_real_attempt(conn, symbol, "B", "skipped_already_open", strategy=strategy,
                           detail=f"symbol already held in {_held_in}")
@@ -34444,12 +34580,12 @@ def _ensure_resting_short_sl(kotak_symbol, qty, trigger_price, product=None):
         res["scan_error"] = str(e)
         return res
     for r in rows:  # B-1556: a triggered BUY stop is a cover in progress - never stack a second stop on it
-        if r.get("trdSym") == kotak_symbol and _is_triggered_stop_row(r, "B"):
+        if r.get("trdSym") == kotak_symbol and _kotak_prod_ok(r, product) and _is_triggered_stop_row(r, "B"):
             return {"ok": True, "order_id": str(r.get("nOrdNo")), "trigger_price": float(r.get("trgPrc") or 0),
                     "action": "stop_triggered_exit_working"}
     live = []
     for r in rows:
-        if r.get("trdSym") != kotak_symbol or r.get("trnsTp") != "B":
+        if r.get("trdSym") != kotak_symbol or r.get("trnsTp") != "B" or not _kotak_prod_ok(r, product):  # B-2026
             continue
         if str(r.get("prcTp", "")).upper() not in ("SL", "SL-M"):
             continue
@@ -34862,7 +34998,7 @@ def _maybe_place_real_swing_short_exit(conn, symbol, reason: str = None):
         # bare. Keep row + BUY-stop; _retry_deferred_swing_short_covers sends it once NSE opens.
         _log_swing_exit_deferred_once(conn, symbol, reason, leg="short_cover")
         return
-    if _kotak_symbol_still_open_short(row["kotak_trading_symbol"]) is False:
+    if _kotak_symbol_still_open_short(row["kotak_trading_symbol"], SHORT_SWING_PRODUCT) is False:
         conn.execute("DELETE FROM real_positions_swing_short WHERE symbol = ?", (symbol,))
         conn.commit()
         _why(conn, symbol, "short_cover", "stale_row_cleared", kotak_trading_symbol=row["kotak_trading_symbol"],
@@ -36176,8 +36312,9 @@ def _align_intraday_sl_rows_to_kotak(conn, order_rows) -> list:
     for table, side, pick in (("real_positions", "S", max), ("real_positions_short", "B", min)):
         for r in conn.execute(f"SELECT * FROM {table}").fetchall():
             live, stored_state = [], None
+            _own = _rp_product(r) if table == "real_positions" else "MIS"  # B-2026: only this row's product's stops
             for o in order_rows:
-                if o.get("trdSym") != r["kotak_trading_symbol"]:
+                if o.get("trdSym") != r["kotak_trading_symbol"] or not _kotak_prod_ok(o, _own):
                     continue
                 if str(o.get("nOrdNo")) == str(r["sl_order_id"]):
                     stored_state = str(o.get("ordSt", "")).strip().lower()
@@ -36225,7 +36362,7 @@ def _align_intraday_target_to_kotak(conn, order_rows) -> list:
     for r in conn.execute("SELECT * FROM real_positions").fetchall():
         live, stored_state = [], None
         for o in order_rows:
-            if o.get("trdSym") != r["kotak_trading_symbol"]:
+            if o.get("trdSym") != r["kotak_trading_symbol"] or not _kotak_prod_ok(o, _rp_product(r)):  # B-2026
                 continue
             st = str(o.get("ordSt", "")).strip().lower()
             if r["target_order_id"] and str(o.get("nOrdNo")) == str(r["target_order_id"]):
@@ -36292,6 +36429,8 @@ def _align_swing_sl_rows_to_kotak(conn, order_rows) -> list:
         for o in order_rows:
             if o.get("trdSym") != r["kotak_trading_symbol"] or o.get("trnsTp") != "S":
                 continue
+            if not _kotak_prod_ok(o, "CNC"):
+                continue  # B-2026: an MIS stop of the same stock is the intraday position's, never this swing row's
             if str(o.get("prcTp", "")).upper() not in ("SL", "SL-M"):
                 continue
             if str(o.get("ordSt", "")).strip().lower() in ("complete", "rejected", "cancelled", "cancelled by user", "cancelledbyuser", "expired"):
@@ -36551,7 +36690,7 @@ def _sync_swing_ltp_trail(conn) -> list:
         "SELECT * FROM real_positions_swing WHERE strategy IN (?, ?) OR symbol IN (%s)" % ",".join("?" * len(SWING_LTP_TRAIL_SYMBOLS)),
         (ORPHAN_SWING_STRATEGY_TAG, NEWS_TRADE_TAGS["long"], *SWING_LTP_TRAIL_SYMBOLS)).fetchall()
     for r in _trail_rows:
-        if r["kotak_trading_symbol"] not in held and _kotak_symbol_still_open(r["kotak_trading_symbol"]) is not True:
+        if r["kotak_trading_symbol"] not in held and _kotak_symbol_still_open(r["kotak_trading_symbol"], "CNC") is not True:
             continue
         st = conn.execute("SELECT * FROM signal_state_swing WHERE symbol = ?", (r["symbol"],)).fetchone()
         if not st:
@@ -36855,7 +36994,7 @@ def _ensure_1h_swing_state_for_orphans(conn, fetch=None) -> list:
             _orphan_swing_mark("1h", sym, today)
             continue
         _orphan_swing_mark("1h", sym, today)
-        if row["kotak_trading_symbol"] not in held and _kotak_symbol_still_open(row["kotak_trading_symbol"]) is not True:
+        if row["kotak_trading_symbol"] not in held and _kotak_symbol_still_open(row["kotak_trading_symbol"], "CNC") is not True:
             out.append({"symbol": sym, "derived": False, "why": "not held at Kotak"})
             continue
         try:
@@ -36936,7 +37075,7 @@ def _ensure_daily_swing_state_for_orphans(conn, fetch=None) -> list:
     for row in orphans:
         sym, strat = row["symbol"], row["strategy"]
         _orphan_swing_mark("1d", sym, today)
-        if row["kotak_trading_symbol"] not in held and _kotak_symbol_still_open(row["kotak_trading_symbol"]) is not True:
+        if row["kotak_trading_symbol"] not in held and _kotak_symbol_still_open(row["kotak_trading_symbol"], "CNC") is not True:
             out.append({"symbol": sym, "derived": False, "why": "not held at Kotak"})
             continue
         entry, day = float(row["entry_price"] or 0), str(row["day"] or "")[:10]
@@ -42915,15 +43054,18 @@ def _heal_swing_holding_core(kotak_trading_symbol: str, held: dict, order_rows: 
     if not held or not held.get("avg_price"):
         return {"error": "no avg price - nothing placed"}
     terminal = {"complete", "rejected", "cancelled", "cancelled by user", "cancelledbyuser", "expired"}
-    if any(r.get("trdSym") == kotak_trading_symbol and r.get("trnsTp") == "S"
+    # B-2026: only a CNC (delivery) stop protects a demat holding; an MIS stop on the same stock is another position's
+    if any(r.get("trdSym") == kotak_trading_symbol and r.get("trnsTp") == "S" and _kotak_prod_ok(r, "CNC")
            and str(r.get("prcTp", "")).upper() in ("SL", "SL-M")
            and str(r.get("ordSt", r.get("stat", ""))).lower() not in terminal for r in order_rows) or any(
-            r.get("trdSym") == kotak_trading_symbol and _is_triggered_stop_row(r, "S") for r in order_rows):
+            r.get("trdSym") == kotak_trading_symbol and _kotak_prod_ok(r, "CNC") and _is_triggered_stop_row(r, "S")
+            for r in order_rows):
         # B-1983: a live stop covering only part of the holding is topped up for the missing qty (no cancel).
         import kotak_real_orders
         _held_q = int(held.get("qty") or 0)
-        if kotak_real_orders.protection_shortfall(order_rows, kotak_trading_symbol, _held_q)["uncovered_qty"] > 0:
-            top = kotak_real_orders.top_up_resting_sl(kotak_trading_symbol, _held_q, order_rows)
+        if kotak_real_orders.protection_shortfall(order_rows, kotak_trading_symbol, _held_q,
+                                                  product="CNC")["uncovered_qty"] > 0:  # B-2026
+            top = kotak_real_orders.top_up_resting_sl(kotak_trading_symbol, _held_q, order_rows, product="CNC")
             with closing(get_db()) as conn:
                 _log_sl_top_up(conn, f"{held['symbol']}.NS", kotak_trading_symbol, _held_q, top,
                                "delivery holding's live stop qty was below its held qty (5-min holdings heal)")
@@ -43171,7 +43313,7 @@ def _net_sold_delivery_holding(row, net_qty, gross_holdings) -> float:
     is a genuine intraday short, kept apart from a delivery holding of the same symbol (27-Nov BANKINDIA: a 7-share
     MIS short was netted against a 2-share swing holding to 5, the cover bought 5 and Kotak squared off the other 2)."""
     trd = (row or {}).get("trdSym")
-    if net_qty < 0 and trd in gross_holdings and str((row or {}).get("prod", "")).upper() != "MIS":
+    if net_qty < 0 and trd in gross_holdings and _kotak_prod_class(row) != "MIS":  # B-2026: INTRADAY is MIS too
         net_qty += min(-net_qty, gross_holdings[trd])
     return net_qty
 
@@ -43220,35 +43362,40 @@ def _ghost_session_ok(now_local=None) -> bool:
         return False
 
 
-def _ghost_sold_today(position_rows, order_rows) -> set:
+def _ghost_sold_today(position_rows, order_rows, product: str | None = None) -> set:
     """B-1909: trading symbols Kotak shows sold today: a positions() row with flSellQty > 0, or a COMPLETE
-    sell in the order book."""
+    sell in the order book. B-2026: with `product`, only that product's rows count as evidence (an MIS sell is
+    never a swing holding's sell)."""
     out = set()
     for r in position_rows or []:
         try:
-            if isinstance(r, dict) and r.get("trdSym") and float(r.get("flSellQty", 0) or 0) > 0:
+            if (isinstance(r, dict) and r.get("trdSym") and _kotak_prod_ok(r, product)
+                    and float(r.get("flSellQty", 0) or 0) > 0):
                 out.add(r["trdSym"])
         except (TypeError, ValueError):
             continue
     for o in order_rows or []:
-        if (isinstance(o, dict) and o.get("trdSym") and str(o.get("trnsTp", "")).upper() == "S"
+        if (isinstance(o, dict) and o.get("trdSym") and _kotak_prod_ok(o, product)
+                and str(o.get("trnsTp", "")).upper() == "S"
                 and str(o.get("ordSt", "")).strip().lower() == "complete"):
             out.add(o["trdSym"])
     return out
 
 
-def _ghost_bought_today(position_rows, order_rows) -> set:
+def _ghost_bought_today(position_rows, order_rows, product: str | None = None) -> set:
     """B-1979: trading symbols Kotak shows BOUGHT today (a short's cover evidence): a positions() row with
-    flBuyQty > 0, or a COMPLETE buy in the order book."""
+    flBuyQty > 0, or a COMPLETE buy in the order book. B-2026: `product` limits the evidence to that product."""
     out = set()
     for r in position_rows or []:
         try:
-            if isinstance(r, dict) and r.get("trdSym") and float(r.get("flBuyQty", 0) or 0) > 0:
+            if (isinstance(r, dict) and r.get("trdSym") and _kotak_prod_ok(r, product)
+                    and float(r.get("flBuyQty", 0) or 0) > 0):
                 out.add(r["trdSym"])
         except (TypeError, ValueError):
             continue
     for o in order_rows or []:
-        if (isinstance(o, dict) and o.get("trdSym") and str(o.get("trnsTp", "")).upper() == "B"
+        if (isinstance(o, dict) and o.get("trdSym") and _kotak_prod_ok(o, product)
+                and str(o.get("trnsTp", "")).upper() == "B"
                 and str(o.get("ordSt", "")).strip().lower() == "complete"):
             out.add(o["trdSym"])
     return out
@@ -43342,12 +43489,14 @@ def _kotak_holdings_open_by_trdsym(holdings_resp=_KOTAK_FETCH, positions_resp=_K
         for prow in (prows or []):
             if not isinstance(prow, dict) or prow.get("exSeg") != "nse_cm":
                 continue
+            if _kotak_prod_class(prow) == "MIS":
+                continue  # B-2026: an MIS sell/short of the same stock is never a sold demat holding
             tsym = prow.get("trdSym")
             if tsym not in out:
                 continue
             sold = float(prow.get("flSellQty", 0) or 0) - float(prow.get("flBuyQty", 0) or 0)
             if sold > 0:
-                sold_pos[tsym] = sold
+                sold_pos[tsym] = sold_pos.get(tsym, 0) + sold
     except Exception:
         pass
     sold_ob: dict = {}
@@ -43415,8 +43564,11 @@ def _tracked_union_persist(conn, kotak_open: dict, holdings, sold_today=None, se
     now = time.time()
     current = {}
     for trd, info in (kotak_open or {}).items():
+        _mis = _kotak_prod_class(info.get("product")) == "MIS"
+        if _mis and trd in (holdings or {}):
+            continue  # B-2026: the holding is the CNC leg; an MIS position's qty is never a holding's
         current[trd] = {"qty": int(info["qty"]), "is_short": 1 if info["is_short"] else 0,
-                        "source": "position", "avg": None}
+                        "source": "position", "avg": None, "mis": _mis}
     for trd, h in (holdings or {}).items():
         if trd in current:
             current[trd]["qty"] = max(current[trd]["qty"], int(h["qty"]))
@@ -43459,7 +43611,8 @@ def _tracked_union_persist(conn, kotak_open: dict, holdings, sold_today=None, se
                          tuple(vals[k] for k in _TRACKED_UNION_COLS) + (now,))
         # A swing symbol whose engine row was lost (restart amnesia, the
         # NYKAA/B-64 pattern) gets its row back, never misadopted as intraday.
-        if owner == "swing" and loc is None and vals["symbol"] and vals["stop_loss"] and vals["entry_price"]:
+        if (owner == "swing" and loc is None and vals["symbol"] and vals["stop_loss"] and vals["entry_price"]
+                and not cur.get("mis")):  # B-2026: an MIS-only position never restores a swing (CNC) row
             conn.execute(
                 "INSERT OR IGNORE INTO real_positions_swing (symbol, kotak_trading_symbol, qty, entry_price, "
                 "entry_order_id, opened_at, day, stop_loss, sl_order_id, sl_trigger_price, strategy) "
@@ -44935,10 +45088,10 @@ def _open_protect_pending(plan: dict, order_rows: list) -> list:
     rows = [r for r in plan.get("rows") or [] if r.get("stop")
             and (holdings is None or r["kotak_trading_symbol"] in holdings)]
     tracked = {r["kotak_trading_symbol"] for r in rows}
-    want = {r["kotak_trading_symbol"]: {"qty": r["qty"], "is_short": False} for r in rows}
+    want = {r["kotak_trading_symbol"]: {"qty": r["qty"], "is_short": False, "product": "CNC"} for r in rows}
     for trd, h in (holdings or {}).items():
         if trd not in want:
-            want[trd] = {"qty": h["qty"], "is_short": False}
+            want[trd] = {"qty": h["qty"], "is_short": False, "product": "CNC"}  # B-2026: holdings are CNC
     naked = {u["kotak_trading_symbol"] for u in _find_unprotected_open_positions(want, order_rows)}
     out = [dict(r, kind="swing_row") for r in rows if r["kotak_trading_symbol"] in naked]
     out += [{"kind": "holding", "kotak_trading_symbol": trd, "held": holdings[trd]}
@@ -45487,13 +45640,20 @@ def _find_unprotected_open_positions(kotak_open_by_trdsym: dict, order_rows: lis
     import kotak_real_orders
     unprotected = []
     for trd_sym, info in kotak_open_by_trdsym.items():
-        held = int(info["qty"])
-        sf = kotak_real_orders.protection_shortfall(order_rows, trd_sym, held, bool(info["is_short"]))
-        if sf["uncovered_qty"] > 0:
-            u = {"kotak_trading_symbol": trd_sym, "qty": held, "is_short": info["is_short"]}
-            if sf["covered_qty"] > 0:  # a partial cover: what rests and what is bare (a bare one keeps the old shape)
-                u.update(covered_qty=int(sf["covered_qty"]), uncovered_qty=int(sf["uncovered_qty"]))
-            unprotected.append(u)
+        # B-2026: a stock open as CNC and MIS is two positions; each must be covered by stops of its OWN product
+        # (an MIS SELL stop never protects the CNC holding). A plain entry carries its `product` (or none: any stop).
+        legs = info.get("by_product") or {info.get("product"): info}
+        for prod, leg in legs.items():
+            held = int(leg["qty"])
+            sf = kotak_real_orders.protection_shortfall(order_rows, trd_sym, held, bool(leg["is_short"]),
+                                                        product=prod)
+            if sf["uncovered_qty"] > 0:
+                u = {"kotak_trading_symbol": trd_sym, "qty": held, "is_short": leg["is_short"]}
+                if prod and info.get("by_product"):  # B-2026: a reconcile position names its product
+                    u["product"] = prod
+                if sf["covered_qty"] > 0:  # a partial cover: what rests and what is bare (a bare one keeps the old shape)
+                    u.update(covered_qty=int(sf["covered_qty"]), uncovered_qty=int(sf["uncovered_qty"]))
+                unprotected.append(u)
     return unprotected
 
 
@@ -45576,13 +45736,43 @@ def _log_sl_top_up(conn, symbol: str, kotak_trading_symbol: str, held: int, top:
                               detail=str(top.get("detail") or "")[:200] or None, reason=why)
 
 
+def _kotak_open_match(kotak_open_by_trdsym, trd: str, product, legacy_fallback: bool = False):
+    """B-2026: the open Kotak position of `product` ("MIS"/"CNC") for trd from the reconcile's per-symbol map. None
+    when Kotak shows no position of that product. A row with no Kotak product field (None key) matches any product.
+    legacy_fallback=True (a pre-B-1578 real_positions row with NULL product) also accepts the symbol's only position
+    when Kotak shows exactly one, so B-1578 can correct that row's product. A map entry without `by_product` (callers
+    from before B-2026) is returned as-is."""
+    info = (kotak_open_by_trdsym or {}).get(trd)
+    if info is None or not product:
+        return info
+    bp = info.get("by_product")
+    if not bp:
+        return info
+    p = _kotak_prod_class(product)
+    if p in bp:
+        return bp[p]
+    if None in bp:
+        return bp[None]
+    if legacy_fallback and len(bp) == 1:
+        return next(iter(bp.values()))
+    return None
+
+
+def _rp_product_is_legacy(row) -> bool:
+    """B-2026: a real_positions row whose product column is NULL (pre-B-1578; bought CNC)."""
+    try:
+        return row["product"] is None
+    except (KeyError, IndexError, TypeError):
+        return True
+
+
 def _partial_cover_held_qty(row_qty, trd: str, swing_holdings, kotak_open_by_trdsym) -> int:
     """B-1983: shares a swing row really holds at Kotak now = min(row qty, holdings qty already net of today's sells
     (T+1 lag, B-303) + today's net long position qty). Holdings unreadable -> the row qty (protect, the fail-safe)."""
     if swing_holdings is None:
         return int(row_qty or 0)
     kq = int((swing_holdings.get(trd) or {}).get("qty") or 0)
-    pos = (kotak_open_by_trdsym or {}).get(trd)
+    pos = _kotak_open_match(kotak_open_by_trdsym, trd, "CNC")  # B-2026: an MIS position is not the swing row's
     if pos and not pos.get("is_short"):
         kq += int(pos.get("qty") or 0)
     return max(0, min(int(row_qty or 0), kq))
@@ -45721,6 +45911,7 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
     # this function - qty_corrected/removed_ghosts/untracked below now
     # branch on the sign explicitly instead.
     kotak_open_by_trdsym: dict[str, dict] = {}
+    _kopen_prod: dict = {}  # B-2026: (trdSym, "MIS"|"CNC"|None) -> that product's open position
     _gross_holdings = _kotak_holdings_gross_qty()
     for row in rows:
         try:
@@ -45741,13 +45932,32 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
                 continue  # fully squared off - not an open position
             trd_sym = row.get("trdSym")
             if trd_sym:
-                kotak_open_by_trdsym[trd_sym] = {"qty": abs(net_qty), "is_short": net_qty < 0, "raw": row}
+                # B-2026: one stock may be open as CNC AND as MIS; each product is its own position (keyed apart,
+                # never summed or overwritten). Two rows of the same product are summed (signed).
+                _pk = (trd_sym, _kotak_prod_class(row))
+                _prev = _kopen_prod.get(_pk)
+                if _prev is not None:
+                    net_qty += -_prev["qty"] if _prev["is_short"] else _prev["qty"]
+                    if net_qty == 0:
+                        del _kopen_prod[_pk]
+                        continue
+                _kopen_prod[_pk] = {"qty": abs(net_qty), "is_short": net_qty < 0, "raw": row, "product": _pk[1]}
         except (TypeError, ValueError):
             continue
+    # B-2026: kotak_open_by_trdsym keeps its shape (one entry per trdSym, the first product seen) for every reader
+    # that only needs the symbol; `by_product` holds each product's own position, which every matcher below uses.
+    for (_t, _p), _info in _kopen_prod.items():
+        if _t in kotak_open_by_trdsym:
+            kotak_open_by_trdsym[_t]["by_product"][_p] = _info
+        else:
+            kotak_open_by_trdsym[_t] = dict(_info, by_product={_p: _info})
 
     swing_holdings = _kotak_holdings_open_by_trdsym()
     _ghost_sold = _ghost_sold_today(rows, order_rows)  # B-1909
     _ghost_bought = _ghost_bought_today(rows, order_rows)  # B-1979: short cover evidence
+    _ghost_sold_cnc = _ghost_sold_today(rows, order_rows, "CNC")  # B-2026: an MIS sell is no swing row's evidence
+    _ghost_sold_by_prod = {"MIS": _ghost_sold_today(rows, order_rows, "MIS"), "CNC": _ghost_sold_cnc}
+    _ghost_bought_mis = _ghost_bought_today(rows, order_rows, "MIS")  # B-2026: a CNC buy never covers an MIS short
     _ghost_sess = _ghost_session_ok()
     for _gk in list(_GHOST_PENDING):  # a row Kotak shows again resets its absence count
         if _gk[1] in kotak_open_by_trdsym or (swing_holdings is not None and _gk[1] in swing_holdings):
@@ -45756,9 +45966,15 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
     with closing(get_db()) as conn:
         our_rows = conn.execute("SELECT * FROM real_positions").fetchall()
         our_trdsyms = set()
+        _our_keys = set()  # B-2026: (trdSym, product) each app row stands for
         for r in our_rows:
             our_trdsyms.add(r["kotak_trading_symbol"])
-            kotak_match = kotak_open_by_trdsym.get(r["kotak_trading_symbol"])
+            # B-2026: a long row matches only Kotak's position of its OWN product (MIS against MIS, CNC against CNC)
+            kotak_match = _kotak_open_match(kotak_open_by_trdsym, r["kotak_trading_symbol"], _rp_product(r),
+                                            legacy_fallback=_rp_product_is_legacy(r))
+            _our_keys.add((r["kotak_trading_symbol"], _rp_product(r)))
+            if kotak_match is not None and kotak_match.get("product"):
+                _our_keys.add((r["kotak_trading_symbol"], kotak_match["product"]))
             # A LONG row only matches a kotak position that is ITSELF net
             # long (is_short False) - a sign mismatch (this app thinks it
             # holds a long, Kotak's net position for that trading symbol
@@ -45767,8 +45983,9 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
             # that doesn't reflect what's actually held.
             if kotak_match is None or kotak_match["is_short"]:
                 # B-1979: Kotak sell evidence today deletes at once; otherwise a confirmed absence (multi-pass)
-                if not _ghost_delete_ok("real_positions", r["kotak_trading_symbol"], _ghost_sold,
-                                        session_ok=_ghost_sess):
+                if not _ghost_delete_ok("real_positions", r["kotak_trading_symbol"],
+                                        _ghost_sold_by_prod.get(_rp_product(r), _ghost_sold),
+                                        session_ok=_ghost_sess):  # B-2026: own product's sell is the evidence
                     continue
                 conn.execute("DELETE FROM real_positions WHERE symbol = ?", (r["symbol"],))
                 removed_ghosts.append({"symbol": r["symbol"], "kotak_trading_symbol": r["kotak_trading_symbol"],
@@ -45796,9 +46013,10 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
         our_short_trdsyms = set()
         for r in our_short_rows:
             our_short_trdsyms.add(r["kotak_trading_symbol"])
-            kotak_match = kotak_open_by_trdsym.get(r["kotak_trading_symbol"])
+            _our_keys.add((r["kotak_trading_symbol"], "MIS"))
+            kotak_match = _kotak_open_match(kotak_open_by_trdsym, r["kotak_trading_symbol"], "MIS")  # B-2026
             if kotak_match is None or not kotak_match["is_short"]:
-                if not _ghost_delete_ok("real_positions_short", r["kotak_trading_symbol"], _ghost_bought,
+                if not _ghost_delete_ok("real_positions_short", r["kotak_trading_symbol"], _ghost_bought_mis,
                                         session_ok=_ghost_sess):  # B-1979: a cover (buy) today is the evidence
                     continue
                 conn.execute("DELETE FROM real_positions_short WHERE symbol = ?", (r["symbol"],))
@@ -45837,7 +46055,8 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
         # adopt existed).
         our_swing_trdsyms = {r["kotak_trading_symbol"] for r in conn.execute("SELECT kotak_trading_symbol FROM real_positions_swing").fetchall()}
         for r in conn.execute("SELECT * FROM real_positions_swing").fetchall():
-            kotak_match = kotak_open_by_trdsym.get(r["kotak_trading_symbol"])
+            _our_keys.add((r["kotak_trading_symbol"], "CNC"))
+            kotak_match = _kotak_open_match(kotak_open_by_trdsym, r["kotak_trading_symbol"], "CNC")  # B-2026: never MIS
             if kotak_match is None:
                 # Swing shares are delivery holdings, which positions() does
                 # not list (B-46b probe, 2026-10-06) - count holdings() before
@@ -45856,7 +46075,7 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
                     continue
             if kotak_match is None or kotak_match["is_short"]:
                 # B-1909: a multi-day row is deleted only with Kotak sell evidence or a confirmed absence
-                if not _ghost_delete_ok("real_positions_swing", r["kotak_trading_symbol"], _ghost_sold,
+                if not _ghost_delete_ok("real_positions_swing", r["kotak_trading_symbol"], _ghost_sold_cnc,
                                         session_ok=_ghost_sess):
                     continue
                 _ghost_log_removed(conn, "real_positions_swing", r, "absent from Kotak positions and holdings")
@@ -45873,9 +46092,11 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
         our_swing_short_trdsyms = set()
         for r in conn.execute("SELECT * FROM real_positions_swing_short").fetchall():
             our_swing_short_trdsyms.add(r["kotak_trading_symbol"])
-            kotak_match = kotak_open_by_trdsym.get(r["kotak_trading_symbol"])
+            _our_keys.add((r["kotak_trading_symbol"], "CNC"))
+            kotak_match = _kotak_open_match(kotak_open_by_trdsym, r["kotak_trading_symbol"],
+                                            SHORT_SWING_PRODUCT)  # B-2026: NRML/CNC class, never the MIS short
             if kotak_match is None or not kotak_match["is_short"]:
-                if not _ghost_delete_ok("real_positions_swing_short", r["kotak_trading_symbol"], _ghost_sold,
+                if not _ghost_delete_ok("real_positions_swing_short", r["kotak_trading_symbol"], _ghost_sold_cnc,
                                         session_ok=_ghost_sess):  # B-1909
                     continue
                 _ghost_log_removed(conn, "real_positions_swing_short", r, "absent from Kotak positions")
@@ -45889,15 +46110,25 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
                                        "old_qty": r["qty"], "new_qty": int(kotak_match["qty"]),
                                        "table": "real_positions_swing_short"})
         try:
-            for _t in _tracked_union_persist(conn, kotak_open_by_trdsym, swing_holdings, _ghost_sold, _ghost_sess):
+            # B-2026: tracked_union is one row per stock; with CNC and MIS both open it records the CNC leg (the one a
+            # lost swing row is restored from), and an MIS-only position never restores a swing row
+            _tu_view = {t: (i["by_product"].get("CNC") or i["by_product"].get(None) or i) if i.get("by_product") else i
+                        for t, i in kotak_open_by_trdsym.items()}
+            for _t in _tracked_union_persist(conn, _tu_view, swing_holdings, _ghost_sold_cnc, _ghost_sess):
                 our_swing_trdsyms.add(_t)
+                _our_keys.add((_t, "CNC"))
         except Exception as e:
             print(f"[tracked_union] persist failed (non-fatal): {e}")
-        for trd_sym, info in kotak_open_by_trdsym.items():
-            if (trd_sym not in our_trdsyms and trd_sym not in our_short_trdsyms and trd_sym not in our_swing_trdsyms
-                    and trd_sym not in our_swing_short_trdsyms):
-                untracked.append({"kotak_trading_symbol": trd_sym, "qty": int(info["qty"]),
-                                   "is_short": info["is_short"]})
+        _all_ours = our_trdsyms | our_short_trdsyms | our_swing_trdsyms | our_swing_short_trdsyms
+        for (trd_sym, _uprod), info in _kopen_prod.items():
+            # B-2026: untracked per product: an MIS position next to a tracked CNC holding is still untracked (and the
+            # reverse). A Kotak row with no product field keeps the old whole-symbol test.
+            if (trd_sym, _uprod) in _our_keys or (_uprod is None and trd_sym in _all_ours):
+                continue
+            u = {"kotak_trading_symbol": trd_sym, "qty": int(info["qty"]), "is_short": info["is_short"]}
+            if _uprod:
+                u["product"] = _uprod
+            untracked.append(u)
 
         adopted = []
         if adopt and untracked:
@@ -45909,9 +46140,11 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
                 TERMINAL_STATUSES = {"complete", "rejected", "cancelled", "cancelled by user", "cancelledbyuser", "expired"}
                 for u in to_adopt:
                     trd_sym = u["kotak_trading_symbol"]
-                    is_short = kotak_open_by_trdsym[trd_sym]["is_short"]
-                    raw = kotak_open_by_trdsym[trd_sym]["raw"]
-                    qty = int(kotak_open_by_trdsym[trd_sym]["qty"])
+                    _uprod = u.get("product")
+                    _uinfo = _kopen_prod.get((trd_sym, _uprod)) or kotak_open_by_trdsym[trd_sym]  # B-2026: own product
+                    is_short = _uinfo["is_short"]
+                    raw = _uinfo["raw"]
+                    qty = int(_uinfo["qty"])
                     # 2026-09-30, explicit user instruction after the MFSL.NS
                     # incident ("For short positions and all live positions
                     # make it auto heal"): short auto-adopt was a real,
@@ -45948,8 +46181,8 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
                     entry_side = "S" if is_short else "B"
                     sl_side = "B" if is_short else "S"
                     for row in order_rows:
-                        if row.get("trdSym") != trd_sym:
-                            continue
+                        if row.get("trdSym") != trd_sym or not _kotak_prod_ok(row, _uprod):
+                            continue  # B-2026: only this position's own product's orders (entry, SL, target)
                         st = str(row.get("ordSt", "")).lower()
                         # Kotak tags every order THIS app places with its own
                         # algo id (algId "99999", ordSrc
@@ -46016,7 +46249,7 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
                         # app's own (the entry match above, like the long
                         # side's, accepts ANY completed sell, bot-placed or
                         # manual).
-                        _ss_sig = conn.execute(
+                        _ss_sig = None if _uprod == "MIS" else conn.execute(  # B-2026: MIS is never a swing short
                             "SELECT strategy, initial_stop_loss FROM signal_state_swing_short WHERE symbol = ?",
                             (watchlist_symbol,)).fetchone()
                         if _ss_sig is not None:
@@ -46033,7 +46266,7 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
                                  sl_order_id, sl_trigger_price, _ss_sig["strategy"]),
                             )
                             adopted.append({
-                                "symbol": watchlist_symbol, "kotak_trading_symbol": trd_sym, "qty": qty,
+                                "symbol": watchlist_symbol, "kotak_trading_symbol": trd_sym, "qty": qty, "product": _uprod,
                                 "entry_price": entry_price, "entry_order_id": entry_order_id,
                                 "sl_order_id": sl_order_id, "sl_trigger_price": sl_trigger_price,
                                 "side": "short", "table": "real_positions_swing_short",
@@ -46049,12 +46282,12 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
                              ist_now().strftime("%Y-%m-%d"), sl_order_id, sl_trigger_price, recovered_strategy),
                         )
                         adopted.append({
-                            "symbol": watchlist_symbol, "kotak_trading_symbol": trd_sym, "qty": qty,
+                            "symbol": watchlist_symbol, "kotak_trading_symbol": trd_sym, "qty": qty, "product": _uprod,
                             "entry_price": entry_price, "entry_order_id": entry_order_id,
                             "sl_order_id": sl_order_id, "sl_trigger_price": sl_trigger_price,
                             "side": "short",
                         })
-                    elif (swing_sig := conn.execute(
+                    elif _uprod != "MIS" and (swing_sig := conn.execute(  # B-2026: an MIS long is never adopted as swing
                             "SELECT strategy, initial_stop_loss FROM signal_state_swing WHERE symbol = ?",
                             (watchlist_symbol,)).fetchone()) is not None:
                         # 2026-10-06 (RVNL/SAIL/DRREDDY/VBL incident): a symbol with an
@@ -46076,7 +46309,7 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
                         )
                         _sync_real_positions_swing_external(conn)
                         adopted.append({
-                            "symbol": watchlist_symbol, "kotak_trading_symbol": trd_sym, "qty": qty,
+                            "symbol": watchlist_symbol, "kotak_trading_symbol": trd_sym, "qty": qty, "product": _uprod,
                             "entry_price": entry_price, "entry_order_id": entry_order_id,
                             "side": "long", "table": "real_positions_swing",
                         })
@@ -46092,14 +46325,14 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
                              target_order_id, target_price, _kotak_row_product(raw)),  # B-1578: Kotak is truth
                         )
                         adopted.append({
-                            "symbol": watchlist_symbol, "kotak_trading_symbol": trd_sym, "qty": qty,
+                            "symbol": watchlist_symbol, "kotak_trading_symbol": trd_sym, "qty": qty, "product": _uprod,
                             "entry_price": entry_price, "entry_order_id": entry_order_id,
                             "sl_order_id": sl_order_id, "sl_trigger_price": sl_trigger_price,
                             "target_order_id": target_order_id, "target_price": target_price,
                             "side": "long",
                         })
-                untracked = [u for u in untracked if u["kotak_trading_symbol"] not in
-                             {a["kotak_trading_symbol"] for a in adopted}]
+                _adopted_keys = {(a["kotak_trading_symbol"], a.get("product")) for a in adopted}  # B-2026: per product
+                untracked = [u for u in untracked if (u["kotak_trading_symbol"], u.get("product")) not in _adopted_keys]
 
         # Governance backfill (2026-09-08, explicit user instruction:
         # "pick the live entered trades from Kotak and then track them
@@ -46366,7 +46599,8 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
                                                 kotak_open_by_trdsym)
                 if _held <= 0:
                     continue
-                _sf = kotak_real_orders.protection_shortfall(order_rows, _pr["kotak_trading_symbol"], _held)
+                _sf = kotak_real_orders.protection_shortfall(order_rows, _pr["kotak_trading_symbol"], _held,
+                                                             product="CNC")  # B-2026: MIS stops never cover it
                 if _sf["uncovered_qty"] > 0 and _sf["covered_qty"] > 0:
                     _swing_partial_sl.append((_pr, _held))
         # B-1412: the same stop the per-tick retry uses (stored stop floored at the entry-day stop), so the two
@@ -46417,7 +46651,8 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
 
         for _pr, _held in _swing_partial_sl:
             try:
-                _top = kotak_real_orders.top_up_resting_sl(_pr["kotak_trading_symbol"], _held, order_rows)
+                _top = kotak_real_orders.top_up_resting_sl(_pr["kotak_trading_symbol"], _held, order_rows,
+                                                           product="CNC")  # B-2026
             except Exception as e:  # noqa: BLE001
                 _top = {"ok": False, "action": "topup_failed", "detail": f"top-up raised: {e}"}
             _log_sl_top_up(conn, _pr["symbol"], _pr["kotak_trading_symbol"], _held, _top,
@@ -46487,7 +46722,8 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
                 if not u.get("covered_qty"):
                     continue
                 trd = u["kotak_trading_symbol"]
-                top = _kro_tu.top_up_resting_sl(trd, u["qty"], order_rows, is_short=bool(u["is_short"]))
+                top = _kro_tu.top_up_resting_sl(trd, u["qty"], order_rows, is_short=bool(u["is_short"]),
+                                                product=u.get("product"))  # B-2026: tops up its own product
                 top["is_short"] = bool(u["is_short"])
                 with closing(get_db()) as _tu_conn:
                     _log_sl_top_up(_tu_conn, _kro_tu._symbol_from_trdsym(trd), trd, u["qty"], top,
@@ -46510,8 +46746,8 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
     if adopt and swing_holdings and _nse_equity_market_open_now():
         try:
             pending_h = _find_unprotected_open_positions(
-                {k: {"qty": v["qty"], "is_short": False} for k, v in swing_holdings.items()
-                 if k not in kotak_open_by_trdsym}, order_rows)
+                {k: {"qty": v["qty"], "is_short": False, "product": "CNC"} for k, v in swing_holdings.items()
+                 if not _kotak_open_match(kotak_open_by_trdsym, k, "CNC")}, order_rows)  # B-2026: MIS is not it
             # B-1363 (user 2026-10-26: "It must be done before 9:16am"): each heal is ~13 s of Kotak round trips,
             # so 5 holdings in series took 56 s. Heal them in parallel (each opens its own DB connection).
             def _heal_one(u):
@@ -46536,8 +46772,8 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
     # /real-protection-status showed unprotected_positions [] because only positions() rows were
     # snapshotted). Delivery holdings without a live SL go into the snapshot and the alert too.
     holdings_unprotected = _find_unprotected_open_positions(
-        {k: {"qty": v["qty"], "is_short": False} for k, v in (swing_holdings or {}).items()
-         if k not in kotak_open_by_trdsym}, order_rows)
+        {k: {"qty": v["qty"], "is_short": False, "product": "CNC"} for k, v in (swing_holdings or {}).items()
+         if not _kotak_open_match(kotak_open_by_trdsym, k, "CNC")}, order_rows)  # B-2026: an MIS position never hides it
     snapshot_rows = list(unprotected) + [dict(u, source="holdings") for u in holdings_unprotected]
     with closing(get_db()) as protection_conn:
         protection_conn.execute(

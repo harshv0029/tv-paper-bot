@@ -553,6 +553,26 @@ def _product_kw(product) -> dict:
     return {} if p == "CNC" else {"product": p}
 
 
+def prod_class(value):
+    """B-2026: Kotak product class of a row (dict with `prod`) or a product string: "MIS" for intraday (MIS,
+    INTRADAY), "CNC" for anything else (CNC, NRML, MTF), None when the row carries no product at all."""
+    p = value.get("prod") if isinstance(value, dict) else value
+    p = str(p or "").strip().upper()
+    if not p:
+        return None
+    return "MIS" if p in ("MIS", "INTRADAY") else "CNC"
+
+
+def prod_match(row, product) -> bool:
+    """B-2026 (one stock may be held as CNC and MIS at once): True when `product` is None (the pre-B-2026
+    whole-symbol behaviour), when the row has no product field (unknown: never excluded), or when the row's
+    product class equals `product`'s. CNC against CNC, MIS against MIS."""
+    if not product:
+        return True
+    rp = prod_class(row)
+    return rp is None or rp == prod_class(product)
+
+
 @_records_send("entry", "real market BUY entry")
 def place_real_entry(kotak_trading_symbol: str, qty: int, ltp: float, product: str = "CNC") -> dict:
     """Places a REAL market BUY for `qty` shares via Kotak Neo, CNC, on
@@ -865,7 +885,7 @@ def place_real_exit(kotak_trading_symbol: str, qty: int, product: str = "CNC") -
     }
 
 
-def cancel_existing_resting_sl(kotak_trading_symbol: str) -> dict:
+def cancel_existing_resting_sl(kotak_trading_symbol: str, product: str = None) -> dict:
     """Safety net for a stale/lost sl_order_id in main.py's own
     real_positions tracking - found live 2026-09-08, explicit user
     finding (screenshot): TWO live resting SL sell orders for the same
@@ -901,7 +921,7 @@ def cancel_existing_resting_sl(kotak_trading_symbol: str) -> dict:
 
     cancelled = []
     for row in (rows or []):
-        if row.get("trdSym") != kotak_trading_symbol:
+        if row.get("trdSym") != kotak_trading_symbol or not prod_match(row, product):  # B-2026
             continue
         if row.get("trnsTp") != "S":
             continue
@@ -984,7 +1004,7 @@ def _cancel_all_open_orders(kotak_trading_symbol: str, side: str = "S", product:
             f"open {'sell' if side == 'S' else 'buy'} order(s) still live after cancel"}
 
 
-def cancel_existing_resting_sl_short(kotak_trading_symbol: str) -> dict:
+def cancel_existing_resting_sl_short(kotak_trading_symbol: str, product: str = None) -> dict:
     """Short mirror of cancel_existing_resting_sl (2026-09-30, explicit
     user instruction to bring short positions' per-tick SL sync to full
     parity with the long side) - a short's OWN protective stop is a
@@ -1007,7 +1027,7 @@ def cancel_existing_resting_sl_short(kotak_trading_symbol: str) -> dict:
 
     cancelled = []
     for row in (rows or []):
-        if row.get("trdSym") != kotak_trading_symbol:
+        if row.get("trdSym") != kotak_trading_symbol or not prod_match(row, product):  # B-2026
             continue
         if row.get("trnsTp") != "B":
             continue
@@ -1023,7 +1043,7 @@ def cancel_existing_resting_sl_short(kotak_trading_symbol: str) -> dict:
     return {"cancelled": cancelled, "detail": None}
 
 
-def cancel_existing_resting_target(kotak_trading_symbol: str) -> dict:
+def cancel_existing_resting_target(kotak_trading_symbol: str, product: str = None) -> dict:
     """Target-side mirror of cancel_existing_resting_sl above - see this
     module's own top docstring ("Real resting target" section,
     cancel_existing_resting_target paragraph) for the full reasoning,
@@ -1050,7 +1070,7 @@ def cancel_existing_resting_target(kotak_trading_symbol: str) -> dict:
 
     cancelled = []
     for row in (rows or []):
-        if row.get("trdSym") != kotak_trading_symbol:
+        if row.get("trdSym") != kotak_trading_symbol or not prod_match(row, product):  # B-2026
             continue
         if row.get("trnsTp") != "S":
             continue
@@ -1707,7 +1727,7 @@ def _before_equity_open() -> bool:
     return n.hour * 60 + n.minute < 9 * 60 + 15
 
 
-def today_open_close_qty(rows, kotak_trading_symbol: str, close_side: str = "S") -> tuple:
+def today_open_close_qty(rows, kotak_trading_symbol: str, close_side: str = "S", product: str = None) -> tuple:
     """B-1581: (opened, closed) quantities on `kotak_trading_symbol` in today's Kotak order book (it only holds today's
     orders). opened = filled qty of COMPLETE orders on the opening side ("B" for a long); closed = filled qty of
     COMPLETE orders on `close_side` (any price type: a triggered SL fills as L) plus still-working MARKET closes (an
@@ -1715,7 +1735,7 @@ def today_open_close_qty(rows, kotak_trading_symbol: str, close_side: str = "S")
     open_side = "B" if close_side == "S" else "S"
     opened = closed = 0
     for r in rows or []:
-        if not isinstance(r, dict) or r.get("trdSym") != kotak_trading_symbol:
+        if not isinstance(r, dict) or r.get("trdSym") != kotak_trading_symbol or not prod_match(r, product):  # B-2026
             continue
         st = str(r.get("ordSt", r.get("stat", ""))).strip().lower()
         side = str(r.get("trnsTp", "")).upper()
@@ -1756,7 +1776,7 @@ def _holdings_gross_qty(kotak_trading_symbol: str):
     return total
 
 
-def _position_already_closed(kotak_trading_symbol: str, qty: int, close_side: str, rows=None):
+def _position_already_closed(kotak_trading_symbol: str, qty: int, close_side: str, rows=None, product: str = None):
     """B-1581 (NMDC 13-Nov-2026: the swing rule-exit SELL was confirmed 09:18:57 IST, then the 5-min swing backfill
     sent a fresh SELL SL at 09:19:05 that Kotak rejected "Check T1 holdings ... Used:12, Available:6"; the local row
     still existed because the exit was in flight, and holdings() lists sold shares until T+1). Guard run before any
@@ -1770,12 +1790,12 @@ def _position_already_closed(kotak_trading_symbol: str, qty: int, close_side: st
             return None
         if rows is None:
             return None
-    opened, closed = today_open_close_qty(rows, kotak_trading_symbol, close_side)
+    opened, closed = today_open_close_qty(rows, kotak_trading_symbol, close_side, product)
     closed += _in_flight_close_qty(rows, kotak_trading_symbol, close_side)
     if closed <= 0:
         return None  # nothing closed today: the common case, no extra Kotak call
     start = 0
-    if close_side == "S":
+    if close_side == "S" and prod_class(product) != "MIS":  # B-2026: a demat holding is never MIS qty
         start = _holdings_gross_qty(kotak_trading_symbol)
         if start is None:
             return None
@@ -1798,7 +1818,7 @@ def place_real_stop_loss(kotak_trading_symbol: str, qty: int, trigger_price: flo
     with _sl_symbol_lock(kotak_trading_symbol):
         if not getattr(_CLOSED_CHECKED, "on", False) or _exit_in_flight(kotak_trading_symbol, "S"):
             # ensure_resting_sl already checked this same book - unless a close started since (B-1581)
-            skip = _position_already_closed(kotak_trading_symbol, qty, "S")
+            skip = _position_already_closed(kotak_trading_symbol, qty, "S", **_product_kw(product))  # B-2026: MIS only
             if skip is not None:
                 skip["trigger_price"] = trigger_price
                 return skip
@@ -1806,7 +1826,7 @@ def place_real_stop_loss(kotak_trading_symbol: str, qty: int, trigger_price: flo
         if res.get("ok") and res.get("order_id"):
             _RECENT_SL_PLACED[kotak_trading_symbol] = {"order_id": str(res["order_id"]), "qty": int(qty),
                                                        "trigger": float(res.get("trigger_price") or trigger_price),
-                                                       "ts": time.time()}
+                                                       "ts": time.time(), "product": _long_product(product)}
         return res
 
 
@@ -1946,9 +1966,13 @@ def cancel_converted_stop_orders(kotak_trading_symbol: str, stale_trigger: float
     return done
 
 
-def ensure_resting_sl(kotak_trading_symbol: str, qty: int, trigger_price: float, allow_unchecked: bool = True) -> dict:
+def ensure_resting_sl(kotak_trading_symbol: str, qty: int, trigger_price: float, allow_unchecked: bool = True,
+                      product: str = "CNC") -> dict:
+    """B-2026: this is the swing / delivery-holding (CNC) stop path: it places CNC stops, so it scans, adopts and
+    replaces only CNC stops (a row with no product field still counts). An MIS position's stop on the same stock is
+    never taken as this holding's cover, nor cancelled to re-place it. product=None = every stop (pre-B-2026)."""
     with _sl_symbol_lock(kotak_trading_symbol):
-        return _ensure_resting_sl_unlocked(kotak_trading_symbol, qty, trigger_price, allow_unchecked)
+        return _ensure_resting_sl_unlocked(kotak_trading_symbol, qty, trigger_price, allow_unchecked, product)
 
 
 ORDER_BOOK_READ_RETRY_DELAYS_S = (0.5, 1.5)  # B-1462: a failed order-book read is retried before any fallback
@@ -1993,7 +2017,7 @@ def _read_order_rows_with_retry(sleep=None):
 
 
 def _ensure_resting_sl_unlocked(kotak_trading_symbol: str, qty: int, trigger_price: float,
-                                allow_unchecked: bool = True) -> dict:
+                                allow_unchecked: bool = True, product: str = None) -> dict:
     """Scan-then-act SL placement for LONG (swing) positions (2026-10-07, explicit
     user instruction after live rejects: "before placing any new order request you
     need to scan existing order list, then either place new, or cancel current plus
@@ -2028,17 +2052,17 @@ def _ensure_resting_sl_unlocked(kotak_trading_symbol: str, qty: int, trigger_pri
 
     # B-1556: a stop that already triggered is an exit in progress - never place or modify a stop on top of it.
     for row in rows:
-        if row.get("trdSym") == kotak_trading_symbol and is_triggered_stop_row(row, "S"):
+        if row.get("trdSym") == kotak_trading_symbol and prod_match(row, product) and is_triggered_stop_row(row, "S"):
             return {"ok": True, "order_id": str(row.get("nOrdNo")), "trigger_price": float(row.get("trgPrc") or 0),
                     "action": "stop_triggered_exit_working", "raw_response": None}
     # B-1581: shares already sold (or a market exit working) today -> the position is gone, never re-protect it.
-    skip = _position_already_closed(kotak_trading_symbol, qty, "S", rows)
+    skip = _position_already_closed(kotak_trading_symbol, qty, "S", rows, product=product)
     if skip is not None:
         skip["trigger_price"] = trigger_price
         return skip
     live = []
     for row in rows:
-        if row.get("trdSym") != kotak_trading_symbol or row.get("trnsTp") != "S":
+        if row.get("trdSym") != kotak_trading_symbol or row.get("trnsTp") != "S" or not prod_match(row, product):
             continue
         if str(row.get("prcTp", "")).upper() not in ("SL", "SL-M"):
             continue
@@ -2058,6 +2082,7 @@ def _ensure_resting_sl_unlocked(kotak_trading_symbol: str, qty: int, trigger_pri
     # caller adopts or replaces it instead of placing a duplicate that RMS rejects.
     recent = _RECENT_SL_PLACED.get(kotak_trading_symbol)
     if (recent and time.time() - recent["ts"] < _RECENT_SL_WINDOW_S
+            and prod_match({"prod": recent.get("product")}, product)  # B-2026
             and not any(str(r.get("nOrdNo")) == recent["order_id"] for r in rows)):
         live.append({"order_id": recent["order_id"], "trigger": recent["trigger"], "qty": recent["qty"]})
 
@@ -2203,7 +2228,7 @@ def _stop_row_open_qty(row):
     return max(0, q - filled)
 
 
-def live_stop_cover(rows, kotak_trading_symbol: str, is_short: bool = False) -> dict:
+def live_stop_cover(rows, kotak_trading_symbol: str, is_short: bool = False, product: str = None) -> dict:
     """B-1983: live protective stops on the symbol from Kotak's order book. Returns {"qty": summed unfilled qty of
     live SL/SL-M orders on the protective side (SELL for a long, BUY for a short) plus any top-up this process sent
     that the book does not show yet, "orders": [{order_id, trigger, qty, product}], "triggered": a triggered stop is
@@ -2216,6 +2241,8 @@ def live_stop_cover(rows, kotak_trading_symbol: str, is_short: bool = False) -> 
         if not isinstance(row, dict) or row.get("trdSym") != kotak_trading_symbol:
             continue
         seen_ids.add(str(row.get("nOrdNo")))
+        if not prod_match(row, product):
+            continue  # B-2026: an MIS stop never covers a CNC holding (or the reverse)
         if is_triggered_stop_row(row, side):
             out["triggered"] = True
             continue
@@ -2236,18 +2263,19 @@ def live_stop_cover(rows, kotak_trading_symbol: str, is_short: bool = False) -> 
                               "product": row.get("prod")})
     now = time.time()
     for t in _RECENT_TOPUP.get(kotak_trading_symbol, []):
-        if now - t["ts"] < _RECENT_SL_WINDOW_S and t["order_id"] not in seen_ids and t.get("is_short") == is_short:
+        if (now - t["ts"] < _RECENT_SL_WINDOW_S and t["order_id"] not in seen_ids and t.get("is_short") == is_short
+                and prod_match({"prod": t.get("product") or ("MIS" if is_short else "CNC")}, product)):  # B-2026
             out["qty"] += t["qty"]
             out["orders"].append({"order_id": t["order_id"], "trigger": t["trigger"], "qty": t["qty"],
                                   "product": t.get("product")})
     return out
 
 
-def protection_shortfall(rows, kotak_trading_symbol: str, held_qty, is_short: bool = False) -> dict:
+def protection_shortfall(rows, kotak_trading_symbol: str, held_qty, is_short: bool = False, product: str = None) -> dict:
     """B-1983: {"covered_qty", "uncovered_qty", "t1_capped"} for one open position. uncovered_qty 0 = protected
     (full cover, a triggered stop working, an unreadable stop qty, or a B-1767 T1 cap the live cover already meets)."""
     held = int(held_qty or 0)
-    cov = live_stop_cover(rows, kotak_trading_symbol, is_short)
+    cov = live_stop_cover(rows, kotak_trading_symbol, is_short, product)
     if cov["triggered"] or cov["unknown_qty"]:
         return {"covered_qty": held, "uncovered_qty": 0, "t1_capped": False}
     covered = cov["qty"]
@@ -2293,7 +2321,7 @@ def _send_top_up(kotak_trading_symbol: str, uncovered: int, trigger: float, prod
     return res
 
 
-def top_up_resting_sl(kotak_trading_symbol: str, held_qty: int, rows, is_short: bool = False) -> dict:
+def top_up_resting_sl(kotak_trading_symbol: str, held_qty: int, rows, is_short: bool = False, product: str = None) -> dict:
     """B-1983 heal for a position whose live stops cover fewer shares than it holds: one EXTRA stop for only the
     uncovered qty at the existing stop's trigger (the tightest live one), same product. Never cancels the live stop.
     `rows` = a fresh Kotak order book. Returns {"ok", "action", ...}: action "covered" (nothing missing),
@@ -2303,17 +2331,17 @@ def top_up_resting_sl(kotak_trading_symbol: str, held_qty: int, rows, is_short: 
         return {"ok": False, "order_id": None, "action": "skipped_closing_session",
                 "detail": "B-1983: no SL top-up outside 09:15 IST - CAS start (exchange rejects it)"}
     with _sl_symbol_lock(kotak_trading_symbol):
-        sf = protection_shortfall(rows, kotak_trading_symbol, held_qty, is_short)
+        sf = protection_shortfall(rows, kotak_trading_symbol, held_qty, is_short, product)
         if sf["uncovered_qty"] <= 0:
             return {"ok": True, "order_id": None, "action": "t1_capped" if sf["t1_capped"] else "covered",
                     "covered_qty": sf["covered_qty"]}
-        cov = live_stop_cover(rows, kotak_trading_symbol, is_short)
+        cov = live_stop_cover(rows, kotak_trading_symbol, is_short, product)
         if not cov["orders"]:
             return {"ok": False, "order_id": None, "action": "no_live_stop", "detail": "no live stop to top up"}
         best = (min if is_short else max)(cov["orders"], key=lambda o: o["trigger"])
         if best["trigger"] <= 0:
             return {"ok": False, "order_id": None, "action": "topup_failed", "detail": "live stop has no trigger"}
-        res = _send_top_up(kotak_trading_symbol, sf["uncovered_qty"], best["trigger"], best.get("product"), is_short,
+        res = _send_top_up(kotak_trading_symbol, sf["uncovered_qty"], best["trigger"], best.get("product") or product, is_short,
                            sf["covered_qty"])
         res["action"] = "topped_up" if res.get("ok") else ("t1_capped" if res.get("t1_capped") else "topup_failed")
         res["existing_order_id"] = best["order_id"]
