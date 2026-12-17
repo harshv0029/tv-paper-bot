@@ -176627,7 +176627,19 @@
    "prev_state": "819.03",
    "new_state": "814.2",
    "detail": "reason: Kotak fill price (avgPrc of the entry order) is ground truth; app entry price rewritten to match"
+  },
+  {
+   "id": 28908,
+   "ts": 1797481920.6697955,
+   "symbol": "SIEMENS.NS",
+   "kotak_trading_symbol": "SIEMENS-EQ",
+   "leg": "sl",
+   "event": "filled",
+   "order_id": "261217000094999",
+   "prev_state": "resting",
+   "new_state": "filled @ Rs4019.80",
+   "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=B qty=1"
   }
  ],
- "synced_at_utc": "2026-12-17T04:32:08Z"
+ "synced_at_utc": "2026-12-17T04:32:51Z"
 }
