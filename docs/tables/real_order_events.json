@@ -176483,7 +176483,19 @@
    "prev_state": "no position",
    "new_state": "short 1 @ Rs560.80",
    "detail": "reason: paper short entry signal from strategy news_event__confirmed__short__1d__v1 passed the PFnet gate"
+  },
+  {
+   "id": 28896,
+   "ts": 1797479432.790267,
+   "symbol": "LICHSGFIN.NS",
+   "kotak_trading_symbol": "LICHSGFIN-EQ",
+   "leg": "short_sl",
+   "event": "placed",
+   "order_id": "261217000044869",
+   "prev_state": "none",
+   "new_state": "resting BUY trigger Rs578.00",
+   "detail": "reason: resting buy-stop placed so the open short is protected"
   }
  ],
- "synced_at_utc": "2026-12-17T03:50:51Z"
+ "synced_at_utc": "2026-12-17T03:51:43Z"
 }
