@@ -42,7 +42,7 @@
    "opened_at": null,
    "owner": "short",
    "qty": 7,
-   "sl_trigger_price": null,
+   "sl_trigger_price": 830.6,
    "source": "position",
    "stop_loss": null,
    "strategy": "chan_kalman__band_mr__short__5m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2",
