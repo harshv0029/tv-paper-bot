@@ -17,6 +17,38 @@
       "first_seen_day": "2026-11-28"
     },
     {
+      "kotak_trading_symbol": "ADANIPORTS-EQ",
+      "symbol": "ADANIPORTS.NS",
+      "qty": 5,
+      "is_short": 0,
+      "owner": "swing",
+      "source": "position",
+      "entry_price": 1831.5,
+      "stop_loss": 1801.52,
+      "sl_trigger_price": 1805.2,
+      "strategy": "macddiv__hist_any__long__1h__atr3_w5__nonovl__v2",
+      "entry_order_id": "261217000018193",
+      "opened_at": 1797479178.8326008,
+      "day": "2026-12-17",
+      "first_seen_day": "2026-12-17"
+    },
+    {
+      "kotak_trading_symbol": "LICHSGFIN-EQ",
+      "symbol": "LICHSGFIN.NS",
+      "qty": 1,
+      "is_short": 1,
+      "owner": "short",
+      "source": "position",
+      "entry_price": 565.1,
+      "stop_loss": null,
+      "sl_trigger_price": 578.0,
+      "strategy": "news_event__confirmed__short__1d__v1",
+      "entry_order_id": "261217000510628",
+      "opened_at": 1797491640.2225575,
+      "day": "2026-12-17",
+      "first_seen_day": "2026-12-17"
+    },
+    {
       "kotak_trading_symbol": "ZYDUSLIFE-EQ",
       "symbol": "ZYDUSLIFE.NS",
       "qty": 1,
@@ -33,5 +65,5 @@
       "first_seen_day": "2026-11-09"
     }
   ],
-  "synced_at_utc": "2026-12-16T13:49:59Z"
+  "synced_at_utc": "2026-12-17T09:01:57Z"
 }
