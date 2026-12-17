@@ -196,6 +196,54 @@ _EPF_TABLE = None
 _EFFECTIVE_PFNET_CACHE: dict = {}
 
 
+# ---- B-2036 (user 2026-12-17): updated_pfnet = (backtest net wins + real net wins) / (backtest net losses + real net
+# losses), refreshed from every closed real trade (main._refresh_updated_pfnet). Wherever it is not None it replaces
+# the backtest PFnet in EVERY viability threshold (explorer-stack slots and the floor); None -> the backtest PFnet.
+# Wiring (is_wired) stays on the backtest PFnet. Filled at runtime only; never stored on Metrics.
+UPDATED_PFNET: dict = {}          # registry name -> float
+UPDATED_PFNET_VERSION = [0]       # bumped on every change (viable-stack cache key)
+
+
+def backtest_net_sums(d):
+    """B-2036: (sum_net_win_pct, sum_net_loss_pct, exact) of `d`'s backtest at its product's cost, or None.
+    exact=True: the run's own printed sums (only when the product cost is the 0.8% base they were measured at).
+    Else reconstructed from the same run's pfgross, pfnet, win rate and n (the B-1700 re-pricing algebra: per-trade
+    gross G, L solved at 0.8%, then net at the product's cost, times n). None when the run lacks those inputs."""
+    m = getattr(d, "metrics", None)
+    if m is None or m.pfnet is None:
+        return None
+    c2 = product_cost_pct(getattr(d, "asset_class", None))
+    sw, sl = getattr(m, "sum_net_win_pct", None), getattr(m, "sum_net_loss_pct", None)
+    if sw is not None and sl is not None and c2 == BASE_COST_PCT:
+        return float(sw), float(sl), True
+    try:
+        pfg, pfn, w, n = float(m.pfgross or 0), float(m.pfnet), float(m.win_rate_pct) / 100.0, int(m.n_trades or 0)
+    except (TypeError, ValueError, AttributeError):
+        return None
+    if n <= 0 or not all(math.isfinite(x) for x in (pfg, pfn, w)) or pfg <= 0 or pfg <= pfn or not 0 < w < 1:
+        return None
+    c = BASE_COST_PCT
+    loss = c * (w + pfn * (1 - w)) / (pfg - pfn)
+    gain = pfg * loss
+    win_sum, loss_sum = n * (gain - c2 * w), n * (loss + c2 * (1 - w))
+    if not (math.isfinite(win_sum) and math.isfinite(loss_sum)) or win_sum < 0 or loss_sum < 0:
+        return None
+    return win_sum, loss_sum, False
+
+
+def combine_pfnet(win_sum: float, loss_sum: float):
+    """Pooled PFnet from net sums; 999.0 when nothing lost but something won (the sweep convention), None when empty."""
+    if loss_sum > 0:
+        return round(win_sum / loss_sum, 3)
+    return 999.0 if win_sum > 0 else None
+
+
+def viability_pfnet(d):
+    """B-2036: the PFnet every viability threshold judges `d` by: updated_pfnet when set, else effective_pfnet."""
+    u = UPDATED_PFNET.get(getattr(d, "name", None))
+    return u if u is not None else effective_pfnet(d)
+
+
 PFNET_LIVE_FLOOR = 1.0  # 2026-11-03 user: wiring and viability need PFnet > 1.00 (strict; supersedes 2026-10-14 ">= 1" and 2026-10-11 1.1)
 
 
@@ -246,6 +294,10 @@ class Metrics:
     # market-hours value derived from it (bars * market hours per bar: 1d = TRADING_HOURS_PER_DAY, 1h = 1, 15m = 0.25).
     avg_held_bars: Optional[float] = None
     avg_held_raw_unit: str = ""  # unit of the raw run field the hours were derived from, e.g. "1d bars"
+    # B-2036: the run's exact pooled net sums (sum of winning / |losing| per-trade net returns, in %, at BASE_COST_PCT),
+    # where the run printed them. None = reconstructed from pfgross/pfnet/win rate by backtest_net_sums().
+    sum_net_win_pct: Optional[float] = None
+    sum_net_loss_pct: Optional[float] = None
 
 
 @dataclass(frozen=True)
@@ -269,7 +321,7 @@ class StrategyDef:
             return None
         if VIABLE_STACK_ACTIVE:  # newest explorer stack is the definition (see main._load_viable_overrides)
             return self.name in VIABLE_OVERRIDES
-        return effective_pfnet(self) > floor  # B-1700: at the product's real cost
+        return viability_pfnet(self) > floor  # B-1700: at the product's real cost; B-2036: updated_pfnet when set
 
     def is_wired(self, floor: float = PFNET_LIVE_FLOOR) -> Optional[bool]:
         """B-1344 (user 2026-10-23: "just one condition for wiring, PFnet before tax >= 1, nothing else"): wiring for
@@ -3297,6 +3349,11 @@ def _extend_with_sweeps():
     try:
         import strategy_registry_mcx_mr as _mcxmr
         REGISTRY.extend(_mcxmr.build())
+    except Exception:
+        pass
+    try:  # B-2023: MCX category-sweep cells (pooled PFnet > 1), judged by the real-money viability gate
+        import strategy_registry_mcx_ip as _mcxip
+        REGISTRY.extend(_mcxip.build())
     except Exception:
         pass
     try:

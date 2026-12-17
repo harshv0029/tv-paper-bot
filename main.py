@@ -1158,6 +1158,44 @@ def hydrate_check_counts_from_external() -> tuple[str, dict] | None:
         return None
 
 
+# ---- B-2036 (user 2026-12-17): every closed real trade, for updated_pfnet. An AFTER DELETE trigger on each real
+# position table copies the row that left (strategy, entry, qty) as 'pending'; _resolve_real_closed_trades prices the
+# exit from Kotak's own fills (kotak_fill_ledger) and drops rows that were only rewritten (same row back in the table).
+# One trigger per table catches every exit path (engine exits, exchange SL fills cleared by governance, sweeps).
+REAL_CLOSED_SOURCES = (  # (table, direction, strategy column, symbol column)
+    ("real_positions", "long", "strategy", "symbol"),
+    ("real_positions_short", "short", "strategy", "symbol"),
+    ("real_positions_swing", "long", "strategy", "symbol"),
+    ("real_positions_swing_short", "short", "strategy", "symbol"),
+    ("real_fo_positions", "long", "strategy_tag", "leg_key"),
+)
+
+
+def _init_real_closed_trades(conn) -> None:
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS real_closed_trades (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, src_table TEXT NOT NULL, direction TEXT NOT NULL,
+            strategy_tag TEXT, registry_name TEXT, symbol TEXT, kotak_trading_symbol TEXT, qty REAL,
+            entry_price REAL, entry_order_id TEXT, opened_at REAL, entry_day TEXT, deleted_ts REAL NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending',   -- pending | resolved | unpriced
+            exit_day TEXT, exit_price REAL, cost_pct REAL, net_ret_pct REAL, resolved_ts REAL,
+            UNIQUE (src_table, kotak_trading_symbol, opened_at)
+        )
+        """
+    )
+    for t, d, tag, sym in REAL_CLOSED_SOURCES:
+        try:
+            conn.execute(
+                f"CREATE TRIGGER IF NOT EXISTS trg_rct_{t} AFTER DELETE ON {t} BEGIN "
+                "INSERT OR IGNORE INTO real_closed_trades (src_table, direction, strategy_tag, symbol, "
+                "kotak_trading_symbol, qty, entry_price, entry_order_id, opened_at, entry_day, deleted_ts) "
+                f"VALUES ('{t}', '{d}', OLD.{tag}, OLD.{sym}, OLD.kotak_trading_symbol, OLD.qty, OLD.entry_price, "
+                "OLD.entry_order_id, OLD.opened_at, OLD.day, CAST(strftime('%s','now') AS REAL)); END")
+        except Exception as e:  # noqa: BLE001 - a missing table must never stop init_db
+            print(f"[B-2036] trigger on {t} not created: {e}")
+
+
 def init_db():
     with closing(get_db()) as conn:
         # B-1846 (2026-12-03): WAL so page reads never wait behind a writer (rollback journal blocked readers during
@@ -1355,6 +1393,20 @@ def init_db():
         )
         conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_fno_fut_paper ON fno_fut_paper_trades "
                      "(tag, src_engine, symbol, src_entry_ts)")
+        # B-2023: MCX intraday / swing / multi-day PAPER trades (mcx_intraday.py). Upstash generic mirror + restore.
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS mcx_intraday_paper_trades (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, tag TEXT NOT NULL, family TEXT, variant TEXT, sym TEXT,
+                symbol TEXT NOT NULL, direction TEXT NOT NULL, tf TEXT NOT NULL, category TEXT, atr_k REAL,
+                exit_mode TEXT, pooled_pfnet REAL, status TEXT NOT NULL DEFAULT 'open', sig_bar_ts TEXT NOT NULL,
+                entry_bar_ts TEXT, opened_ts REAL NOT NULL, entry_px REAL NOT NULL, stop_px REAL, state_json TEXT,
+                last_bar_ts TEXT, last_px REAL, close_ts REAL, exit_bar_ts TEXT, exit_px REAL, close_reason TEXT,
+                net_pct REAL
+            )
+            """
+        )
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_mcx_ip_paper ON mcx_intraday_paper_trades (tag, sig_bar_ts)")
         # B-1933: last Telegram trade card sent per real trade (so a restart never re-sends and a change is diffed).
         conn.execute("CREATE TABLE IF NOT EXISTS telegram_cards (key TEXT PRIMARY KEY, card_json TEXT NOT NULL, "
                      "sent_ts REAL NOT NULL, closed INTEGER NOT NULL DEFAULT 0)")
@@ -2278,6 +2330,7 @@ def init_db():
             "CREATE INDEX IF NOT EXISTS idx_rft_leg_ts ON real_fo_trades (leg_key, ts)",
         ):
             conn.execute(_ix_sql)
+        _init_real_closed_trades(conn)  # B-2036
         conn.commit()
 
 
@@ -17708,7 +17761,11 @@ def _names_meeting_criteria(crit: dict) -> set:
     qualifies (or a changed metric disqualifies) with no re-save. Missing hold hours fails a max-hold limit."""
     import strategy_registry as sr
     out = set()
+    upd = sr.UPDATED_PFNET
     for d, m, epf in sr.effective_pfnet_table():  # B-1700: PFnet at the product's real cost, precomputed
+        u = upd.get(d.name) if upd else None
+        if u is not None:
+            epf = u  # B-2036: updated_pfnet (backtest + real trades) replaces the backtest PFnet when set
         if not (crit["pf_min"] <= epf <= crit["pf_max"]):
             continue
         if (m.n_trades or 0) < crit["min_trades"]:
@@ -17799,7 +17856,7 @@ def _sr_effective_pfnet(strat):
     if strat is None:
         return None
     import strategy_registry as sr
-    return sr.effective_pfnet(strat)
+    return sr.viability_pfnet(strat)  # B-2036: updated_pfnet when set
 
 
 def _slot_fail_factors(crit: dict, m, pf=None) -> list:
@@ -17851,6 +17908,138 @@ def _registry_entry(registry_name: str):
 _REGISTRY_INDEX: dict = {}
 
 
+# ---- B-2036 updated_pfnet: price closed real trades (Kotak fills), then pool them with each strategy's backtest ----
+UPDATED_PFNET_PASS_SECONDS = 300
+UPDATED_PFNET_UNPRICED_AFTER_S = 26 * 3600  # no closing fill in Kotak's ledger by then -> 'unpriced' (never counted)
+_updated_pfnet_last_ts = 0.0
+_UPDATED_PFNET_STATUS: dict = {"rows": {}, "refreshed_ts": None, "error": None}
+
+
+def _registry_name_for_real_tag(tag) -> str | None:
+    """The registry name a real position's strategy tag is judged under (same map the viability gate uses)."""
+    t = str(tag or "")
+    if not t:
+        return None
+    if t.startswith(MCX_IP_REAL_PREFIX):
+        t = t[len(MCX_IP_REAL_PREFIX):]
+    name = _STRATEGY_TAG_TO_REGISTRY_NAME.get(t)
+    if name:
+        return name
+    return t if _registry_entry(t) is not None else None
+
+
+def _resolve_real_closed_trades(conn, now_ts: float | None = None) -> dict:
+    """Price every 'pending' closed real trade from Kotak's own fills on its exit day (kotak_fill_ledger, source
+    kotak_positions): long -> sell side average, short -> buy side average. A row whose position is back in its table
+    (same symbol + opened_at: a rewrite or restore, not a close) is deleted. Net return % = direction-signed price move
+    minus the strategy's product cost (strategy_registry.product_cost_pct, as effective_pfnet uses)."""
+    import strategy_registry as sr
+    now_ts = time.time() if now_ts is None else now_ts
+    out = {"resolved": 0, "rewrite": 0, "unpriced": 0, "waiting": 0}
+    src = {t: sym for t, _d, _tag, sym in REAL_CLOSED_SOURCES}
+    for r in conn.execute("SELECT * FROM real_closed_trades WHERE status = 'pending' ORDER BY id").fetchall():
+        r = dict(r)
+        t = r["src_table"]
+        if t in src and conn.execute(f"SELECT 1 FROM {t} WHERE kotak_trading_symbol IS ? AND opened_at IS ? LIMIT 1",
+                                     (r["kotak_trading_symbol"], r["opened_at"])).fetchone():
+            conn.execute("DELETE FROM real_closed_trades WHERE id = ?", (r["id"],))
+            out["rewrite"] += 1
+            continue
+        exit_day = (dt.datetime.fromtimestamp(float(r["deleted_ts"]), dt.timezone.utc)
+                    + dt.timedelta(minutes=IST_OFFSET_MIN)).strftime("%Y-%m-%d")
+        side_q, side_a = ("sell_qty", "sell_amt") if r["direction"] == "long" else ("buy_qty", "buy_amt")
+        f = conn.execute(f"SELECT SUM({side_q}), SUM({side_a}) FROM kotak_fill_ledger WHERE day = ? AND trdsym = ? "
+                         "AND source = 'kotak_positions'", (exit_day, r["kotak_trading_symbol"] or "")).fetchone()
+        q, a = (float(f[0] or 0), float(f[1] or 0)) if f else (0.0, 0.0)
+        entry = float(r["entry_price"] or 0)
+        name = _registry_name_for_real_tag(r["strategy_tag"])
+        if q > 0 and a > 0 and entry > 0:
+            exit_px = a / q
+            sign = 1.0 if r["direction"] == "long" else -1.0
+            strat = _registry_entry(name) if name else None
+            cost = sr.product_cost_pct(getattr(strat, "asset_class", None)) if strat is not None else sr.BASE_COST_PCT
+            ret = round(sign * (exit_px / entry - 1.0) * 100.0 - cost, 4)
+            conn.execute("UPDATE real_closed_trades SET status='resolved', registry_name=?, exit_day=?, exit_price=?, "
+                         "cost_pct=?, net_ret_pct=?, resolved_ts=? WHERE id=?",
+                         (name, exit_day, round(exit_px, 4), cost, ret, now_ts, r["id"]))
+            out["resolved"] += 1
+        elif now_ts - float(r["deleted_ts"]) > UPDATED_PFNET_UNPRICED_AFTER_S:
+            conn.execute("UPDATE real_closed_trades SET status='unpriced', registry_name=?, exit_day=?, resolved_ts=? "
+                         "WHERE id=?", (name, exit_day, now_ts, r["id"]))
+            out["unpriced"] += 1
+        else:
+            out["waiting"] += 1
+    conn.commit()
+    return out
+
+
+def _refresh_updated_pfnet(conn) -> dict:
+    """updated_pfnet per registry name = (backtest net wins + real net wins) / (backtest net losses + real net
+    losses), over every resolved real trade. Backtest sums: strategy_registry.backtest_net_sums (the run's exact sums,
+    else reconstructed, flagged exact=False). A strategy whose backtest sums cannot be derived keeps updated_pfnet None
+    (the backtest PFnet stays the judge) and shows reason no_backtest_sums."""
+    import strategy_registry as sr
+    agg: dict = {}
+    for name, ret in conn.execute("SELECT registry_name, net_ret_pct FROM real_closed_trades "
+                                  "WHERE status = 'resolved' AND registry_name IS NOT NULL").fetchall():
+        a = agg.setdefault(name, {"n": 0, "win": 0.0, "loss": 0.0})
+        a["n"] += 1
+        if ret > 0:
+            a["win"] += ret
+        else:
+            a["loss"] += -ret
+    new, rows = {}, {}
+    for name, a in agg.items():
+        strat = _registry_entry(name)
+        sums = sr.backtest_net_sums(strat) if strat is not None else None
+        row = {"real_n": a["n"], "real_win_pct": round(a["win"], 4), "real_loss_pct": round(a["loss"], 4),
+               "backtest_pfnet": sr.effective_pfnet(strat) if strat is not None else None, "updated_pfnet": None}
+        if sums is None:
+            row["reason"] = "no_backtest_sums" if strat is not None else "not_in_registry"
+        else:
+            bw, bl, exact = sums
+            row.update(backtest_win_pct=round(bw, 4), backtest_loss_pct=round(bl, 4), backtest_sums_exact=exact,
+                       updated_pfnet=sr.combine_pfnet(bw + a["win"], bl + a["loss"]))
+            if row["updated_pfnet"] is not None:
+                new[name] = row["updated_pfnet"]
+        rows[name] = row
+    if new != sr.UPDATED_PFNET:
+        sr.UPDATED_PFNET.clear()
+        sr.UPDATED_PFNET.update(new)
+        sr.UPDATED_PFNET_VERSION[0] += 1
+    _UPDATED_PFNET_STATUS.update(rows=rows, refreshed_ts=time.time(), error=None)
+    return rows
+
+
+def _updated_pfnet_tick(conn) -> None:
+    """Scheduler hook (inside _fo_tick_steps), every UPDATED_PFNET_PASS_SECONDS. Never raises."""
+    global _updated_pfnet_last_ts
+    if time.time() - _updated_pfnet_last_ts < UPDATED_PFNET_PASS_SECONDS:
+        return
+    _updated_pfnet_last_ts = time.time()
+    try:
+        _resolve_real_closed_trades(conn)
+        _refresh_updated_pfnet(conn)
+    except Exception as e:  # noqa: BLE001
+        _UPDATED_PFNET_STATUS["error"] = str(e)[:300]
+        print(f"[B-2036] updated_pfnet pass failed: {e}")
+
+
+@app.get("/updated-pfnet")
+def get_updated_pfnet():
+    """B-2036: per strategy, backtest PFnet, real closed-trade sums and updated_pfnet (the value viability now uses).
+    No account data, no order ids."""
+    with closing(get_db()) as conn:
+        counts = {r[0]: r[1] for r in conn.execute(
+            "SELECT status, COUNT(*) FROM real_closed_trades GROUP BY status").fetchall()}
+        recent = [dict(r) for r in conn.execute(
+            "SELECT src_table, direction, strategy_tag, registry_name, kotak_trading_symbol, qty, entry_price, "
+            "exit_day, exit_price, net_ret_pct, status FROM real_closed_trades ORDER BY id DESC LIMIT 50").fetchall()]
+    return {"strategies": _UPDATED_PFNET_STATUS["rows"], "in_use": len(__import__("strategy_registry").UPDATED_PFNET),
+            "counts": counts, "recent": recent, "refreshed_ts": _UPDATED_PFNET_STATUS["refreshed_ts"],
+            "error": _UPDATED_PFNET_STATUS["error"]}
+
+
 def _load_viable_overrides() -> set:
     """Refresh strategy_registry.VIABLE_OVERRIDES from the (Upstash-mirrored) newest stack entry; never raises.
     The entry's 3-factor criteria (PFnet range, min sample, max hold) are re-derived against the registry's stored
@@ -17870,7 +18059,7 @@ def _load_viable_overrides() -> set:
             row = c.execute("SELECT names, label FROM strategy_viable_stack ORDER BY id DESC LIMIT 1").fetchone()
         # B-1348: the scan calls this per tag per symbol; re-deriving the criteria over the ~41k-entry registry each time
         # saturated Render's CPU. Same result, recomputed only when the stack row or the registry list changes.
-        key = (tuple(row) if row else None, id(sr.REGISTRY), len(sr.REGISTRY))
+        key = (tuple(row) if row else None, id(sr.REGISTRY), len(sr.REGISTRY), sr.UPDATED_PFNET_VERSION[0])  # B-2036
         if _VIABLE_OVERRIDES_CACHE.get("key") == key:
             names = _VIABLE_OVERRIDES_CACHE["names"]
             admit = _VIABLE_OVERRIDES_CACHE["admit"]
@@ -21766,8 +21955,11 @@ def _single_leg_entry_closed(segment, now=None) -> bool:
 
 def _single_leg_must_exit_today(row, now=None) -> bool:
     """B-1951: True when an open single-leg option must be sold now: it was bought on an earlier day (never carried
-    forward), or its exchange's same-day exit minute has come."""
+    forward), or its exchange's same-day exit minute has come. B-2023: an MCX swing / multi-day cell's leg is held
+    until its paper twin closes (no same-day exit); an MCX intraday cell's leg keeps the same-day exit."""
     now = now or ist_now()
+    if _mcx_ip_leg_holds(row):
+        return False
     if str(row["day"] or "") < now.strftime("%Y-%m-%d"):
         return True
     m = now.hour * 60 + now.minute
@@ -21778,6 +21970,12 @@ def _option_pool_allows(strategy_tag: str | None, right: str | None = None) -> b
     """B-1314 (user 2026-10-21): a single-leg option position may only be opened by an option strategy or an
     intraday buy strategy. B-1951 (user 2026-12-10): a swing strategy may also buy a CE and a short-sell strategy a PE
     (`right` = 'call' / 'put'). Futures / bidirectional-only strategies stay excluded; unrecognised tags fail closed."""
+    _ipc = _MCX_IP_REAL_CELLS.get(strategy_tag or "")
+    if _ipc is not None:
+        # B-2023 (user 2026-12-17 "holding or selling depends on the strategy which fired its entry"): an MCX
+        # category-sweep cell buys a CE when long and a PE when short, swing / multi-day included (held until its paper
+        # twin closes). Overrides B-1970 for these MCX cells only; viability, sizing and the SL are unchanged.
+        return right == ("put" if _ipc.get("dir") == "short" else "call")
     registry_name = _STRATEGY_TAG_TO_REGISTRY_NAME.get(strategy_tag or "")
     if not registry_name and (strategy_tag or "") in _FNO_MOMO_STATES:
         registry_name = strategy_tag  # B-1799: a View 6 tag is its own registry name (registered OPTIONS)
@@ -22281,6 +22479,8 @@ def _sync_real_fo_option_sl(conn, leg_key: str, reason: str = "trailing sync") -
     row = conn.execute("SELECT * FROM real_fo_positions WHERE leg_key = ?", (leg_key,)).fetchone()
     if not row or not str(row["strategy_tag"]).startswith(("single_leg_", "strike_setup_")):
         return "not_option_leg"
+    if _mcx_ip_leg_holds(row) and not _mcx_session_live():
+        return "mcx_closed_hold"  # B-2023: carried MCX leg; MCX is shut, its SL is re-placed by this pass after 09:00 IST
     sym = row["kotak_trading_symbol"]
     st = kotak_real_fo_orders.fetch_kotak_option_state(sym)
     if not st["ok"]:
@@ -22686,6 +22886,318 @@ def _run_mcx_daily_scan(conn, force: bool = False):
         _persist_strategy_scan_counts(conn)  # B-1282: MCX counts survive a restart
     except Exception:
         pass
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# B-2023 (user 2026-12-16 "Build the remaining now"): MCX intraday buy / short / swing / multi-day engine.
+# Cells = docs/mcx_intraday_cells.json (pooled PFnet > 1.00 from the MCX category sweep, scripts/gen_mcx_intraday_cells.py).
+# Signal + exit logic is the sweep's own (mcx_intraday.py), run bar by bar on completed COMEX-proxy bars (Yahoo via
+# fetch_ohlc), MCX session 09:00-23:30 IST weekdays. The paper trade is the twin of the real leg.
+# REAL (user 2026-12-17 "It is not paper only for mcx ... wired for real money trading"; "holding or selling depends on
+# strategy which fired its entry"): when a paper trade opens on its entry bar, the same cell buys 1 lot of the MCX option
+# (CE long / PE short) through _maybe_place_real_fo_option_entry: ALL TRADING + F&O switch, the viability gate (registry
+# row per cell, strategy_registry_mcx_ip.py), B-1952 single-leg cash budget and daily risk cap, trailing SL. The leg is
+# sold when its paper twin closes; an intraday cell's leg also keeps the B-1951 same-day exit, a swing / multi-day leg is
+# carried (NRML) and its SL re-placed after the 09:00 IST open. B-2018 risk settings unchanged.
+import mcx_intraday as _mcx_ip
+
+MCX_IP_REAL_PREFIX = "single_leg_mcx_ip_"  # starts with single_leg_mcx_: index-mirror exits never touch it
+_MCX_IP_REAL_CELLS: dict = {}  # tag -> cell, for the option pool and hold rule
+_MCX_IP_SEEN: dict = {}        # tag -> (last completed bar, next bar open?) : evaluate once per new bar
+
+
+def _mcx_ip_load_real_cells():
+    _MCX_IP_REAL_CELLS.clear()
+    for _c in _mcx_ip.load_cells():
+        _MCX_IP_REAL_CELLS[_c["tag"]] = _c
+        _STRATEGY_TAG_TO_REGISTRY_NAME.setdefault(_c["tag"], _c["tag"])  # registry row = the tag itself
+
+
+_mcx_ip_load_real_cells()
+
+
+def _mcx_ip_leg_holds(row) -> bool:
+    """True for a real leg opened by a B-2023 swing / multi-day MCX cell (carried until the paper twin closes)."""
+    try:
+        tag = str(row["strategy_tag"] or "")
+    except Exception:  # noqa: BLE001
+        return False
+    if not tag.startswith(MCX_IP_REAL_PREFIX):
+        return False
+    cell = _MCX_IP_REAL_CELLS.get(tag[len(MCX_IP_REAL_PREFIX):])
+    return cell is not None and not _mcx_ip.is_intraday(cell)  # unknown cell: same-day exit (fail safe)
+
+
+def _mcx_session_live(now=None) -> bool:
+    """MCX trading session (weekdays 09:00 IST to the day's close, B-2020 aware)."""
+    now = now or ist_now()
+    m = now.hour * 60 + now.minute
+    return now.weekday() < 5 and 9 * 60 <= m < _single_leg_mcx_exit_min(now) + SINGLE_LEG_MCX_EXIT_BEFORE_CLOSE
+
+
+def _mcx_ip_real_open(conn, cell: dict, ebar, now) -> None:
+    """Real twin of a paper open. Only on the entry bar itself (a late paper open after a restart never buys)."""
+    import pandas as _pd
+    tag = cell["tag"]
+    right = "put" if cell["dir"] == "short" else "call"
+    fo_u = _REAL_OPTION_UNDERLYING.get(cell["symbol"])
+    if not fo_u:
+        return
+    leg_key = f"{fo_u}:{right.upper()}"
+    bar_min = _mcx_ip.BAR_MIN[cell["tf"]]
+    if now.replace(tzinfo=None) - _pd.Timestamp(ebar).to_pydatetime() > dt.timedelta(minutes=bar_min):
+        _log_real_fo_attempt(conn, leg_key, "B", "skipped_stale_signal", detail=f"strategy_tag={tag}; entry bar {ebar} passed")
+        return
+    if not _switch_allows_entries(conn):
+        _log_real_fo_attempt(conn, leg_key, "B", "skipped_switch_off", detail=f"strategy_tag={tag}")
+        return
+    spot = _mcx_inr_spot(fo_u)
+    if spot is None:
+        _log_real_fo_attempt(conn, leg_key, "B", "skipped_no_inr_spot", detail=f"strategy_tag={tag}")
+        return
+    _maybe_place_real_fo_option_entry(conn, cell["symbol"], spot, tag, right, tag_col=MCX_IP_REAL_PREFIX + tag)
+
+
+def _mcx_ip_real_close(conn, cell: dict, why: str) -> None:
+    """Sell the real leg this cell opened (engine ownership: only its own tag) when the paper twin closes."""
+    fo_u = _REAL_OPTION_UNDERLYING.get(cell["symbol"])
+    if not fo_u:
+        return
+    right = "PUT" if cell["dir"] == "short" else "CALL"
+    row = conn.execute("SELECT * FROM real_fo_positions WHERE leg_key = ? AND strategy_tag = ?",
+                       (f"{fo_u}:{right}", MCX_IP_REAL_PREFIX + cell["tag"])).fetchone()
+    if row is not None:
+        _close_real_fo_option_leg(conn, row, f"B-2023 {cell['tag']}: paper twin closed ({why}), exit")
+
+_MCX_IP_TABLE = "mcx_intraday_paper_trades"
+MCX_IP_PASS_SECONDS = 60
+_MCX_IP_HEALTH: dict = {"pass_started_ts": None, "pass_done_ts": None, "cells": 0, "opened": 0, "closed": 0,
+                        "last_error": None, "skipped_unhydrated": 0, "fetch_errors": 0}
+_MCX_IP_DECIDED: dict = {}  # (tag, signal bar) -> opened / skipped_* (each signal judged once)
+_MCX_IP_SKIPS: list = []    # recent skip records (never silent), newest last, capped
+_MCX_IP_SPECS = None
+_MCX_IP_FRAME_CACHE: dict = {}  # (symbol, tf) -> (bar bucket, frame): at most 4 symbols x 5 tfs, replaced per bar
+_mcx_ip_last_pass_ts = 0.0
+
+
+def _mcx_ip_table_ready() -> bool:
+    if not (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN) or _MCX_IP_TABLE in _generic_mirror_hydrated:
+        return True
+    try:
+        hydrate_generic_tables_from_external(only={_MCX_IP_TABLE})
+    except Exception as e:  # noqa: BLE001
+        print(f"[MCX_IP] table restore retry failed (non-fatal): {str(e)[:160]}")
+    return _MCX_IP_TABLE in _generic_mirror_hydrated
+
+
+def _mcx_ip_skip(tag: str, sig_ts: str, why: str, detail: str = "") -> None:
+    _MCX_IP_DECIDED[(tag, sig_ts)] = why
+    _MCX_IP_SKIPS.append({"ts": time.time(), "tag": tag, "signal_bar": sig_ts, "reason": why, "detail": detail[:160]})
+    del _MCX_IP_SKIPS[:-300]
+
+
+def _mcx_ip_frame(symbol: str, tf: str):
+    """Session-shaped bars exactly as the sweep builds them (IST naive index; 4h from 1h; 1d prep)."""
+    iv, per = _mcx_ip.LIVE_FETCH[tf]
+    raw = fetch_ohlc(symbol, per, iv)
+    df = raw.set_index("Date")[["Open", "High", "Low", "Close", "Volume"]]
+    sw = _mcx_ip.sweep()
+    if tf == "1d":
+        return sw.prep_daily(df)
+    df = sw.session_filter(df)
+    return sw.resample_4h(df) if tf == "4h" else df
+
+
+def _mcx_ip_completed(df, tf: str, now_naive):
+    """Drop the still-forming bar: intraday bars whose end is after now; daily bars dated today or later."""
+    if tf == "1d":
+        return df[df.index < now_naive.replace(hour=0, minute=0, second=0, microsecond=0)]
+    import pandas as _pd
+    return df[df.index + _pd.Timedelta(minutes=_mcx_ip.BAR_MIN[tf]) <= now_naive]
+
+
+def _mcx_ip_advance(conn, cell: dict, row, src, flag, now_ts: float) -> bool:
+    """Step an open paper trade over every completed bar after its last processed bar. True when it closed."""
+    st = json.loads(row["state_json"])
+    last = str(row["last_bar_ts"])
+    rule = None
+    if flag is not None:
+        rule = {str(ts): bool(v) for ts, v in zip(src.index, flag)}
+    o_, h_, l_, c_ = (src[x].to_numpy(float) for x in ("Open", "High", "Low", "Close"))
+    d = cell["dir"]
+    for i, ts in enumerate(src.index):
+        sts = str(ts)
+        if sts <= last:
+            continue
+        x, why = _mcx_ip.step_bar(cell, st, o_[i], h_[i], l_[i], c_[i], ts, rule.get(sts) if rule else None)
+        last = sts
+        if x is not None:
+            net = _mcx_ip.net_ret(st["e"], x, ROUND_TRIP_COST_PCT / 100)
+            conn.execute(f"UPDATE {_MCX_IP_TABLE} SET status = 'closed', close_ts = ?, exit_bar_ts = ?, exit_px = ?, "
+                         "close_reason = ?, net_pct = ?, state_json = ?, last_bar_ts = ?, last_px = ? WHERE id = ?",
+                         (now_ts, sts, _mcx_ip.to_real(x, d), why, round(100 * net, 4), json.dumps(st), sts,
+                          _mcx_ip.to_real(x, d), row["id"]))
+            _MCX_IP_HEALTH["closed"] += 1
+            try:
+                _mcx_ip_real_close(conn, cell, why)
+            except Exception as e:  # noqa: BLE001
+                print(f"[MCX_IP] real close {cell['tag']} failed (non-fatal; the leg's own SL/expiry rules still run): {e}")
+            return True
+    if last != str(row["last_bar_ts"]):
+        conn.execute(f"UPDATE {_MCX_IP_TABLE} SET state_json = ?, last_bar_ts = ?, stop_px = ?, last_px = ? WHERE id = ?",
+                     (json.dumps(st), last, _mcx_ip.to_real(st["stop"], d), _mcx_ip.to_real(float(c_[-1]), d),
+                      row["id"]))
+    return False
+
+
+def _mcx_ip_step(conn, now=None, now_ts=None, frames=None) -> dict:
+    """One pass over every wired cell: advance open paper trades, then open on a fresh last-bar signal."""
+    global _MCX_IP_SPECS
+    now = now or ist_now()
+    now_ts = now_ts or time.time()
+    now_naive = now.replace(tzinfo=None)
+    cells = _mcx_ip.load_cells()
+    _MCX_IP_HEALTH["cells"] = len(cells)
+    out = {"opened": 0, "closed": 0, "cells": len(cells)}
+    if not cells:
+        return out
+    if _MCX_IP_SPECS is None:
+        _MCX_IP_SPECS = _mcx_ip.family_specs(sys.modules[__name__])
+    sw = _mcx_ip.sweep()
+    frames = {} if frames is None else frames
+
+    def frame(sym, tf):
+        if (sym, tf) not in frames:
+            # one Yahoo fetch per (symbol, tf) per new bar (2 min after the bar boundary), not one per pass
+            mins = now.hour * 60 + now.minute
+            bucket = now.strftime("%Y-%m-%d") if tf == "1d" else (
+                f"{now:%Y-%m-%d}:{max(0, mins - 2) // min(_mcx_ip.BAR_MIN[tf], 60)}")
+            hit = _MCX_IP_FRAME_CACHE.get((sym, tf))
+            if hit and hit[0] == bucket:
+                frames[(sym, tf)] = hit[1]
+                return hit[1]
+            try:
+                frames[(sym, tf)] = _mcx_ip_frame(sym, tf)
+                _MCX_IP_FRAME_CACHE[(sym, tf)] = (bucket, frames[(sym, tf)])
+            except Exception as e:  # noqa: BLE001
+                _MCX_IP_HEALTH["fetch_errors"] += 1
+                frames[(sym, tf)] = None
+                print(f"[MCX_IP] fetch {sym} {tf} failed (non-fatal): {str(e)[:120]}")
+        return frames[(sym, tf)]
+
+    for cell in cells:
+        tag, tf = cell["tag"], cell["tf"]
+        try:
+            full = frame(cell["symbol"], tf)
+            if full is None:
+                continue
+            comp = _mcx_ip_completed(full, tf, now_naive)
+            if len(comp) < sw.MIN_BARS:
+                continue
+            seen = (str(comp.index[-1]), bool((full.index > comp.index[-1]).any()))
+            if _MCX_IP_SEEN.get(tag) == seen:
+                continue  # once per new completed bar (and once more when the entry bar opens)
+            _MCX_IP_SEEN[tag] = seen
+            if cell["family"] == "chan_gap":
+                daily = frame(cell["symbol"], "1d")
+                sw.CTX["daily"] = _mcx_ip_completed(daily, "1d", now_naive) if daily is not None else None
+            fired, src, flag = _mcx_ip.evaluate(_MCX_IP_SPECS, cell, comp)
+            row = conn.execute(f"SELECT * FROM {_MCX_IP_TABLE} WHERE tag = ? AND status = 'open'", (tag,)).fetchone()
+            if row is not None:
+                if _mcx_ip_advance(conn, cell, row, src, flag, now_ts):
+                    out["closed"] += 1
+                else:
+                    continue  # one position per cell (sweep: one at a time)
+            if not fired:
+                continue
+            sig_ts = str(comp.index[-1])
+            if (tag, sig_ts) in _MCX_IP_DECIDED:
+                continue
+            if conn.execute(f"SELECT 1 FROM {_MCX_IP_TABLE} WHERE tag = ? AND sig_bar_ts = ?", (tag, sig_ts)).fetchone():
+                _MCX_IP_DECIDED[(tag, sig_ts)] = "opened"
+                continue
+            after = full[full.index > comp.index[-1]]
+            if after.empty:
+                continue  # entry is the next bar's open; wait for it (not decided yet)
+            ebar = after.index[0]
+            if _mcx_ip.is_intraday(cell) and (ebar.normalize() != comp.index[-1].normalize()
+                                             or not _mcx_ip.entry_bar_ok(ebar, tf)):
+                _mcx_ip_skip(tag, sig_ts, "skipped_session_window", f"entry bar {ebar} outside 09:00-22:30 / next day")
+                continue
+            a = _mcx_ip.atr_last(src)
+            e_real = float(after["Open"].iloc[0])
+            if not (a == a and e_real > 0):
+                _mcx_ip_skip(tag, sig_ts, "skipped_no_atr_or_price")
+                continue
+            e_t = 1.0 / e_real if cell["dir"] == "short" else e_real
+            st = _mcx_ip.new_state(cell, e_t, a)
+            conn.execute(
+                f"INSERT OR IGNORE INTO {_MCX_IP_TABLE} (tag, family, variant, sym, symbol, direction, tf, category, "
+                "atr_k, exit_mode, pooled_pfnet, status, sig_bar_ts, entry_bar_ts, opened_ts, entry_px, stop_px, "
+                "state_json, last_bar_ts, last_px) VALUES (?,?,?,?,?,?,?,?,?,?,?,'open',?,?,?,?,?,?,?,?)",
+                (tag, cell["family"], cell["variant"], cell.get("sym"), cell["symbol"], cell["dir"], tf,
+                 cell.get("category"), float(cell["atr_k"]), cell["exit"], float(cell["pooled_pfnet"]), sig_ts,
+                 str(ebar), now_ts, e_real, _mcx_ip.to_real(st["stop"], cell["dir"]), json.dumps(st), sig_ts, e_real))
+            _MCX_IP_DECIDED[(tag, sig_ts)] = "opened"
+            _MCX_IP_HEALTH["opened"] += 1
+            out["opened"] += 1
+            conn.commit()
+            try:
+                _mcx_ip_real_open(conn, cell, ebar, now)
+            except Exception as e:  # noqa: BLE001
+                print(f"[MCX_IP] real open {tag} failed (non-fatal): {e}")
+        except Exception as e:  # noqa: BLE001
+            _MCX_IP_SEEN.pop(tag, None)  # re-evaluate this bar on the next pass
+            _MCX_IP_HEALTH["last_error"] = f"{tag}: {str(e)[:160]}"
+            print(f"[MCX_IP] {tag} failed (non-fatal): {str(e)[:160]}")
+    conn.commit()
+    return out
+
+
+def _mcx_ip_tick(conn) -> None:
+    """Scheduler hook (inside _fo_tick_steps). MCX session weekdays 09:00-23:45 IST, once a minute. Never raises."""
+    global _mcx_ip_last_pass_ts
+    now = ist_now()
+    mins = now.hour * 60 + now.minute
+    if now.weekday() >= 5 or not (_mcx_ip.SESSION_OPEN_MIN <= mins <= _mcx_ip.SESSION_END_MIN + 15):
+        return
+    if time.time() - _mcx_ip_last_pass_ts < MCX_IP_PASS_SECONDS:
+        return
+    _mcx_ip_last_pass_ts = time.time()
+    _MCX_IP_HEALTH["pass_started_ts"] = time.time()
+    try:
+        if not _mcx_ip_table_ready():
+            _MCX_IP_HEALTH["skipped_unhydrated"] += 1
+            return
+        _mcx_ip_step(conn, now=now)
+    except Exception as e:  # noqa: BLE001
+        _MCX_IP_HEALTH["last_error"] = str(e)[:200]
+        print(f"[MCX_IP] paper pass failed (non-fatal): {str(e)[:200]}")
+    finally:
+        _MCX_IP_HEALTH["pass_done_ts"] = time.time()
+
+
+@app.get("/mcx-intraday-paper")
+def mcx_intraday_paper(limit: int = 100):
+    """B-2023 MCX engine: wired cells, open paper twins, real legs (leg + tag only), closed trades, summary, skips.
+    No account data, no order ids."""
+    with closing(get_db()) as conn:
+        cols = ("id, tag, family, sym, direction, tf, category, atr_k, exit_mode, pooled_pfnet, status, sig_bar_ts, "
+                "entry_bar_ts, entry_px, stop_px, last_px, exit_bar_ts, exit_px, close_reason, net_pct")
+        opened = [dict(r) for r in conn.execute(f"SELECT {cols} FROM {_MCX_IP_TABLE} WHERE status = 'open' ORDER BY id")]
+        closed = [dict(r) for r in conn.execute(
+            f"SELECT {cols} FROM {_MCX_IP_TABLE} WHERE status = 'closed' ORDER BY id DESC LIMIT ?",
+            (max(1, min(int(limit), 500)),))]
+        agg = conn.execute(f"SELECT COUNT(*), SUM(net_pct > 0), SUM(net_pct) FROM {_MCX_IP_TABLE} "
+                           "WHERE status = 'closed'").fetchone()
+        real = [{"leg": r["leg_key"], "tag": str(r["strategy_tag"])[len(MCX_IP_REAL_PREFIX):], "day": r["day"],
+                 "held_overnight_rule": _mcx_ip_leg_holds(r)}
+                for r in conn.execute("SELECT * FROM real_fo_positions WHERE strategy_tag LIKE ?", (MCX_IP_REAL_PREFIX + "%",))]
+    n = int(agg[0] or 0)
+    return {"paper_only": False, "real_legs": real, "health": dict(_MCX_IP_HEALTH), "cells_wired": len(_mcx_ip.load_cells()),
+            "summary": {"closed": n, "win_pct": round(100 * float(agg[1] or 0) / n, 1) if n else None,
+                        "sum_net_pct": round(float(agg[2] or 0), 3)},
+            "open": opened, "closed": closed, "skips": _MCX_IP_SKIPS[-50:]}
 
 
 def _run_fo_strike_setup_scan(conn):
@@ -27096,6 +27608,8 @@ _GENERIC_MIRROR_TABLES = (
     "fno_ml_paper_trades",  # B-1801 View 7 (paper only)
     "fno_ml_viability",  # B-1801 View 7 slots
     "fno_fut_paper_trades",  # B-1930 Views 8/9 (paper only)
+    "mcx_intraday_paper_trades",  # B-2023 MCX intraday/swing paper twins (real legs live in real_fo_positions)
+    "real_closed_trades",  # B-2036 closed real trades feeding updated_pfnet
     "telegram_cards",  # B-1933 last Telegram trade card per real trade
     "corporate_action_applied",  # B-1765: once-only bonus/split re-base journal (a re-apply would halve stops twice)
 )
@@ -31190,7 +31704,7 @@ def _dp_charge_verdict(strategy, qty, price) -> dict | None:
     if name in sr.VIABLE_OVERRIDES:
         return None  # user override: "without any restriction"
     try:
-        base_pf = sr.effective_pfnet(strat)  # B-1700: at the product's real cost
+        base_pf = sr.viability_pfnet(strat)  # B-1700: at the product's real cost; B-2036: updated_pfnet when set
         if base_pf is None or float(base_pf) <= 1.0:
             return None  # not viable at base cost: _is_strategy_viable_for_real_money owns that rejection
     except (TypeError, ValueError):
@@ -37347,6 +37861,8 @@ def _fo_tick_steps():
     real_on = is_real_fo_trading_enabled()
     steps = [_maybe_sync_real_fo_option_stop_losses] if real_on else []
     steps.append(_run_mcx_daily_scan)  # B-1282: first, so the slow strike scan can never starve it (futures counted 1 scan/day); entries gated inside
+    steps.append(_mcx_ip_tick)  # B-2023 MCX intraday/swing engine: paper twin + real legs via the F&O gates (1 pass/min)
+    steps.append(_updated_pfnet_tick)  # B-2036: price closed real trades, refresh updated_pfnet (every 5 min)
     steps.append(_run_fo_strike_setup_scan)
     if real_on:
         steps += [_run_index_band_sampler, _run_index_swing_option_scan]

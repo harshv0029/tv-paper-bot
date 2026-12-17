@@ -172,7 +172,8 @@ def test_port_is_unwired():
     src = open(os.path.join(ROOT, "main.py")).read()
     # defined once, never called from main.py outside the port's own functions
     assert src.count("minervini_lab_simulate_trade(") == 1
-    assert "minervini_lab" not in str(m._STRATEGY_TAG_TO_REGISTRY_NAME)
+    # B-2023: MCX real-money cells run in their own engine (mcx_intraday.py), not this port
+    assert "minervini_lab" not in str({k: v for k, v in m._STRATEGY_TAG_TO_REGISTRY_NAME.items() if k not in m._MCX_IP_REAL_CELLS})
 
 
 def test_stopout_cluster_no_lookahead_ignores_trades_still_open():
