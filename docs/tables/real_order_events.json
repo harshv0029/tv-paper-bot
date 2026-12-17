@@ -176567,7 +176567,19 @@
    "prev_state": "resting",
    "new_state": "filled @ Rs830.60",
    "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=B qty=9"
+  },
+  {
+   "id": 28903,
+   "ts": 1797481322.9419167,
+   "symbol": "CGPOWER.NS",
+   "kotak_trading_symbol": null,
+   "leg": "short_cover",
+   "event": "skipped_no_real_row",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "no real short row in this app; no order sent",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-17T04:16:26Z"
+ "synced_at_utc": "2026-12-17T04:22:13Z"
 }
