@@ -177371,7 +177371,19 @@
    "prev_state": "queued at open",
    "new_state": "expired",
    "detail": "reason: queued trigger was not placed before its session ended | swing sector_rotation__momentum_n200__long__1d__atr6d0_h20_l1_n5__v1: skipped_session_ended: session 2026-12-17 ended unplaced; last: never replayed"
+  },
+  {
+   "id": 28970,
+   "ts": 1797502754.1830573,
+   "symbol": "LICHSGFIN.NS",
+   "kotak_trading_symbol": "LICHSGFIN-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"news_event__confirmed__short__1d__v1\", \"opened_at\": 1797491640.2225575, \"day\": \"2026-12-17\", \"entry_price\": 565.1, \"stop_loss\": null, \"qty\": 1}}"
   }
  ],
- "synced_at_utc": "2026-12-17T10:03:56Z"
+ "synced_at_utc": "2026-12-17T10:19:26Z"
 }
