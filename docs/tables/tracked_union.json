@@ -33,20 +33,20 @@
    "symbol": "ADANIPORTS.NS"
   },
   {
-   "day": null,
-   "entry_order_id": null,
+   "day": "2026-12-17",
+   "entry_order_id": "261217000054192",
    "entry_price": 814.2,
    "first_seen_day": "2026-12-17",
    "is_short": 1,
    "kotak_trading_symbol": "CGPOWER-EQ",
-   "opened_at": null,
+   "opened_at": 1797479559.1199617,
    "owner": "short",
    "qty": 9,
    "sl_trigger_price": 830.6,
    "source": "position",
    "stop_loss": null,
    "strategy": "chan_kalman__band_mr__short__5m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2",
-   "symbol": null
+   "symbol": "CGPOWER.NS"
   },
   {
    "day": "2026-12-17",
