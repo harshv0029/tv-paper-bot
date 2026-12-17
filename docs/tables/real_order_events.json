@@ -176423,7 +176423,55 @@
    "prev_state": "no position",
    "new_state": "long 5 @ Rs1831.50",
    "detail": "reason: swing entry signal from strategy macddiv__hist_any__long__1h__atr3_w5__nonovl__v2 passed the PFnet gate"
+  },
+  {
+   "id": 28891,
+   "ts": 1797479188.0044875,
+   "symbol": "ADANIPORTS.NS",
+   "kotak_trading_symbol": "ADANIPORTS-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261217000022055",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs1805.20",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+   "id": 28892,
+   "ts": 1797479188.0599139,
+   "symbol": "ADANIPORTS.NS",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "queued_trigger_placed",
+   "order_id": null,
+   "prev_state": "queued at open",
+   "new_state": "placed",
+   "detail": "reason: trigger queued at 2026-12-17 08:45:12 IST (market closed) passed fresh re-validation at the open; placed by the swing engine with its SL | swing macddiv__hist_any__long__1h__atr3_w5__nonovl__v2: confirmed"
+  },
+  {
+   "id": 28893,
+   "ts": 1797479189.200404,
+   "symbol": "TRENT.NS",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "queued_trigger_dropped",
+   "order_id": null,
+   "prev_state": "queued at open",
+   "new_state": "dropped",
+   "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing macddiv__line_any__long__1h__atr3_w5__nonovl__v2: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs3158.20 - capped to 0 by remaining daily cap Rs40591.12 (max 12) and/or real capital Rs40591.12 (max 12)"
+  },
+  {
+   "id": 28894,
+   "ts": 1797479189.2089002,
+   "symbol": "MARKET:NSE",
+   "kotak_trading_symbol": null,
+   "leg": "market",
+   "event": "market_open_event",
+   "order_id": null,
+   "prev_state": "closed",
+   "new_state": "open",
+   "detail": "reason: NSE market opened (calendar session window): protection pass, then queued-entry replay | {\"segment\": \"nse\", \"calendar_open\": true, \"ticks\": {\"open\": true, \"reason\": \"8 nse symbols printed new trades today within 120s\", \"symbols\": [\"LGEINDIA.NS\", \"M&M.NS\", \"MAZDOCK.NS\", \"MRF.NS\", \"NMDC.NS\", \"ONGC.NS\", \"PAYTM.NS\", \"PHOENIXLTD.NS\"], \"count\": 8, \"segment\": \"nse\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 14.5}, \"replay\": {\"placed\": 1, \"dropped\": 33, \"requeued\": 0, \"considered\": 34}}"
   }
  ],
- "synced_at_utc": "2026-12-17T03:46:33Z"
+ "synced_at_utc": "2026-12-17T03:47:01Z"
 }
