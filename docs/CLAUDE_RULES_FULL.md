@@ -766,3 +766,10 @@ User, after the B-1969 revert and the TITAN option question: "If u want to chang
 ## Telegram cards stay raw (B-2025, user 2026-12-16, thumb rule)
 - **Per-product netting (user 2026-12-16, B-2026, "Cash against cash / MIS against MIS"):** a held/open check for one stock nets each product separately from Kotak at the moment of the attempt (CNC = CNC positions + holdings; MIS = MIS/INTRADAY rows). A CNC holding never blocks an MIS entry or exit and the reverse; every exit, SL, square-off, reconcile and open-protect helper filters by product. Supersedes the symbol-wide B-1924 held check.
 User 2026-12-16 09:50 IST, after a confusing MAHABANK card ("Changed: swing (long) -> intraday buy", sent 09:41 for a 09:22 attempt): "No need to change telegram / Keep it raw / Make this thumb rule". Never change the Telegram card format, keying or content (`telegram_notify.py`, `_tg_*`) to make it read better. Explain a confusing card in chat from the order log instead.
+
+## updated_pfnet thumb rule (user 2026-12-17, B-2036)
+"U will re calculate the pfnet using data used in backtest plus these real money trades to fill a field updated_pfnet. Wherever the
+updated_pfnet is not null use this field for the viability rule. So if category is pfnet > 1.23 then, for that strategy, if updated pfnet is
+available it should be > 1.23. But if updated pfnet is null then pfnet from backdated data should be used."
+- updated_pfnet = (backtest net wins + real net wins) / (backtest net losses + real net losses), refreshed after every real exit, every category.
+- Every viability threshold reads updated_pfnet when it is not null, else the backtest pfnet. Never stored as a viability flag; derived.
