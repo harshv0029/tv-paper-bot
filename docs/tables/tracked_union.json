@@ -33,22 +33,6 @@
    "symbol": "ADANIPORTS.NS"
   },
   {
-   "day": "2026-12-17",
-   "entry_order_id": "261217000510628",
-   "entry_price": 565.1,
-   "first_seen_day": "2026-12-17",
-   "is_short": 1,
-   "kotak_trading_symbol": "LICHSGFIN-EQ",
-   "opened_at": 1797491640.2225575,
-   "owner": "short",
-   "qty": 1,
-   "sl_trigger_price": 578.0,
-   "source": "position",
-   "stop_loss": null,
-   "strategy": "news_event__confirmed__short__1d__v1",
-   "symbol": "LICHSGFIN.NS"
-  },
-  {
    "day": "2026-11-09",
    "entry_order_id": "261109000519865",
    "entry_price": 1207.5,
