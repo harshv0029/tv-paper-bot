@@ -177071,7 +177071,31 @@
    "prev_state": "short 1",
    "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
    "detail": "reason: short paper exit: exited_short_stale_timeout"
+  },
+  {
+   "id": 28945,
+   "ts": 1797498466.6232665,
+   "symbol": "LICHSGFIN.NS",
+   "kotak_trading_symbol": "LICHSGFIN-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261217000511000",
+   "prev_state": "resting",
+   "new_state": "cancelled (position covering)",
+   "detail": "reason: short paper exit: exited_short_stale_timeout"
+  },
+  {
+   "id": 28946,
+   "ts": 1797498471.205386,
+   "symbol": "LICHSGFIN.NS",
+   "kotak_trading_symbol": "LICHSGFIN-EQ",
+   "leg": "short_cover",
+   "event": "confirmed",
+   "order_id": "261217000733779",
+   "prev_state": "short 1",
+   "new_state": "no position",
+   "detail": "reason: short paper exit: exited_short_stale_timeout"
   }
  ],
- "synced_at_utc": "2026-12-17T09:07:53Z"
+ "synced_at_utc": "2026-12-17T09:09:03Z"
 }
