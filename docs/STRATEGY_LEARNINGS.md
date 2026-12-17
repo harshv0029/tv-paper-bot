@@ -3158,3 +3158,38 @@ The Supreme Court pension-updation ruling hit PSU banks only (NIFTY PSU BANK -2.
 Profit-booking / exit takeaway: on a confirmed narrow-sector shock, skip new longs in that sector (PSU banks: all horizons); elsewhere skip only same-day buys and let swing longs catch the bounce.
 Follow-up (same day, final rule): exits too. Exit-leg proxy backtest: on a PSU shock morning, selling held PSU longs at 10:30 IST saved +0.38% to the close and +0.54% over 3 days; in other sectors the same swing exit cost about 0.7% (2.7% on 2% shocks) because those sectors bounced. The user chose risk-first: exit own intraday and swing positions against confirmed sector news, day only.
 Profit-booking / exit takeaway: a confirmed narrow-sector news shock is a same-day exit for positions against it; watch the non-PSU swing exits in live data, the proxy says they often sell near the low.
+
+## 2026-12-16 daily review: queued overnight triggers and gap opens (B-2029)
+IDFCFIRSTB's overnight swing trigger replayed at the 09:15 open after a ~1% gap down, inside the price tolerance, but kept the signal's absolute stop; the stop distance fell from ~1.6% to 0.63% and was hit in 3 minutes. A price-tolerance check on the entry alone is not enough: the stop distance must also survive the gap.
+Profit-booking / exit takeaway: when a queued entry fills at a different price than the signal, re-check the stop distance (re-anchor or skip), or the open's noise turns it into a near-certain small loss plus costs.
+
+## 2026-12-16 B-2022 daily discovery: sector-shock momentum/fade (View 5 proxy), 54 cells, none viable
+Proxy for confirmed sector news: sector median move <= -1.5% (bear) or >= +1.5% (bull) by 10:30 IST with >= 70% breadth, PSU Banks split out (B-2028); entry at the 10:30 close, exit by ATR stop k 0.5-4.0 x R targets 1-3 or the 15:15 close; 105 days of 5m bars, 0.8% cost. Best: secshock__mom_bear__short__5m__k4d0_t3R__v1 PFnet 0.358 (n 300, avg -0.54%/trade, win 32%); bull momentum best 0.245; fades 0.19 / 0.14. Gross edge of shorting a bear-shock sector is about +0.26% per trade to the close, a third of the 0.8% cost.
+Profit-booking / exit takeaway: a sector shock is worth acting on only as an exit/avoid (B-2028), not as a new intraday entry; the follow-through after 10:30 is too small to pay the round-trip cost.
+
+### 2026-12-16 B-2029 built: stop re-anchor when the live price moved toward the stop
+- A swing long whose live price is below its signal price (gap-down open on a queued trigger, or a late retry) now keeps the signal's own % stop distance from the live price (IDFCFIRSTB: 80.91 -> ~80.14 at 81.42). Swing short mirrors it above. A stop is never moved closer; above-signal and limit-at-signal entries keep the original stop.
+- Risk unchanged: qty is sized on the re-anchored stop, so the rupee loss at the stop stays at 1% of usable (B-2018).
+- Coverage: swing long + swing short (the only queued-trigger engine). Intraday buy/short/F&O/MCX enter on the current bar, so the gap case cannot arise there; no change.
+- Profit-booking / exit takeaway: a stop is a % of the price you actually paid, not a fixed rupee level from yesterday's signal; a gap that eats the stop distance turns a planned 1R into a near-certain noise stop-out.
+
+## 2026-12-16 B-2023 MCX paper engine built (intraday / swing / multi-day on GC, SI, CL, NG)
+- The MCX category sweep (8a59e6d46) was built on 15-Dec but not run until 16-Dec 20:45 IST (run 49830128436): a research
+  run needs no ask; holding it cost a day of MCX paper evidence. Lesson: dispatch read-only research the same day it is built.
+- Live paper reuses the sweep's adapters and exit maths (mcx_intraday.step_bar == sweep.simulate, parity-tested for every
+  B-1907 exit mode and ATR k, intraday 23:00 flat and multi-day max-hold), so paper results are comparable to the backtest.
+- Coverage: buy, short (intraday 5m/15m/1h), swing, swing_short, multiday (1h/4h/1d) on MCX proxies; real orders for MCX
+  intraday cells: none yet (needs the user's yes on the real-entry rule; B-2018 risk caps unchanged).
+- Profit-booking / exit takeaway: one paper cell per signal keeps the exit with the best pooled return per day, so a trail or
+  R-target that books profit faster is preferred over a wider hold when both clear pooled PFnet > 1.00.
+
+## 2026-12-17 B-2023 MCX cells wired for real money (hold rule follows the strategy)
+- User: MCX is not paper only; pooled PFnet > 1 is the wiring rule, so the 336 passing signals (1004 symbol cells) get a real
+  1-lot option twin (CE long / PE short). Real entry is still judged per cell by the viability gate (explorer stack / floor) from
+  the pooled registry row; thin signals (n 2-6) will fail it on their own.
+- The paper trade is the twin: the real leg opens only on the paper entry bar (a late restart open never buys) and is sold when
+  the paper trade closes. Intraday cells keep the 23:10 IST same-day exit; swing / multi-day cells carry overnight (NRML),
+  SL re-placed after the 09:00 IST open, a gap below the old SL limit exits at market.
+- Profit-booking / exit takeaway: the exit that earned the PFnet in the backtest (ATR stop / R target / trail on the underlying)
+  now decides the real option exit, with the premium trailing SL as the catastrophe stop; cutting a multi-day winner at 23:10
+  would have traded a strategy that was never tested.

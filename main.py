@@ -26790,8 +26790,9 @@ SCAN_SLA_BUDGETS = {
 _SCAN_SLA: dict = {"day": None, "engines": {}}
 
 
-def _scan_sla_record(engine: str, seconds, covered=None, total=None, combos=None, now=None) -> None:
-    """B-1875: one finished pass. Met = within budget AND (when a coverage count is given) every item covered."""
+def _scan_sla_record(engine: str, seconds, covered=None, total=None, combos=None, now=None, steps=None) -> None:
+    """B-1875: one finished pass. Met = within budget AND (when a coverage count is given) every item covered.
+    B-2030/B-2031: `steps` (step name -> seconds) rides on the row, so each missed pass in `worst` names its slow step."""
     try:
         if seconds is None:
             return
@@ -26809,6 +26810,11 @@ def _scan_sla_record(engine: str, seconds, covered=None, total=None, combos=None
         e["max_s"] = max(e["max_s"], round(float(seconds), 1))
         row = {"ist": now_ist.strftime("%H:%M:%S"), "s": round(float(seconds), 1), "covered": covered, "total": total,
                "combos": combos, "met": ok}
+        if steps:
+            row["steps"] = {k: round(float(v), 1) for k, v in steps.items() if v is not None}
+            mx = e.setdefault("step_max_s", {})
+            for k, v in row["steps"].items():
+                mx[k] = max(mx.get(k, 0.0), v)
         e["last"] = row
         if not ok:
             e["worst"] = sorted(e["worst"] + [row], key=lambda r: -r["s"])[:5]
@@ -26820,6 +26826,7 @@ def _scan_sla_summary() -> dict:
     out = {}
     for k, e in _SCAN_SLA["engines"].items():
         out[k] = {**{x: e[x] for x in ("budget_s", "runs", "met", "missed", "max_s", "worst", "last")},
+                  "step_max_s": e.get("step_max_s") or {},  # B-2030/B-2031
                   "avg_s": round(e["sum_s"] / e["runs"], 1) if e["runs"] else None,
                   "met_pct": round(100.0 * e["met"] / e["runs"], 1) if e["runs"] else None,
                   "headroom_pct": round(100.0 * (1 - e["max_s"] / e["budget_s"]), 1) if e["budget_s"] else None}
@@ -30424,6 +30431,29 @@ SWING_REAL_ENTRY_PRICE_TOLERANCE_PCT = 2.0
 SWING_REAL_ENTRY_CUTOFF_MIN = 15 * 60 + 14  # 2026-10-06 (user): swing entries allowed through 15:13 IST; refused from 15:14
 
 
+def _reanchor_stop_to_live(paper_entry_price, paper_stop_loss, ltp, short=False):
+    """B-2029 (IDFCFIRSTB 2026-12-16: a queued trigger opened 0.95% below its signal price, kept the absolute stop, the
+    stop distance shrank 1.57% -> 0.63% and filled at 09:18). When the live price has moved TOWARD the stop since the
+    signal, keep the signal's own % stop distance from the live price. Never moves a stop closer; sizing still runs on
+    the returned stop, so the rupee risk stays at the 1%-of-usable cap. Returns (stop, note or None)."""
+    try:
+        e, sl, px = float(paper_entry_price or 0), float(paper_stop_loss or 0), float(ltp or 0)
+    except (TypeError, ValueError):
+        return paper_stop_loss, None
+    if e <= 0 or sl <= 0 or px <= 0:
+        return paper_stop_loss, None
+    if not short and sl < e and px < e:
+        new = round(px * (1 - (e - sl) / e), 2)
+        if new < sl:
+            return new, f"B-2029: stop re-anchored Rs{sl:.2f} -> Rs{new:.2f} ({(e - sl) / e * 100:.2f}% below live Rs{px:.2f})"
+    if short and sl > e and px > e:
+        new = round(px * (1 + (sl - e) / e), 2)
+        if new > sl:
+            return new, f"B-2029: stop re-anchored Rs{sl:.2f} -> Rs{new:.2f} ({(sl - e) / e * 100:.2f}% above live Rs{px:.2f})"
+    return paper_stop_loss, None
+
+
+
 def _swing_option_underlying(symbol):
     """F&O stock underlying (e.g. 'TCS') for an NSE equity symbol like 'TCS.NS', else None."""
     import nse_fo_chain
@@ -31348,6 +31378,10 @@ def _maybe_place_real_swing_entry(conn, symbol, paper_qty, paper_entry_price, pa
     _live_ltp = ltp  # B-1949: the live price, for the log; `ltp` below is the sizing/order price
     if _limit_px is not None:
         ltp = _limit_px
+    else:
+        paper_stop_loss, _reanchor_note = _reanchor_stop_to_live(paper_entry_price, paper_stop_loss, ltp)  # B-2029
+        if _reanchor_note:
+            print(f"[SWING] {symbol} {_reanchor_note}")
 
     # Same three-way qty cap as the intraday engine's _maybe_place_real_entry:
     # never buy more than the paper signal called for, and never more than
@@ -34734,6 +34768,10 @@ def _maybe_place_real_swing_short_entry(conn, symbol, paper_qty, paper_entry_pri
     _live_ltp = ltp  # B-1949: the live price, for the log; `ltp` below is the sizing/order price
     if _limit_px is not None:
         ltp = _limit_px
+    else:
+        paper_stop_loss, _reanchor_note = _reanchor_stop_to_live(paper_entry_price, paper_stop_loss, ltp, short=True)  # B-2029
+        if _reanchor_note:
+            print(f"[SWING_SHORT] {symbol} {_reanchor_note}")
     remaining = _real_daily_remaining_inr(conn)
     risk_qty = _real_swing_qty_by_risk(conn, symbol, ltp, paper_stop_loss, short=True) if paper_stop_loss else paper_qty  # B-1387
     _cap_now = get_scheduler_capital_inr()
@@ -37778,10 +37816,12 @@ async def _bar_sweep_once(now: float | None = None) -> dict:
     # shared cache, so oldest-first eviction removed each next symbol before it was scanned (71/187 covered, live
     # 30-Oct 12:04 IST). The pin is task-scoped (asyncio.to_thread copies the context), same key and TTL.
     pinned: dict = {}
+    stats.update({"tick_wait_s": 0.0, "slowest": []})  # B-2031
     stats["prefetch"] = await asyncio.to_thread(_prefetch_tick_ohlc, [*syms, UNIVERSAL_REFERENCE_INDEX],
                                                 intervals=_scan_prefetch_intervals(),
                                                 timeout=BAR_SWEEP_PREFETCH_TIMEOUT_SECONDS, collect=pinned)
     stats["prefetch"]["pinned"] = len(pinned)
+    stats["prefetch_s"] = round(time.time() - t0, 1)  # B-2031
     _pin_token = data_fetch._PINNED_FRAMES.set(pinned)
     try:
         await _bar_sweep_scan(syms, bar_close, deadline, stats, capital, risk_pct, rr, max_hold)
@@ -37789,6 +37829,7 @@ async def _bar_sweep_once(now: float | None = None) -> dict:
         data_fetch._PINNED_FRAMES.reset(_pin_token)
         pinned.clear()
     stats["seconds"] = round(time.time() - t0, 1)
+    stats["scan_s"] = round(stats["seconds"] - stats["prefetch_s"], 1)  # B-2031 (includes tick_wait_s)
     done = sum(1 for s_ in syms if _SCAN_LAST_DONE.get(s_, 0.0) >= bar_close)
     stats["covered"] = done
     stats["status"] = "complete" if done >= len(syms) else "ran_out_of_bar"
@@ -37798,14 +37839,21 @@ async def _bar_sweep_once(now: float | None = None) -> dict:
 async def _bar_sweep_scan(syms, bar_close, deadline, stats, capital, risk_pct, rr, max_hold) -> None:
     by_symbol = {c["symbol"]: c for c in WATCHLIST}
     for sym in syms:
+        _w0 = time.time()
         while _TICK_WANTS_SCAN["n"] > 0 and time.time() < deadline:
             await asyncio.sleep(0.2)  # tick (open positions) first
+        stats["tick_wait_s"] = round(stats.get("tick_wait_s", 0.0) + time.time() - _w0, 1)  # B-2031
         if time.time() >= deadline:
             break
         if _SCAN_LAST_DONE.get(sym, 0.0) >= bar_close:
             continue  # the tick got there first
+        _s0 = time.time()
         await asyncio.to_thread(_scan_equity_symbol_sync, sym, by_symbol.get(sym), capital, risk_pct, rr, max_hold)
         stats["scanned"] += 1
+        _sl = stats.setdefault("slowest", [])  # B-2031: the 3 slowest symbols of this sweep
+        _sl.append([sym, round(time.time() - _s0, 1)])
+        _sl.sort(key=lambda r: -r[1])
+        del _sl[3:]
 
 
 FNO_MOMO_OWN_LOOP_S = 30  # B-1810 stage 2
@@ -37854,7 +37902,8 @@ async def _bar_sweep_loop():
         _BAR_SWEEP_STATS["last"] = st
         if st.get("status") in ("complete", "ran_out_of_bar"):  # B-1875: did the sweep cover every equity in the bar?
             _scan_sla_record("equity_5m_bar_sweep", st.get("seconds"), st.get("covered"), st.get("candidates"),
-                             combos=st.get("candidates"))
+                             combos=st.get("candidates"),
+                             steps={k: st.get(k) for k in ("prefetch_s", "scan_s", "tick_wait_s")})  # B-2031
 
 
 NO_ENTRY_DAY_CHECK_MIN = 15 * 60 + 35  # B-1509: after the 15:30 IST close and the last 1h swing leg
@@ -45828,6 +45877,25 @@ def _partial_cover_held_qty(row_qty, trd: str, swing_holdings, kotak_open_by_trd
     return max(0, min(int(row_qty or 0), kq))
 
 
+def _positions_no_data_reply(resp) -> bool:
+    """B-2032: Kotak's positions() reply for a day with no positions yet (pre-open 04:03 / 05:20 IST): no `data` list,
+    stCode 5203 or a 'no data' message. A transport error dict (`error` key) never counts."""
+    if not isinstance(resp, dict) or resp.get("error") or isinstance(resp.get("data"), list):
+        return False
+    msg = " ".join(str(resp.get(k) or "") for k in ("errMsg", "emsg", "message", "msg", "stat")).lower()
+    return str(resp.get("stCode")) == "5203" or "no data" in msg
+
+
+def _holdings_call_ok(kotak_neo_mod) -> bool:
+    """B-2032: proof the Kotak session is alive before an empty positions reply is believed (B-1979 stays for errors)."""
+    try:
+        h = kotak_neo_mod.holdings()
+    except Exception as e:  # noqa: BLE001
+        print(f"[RECONCILE] B-2032 holdings() check failed: {str(e)[:120]}")
+        return False
+    return isinstance(h, dict) and not h.get("error") and isinstance(h.get("data"), list)
+
+
 def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
     """Corrects this app's own real_positions tracking against Kotak's own
     live positions() data - a genuinely separate process from the 30s
@@ -45946,6 +46014,8 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
     if _pdata is None and isinstance(positions_resp, dict) and not positions_resp.get("error") \
             and str(positions_resp.get("stat", "")).lower() == "ok":
         _pdata = []  # Kotak's explicit OK with no positions
+    if _pdata is None and _positions_no_data_reply(positions_resp) and _holdings_call_ok(kotak_neo):
+        _pdata = []  # B-2032: stCode 5203 "No Data" with a live session (holdings() answered) = no positions
     if not isinstance(_pdata, list):
         return {"error": f"Kotak positions() returned no data list (B-1979): {str(positions_resp)[:160]}"}
     rows = _pdata
@@ -50458,25 +50528,42 @@ def _fno_momo_tick_hook() -> None:
             return
         # B-1680: one snapshot per tick (cached 60 s) keeps the 15-min change samples flowing; B-1679 (c): the held
         # contract's own quote (cached 25 s) is checked on every 30 s tick.
+        _steps: dict = {}  # B-2030: seconds per step, on the /scan-sla row
+        _t = time.time()
         try:
             snap = _fno_by_index_snapshot()
         except Exception as e:  # noqa: BLE001
             print(f"[FNO_MOMO] snapshot failed (non-fatal): {str(e)[:160]}")
             snap = {"ok": False, "groups": {}}
+
+        def _lap(name):
+            nonlocal _t
+            _steps[name] = time.time() - _t
+            _t = time.time()
+        _lap("snapshot")
         with closing(get_db()) as conn:
+            _lap("db_open")
             _fno_momo_eod_sweep(conn, include_late=False)  # B-1686: retired / previous-day rows; the step owns 15:15
+            _lap("eod_sweep")
             _fno_v6_real_sweep(conn)  # B-1799: real View 6 legs out before the 15:15 order cancel
+            _lap("v6_real_sweep")
             for v in FNO_MOMO_VARIANTS:  # B-1686: one active strategy
                 try:
                     _fno_momo_step(conn, snapshot=snap, variant=v, quote=_fno_contract_ltp)
                 except Exception as e:  # noqa: BLE001
                     _FNO_MOMO_HEALTH["last_error"] = f"{v['gate']}: {str(e)[:200]}"
                     print(f"[FNO_MOMO] paper pass {v['gate']} failed (non-fatal): {str(e)[:200]}")
+            _lap("momo_variants")
             _idxopt_tick(conn)  # B-1746 index ATM option paper engine (never raises)
+            _lap("idxopt")
             _fno_ml_tick(conn, snap=snap)  # B-1801 View 7 multi-leg paper (never raises)
+            _lap("view7_multileg")
             _fno_fut_tick(conn)  # B-1930 Views 8/9 futures (+ option hedge) paper (never raises)
+            _lap("view8_9_fut")
+        _FNO_MOMO_HEALTH["last_steps_s"] = {k: round(v, 1) for k, v in _steps.items()}  # B-2030
         _scan_sla_record("view6_view7_fno_pass", time.time() - _FNO_MOMO_HEALTH["pass_started_ts"],  # B-1875
-                         combos=len(FNO_MOMO_VARIANTS) * len(_FNO_INDEX_UNDERLYINGS) + len(_fml.VARIANTS))
+                         combos=len(FNO_MOMO_VARIANTS) * len(_FNO_INDEX_UNDERLYINGS) + len(_fml.VARIANTS),
+                         steps=_steps)
     except Exception as e:  # noqa: BLE001
         _FNO_MOMO_HEALTH["last_error"] = str(e)[:200]
         print(f"[FNO_MOMO] paper pass failed (non-fatal): {str(e)[:200]}")
