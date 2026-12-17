@@ -176747,7 +176747,43 @@
    "prev_state": "short 1",
    "new_state": "no position",
    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 28918,
+   "ts": 1797483688.733568,
+   "symbol": "LICHSGFIN.NS",
+   "kotak_trading_symbol": "LICHSGFIN-EQ",
+   "leg": "short_cover",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "short 1",
+   "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+   "detail": "reason: news_exit: sentiment weak (score -0.00, peak 0.45)"
+  },
+  {
+   "id": 28919,
+   "ts": 1797483694.462585,
+   "symbol": "LICHSGFIN.NS",
+   "kotak_trading_symbol": "LICHSGFIN-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261217000044869",
+   "prev_state": "resting",
+   "new_state": "cancelled (position covering)",
+   "detail": "reason: news_exit: sentiment weak (score -0.00, peak 0.45)"
+  },
+  {
+   "id": 28920,
+   "ts": 1797483715.0202682,
+   "symbol": "LICHSGFIN.NS",
+   "kotak_trading_symbol": "LICHSGFIN-EQ",
+   "leg": "short_cover",
+   "event": "confirmed",
+   "order_id": "261217000264439",
+   "prev_state": "short 1",
+   "new_state": "no position",
+   "detail": "reason: news_exit: sentiment weak (score -0.00, peak 0.45)"
   }
  ],
- "synced_at_utc": "2026-12-17T04:54:51Z"
+ "synced_at_utc": "2026-12-17T05:02:10Z"
 }
