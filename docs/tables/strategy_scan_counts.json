@@ -247928,7 +247928,7 @@
   {
    "day": "2026-12-17",
    "tag": "bollinger_mean_reversion__ng__long__1d__atrnone__v1",
-   "n": 74
+   "n": 75
   },
   {
    "day": "2026-12-17",
@@ -248178,147 +248178,147 @@
   {
    "day": "2026-12-17",
    "tag": "chan_kalman__band__long__5m__atr1d5_hold40_ve10d0e4_z1d0_fl1515__v2",
-   "n": 28938
+   "n": 28974
   },
   {
    "day": "2026-12-17",
    "tag": "chan_kalman__band__long__5m__atr1d5_hold40_ve10d0e4_z2d0_fl1515__v2",
-   "n": 28938
+   "n": 28974
   },
   {
    "day": "2026-12-17",
    "tag": "chan_kalman__band__long__5m__atr1d5_hold40_ve1d0e4_z2d0_fl1515__v2",
-   "n": 28938
+   "n": 28974
   },
   {
    "day": "2026-12-17",
    "tag": "chan_kalman__band__long__5m__atr2d5_hold40_ve10d0e4_z1d0_fl1515__v2",
-   "n": 28938
+   "n": 28974
   },
   {
    "day": "2026-12-17",
    "tag": "chan_kalman__band__long__5m__atr2d5_hold40_ve10d0e4_z2d0_fl1515__v2",
-   "n": 28938
+   "n": 28974
   },
   {
    "day": "2026-12-17",
    "tag": "chan_kalman__band__long__5m__atr2d5_hold40_ve1d0e4_z2d0_fl1515__v2",
-   "n": 28938
+   "n": 28974
   },
   {
    "day": "2026-12-17",
    "tag": "chan_kalman__band__long__5m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2",
-   "n": 28942
+   "n": 28978
   },
   {
    "day": "2026-12-17",
    "tag": "chan_kalman__band__long__5m__atr4d0_hold40_ve10d0e4_z2d0_fl1515__v2",
-   "n": 28938
+   "n": 28974
   },
   {
    "day": "2026-12-17",
    "tag": "chan_kalman__band__long__5m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2",
-   "n": 28938
+   "n": 28974
   },
   {
    "day": "2026-12-17",
    "tag": "chan_kalman__band_mr__short__15m__atr1d5_hold40_ve10d0e4_z1d0_fl1515__v2",
-   "n": 28118
+   "n": 28154
   },
   {
    "day": "2026-12-17",
    "tag": "chan_kalman__band_mr__short__15m__atr1d5_hold40_ve10d0e4_z2d0_fl1515__v2",
-   "n": 28122
+   "n": 28158
   },
   {
    "day": "2026-12-17",
    "tag": "chan_kalman__band_mr__short__15m__atr2d5_hold40_ve10d0e4_z1d0_fl1515__v2",
-   "n": 28118
+   "n": 28154
   },
   {
    "day": "2026-12-17",
    "tag": "chan_kalman__band_mr__short__15m__atr2d5_hold40_ve10d0e4_z2d0_fl1515__v2",
-   "n": 28122
+   "n": 28158
   },
   {
    "day": "2026-12-17",
    "tag": "chan_kalman__band_mr__short__15m__atr2d5_hold40_ve1d0e4_z2d0_fl1515__v2",
-   "n": 28116
+   "n": 28152
   },
   {
    "day": "2026-12-17",
    "tag": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2",
-   "n": 28122
+   "n": 28158
   },
   {
    "day": "2026-12-17",
    "tag": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z2d0_fl1515__v2",
-   "n": 28122
+   "n": 28158
   },
   {
    "day": "2026-12-17",
    "tag": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2",
-   "n": 28118
+   "n": 28154
   },
   {
    "day": "2026-12-17",
    "tag": "chan_kalman__band_mr__short__5m__atr1d5_hold40_ve10d0e4_z1d0_fl1515__v2",
-   "n": 28123
+   "n": 28159
   },
   {
    "day": "2026-12-17",
    "tag": "chan_kalman__band_mr__short__5m__atr1d5_hold40_ve10d0e4_z2d0_fl1515__v2",
-   "n": 28123
+   "n": 28159
   },
   {
    "day": "2026-12-17",
    "tag": "chan_kalman__band_mr__short__5m__atr1d5_hold40_ve1d0e4_z2d0_fl1515__v2",
-   "n": 28122
+   "n": 28158
   },
   {
    "day": "2026-12-17",
    "tag": "chan_kalman__band_mr__short__5m__atr2d5_hold40_ve10d0e4_z1d0_fl1515__v2",
-   "n": 28123
+   "n": 28159
   },
   {
    "day": "2026-12-17",
    "tag": "chan_kalman__band_mr__short__5m__atr2d5_hold40_ve10d0e4_z2d0_fl1515__v2",
-   "n": 28123
+   "n": 28159
   },
   {
    "day": "2026-12-17",
    "tag": "chan_kalman__band_mr__short__5m__atr2d5_hold40_ve1d0e4_z2d0_fl1515__v2",
-   "n": 28122
+   "n": 28158
   },
   {
    "day": "2026-12-17",
    "tag": "chan_kalman__band_mr__short__5m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2",
-   "n": 28123
+   "n": 28159
   },
   {
    "day": "2026-12-17",
    "tag": "chan_kalman__band_mr__short__5m__atr4d0_hold40_ve10d0e4_z2d0_fl1515__v2",
-   "n": 28123
+   "n": 28159
   },
   {
    "day": "2026-12-17",
    "tag": "chan_kalman__band_mr__short__5m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2",
-   "n": 28123
+   "n": 28159
   },
   {
    "day": "2026-12-17",
    "tag": "chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve10d0e4_z1d0__v1",
-   "n": 28938
+   "n": 28974
   },
   {
    "day": "2026-12-17",
    "tag": "chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve10d0e4_z2d0__v1",
-   "n": 28939
+   "n": 28975
   },
   {
    "day": "2026-12-17",
    "tag": "chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve1d0e4_z2d0__v1",
-   "n": 28922
+   "n": 28958
   },
   {
    "day": "2026-12-17",
@@ -263868,7 +263868,7 @@
   {
    "day": "2026-12-17",
    "tag": "supertrend__cl__long__1d__atrnone__v1",
-   "n": 74
+   "n": 75
   },
   {
    "day": "2026-12-17",
@@ -263908,12 +263908,12 @@
   {
    "day": "2026-12-17",
    "tag": "swingminrr__brk20_gate__short__1h__atr3_rr4__v1",
-   "n": 25
+   "n": 26
   },
   {
    "day": "2026-12-17",
    "tag": "swingminrr__brk20_gatetarget__short__1h__atr3_rr4__v1",
-   "n": 25
+   "n": 26
   },
   {
    "day": "2026-12-17",
@@ -264041,5 +264041,5 @@
    "n": 26
   }
  ],
- "synced_at_utc": "2026-12-17T06:04:00Z"
+ "synced_at_utc": "2026-12-17T06:06:08Z"
 }
