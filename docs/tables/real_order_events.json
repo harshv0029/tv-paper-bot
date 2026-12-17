@@ -176387,7 +176387,43 @@
    "prev_state": "queued at open",
    "new_state": "dropped",
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_dp_min_notional | swing sector_rotation__momentum_n200_main1p__long__1d__atr6d0_flclose_h20_l5_n5__v1: skipped_dp_min_notional: position Rs422.95 < Rs4,720 minimum: DP charge Rs23.60 would be 5.58% (max 0.5%)"
+  },
+  {
+   "id": 28888,
+   "ts": 1797479141.924619,
+   "symbol": "MAXHEALTH.NS",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "queued_trigger_dropped",
+   "order_id": null,
+   "prev_state": "queued at open",
+   "new_state": "dropped",
+   "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing sector_rotation__momentum_n200_main1p__long__1d__atr6d0_flclose_h20_l5_n5__v1: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs1111.60 - capped to 0 by remaining daily cap Rs40591.12 (max 36) and/or real capital Rs40591.12 (max 36)"
+  },
+  {
+   "id": 28889,
+   "ts": 1797479143.2712667,
+   "symbol": "MANKIND.NS",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "queued_trigger_dropped",
+   "order_id": null,
+   "prev_state": "queued at open",
+   "new_state": "dropped",
+   "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing sector_rotation__momentum_n200_main1p__long__1d__atr6d0_flclose_h20_l3_n5__v1: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs2818.70 - capped to 0 by remaining daily cap Rs40591.12 (max 14) and/or real capital Rs40591.12 (max 14)"
+  },
+  {
+   "id": 28890,
+   "ts": 1797479178.9130235,
+   "symbol": "ADANIPORTS.NS",
+   "kotak_trading_symbol": "ADANIPORTS-EQ",
+   "leg": "entry",
+   "event": "confirmed",
+   "order_id": "261217000018193",
+   "prev_state": "no position",
+   "new_state": "long 5 @ Rs1831.50",
+   "detail": "reason: swing entry signal from strategy macddiv__hist_any__long__1h__atr3_w5__nonovl__v2 passed the PFnet gate"
   }
  ],
- "synced_at_utc": "2026-12-17T03:45:48Z"
+ "synced_at_utc": "2026-12-17T03:46:33Z"
 }
