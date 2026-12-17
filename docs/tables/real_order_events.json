@@ -176845,6 +176845,18 @@
    "detail": "reason: resting buy-stop placed so the open short is protected"
   },
   {
+   "id": 28927,
+   "ts": 1797485349.404668,
+   "symbol": "ZYDUSLIFE.NS",
+   "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261217000012134",
+   "prev_state": "no live resting SL at Kotak (holdings + order book checked first)",
+   "new_state": "resting SELL trigger Rs1145.70",
+   "detail": "reason: a live SELL SL already covers it at Kotak (fresh order book), adopted, nothing placed"
+  },
+  {
    "id": 28926,
    "ts": 1797485349.5388975,
    "symbol": "ABCAPITAL.NS",
@@ -176857,5 +176869,5 @@
    "detail": "reason: a live SELL SL already covers it at Kotak (fresh order book), adopted, nothing placed"
   }
  ],
- "synced_at_utc": "2026-12-17T05:29:29Z"
+ "synced_at_utc": "2026-12-17T05:30:12Z"
 }
