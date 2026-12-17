@@ -176807,7 +176807,19 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2\", \"opened_at\": 1797482250.6355243, \"day\": \"2026-12-17\", \"entry_price\": 4045.0, \"stop_loss\": null, \"qty\": 1}}"
+  },
+  {
+   "id": 28923,
+   "ts": 1797484706.1205597,
+   "symbol": "LICHSGFIN.NS",
+   "kotak_trading_symbol": "LICHSGFIN-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"news_event__confirmed__short__1d__v1\", \"opened_at\": 1797479407.3044055, \"day\": \"2026-12-17\", \"entry_price\": 560.8, \"stop_loss\": null, \"qty\": 1}}"
   }
  ],
- "synced_at_utc": "2026-12-17T05:13:29Z"
+ "synced_at_utc": "2026-12-17T05:19:41Z"
 }
