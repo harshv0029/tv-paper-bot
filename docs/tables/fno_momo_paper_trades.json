@@ -114020,7 +114020,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 46.0, \"oi_change\": -2.0, \"oi_build\": \"short_covering\", \"oi_change_basis\": \"since 11:21 IST\", \"iv_pct\": 17.41, \"delta\": -0.3559, \"gamma\": 0.000411, \"theta_per_day\": -12.0594, \"vega_per_vol_pt\": 19.4131, \"theta_frac\": 0.0542, \"days_to_expiry\": 12.15}, \"index_pct\": -0.04, \"nifty_pct\": -0.18, \"rank\": 4, \"gate\": \"basic\"}",
    "trough_price": 222.6,
    "price_path": "[[1797488930.9,222.6],[1797488949.0,222.6],[1797488964.3,222.6],[1797489024.5,222.6],[1797489078.6,222.6],[1797489087.9,222.6],[1797489141.0,222.6],[1797489198.1,222.6],[1797489210.3,222.6],[1797489271.9,222.6]]"
+  },
+  {
+   "tag": "fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1",
+   "day": "2026-12-17",
+   "status": "open",
+   "contract": "FINNIFTY 28300 PE 29-Dec-2026",
+   "underlying": "FINNIFTY",
+   "option_type": "PE",
+   "opened_ts": 1797489313.963364,
+   "entry_price": 222.6,
+   "peak_price": 222.6,
+   "stop_price": 218.148,
+   "last_price": 222.6,
+   "last_ts": 1797489313.963364,
+   "entry_pchange": 43.47,
+   "open_reason": "FINNIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 94 contracts, index -0.13% / NIFTY -0.2%, gate basic on atm10_top5; OI short_covering, IV 16.92%, delta -0.3635, theta -11.7263/day (5.3% of premium)",
+   "close_ts": null,
+   "close_price": null,
+   "close_reason": null,
+   "gross_pct": null,
+   "net_pct": null,
+   "stop_at_exit": null,
+   "observed_exit_price": null,
+   "observed_net_pct": null,
+   "entry_meta": "{\"metrics\": {\"oi\": 46.0, \"oi_change\": -2.0, \"oi_build\": \"short_covering\", \"oi_change_basis\": \"since 11:21 IST\", \"iv_pct\": 16.92, \"delta\": -0.3635, \"gamma\": 0.000426, \"theta_per_day\": -11.7263, \"vega_per_vol_pt\": 19.5322, \"theta_frac\": 0.0527, \"days_to_expiry\": 12.14}, \"index_pct\": -0.13, \"nifty_pct\": -0.2, \"rank\": 4, \"gate\": \"basic\"}",
+   "trough_price": 222.6,
+   "price_path": "[[1797489314.0, 222.6]]"
   }
  ],
- "synced_at_utc": "2026-12-17T06:34:50Z"
+ "synced_at_utc": "2026-12-17T06:35:52Z"
 }
