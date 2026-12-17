@@ -176603,7 +176603,19 @@
    "prev_state": "sent to Kotak",
    "new_state": "accepted",
    "detail": "reason: real market SELL-to-open short entry; Kotak accepted it"
+  },
+  {
+   "id": 28906,
+   "ts": 1797481692.004632,
+   "symbol": "SIEMENS.NS",
+   "kotak_trading_symbol": "SIEMENS-EQ",
+   "leg": "sl",
+   "event": "found_dead_on_reconcile",
+   "order_id": "261217000094999",
+   "prev_state": "assumed resting",
+   "new_state": "dead at Kotak (rejected/cancelled, no fill)",
+   "detail": "reason: resting stop-loss was no longer live at Kotak; re-protecting the position | --"
   }
  ],
- "synced_at_utc": "2026-12-17T04:28:12Z"
+ "synced_at_utc": "2026-12-17T04:29:00Z"
 }
