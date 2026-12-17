@@ -65,6 +65,22 @@
    "symbol": "LICHSGFIN.NS"
   },
   {
+   "day": "2026-12-17",
+   "entry_order_id": "261217000093538",
+   "entry_price": 3930.1,
+   "first_seen_day": "2026-12-17",
+   "is_short": 1,
+   "kotak_trading_symbol": "SIEMENS-EQ",
+   "opened_at": 1797480175.5136907,
+   "owner": "short",
+   "qty": 1,
+   "sl_trigger_price": 4019.8,
+   "source": "position",
+   "stop_loss": null,
+   "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2",
+   "symbol": "SIEMENS.NS"
+  },
+  {
    "day": "2026-11-09",
    "entry_order_id": "261109000519865",
    "entry_price": 1207.5,
