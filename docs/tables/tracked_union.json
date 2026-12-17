@@ -33,22 +33,6 @@
       "first_seen_day": "2026-12-17"
     },
     {
-      "kotak_trading_symbol": "LICHSGFIN-EQ",
-      "symbol": "LICHSGFIN.NS",
-      "qty": 1,
-      "is_short": 1,
-      "owner": "short",
-      "source": "position",
-      "entry_price": 565.1,
-      "stop_loss": null,
-      "sl_trigger_price": 578.0,
-      "strategy": "news_event__confirmed__short__1d__v1",
-      "entry_order_id": "261217000510628",
-      "opened_at": 1797491640.2225575,
-      "day": "2026-12-17",
-      "first_seen_day": "2026-12-17"
-    },
-    {
       "kotak_trading_symbol": "ZYDUSLIFE-EQ",
       "symbol": "ZYDUSLIFE.NS",
       "qty": 1,
@@ -65,5 +49,5 @@
       "first_seen_day": "2026-11-09"
     }
   ],
-  "synced_at_utc": "2026-12-17T09:01:57Z"
+  "synced_at_utc": "2026-12-17T15:43:11Z"
 }
