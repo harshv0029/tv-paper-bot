@@ -177107,7 +177107,19 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"news_event__confirmed__short__1d__v1\", \"opened_at\": 1797491640.2225575, \"day\": \"2026-12-17\", \"entry_price\": 565.1, \"stop_loss\": null, \"qty\": 1}}"
+  },
+  {
+   "id": 28948,
+   "ts": 1797501654.6810422,
+   "symbol": "ABCAPITAL.NS",
+   "kotak_trading_symbol": null,
+   "leg": "sl",
+   "event": "cleared_no_live_sl_at_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "none",
+   "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
   }
  ],
- "synced_at_utc": "2026-12-17T09:29:54Z"
+ "synced_at_utc": "2026-12-17T10:01:02Z"
 }
