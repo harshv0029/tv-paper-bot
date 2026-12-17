@@ -22160,14 +22160,17 @@ def _real_fo_buy_contract(conn, leg_key: str, fo_underlying: str, contract: dict
             contract["kotak_trading_symbol"], contract["exchange_segment"], qty,
         )
     if result.get("ok"):
-        conn.execute(
-            "INSERT INTO real_fo_positions (leg_key, underlying, strategy_tag, kotak_trading_symbol, "
-            "instrument_token, exchange_segment, expiry, strike, lot_size, qty, entry_price, entry_order_id, "
-            "opened_at, day, peak_price, trail_dist) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (leg_key, fo_underlying, f"{tag_col}", contract["kotak_trading_symbol"], contract["instrument_token"],
-             contract["exchange_segment"], contract["expiry"], contract["strike"], contract["lot_size"], qty,
-             contract["premium"], result["order_id"], time.time(), ist_now().strftime("%Y-%m-%d"), contract["premium"], trail_dist),
-        )
+        # B-2037 (SIEMENS26DEC3700PE, 17 Dec 10:10 IST): Kotak filled the BUY but this row was never written (the error
+        # was swallowed by the caller), so the leg had no trailing SL, no twin exit and no alarm for 22 min until the user
+        # sold it. The write is retried; if it still fails, the bought leg is sold at once (never left unrecorded/naked).
+        _row_err = _insert_fo_entry_row(conn, (
+            leg_key, fo_underlying, f"{tag_col}", contract.get("kotak_trading_symbol"), contract.get("instrument_token"),
+            contract.get("exchange_segment"), contract.get("expiry"), contract.get("strike"), contract.get("lot_size"),
+            qty, contract.get("premium"), result.get("order_id"), time.time(), ist_now().strftime("%Y-%m-%d"),
+            contract.get("premium"), trail_dist))
+        if _row_err is not None:
+            _unwind_unrecorded_fo_entry(conn, leg_key, contract, qty, f"position row not written: {_row_err}")
+            return
         _log_real_fo_attempt(
             conn, leg_key, "B", "confirmed", kotak_trading_symbol=contract["kotak_trading_symbol"],
             qty=qty, price_est=contract["premium"], notional_inr=notional_inr,
@@ -22216,6 +22219,52 @@ def _real_fo_buy_contract(conn, leg_key: str, fo_underlying: str, contract: dict
             qty=qty, price_est=contract["premium"], detail=result.get("detail"), raw_response=result.get("raw_response"),
         )
         print(f"[REAL F&O] BUY CALL FAILED {contract['kotak_trading_symbol']}: {result.get('detail')}")
+
+
+FO_ENTRY_ROW_RETRIES = 5
+FO_ENTRY_ROW_RETRY_SLEEP_S = 0.4
+
+
+def _insert_fo_entry_row(conn, params: tuple, sleep=time.sleep):
+    """B-2037: write a filled entry's real_fo_positions row, retried (a busy DB raises 'database is locked').
+    Returns None when written, else the last error text. Never raises."""
+    err = None
+    for i in range(FO_ENTRY_ROW_RETRIES):
+        try:
+            conn.execute(
+                "INSERT INTO real_fo_positions (leg_key, underlying, strategy_tag, kotak_trading_symbol, "
+                "instrument_token, exchange_segment, expiry, strike, lot_size, qty, entry_price, entry_order_id, "
+                "opened_at, day, peak_price, trail_dist) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", params)
+            conn.commit()
+            return None
+        except Exception as e:  # noqa: BLE001
+            err = f"{type(e).__name__}: {e}"
+            try:
+                conn.rollback()
+            except Exception:  # noqa: BLE001
+                pass
+            if i + 1 < FO_ENTRY_ROW_RETRIES:
+                sleep(FO_ENTRY_ROW_RETRY_SLEEP_S)
+    return err
+
+
+def _unwind_unrecorded_fo_entry(conn, leg_key: str, contract: dict, qty: int, why: str) -> bool:
+    """B-2037: a filled option BUY the app could not record is sold at once (market), with the reason logged
+    (CLAUDE.md: no trade without an SL; an entry whose stop cannot be placed is unwound at once). Never raises."""
+    import kotak_real_fo_orders
+    sym = contract.get("kotak_trading_symbol")
+    print(f"[REAL F&O] ALARM B-2037 {leg_key} {sym}: {why}; selling the bought leg now")
+    try:
+        res = kotak_real_fo_orders.place_real_fo_exit(sym, contract.get("exchange_segment"), int(qty))
+    except Exception as e:  # noqa: BLE001
+        res = {"ok": False, "detail": f"exit raised: {e}"}
+    try:
+        _log_real_fo_attempt(conn, leg_key, "S", "confirmed" if res.get("ok") else "failed", kotak_trading_symbol=sym,
+                             qty=qty, order_id=res.get("order_id"), raw_response=res.get("raw_response"),
+                             detail=f"reason: B-2037 unrecorded entry unwound ({why}); {res.get('detail') or ''}")
+    except Exception as e:  # noqa: BLE001 - the DB may be the failing part; the print above is the trace
+        print(f"[REAL F&O] B-2037 unwind log failed for {leg_key}: {e}")
+    return bool(res.get("ok"))
 
 
 _FO_ENTRY_SL_FAIL_STATUSES = ("sl_failed", "sl_exception", "sl_precheck_failed")
@@ -46272,6 +46321,85 @@ def _find_unprotected_open_positions(kotak_open_by_trdsym: dict, order_rows: lis
     return unprotected
 
 
+# ---- B-2037 (SIEMENS26DEC3700PE, 17 Dec 2026): the 5-min governance read only nse_cm positions, so an F&O leg the app
+# had bought but never recorded sat at Kotak with no SL and no alarm. Every F&O position Kotak holds is now matched
+# against real_fo_positions. An untracked LONG leg that THIS app bought today (bot-tagged complete BUY in Kotak's order
+# book, older than FO_UNTRACKED_GRACE_S so a fill being recorded right now is never touched) is sold at market while its
+# segment is open (CLAUDE.md: a position without an SL is healed; an option entry without a stop is unwound). Anything
+# else (a manual trade, a short) is only alarmed on /real-protection-status, never touched.
+FO_SEGMENTS = ("nse_fo", "bse_fo", "mcx_fo")
+FO_UNTRACKED_GRACE_S = 120
+
+
+def _kotak_bot_buy_ts(order_rows: list, trd_sym: str):
+    """Epoch (UTC) of the newest bot-placed complete BUY of trd_sym in Kotak's order book, else None."""
+    best = None
+    for o in order_rows or []:
+        try:
+            if (o.get("trdSym") != trd_sym or o.get("trnsTp") != "B" or str(o.get("ordSt", "")).lower() != "complete"
+                    or o.get("ordSrc") != "ADMINCPPAPI_NEOTRADEAPI" or o.get("algId") in (None, "NA", "")):
+                continue
+            t = (dt.datetime.strptime(str(o.get("ordDtTm")), "%d-%b-%Y %H:%M:%S")
+                 - dt.timedelta(minutes=IST_OFFSET_MIN)).replace(tzinfo=dt.timezone.utc).timestamp()
+            best = t if best is None or t > best else best
+        except (TypeError, ValueError):
+            continue
+    return best
+
+
+def _fo_segment_open(seg: str, now=None) -> bool:
+    now = now or ist_now()
+    if now.weekday() >= 5:
+        return False
+    m = now.hour * 60 + now.minute
+    if seg == "mcx_fo":
+        return 9 * 60 <= m < 23 * 60 + 25
+    return 9 * 60 + 15 <= m < 15 * 60 + 30
+
+
+def _untracked_fo_backcheck(conn, rows: list, order_rows: list, now_ts: float | None = None, now_ist=None) -> list:
+    """B-2037: alarm rows for F&O positions Kotak holds that real_fo_positions does not; sells the app's own
+    unrecorded long legs (see the block comment). Never raises."""
+    out = []
+    try:
+        import kotak_real_fo_orders
+        now_ts = time.time() if now_ts is None else now_ts
+        for row in rows or []:
+            seg = row.get("exSeg")
+            sym = row.get("trdSym")
+            if seg not in FO_SEGMENTS or not sym:
+                continue
+            try:
+                net = (float(row.get("cfBuyQty", 0) or 0) + float(row.get("flBuyQty", 0) or 0)
+                       - float(row.get("cfSellQty", 0) or 0) - float(row.get("flSellQty", 0) or 0))
+            except (TypeError, ValueError):
+                continue
+            if net == 0 or conn.execute("SELECT 1 FROM real_fo_positions WHERE kotak_trading_symbol = ? LIMIT 1",
+                                        (sym,)).fetchone():
+                continue
+            u = {"kotak_trading_symbol": sym, "qty": int(abs(net)), "is_short": net < 0, "source": "fo_untracked"}
+            bot_ts = _kotak_bot_buy_ts(order_rows, sym) if net > 0 else None
+            if bot_ts is not None and now_ts - bot_ts < FO_UNTRACKED_GRACE_S:
+                continue  # just filled: the entry path is writing its row now
+            if bot_ts is not None and _fo_segment_open(seg, now_ist):
+                why = "B-2037 app-bought F&O leg with no app record (no trailing SL); sold by the 5-min governance"
+                try:
+                    res = kotak_real_fo_orders.place_real_fo_exit(sym, seg, int(net), product=str(row.get("prod") or "NRML"))
+                except Exception as e:  # noqa: BLE001
+                    res = {"ok": False, "detail": f"exit raised: {e}"}
+                _log_real_fo_attempt(conn, f"UNTRACKED:{sym}", "S", "confirmed" if res.get("ok") else "failed",
+                                     kotak_trading_symbol=sym, qty=int(net), order_id=res.get("order_id"),
+                                     raw_response=res.get("raw_response"), detail=f"reason: {why}; {res.get('detail') or ''}")
+                print(f"[RECONCILE] {why}: {sym} x{int(net)} -> {'sold' if res.get('ok') else 'SELL FAILED'}")
+                if res.get("ok"):
+                    continue
+                u["heal"] = "sell_failed"
+            out.append(u)
+    except Exception as e:  # noqa: BLE001 - the protection snapshot is still written
+        print(f"[RECONCILE] B-2037 F&O backcheck failed: {e}")
+    return out
+
+
 _NSE_PURGE_SEGMENTS = ("nse_cm", "nse_fo", "bse_cm", "bse_fo")
 _INTRADAY_PRODUCTS = ("MIS", "INTRADAY", "BO", "CO")
 
@@ -47411,6 +47539,8 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
         {k: {"qty": v["qty"], "is_short": False, "product": "CNC"} for k, v in (swing_holdings or {}).items()
          if not _kotak_open_match(kotak_open_by_trdsym, k, "CNC")}, order_rows)  # B-2026: an MIS position never hides it
     snapshot_rows = list(unprotected) + [dict(u, source="holdings") for u in holdings_unprotected]
+    with closing(get_db()) as _fo_conn:  # B-2037: F&O positions at Kotak with no app row
+        snapshot_rows += _untracked_fo_backcheck(_fo_conn, rows, order_rows)
     with closing(get_db()) as protection_conn:
         protection_conn.execute(
             "INSERT INTO real_protection_snapshot (id, checked_at, unprotected_json) VALUES (1, ?, ?) "
