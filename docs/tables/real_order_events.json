@@ -176531,7 +176531,19 @@
    "prev_state": "none",
    "new_state": "resting BUY trigger Rs830.60",
    "detail": "reason: resting buy-stop placed so the open short is protected"
+  },
+  {
+   "id": 28900,
+   "ts": 1797480176.7081192,
+   "symbol": "SIEMENS.NS",
+   "kotak_trading_symbol": "SIEMENS-EQ",
+   "leg": "short_entry",
+   "event": "confirmed",
+   "order_id": "261217000093538",
+   "prev_state": "no position",
+   "new_state": "short 1 @ Rs3930.10",
+   "detail": "reason: paper short entry signal from strategy chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2 passed the PFnet gate"
   }
  ],
- "synced_at_utc": "2026-12-17T03:54:31Z"
+ "synced_at_utc": "2026-12-17T04:03:13Z"
 }
