@@ -176471,7 +176471,19 @@
    "prev_state": "closed",
    "new_state": "open",
    "detail": "reason: NSE market opened (calendar session window): protection pass, then queued-entry replay | {\"segment\": \"nse\", \"calendar_open\": true, \"ticks\": {\"open\": true, \"reason\": \"8 nse symbols printed new trades today within 120s\", \"symbols\": [\"LGEINDIA.NS\", \"M&M.NS\", \"MAZDOCK.NS\", \"MRF.NS\", \"NMDC.NS\", \"ONGC.NS\", \"PAYTM.NS\", \"PHOENIXLTD.NS\"], \"count\": 8, \"segment\": \"nse\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 14.5}, \"replay\": {\"placed\": 1, \"dropped\": 33, \"requeued\": 0, \"considered\": 34}}"
+  },
+  {
+   "id": 28895,
+   "ts": 1797479417.266157,
+   "symbol": "LICHSGFIN.NS",
+   "kotak_trading_symbol": "LICHSGFIN-EQ",
+   "leg": "short_entry",
+   "event": "confirmed",
+   "order_id": "261217000042695",
+   "prev_state": "no position",
+   "new_state": "short 1 @ Rs560.80",
+   "detail": "reason: paper short entry signal from strategy news_event__confirmed__short__1d__v1 passed the PFnet gate"
   }
  ],
- "synced_at_utc": "2026-12-17T03:47:01Z"
+ "synced_at_utc": "2026-12-17T03:50:51Z"
 }
