@@ -3193,3 +3193,10 @@ Profit-booking / exit takeaway: a sector shock is worth acting on only as an exi
 - Profit-booking / exit takeaway: the exit that earned the PFnet in the backtest (ATR stop / R target / trail on the underlying)
   now decides the real option exit, with the premium trailing SL as the catastrophe stop; cutting a multi-day winner at 23:10
   would have traded a strategy that was never tested.
+
+## 2026-12-17 daily review: re-entry after a stop and adoption order matching (B-2040, B-2041)
+- CGPOWER (chan_kalman band_mr short 5m) and SIEMENS (15m) were stopped within 25 min of entry and re-entered the same day.
+  The CGPOWER re-entry was adopted by the reconcile and matched to the first, already closed entry order, so its recorded
+  entry price was the old fill (814.20, not 819.03).
+- Profit-booking / exit takeaway: a quick stop-out followed by an immediate re-entry on the same signal doubles the cost drag
+  (0.8% per round trip); test a post-stop cooldown before trading the same variant on the same symbol again that day.
