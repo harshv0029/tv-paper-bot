@@ -109548,10 +109548,10 @@
    "option_type": "PE",
    "opened_ts": 1797480508.3271046,
    "entry_price": 181.8,
-   "peak_price": 181.8,
-   "stop_price": 172.71,
-   "last_price": 177.05,
-   "last_ts": 1797481224.3886597,
+   "peak_price": 185.05,
+   "stop_price": 175.7975,
+   "last_price": 185.05,
+   "last_ts": 1797481362.4803011,
    "entry_pchange": 21.65,
    "open_reason": "MIDCPNIFTY ATM +-10 leg (best 8.99% 5-min rise of the passing legs), 469 contracts, index -0.41% / NIFTY -0.69%, gate fast_v3 on atm10_top5; OI long_buildup, IV 16.87%, delta -0.5018, theta -5.9225/day (3.3% of premium); 5m 8.99% / 15m None% / 1h None%, IV vs index median 17.55%, 12.24 days to expiry, OI change 10.0 (since 09:15 IST)",
    "close_ts": null,
@@ -109564,7 +109564,7 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 209.0, \"oi_change\": 10.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:15 IST\", \"iv_pct\": 16.87, \"delta\": -0.5018, \"gamma\": 0.000898, \"theta_per_day\": -5.9225, \"vega_per_vol_pt\": 10.5106, \"theta_frac\": 0.0326, \"days_to_expiry\": 12.24, \"chg15_pct\": null, \"chg5_pct\": 8.99, \"chg60_pct\": null}, \"index_pct\": -0.41, \"nifty_pct\": -0.69, \"rank\": 25, \"gate\": \"fast_v3\"}",
    "trough_price": 174.6,
-   "price_path": "[[1797480508.3,181.8],[1797480840.3,174.6],[1797480958.1,181.8],[1797480962.9,181.8],[1797480970.0,181.8],[1797481009.5,181.8],[1797481012.9,181.8],[1797481024.4,181.8],[1797481049.9,181.8],[1797481082.7,181.8],[1797481174.0,177.05],[1797481224.4,177.05]]"
+   "price_path": "[[1797480508.3,181.8],[1797480840.3,174.6],[1797480958.1,181.8],[1797480962.9,181.8],[1797480970.0,181.8],[1797481009.5,181.8],[1797481012.9,181.8],[1797481024.4,181.8],[1797481049.9,181.8],[1797481082.7,181.8],[1797481174.0,177.05],[1797481224.4,177.05],[1797481362.5,185.05]]"
   },
   {
    "tag": "fno_atmchain_momo__atm10_fast5m_idxconfirm_delta_ivrel_alldte__long_opt__5m__trail2_hold15__v1",
@@ -110132,7 +110132,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 26146.0, \"oi_change\": 5417.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:18 IST\", \"iv_pct\": 13.41, \"delta\": -0.2451, \"gamma\": 0.000768, \"theta_per_day\": -11.1765, \"vega_per_vol_pt\": 9.6042, \"theta_frac\": 0.1863, \"days_to_expiry\": 5.23}, \"index_pct\": -0.63, \"nifty_pct\": -0.63, \"rank\": 12, \"gate\": \"basic\"}",
    "trough_price": 60.0,
    "price_path": "[[1797481296.5, 60.0]]"
+  },
+  {
+   "tag": "fno_mostactive_momo__fast5m_idxconfirm_delta_ivrel_alldte__long_opt__5m__trail2_hold15__v1",
+   "day": "2026-12-17",
+   "status": "open",
+   "contract": "MIDCPNIFTY 14400 PE 29-Dec-2026",
+   "underlying": "MIDCPNIFTY",
+   "option_type": "PE",
+   "opened_ts": 1797481330.5738103,
+   "entry_price": 171.5,
+   "peak_price": 171.5,
+   "stop_price": 168.07,
+   "last_price": 171.5,
+   "last_ts": 1797481330.5738103,
+   "entry_pchange": 23.34,
+   "open_reason": "MIDCPNIFTY ATM +-10 leg (best 0.94% 5-min rise of the passing legs), 3477 contracts, index -0.43% / NIFTY -0.67%, gate fast_v3 on atm10_top5; OI long_buildup, IV 16.91%, delta -0.4828, theta -5.9868/day (3.5% of premium); 5m 0.94% / 15m None% / 1h None%, IV vs index median 17.79%, 12.23 days to expiry, OI change 62.0 (since 09:15 IST)",
+   "close_ts": null,
+   "close_price": null,
+   "close_reason": null,
+   "gross_pct": null,
+   "net_pct": null,
+   "stop_at_exit": null,
+   "observed_exit_price": null,
+   "observed_net_pct": null,
+   "entry_meta": "{\"metrics\": {\"oi\": 2562.0, \"oi_change\": 62.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:15 IST\", \"iv_pct\": 16.91, \"delta\": -0.4828, \"gamma\": 0.000895, \"theta_per_day\": -5.9868, \"vega_per_vol_pt\": 10.494, \"theta_frac\": 0.0349, \"days_to_expiry\": 12.23, \"chg15_pct\": null, \"chg5_pct\": 0.94, \"chg60_pct\": null}, \"index_pct\": -0.43, \"nifty_pct\": -0.67, \"rank\": 24, \"gate\": \"fast_v3\"}",
+   "trough_price": 171.5,
+   "price_path": "[[1797481330.6, 171.5]]"
   }
  ],
- "synced_at_utc": "2026-12-17T04:21:54Z"
+ "synced_at_utc": "2026-12-17T04:23:00Z"
 }
