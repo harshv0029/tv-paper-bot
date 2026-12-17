@@ -176003,7 +176003,31 @@
    "prev_state": "closed",
    "new_state": "open",
    "detail": "reason: MCX market opened (live ticks: 3 mcx symbols printed new trades today within 120s): protection pass, then queued-entry replay | {\"segment\": \"mcx\", \"calendar_open\": false, \"ticks\": {\"open\": true, \"reason\": \"3 mcx symbols printed new trades today within 120s\", \"symbols\": [\"CL=F\", \"GC=F\", \"SI=F\"], \"count\": 3, \"segment\": \"mcx\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 3.5}, \"replay\": {\"note\": \"no queued-entry engine for mcx\"}}"
+  },
+  {
+   "id": 28856,
+   "ts": 1797479110.696498,
+   "symbol": "ABCAPITAL.NS",
+   "kotak_trading_symbol": "ABCAPITAL-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261217000012069",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs373.25",
+   "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs373.25 (target stop Rs373.25)"
+  },
+  {
+   "id": 28857,
+   "ts": 1797479110.7049263,
+   "symbol": "ZYDUSLIFE.NS",
+   "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261217000012134",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs1145.70",
+   "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs1145.70 (target stop Rs1123.70); strategy stop Rs1123.70 is outside the day's price band, so the stop rests at the band floor Rs1145.70"
   }
  ],
- "synced_at_utc": "2026-12-17T03:30:15Z"
+ "synced_at_utc": "2026-12-17T03:45:19Z"
 }
