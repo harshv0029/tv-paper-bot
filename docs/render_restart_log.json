@@ -6387,5 +6387,49 @@
       "limit-entry-poll: _pending_limit_entries_loop:35612",
       "unprotected-backcheck: _unprotected_backcheck_loop:45624"
     ]
+  },
+  {
+    "boot_ts": 1797501781.151187,
+    "boot_ist": "2026-12-17 15:33:01 IST",
+    "logged_ist": "2026-12-17 15:33:49 IST",
+    "commit": "a7a95a096af6",
+    "cause_guess": "deploy",
+    "in_market_hours": false,
+    "prev_commit": "d548ffcd60f1",
+    "prev_boot_ist": "2026-12-17 13:04:54 IST",
+    "prev_last_alive_ist": "2026-12-17 15:33:48 IST",
+    "prev_uptime_min": 148.9,
+    "downtime_s_max": -47.0,
+    "prev_rss_now_mb": 1418.8,
+    "prev_peak_rss_mb": 1736.5,
+    "prev_loop_lag_s": 0.2,
+    "prev_watchdog_alarms": 37,
+    "prev_threadpool": "0/80",
+    "prev_last_alarm": {
+      "ts": 1797501314.5028272,
+      "loop_lag_s": 0.3,
+      "rss_mb": 1550.9,
+      "threadpool": "0/80"
+    },
+    "prev_first_alarm_threads": [
+      "AnyIO worker thread: symbol_check_counts_today:39664 > _symbol_check_counts_today:39654 > row:39647",
+      "AnyIO worker thread: get_real_order_log:25044",
+      "AnyIO worker thread: real_positions_sl_today:41213 > _rows:41207",
+      "AnyIO worker thread: algo_live_flow:39603",
+      "AnyIO worker thread: get_real_open_positions:25256",
+      "AnyIO worker thread: viable_strategy_names:40195 > _load_viable_overrides:18085",
+      "AnyIO worker thread: _viability_verdict:17686 > _viability_verdict_for_registry_name:17724 > _load_viable_overrides:18085 > _ensure_viable_stack_hydrated:40161",
+      "AnyIO worker thread: get_roc_kpis:41152 > _roc_kpis_payload:29647"
+    ],
+    "prev_last_alarm_threads": [
+      "scan-wait-sampler: _scan_wait_sampler_loop:38117",
+      "asyncio_9: _maybe_place_real_swing_entry:31895 > _symbol_held_for_product:31601 > _kotak_product_net_qty:31552 > holdings:191",
+      "open-protect: _open_protect_loop:45961",
+      "mcx-ip: _mcx_ip_loop:23260",
+      "band-watch: _band_watch_loop:21810",
+      "fo-fast-trail: _fo_option_fast_trail_loop:23846 > wait:23829",
+      "upstash-push: _generic_mirror_push_loop:46010",
+      "limit-entry-poll: _pending_limit_entries_loop:35678"
+    ]
   }
 ]
