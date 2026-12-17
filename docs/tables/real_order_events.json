@@ -176783,7 +176783,19 @@
    "prev_state": "short 1",
    "new_state": "no position",
    "detail": "reason: news_exit: sentiment weak (score -0.00, peak 0.45)"
+  },
+  {
+   "id": 28921,
+   "ts": 1797483781.7893882,
+   "symbol": "SIEMENS26DEC3700PE.NS",
+   "kotak_trading_symbol": "SIEMENS26DEC3700PE",
+   "leg": "kotak",
+   "event": "kotak_order_not_in_app_log",
+   "order_id": "261217000265506",
+   "prev_state": null,
+   "new_state": "complete",
+   "detail": "reason: UNLOGGED - no app log row for this Kotak order (placed outside a logging path or manually); Kotak facts: 17-Dec-2026 10:32:23 S MKT qty 175 trg 0.00 status complete rejRsn --"
   }
  ],
- "synced_at_utc": "2026-12-17T05:02:10Z"
+ "synced_at_utc": "2026-12-17T05:03:13Z"
 }
