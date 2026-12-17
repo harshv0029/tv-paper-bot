@@ -539,7 +539,7 @@ Total rows: 1787 | closed: 1250 | not closed: 537
 | B-2029 | P1 | BUILT | 2026-12-16 daily review: IDFCFIRSTB queued overnight swing trigger replayed at 09:15 IST kept the signal's ... | needs, awaiting, waiting |
 | B-2030 | P1 | STAGE | 2026-12-16 daily review /scan-sla: view6_view7_fno_pass missed its 60 s budget 47/192 runs since 12:04 IST ... |  |
 | B-2031 | P1 | STAGE | 2026-12-16 daily review /scan-sla: equity_5m_bar_sweep 4/41 misses (max 282.4 s at 14:50 IST, headroom 5.9%... |  |
-| B-2036 | P1 | OPEN | 2026-12-17 user: "Keep adding these real trade to recalculate the pfnet of each real money trades". No live... |  |
+| B-2036 | P1 | OPEN | 2026-12-17 user: "Keep adding these real trade to recalculate the pfnet of each real money trades". No live... | needs, owner |
 | B-513 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | owed, needs |
 | B-514 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | owed, needs |
 | B-515 | P2 | PARTIAL | 2026-10-11 IST, source: William O'Neil, How to Make Money in Stocks (docs/ on main; 4 readers) | needs |
