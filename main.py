@@ -21998,7 +21998,17 @@ def _option_pool_allows(strategy_tag: str | None, right: str | None = None) -> b
     return False
 
 
-def _real_fo_buy_contract(conn, leg_key: str, fo_underlying: str, contract: dict, strategy_tag, tag_col: str,
+_real_fo_entry_lock = threading.RLock()  # B-2038: one real option BUY at a time across threads (budget/risk caps
+# are read then spent; the mcx-ip thread, the F&O tick and the equity-scan option legs must not both pass the check)
+
+
+def _real_fo_buy_contract(*args, **kwargs):
+    """B-2038: serialise every real option BUY (see _real_fo_entry_lock); the work is _real_fo_buy_contract_unlocked."""
+    with _real_fo_entry_lock:
+        return _real_fo_buy_contract_unlocked(*args, **kwargs)
+
+
+def _real_fo_buy_contract_unlocked(conn, leg_key: str, fo_underlying: str, contract: dict, strategy_tag, tag_col: str,
                           reason: str, trail_dist: float | None = None, budget_inr: float | None = None,
                           extra_reserved_inr: float = 0.0, risk_pct: float | None = None,
                           risk_pct_exact: bool = False, limit_mid: bool = False):
@@ -23021,7 +23031,16 @@ def _mcx_ip_real_close(conn, cell: dict, why: str) -> None:
 _MCX_IP_TABLE = "mcx_intraday_paper_trades"
 MCX_IP_PASS_SECONDS = 60
 _MCX_IP_HEALTH: dict = {"pass_started_ts": None, "pass_done_ts": None, "cells": 0, "opened": 0, "closed": 0,
-                        "last_error": None, "skipped_unhydrated": 0, "fetch_errors": 0}
+                        "last_error": None, "skipped_unhydrated": 0, "fetch_errors": 0,
+                        "pass_seconds": None, "deferred": 0, "broken_cells": {}}  # B-2038
+# B-2038: the pass runs on its own thread (mcx-ip), never on the F&O tick thread (it held option SL sync up for
+# over a minute, 17-Dec 12:02 IST). It waits up to MCX_IP_DEFER_MAX_S while a scan prefetch or swing stage runs, so
+# the two peaks do not stack. A cell that fails MCX_IP_BROKEN_AFTER times in a row with no open trade is skipped.
+MCX_IP_LOOP_SLEEP_S = 15
+MCX_IP_DEFER_MAX_S = 120
+MCX_IP_BROKEN_AFTER = 3
+_MCX_IP_DEFER: dict = {"since": 0.0}
+_MCX_IP_FAILS: dict = {}  # tag -> consecutive evaluate failures
 _MCX_IP_DECIDED: dict = {}  # (tag, signal bar) -> opened / skipped_* (each signal judged once)
 _MCX_IP_SKIPS: list = []    # recent skip records (never silent), newest last, capped
 _MCX_IP_SPECS = None
@@ -23136,7 +23155,12 @@ def _mcx_ip_step(conn, now=None, now_ts=None, frames=None) -> dict:
 
     for cell in cells:
         tag, tf = cell["tag"], cell["tf"]
+        if tag in _MCX_IP_HEALTH["broken_cells"]:
+            continue  # B-2038: logged once when marked
         try:
+            if _MCX_IP_SPECS and (cell["family"], cell["variant"]) not in _MCX_IP_SPECS:
+                _mcx_ip_mark_broken(conn, tag, f"family/variant not in main.py: {cell['family']} {cell['variant']}")
+                continue
             full = frame(cell["symbol"], tf)
             if full is None:
                 continue
@@ -23199,8 +23223,41 @@ def _mcx_ip_step(conn, now=None, now_ts=None, frames=None) -> dict:
             _MCX_IP_SEEN.pop(tag, None)  # re-evaluate this bar on the next pass
             _MCX_IP_HEALTH["last_error"] = f"{tag}: {str(e)[:160]}"
             print(f"[MCX_IP] {tag} failed (non-fatal): {str(e)[:160]}")
+            _MCX_IP_FAILS[tag] = _MCX_IP_FAILS.get(tag, 0) + 1
+            if _MCX_IP_FAILS[tag] >= MCX_IP_BROKEN_AFTER:
+                _mcx_ip_mark_broken(conn, tag, f"{type(e).__name__}: {str(e)[:160]}")
+        else:
+            _MCX_IP_FAILS.pop(tag, None)
     conn.commit()
     return out
+
+
+def _mcx_ip_mark_broken(conn, tag: str, why: str) -> bool:
+    """B-2038: stop evaluating a cell that cannot be evaluated, logged once. Never while it has an open paper trade
+    (that trade still needs its exit steps; the real leg also keeps its own SL). True when marked."""
+    if conn.execute(f"SELECT 1 FROM {_MCX_IP_TABLE} WHERE tag = ? AND status = 'open'", (tag,)).fetchone():
+        return False
+    _MCX_IP_HEALTH["broken_cells"][tag] = why[:200]
+    print(f"[MCX_IP] B-2038 cell {tag} skipped from now on: {why[:200]}")
+    return True
+
+
+def _mcx_ip_scan_busy() -> bool:
+    """B-2038: a tick prefetch or any swing-scan stage is in flight (their RSS peaks must not stack with this pass)."""
+    return _PREFETCH_ACTIVE["n"] > 0 or any(v > 0 for k, v in _STAGE_ACTIVE.items() if k != "mcx_ip_pass")
+
+
+def _mcx_ip_loop(sleep=time.sleep, rounds=None) -> None:
+    """B-2038: daemon thread (mcx-ip) running the MCX pass, off the F&O tick thread. Never raises."""
+    n = 0
+    while rounds is None or n < rounds:
+        try:
+            with closing(get_db()) as c:
+                _mcx_ip_tick(c)
+        except Exception as e:  # noqa: BLE001
+            print(f"[MCX_IP] loop failed (non-fatal): {str(e)[:200]}")
+        n += 1
+        sleep(MCX_IP_LOOP_SLEEP_S)
 
 
 def _mcx_ip_tick(conn) -> None:
@@ -23212,18 +23269,27 @@ def _mcx_ip_tick(conn) -> None:
         return
     if time.time() - _mcx_ip_last_pass_ts < MCX_IP_PASS_SECONDS:
         return
+    if _mcx_ip_scan_busy():  # B-2038: wait for the scan, at most MCX_IP_DEFER_MAX_S
+        if not _MCX_IP_DEFER["since"]:
+            _MCX_IP_DEFER["since"] = time.time()
+        if time.time() - _MCX_IP_DEFER["since"] < MCX_IP_DEFER_MAX_S:
+            _MCX_IP_HEALTH["deferred"] += 1
+            return
+    _MCX_IP_DEFER["since"] = 0.0
     _mcx_ip_last_pass_ts = time.time()
     _MCX_IP_HEALTH["pass_started_ts"] = time.time()
     try:
         if not _mcx_ip_table_ready():
             _MCX_IP_HEALTH["skipped_unhydrated"] += 1
             return
-        _mcx_ip_step(conn, now=now)
+        with _stage_rss("mcx_ip_pass"):  # B-2038: RSS before/after and seconds in /health stage_rss
+            _mcx_ip_step(conn, now=now)
     except Exception as e:  # noqa: BLE001
         _MCX_IP_HEALTH["last_error"] = str(e)[:200]
         print(f"[MCX_IP] paper pass failed (non-fatal): {str(e)[:200]}")
     finally:
         _MCX_IP_HEALTH["pass_done_ts"] = time.time()
+        _MCX_IP_HEALTH["pass_seconds"] = round(time.time() - _MCX_IP_HEALTH["pass_started_ts"], 1)
 
 
 @app.get("/mcx-intraday-paper")
@@ -37910,7 +37976,7 @@ def _fo_tick_steps():
     real_on = is_real_fo_trading_enabled()
     steps = [_maybe_sync_real_fo_option_stop_losses] if real_on else []
     steps.append(_run_mcx_daily_scan)  # B-1282: first, so the slow strike scan can never starve it (futures counted 1 scan/day); entries gated inside
-    steps.append(_mcx_ip_tick)  # B-2023 MCX intraday/swing engine: paper twin + real legs via the F&O gates (1 pass/min)
+    # B-2023 MCX intraday/swing engine (_mcx_ip_tick) runs on its own mcx-ip thread since B-2038, not here
     steps.append(_updated_pfnet_tick)  # B-2036: price closed real trades, refresh updated_pfnet (every 5 min)
     steps.append(_run_fo_strike_setup_scan)
     if real_on:
@@ -39169,6 +39235,8 @@ async def _start_scheduler():
             threading.Thread(target=_fo_option_fast_trail_loop, name="fo-fast-trail", daemon=True).start()  # B-1856
         if not os.environ.get("PYTEST_CURRENT_TEST"):
             threading.Thread(target=_band_watch_loop, name="band-watch", daemon=True).start()  # B-1965
+        if not os.environ.get("PYTEST_CURRENT_TEST"):
+            threading.Thread(target=_mcx_ip_loop, name="mcx-ip", daemon=True).start()  # B-2038
         if not os.environ.get("PYTEST_CURRENT_TEST"):
             threading.Thread(target=_open_protect_loop, name="open-protect", daemon=True).start()  # B-1363
         if not os.environ.get("PYTEST_CURRENT_TEST"):  # the heartbeat stops with each test app, so it would alarm

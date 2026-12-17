@@ -5,7 +5,7 @@ import main
 
 def test_all_real_entry_paths_use_joint_loss_budget():
     for fn in (main._maybe_place_real_entry, main._maybe_place_real_short_entry,
-               main._maybe_place_real_swing_entry, main._real_fo_buy_contract):
+               main._maybe_place_real_swing_entry, main._real_fo_buy_contract_unlocked):
         assert "_real_loss_budget(" in inspect.getsource(fn), fn.__name__
 
 

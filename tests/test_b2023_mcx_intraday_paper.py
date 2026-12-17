@@ -101,7 +101,8 @@ def test_cells_file_valid_and_table_mirrored():
     with open("docs/mcx_intraday_cells.json") as f:
         assert isinstance(json.load(f)["cells"], list)
     assert "mcx_intraday_paper_trades" in main._GENERIC_MIRROR_TABLES
-    assert "_mcx_ip_tick" in main._fo_tick_steps.__code__.co_names
+    assert "_mcx_ip_tick" in main._mcx_ip_loop.__code__.co_names  # B-2038: own thread
+    assert "_mcx_ip_tick" not in main._fo_tick_steps.__code__.co_names
 
 
 def _engine(tmp_path, monkeypatch, cell, df, fire_at):
