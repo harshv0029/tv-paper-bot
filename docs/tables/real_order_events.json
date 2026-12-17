@@ -177011,7 +177011,43 @@
    "prev_state": "none",
    "new_state": "resting BUY trigger Rs578.00",
    "detail": "reason: resting buy-stop placed so the open short is protected"
+  },
+  {
+   "id": 28940,
+   "ts": 1797493677.3976514,
+   "symbol": "VBL.NS",
+   "kotak_trading_symbol": "VBL-EQ",
+   "leg": "short_cover",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "short 12",
+   "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+   "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 28941,
+   "ts": 1797493682.0723166,
+   "symbol": "VBL.NS",
+   "kotak_trading_symbol": "VBL-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261217000439846",
+   "prev_state": "resting",
+   "new_state": "cancelled (position covering)",
+   "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 28942,
+   "ts": 1797493687.842167,
+   "symbol": "VBL.NS",
+   "kotak_trading_symbol": "VBL-EQ",
+   "leg": "short_cover",
+   "event": "confirmed",
+   "order_id": "261217000579725",
+   "prev_state": "short 12",
+   "new_state": "no position",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-17T07:38:32Z"
+ "synced_at_utc": "2026-12-17T07:48:18Z"
 }
