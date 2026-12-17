@@ -176987,7 +176987,19 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"news_event__confirmed__short__1d__v1\", \"opened_at\": 1797484995.4967422, \"day\": \"2026-12-17\", \"entry_price\": 561.15, \"stop_loss\": null, \"qty\": 1}}"
+  },
+  {
+   "id": 28938,
+   "ts": 1797491641.4323742,
+   "symbol": "LICHSGFIN.NS",
+   "kotak_trading_symbol": "LICHSGFIN-EQ",
+   "leg": "short_entry",
+   "event": "confirmed",
+   "order_id": "261217000510628",
+   "prev_state": "no position",
+   "new_state": "short 1 @ Rs565.10",
+   "detail": "reason: paper short entry signal from strategy news_event__confirmed__short__1d__v1 passed the PFnet gate"
   }
  ],
- "synced_at_utc": "2026-12-17T06:49:21Z"
+ "synced_at_utc": "2026-12-17T07:14:12Z"
 }
