@@ -111270,7 +111270,7 @@
   {
    "tag": "fno_mostactive_momo__fast5m_idxconfirm_delta_ivrel_alldte__long_opt__5m__trail5_hold15__v1",
    "day": "2026-12-17",
-   "status": "open",
+   "status": "closed",
    "contract": "FINNIFTY 28700 PE 29-Dec-2026",
    "underlying": "FINNIFTY",
    "option_type": "PE",
@@ -111278,21 +111278,21 @@
    "entry_price": 478.0,
    "peak_price": 478.0,
    "stop_price": 454.1,
-   "last_price": 459.1,
-   "last_ts": 1797482902.3332946,
+   "last_price": 447.65,
+   "last_ts": 1797482921.6701288,
    "entry_pchange": 17.97,
    "open_reason": "FINNIFTY ATM +-10 leg (best 9.56% 5-min rise of the passing legs), 142 contracts, index -0.45% / NIFTY -0.65%, gate fast_v3 on atm10_top5; OI short_covering, IV 17.84%, delta -0.577, theta -11.8641/day (2.5% of premium); 5m 9.56% / 15m None% / 1h None%, IV vs index median 17.98%, 12.22 days to expiry, OI change -2.0 (since 09:18 IST)",
-   "close_ts": null,
-   "close_price": null,
-   "close_reason": null,
-   "gross_pct": null,
-   "net_pct": null,
-   "stop_at_exit": null,
-   "observed_exit_price": null,
-   "observed_net_pct": null,
+   "close_ts": 1797482921.6701288,
+   "close_price": 447.65,
+   "close_reason": "trailing_sl",
+   "gross_pct": -6.3494,
+   "net_pct": -7.1494,
+   "stop_at_exit": 454.1,
+   "observed_exit_price": 447.65,
+   "observed_net_pct": -7.1494,
    "entry_meta": "{\"metrics\": {\"oi\": 265.0, \"oi_change\": -2.0, \"oi_build\": \"short_covering\", \"oi_change_basis\": \"since 09:18 IST\", \"iv_pct\": 17.84, \"delta\": -0.577, \"gamma\": 0.000422, \"theta_per_day\": -11.8641, \"vega_per_vol_pt\": 20.374, \"theta_frac\": 0.0248, \"days_to_expiry\": 12.22, \"chg15_pct\": null, \"chg5_pct\": 9.56, \"chg60_pct\": null}, \"index_pct\": -0.45, \"nifty_pct\": -0.65, \"rank\": 19, \"gate\": \"fast_v3\"}",
-   "trough_price": 459.1,
-   "price_path": "[[1797482489.6,478.0],[1797482563.7,478.0],[1797482641.3,478.0],[1797482682.3,469.25],[1797482857.0,459.1],[1797482872.3,459.1],[1797482895.3,459.1],[1797482902.3,459.1]]"
+   "trough_price": 447.65,
+   "price_path": "[[1797482489.6,478.0],[1797482563.7,478.0],[1797482641.3,478.0],[1797482682.3,469.25],[1797482857.0,459.1],[1797482872.3,459.1],[1797482895.3,459.1],[1797482902.3,459.1],[1797482921.7,447.65]]"
   },
   {
    "tag": "fno_atmchain_momo__atm10_fast5m_idxconfirm_delta_ivrel_alldte__long_opt__5m__trail5_hold15__v1",
@@ -111484,5 +111484,5 @@
    "price_path": "[[1797482805.0,57.05],[1797482862.0,51.95]]"
   }
  ],
- "synced_at_utc": "2026-12-17T04:48:49Z"
+ "synced_at_utc": "2026-12-17T04:50:48Z"
 }
