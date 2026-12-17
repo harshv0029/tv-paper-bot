@@ -177095,7 +177095,19 @@
    "prev_state": "short 1",
    "new_state": "no position",
    "detail": "reason: short paper exit: exited_short_stale_timeout"
+  },
+  {
+   "id": 28947,
+   "ts": 1797499782.9320638,
+   "symbol": "LICHSGFIN.NS",
+   "kotak_trading_symbol": "LICHSGFIN-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"news_event__confirmed__short__1d__v1\", \"opened_at\": 1797491640.2225575, \"day\": \"2026-12-17\", \"entry_price\": 565.1, \"stop_loss\": null, \"qty\": 1}}"
   }
  ],
- "synced_at_utc": "2026-12-17T09:09:03Z"
+ "synced_at_utc": "2026-12-17T09:29:54Z"
 }
