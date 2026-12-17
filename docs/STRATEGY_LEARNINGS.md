@@ -3182,3 +3182,14 @@ Profit-booking / exit takeaway: a sector shock is worth acting on only as an exi
   intraday cells: none yet (needs the user's yes on the real-entry rule; B-2018 risk caps unchanged).
 - Profit-booking / exit takeaway: one paper cell per signal keeps the exit with the best pooled return per day, so a trail or
   R-target that books profit faster is preferred over a wider hold when both clear pooled PFnet > 1.00.
+
+## 2026-12-17 B-2023 MCX cells wired for real money (hold rule follows the strategy)
+- User: MCX is not paper only; pooled PFnet > 1 is the wiring rule, so the 336 passing signals (1004 symbol cells) get a real
+  1-lot option twin (CE long / PE short). Real entry is still judged per cell by the viability gate (explorer stack / floor) from
+  the pooled registry row; thin signals (n 2-6) will fail it on their own.
+- The paper trade is the twin: the real leg opens only on the paper entry bar (a late restart open never buys) and is sold when
+  the paper trade closes. Intraday cells keep the 23:10 IST same-day exit; swing / multi-day cells carry overnight (NRML),
+  SL re-placed after the 09:00 IST open, a gap below the old SL limit exits at market.
+- Profit-booking / exit takeaway: the exit that earned the PFnet in the backtest (ATR stop / R target / trail on the underlying)
+  now decides the real option exit, with the premium trailing SL as the catastrophe stop; cutting a multi-day winner at 23:10
+  would have traded a strategy that was never tested.
