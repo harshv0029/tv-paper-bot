@@ -114,5 +114,5 @@ def test_every_real_entry_path_checks_the_fit():
     for fn in (main._maybe_place_real_entry, main._maybe_place_real_short_entry, main._maybe_place_real_swing_entry,
                main._maybe_place_real_swing_short_entry, main._straddle_signal_core):
         assert "_real_entry_risk_fit(" in inspect.getsource(fn), fn.__name__
-    for fn in (main._real_fo_buy_contract, main._single_leg_lots_fn):
+    for fn in (main._real_fo_buy_contract_unlocked, main._single_leg_lots_fn):
         assert 'left_inr' in inspect.getsource(fn), fn.__name__
