@@ -176615,7 +176615,19 @@
    "prev_state": "assumed resting",
    "new_state": "dead at Kotak (rejected/cancelled, no fill)",
    "detail": "reason: resting stop-loss was no longer live at Kotak; re-protecting the position | --"
+  },
+  {
+   "id": 28907,
+   "ts": 1797481911.1232975,
+   "symbol": "CGPOWER.NS",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "entry_price_aligned_to_kotak",
+   "order_id": null,
+   "prev_state": "819.03",
+   "new_state": "814.2",
+   "detail": "reason: Kotak fill price (avgPrc of the entry order) is ground truth; app entry price rewritten to match"
   }
  ],
- "synced_at_utc": "2026-12-17T04:29:00Z"
+ "synced_at_utc": "2026-12-17T04:32:08Z"
 }
