@@ -3200,3 +3200,13 @@ Profit-booking / exit takeaway: a sector shock is worth acting on only as an exi
   entry price was the old fill (814.20, not 819.03).
 - Profit-booking / exit takeaway: a quick stop-out followed by an immediate re-entry on the same signal doubles the cost drag
   (0.8% per round trip); test a post-stop cooldown before trading the same variant on the same symbol again that day.
+
+## 2026-12-17 B-2022 daily discovery run 2: failed opening-range breakout (or_trap), 480 cells, none viable
+- Idea: the first 30 min (09:15-09:45) set a range; a later bar breaks the range low (high) and closes back inside within 1 or 3 bars,
+  so trade long (short) against the trapped breakout. Stop at the trap extreme or ATR k 0.5/1.0/1.5/2.5/4.0; exits: 15:10 close,
+  R targets 1/1.5/2/3, breakeven at 0.5R/1R, ATR trail armed at 1R, 2%/5% trail of the best close (B-1907). 5m and 15m bars
+  (1h/4h/1d have no intraday opening range), both directions, 105 days of the 5m archive, 0.8% cost.
+- Result: best or_trap__fail_high__short__5m__or30_w1_atr4d0_r3__v1 PFnet 0.136 (n 6321, avg -0.79%/trade, win 17.5%); 0 of 480
+  above 1.00. Gross edge is about zero: the trap reversal does not move far enough in one session to pay the round trip.
+- Profit-booking / exit takeaway: an intraday reversal off the opening range earns less than the 0.8% cost under every stop and
+  exit tested; a failed breakout is useful only as a reason not to chase the breakout, not as an entry.
