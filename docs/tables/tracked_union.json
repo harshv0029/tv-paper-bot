@@ -17,6 +17,22 @@
    "symbol": "ABCAPITAL.NS"
   },
   {
+   "day": "2026-12-17",
+   "entry_order_id": "261217000018193",
+   "entry_price": 1831.5,
+   "first_seen_day": "2026-12-17",
+   "is_short": 0,
+   "kotak_trading_symbol": "ADANIPORTS-EQ",
+   "opened_at": 1797479178.8326008,
+   "owner": "swing",
+   "qty": 5,
+   "sl_trigger_price": 1805.2,
+   "source": "position",
+   "stop_loss": 1801.52,
+   "strategy": "macddiv__hist_any__long__1h__atr3_w5__nonovl__v2",
+   "symbol": "ADANIPORTS.NS"
+  },
+  {
    "day": "2026-11-09",
    "entry_order_id": "261109000519865",
    "entry_price": 1207.5,
