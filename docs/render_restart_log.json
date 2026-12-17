@@ -6255,5 +6255,137 @@
     "prev_last_alarm": null,
     "prev_first_alarm_threads": [],
     "prev_last_alarm_threads": []
+  },
+  {
+    "boot_ts": 1797476813.042097,
+    "boot_ist": "2026-12-17 08:36:53 IST",
+    "logged_ist": "2026-12-17 09:03:07 IST",
+    "commit": "0df5b5b08f5c",
+    "cause_guess": "deploy",
+    "in_market_hours": false,
+    "prev_commit": "25ccbdf5aa0e",
+    "prev_boot_ist": "2026-12-16 12:03:58 IST",
+    "prev_last_alive_ist": "2026-12-16 23:45:19 IST",
+    "prev_uptime_min": 701.3,
+    "downtime_s_max": 31893.8,
+    "prev_rss_now_mb": 1344.3,
+    "prev_peak_rss_mb": 1608.2,
+    "prev_loop_lag_s": 0.8,
+    "prev_watchdog_alarms": 8,
+    "prev_threadpool": "0/80",
+    "prev_last_alarm": {
+      "ts": 1797419751.201787,
+      "loop_lag_s": 0.6,
+      "rss_mb": 1567.7,
+      "threadpool": "0/80"
+    },
+    "prev_first_alarm_threads": [
+      "AnyIO worker thread: viable_strategy_names:39510",
+      "AnyIO worker thread: algo_live_flow:38921",
+      "AnyIO worker thread: strategy_viable_stack_get:39525 > _viable_stack_rows:39120",
+      "AnyIO worker thread: get_roc_kpis:40470 > _roc_kpis_payload:29011",
+      "AnyIO worker thread: entry_funnel:39977 > bucket_viable_strategies:3432 > <lambda>:3421",
+      "AnyIO worker thread: symbol_check_counts_today:38982 > _symbol_check_counts_today:38972 > row:38965",
+      "AnyIO worker thread: get_real_open_positions:24629",
+      "AnyIO worker thread: real_positions_sl_today:40537 > _swing_stop_floored:42371 > _swing_entry_stop:42183"
+    ],
+    "prev_last_alarm_threads": [
+      "scan-wait-sampler: _scan_wait_sampler_loop:37448",
+      "scan-prefetch_7: _prefetch_one_frame:26709 > fetch_ohlc:140",
+      "scan-prefetch_6: _prefetch_one_frame:26709 > fetch_ohlc:140",
+      "scan-prefetch_5: _prefetch_one_frame:26709 > fetch_ohlc:140",
+      "scan-prefetch_4: _prefetch_one_frame:26709 > fetch_ohlc:145",
+      "scan-prefetch_3: _prefetch_one_frame:26709 > fetch_ohlc:140",
+      "scan-prefetch_2: _prefetch_one_frame:26709 > fetch_ohlc:145",
+      "scan-prefetch_1: _prefetch_one_frame:26709 > fetch_ohlc:145"
+    ]
+  },
+  {
+    "boot_ts": 1797486625.7719963,
+    "boot_ist": "2026-12-17 11:20:25 IST",
+    "logged_ist": "2026-12-17 11:21:12 IST",
+    "commit": "4129e692c669",
+    "cause_guess": "deploy",
+    "in_market_hours": true,
+    "prev_commit": "0df5b5b08f5c",
+    "prev_boot_ist": "2026-12-17 08:36:53 IST",
+    "prev_last_alive_ist": "2026-12-17 11:20:42 IST",
+    "prev_uptime_min": 163.8,
+    "downtime_s_max": -16.4,
+    "prev_rss_now_mb": 1414.1,
+    "prev_peak_rss_mb": 1545.4,
+    "prev_loop_lag_s": 2.2,
+    "prev_watchdog_alarms": 2,
+    "prev_threadpool": "5/80",
+    "prev_last_alarm": {
+      "ts": 1797485730.1208928,
+      "loop_lag_s": 0.8,
+      "rss_mb": 1536.0,
+      "threadpool": "0/80"
+    },
+    "prev_first_alarm_threads": [
+      "rop-call_0: positions:197",
+      "AnyIO worker thread: strategy_viable_stack_get:39574 > _viable_stack_rows:39172",
+      "AnyIO worker thread: entry_funnel:40100",
+      "AnyIO worker thread: get_roc_kpis:40519 > _roc_kpis_payload:29018",
+      "AnyIO worker thread: real_positions_sl_today:40604 > _swing_stop_floored:42420 > _swing_trail_floor:42479",
+      "AnyIO worker thread: symbol_check_counts_today:39034 > _symbol_check_counts_today:39025 > row:39014",
+      "AnyIO worker thread: fno_option_viability_get:52352 > fno_momo_paper:51688 > _fno_momo_per_var:51534 > _fno_momo_per_var_locked:51551",
+      "AnyIO worker thread: get_real_open_positions:24637"
+    ],
+    "prev_last_alarm_threads": [
+      "news-monitor: _news_pass_stage:25996 > <lambda>:26053 > _news_sweep_watchlist:25849 > _upstash_guarded_session_request:466",
+      "scan-wait-sampler: _scan_wait_sampler_loop:37486",
+      "scan-prefetch_7: _prefetch_one_frame:26709 > fetch_ohlc:145",
+      "scan-prefetch_6: _prefetch_one_frame:26709 > fetch_ohlc:140",
+      "scan-prefetch_5: _prefetch_one_frame:26709 > fetch_ohlc:145",
+      "scan-prefetch_4: _prefetch_one_frame:26709 > fetch_ohlc:140",
+      "scan-prefetch_3: _prefetch_one_frame:26709 > fetch_ohlc:145",
+      "scan-prefetch_2: _prefetch_one_frame:26709 > fetch_ohlc:145"
+    ]
+  },
+  {
+    "boot_ts": 1797492894.4858062,
+    "boot_ist": "2026-12-17 13:04:54 IST",
+    "logged_ist": "2026-12-17 13:05:44 IST",
+    "commit": "d548ffcd60f1",
+    "cause_guess": "deploy",
+    "in_market_hours": true,
+    "prev_commit": "4129e692c669",
+    "prev_boot_ist": "2026-12-17 11:20:25 IST",
+    "prev_last_alive_ist": "2026-12-17 13:04:57 IST",
+    "prev_uptime_min": 104.5,
+    "downtime_s_max": -3.2,
+    "prev_rss_now_mb": 1480.7,
+    "prev_peak_rss_mb": 1843.8,
+    "prev_loop_lag_s": 0.8,
+    "prev_watchdog_alarms": 47,
+    "prev_threadpool": "0/80",
+    "prev_last_alarm": {
+      "ts": 1797492871.2445278,
+      "loop_lag_s": 0.9,
+      "rss_mb": 1536.3,
+      "threadpool": "0/80"
+    },
+    "prev_first_alarm_threads": [
+      "scan-wait-sampler: _scan_wait_sampler_loop:38051",
+      "scan-prefetch_7: _prefetch_one_frame:27272 > fetch_ohlc:161",
+      "scan-prefetch_6: _prefetch_one_frame:27270 > fetch_ohlc:145",
+      "scan-prefetch_5: _prefetch_one_frame:27270 > fetch_ohlc:145",
+      "scan-prefetch_4: _prefetch_one_frame:27270 > fetch_ohlc:140",
+      "scan-prefetch_3: _prefetch_one_frame:27270 > fetch_ohlc:145",
+      "scan-prefetch_2: _prefetch_one_frame:27270 > fetch_ohlc:140",
+      "scan-prefetch_1: _prefetch_one_frame:27270 > fetch_ohlc:140"
+    ],
+    "prev_last_alarm_threads": [
+      "scan-wait-sampler: _scan_wait_sampler_loop:38051",
+      "asyncio_9: _run_swing_scan_pass:33330 > _run_long_swing_1h_pass:34974 > _swing_1h_long_frame:34941 > fetch_ohlc:145",
+      "open-protect: _open_protect_loop:45893",
+      "band-watch: _band_watch_loop:21810",
+      "fo-fast-trail: _fo_option_fast_trail_loop:23780 > wait:23763",
+      "upstash-push: _generic_mirror_push_loop:45942",
+      "limit-entry-poll: _pending_limit_entries_loop:35612",
+      "unprotected-backcheck: _unprotected_backcheck_loop:45624"
+    ]
   }
 ]

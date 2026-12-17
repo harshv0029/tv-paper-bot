@@ -4557,5 +4557,19 @@
     "rr_target": null,
     "rr_achieved": null,
     "strategy": null
+  },
+  {
+    "symbol": "VMM.NS",
+    "exit_time_utc": 1797493442.2111316,
+    "entry_price_native": null,
+    "exit_price_native": 83.38999938964844,
+    "currency": "INR",
+    "qty": 1.0,
+    "pnl_inr": -12.61,
+    "pnl_pct_of_capital": -0.003,
+    "exit_reason": "chan_kalman_state_exit",
+    "rr_target": null,
+    "rr_achieved": null,
+    "strategy": "orb-swing-gap-and-go"
   }
 ]
