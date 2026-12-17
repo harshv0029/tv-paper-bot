@@ -2494,7 +2494,7 @@
    "buy_amt": 9157.5,
    "sell_qty": 0.0,
    "sell_amt": 0.0,
-   "updated_at": 1797482140.9560392
+   "updated_at": 1797482445.4137113
   },
   {
    "day": "2026-12-17",
@@ -2506,7 +2506,7 @@
    "buy_amt": 7475.4,
    "sell_qty": 16.0,
    "sell_amt": 13104.55,
-   "updated_at": 1797482140.9560392
+   "updated_at": 1797482445.4137113
   },
   {
    "day": "2026-12-17",
@@ -2518,7 +2518,7 @@
    "buy_amt": 0.0,
    "sell_qty": 1.0,
    "sell_amt": 560.8,
-   "updated_at": 1797482140.9560392
+   "updated_at": 1797482445.4137113
   },
   {
    "day": "2026-12-17",
@@ -2528,10 +2528,22 @@
    "seg": "nse_cm",
    "buy_qty": 1.0,
    "buy_amt": 4019.8,
-   "sell_qty": 1.0,
-   "sell_amt": 3930.1,
-   "updated_at": 1797482140.9560392
+   "sell_qty": 2.0,
+   "sell_amt": 7975.1,
+   "updated_at": 1797482445.4137113
+  },
+  {
+   "day": "2026-12-17",
+   "trdsym": "SIEMENS26DEC3700PE",
+   "prod": "NRML",
+   "source": "kotak_positions",
+   "seg": "nse_fo",
+   "buy_qty": 175.0,
+   "buy_amt": 2336.25,
+   "sell_qty": 0.0,
+   "sell_amt": 0.0,
+   "updated_at": 1797482445.4137113
   }
  ],
- "synced_at_utc": "2026-12-17T04:37:06Z"
+ "synced_at_utc": "2026-12-17T04:42:18Z"
 }
