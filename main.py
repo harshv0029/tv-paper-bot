@@ -42471,7 +42471,8 @@ def _memory_pressure_check(now_mb=None, trim=True) -> dict:
     return {"memory_level": level, "memory_pct_now": pct, "memory_warn_pct": RSS_WARN_PCT,
             "memory_trims": _MEMORY_STATE["trims"], "stage_rss": _stage_rss_snapshot(),
             "rss_peak_event": dict(_RSS_PEAK),  # B-2016
-            "memory_guard": dict(_MEMORY_GUARD_STATE)}  # B-1619
+            "memory_guard": dict(_MEMORY_GUARD_STATE),  # B-1619
+            "cache_census": _cache_census_snapshot()}  # B-2038
 
 
 def _rss_headroom(rss_mb=None) -> dict:
@@ -45164,6 +45165,69 @@ _MEMORY_GUARD_EVERY_S = 60
 _MEMORY_GUARD_TRIM_PCT = 55.0
 _MEMORY_GUARD_STATE = {"last_ts": 0.0, "runs": 0, "trims": 0, "pressure_checks": 0, "last_rss_mb": None}
 
+# B-2038 (user 2026-12-17 "Yes"): stage_rss deltas are process-wide and tracemalloc slowed a pass ~8x, so instead
+# a cheap census of what the bot HOLDS: at high RSS, the bytes of DataFrames / numpy arrays reachable (2 levels deep)
+# from each module-level global of main and data_fetch, top N to /health cache_census. Diagnostic only; never raises.
+CACHE_CENSUS_START_PCT = 65.0
+CACHE_CENSUS_GAP_S = 300
+CACHE_CENSUS_TOP_N = 10
+CACHE_CENSUS_MAX_ITEMS = 20000  # per container: bounds the walk on huge dicts
+_CACHE_CENSUS = {"runs": 0, "at_ist": None, "rss_mb": None, "seconds": None, "total_mb": None, "top": [],
+                 "last_error": None, "_last_ts": 0.0}
+
+
+def _census_bytes(obj, depth: int = 0) -> tuple[int, int]:
+    """(bytes, frames) of DataFrames/Series/ndarrays in obj, descending dict/list/tuple/set up to 2 levels."""
+    if isinstance(obj, (pd.DataFrame, pd.Series)):
+        try:
+            mu = obj.memory_usage(index=True, deep=False)
+            return int(mu.sum() if hasattr(mu, "sum") else mu), 1
+        except Exception:  # noqa: BLE001
+            return 0, 0
+    if isinstance(obj, np.ndarray):
+        return int(obj.nbytes), 1
+    if depth >= 2 or not isinstance(obj, (dict, list, tuple, set, collections.deque)):
+        return 0, 0
+    vals = obj.values() if isinstance(obj, dict) else obj
+    b = n = 0
+    for v in list(vals)[:CACHE_CENSUS_MAX_ITEMS]:
+        vb, vn = _census_bytes(v, depth + 1)
+        b += vb
+        n += vn
+    return b, n
+
+
+def _cache_census(top_n: int = CACHE_CENSUS_TOP_N) -> tuple[list, float]:
+    rows = []
+    for modname in (__name__, "data_fetch", "mcx_intraday"):
+        mod = sys.modules.get(modname)
+        if mod is None:
+            continue
+        for name, val in list(vars(mod).items()):
+            if name.startswith("__") or isinstance(val, type) or callable(val):
+                continue
+            b, n = _census_bytes(val)
+            if b:
+                rows.append({"name": f"{modname.split('.')[-1]}.{name}", "mb": round(b / 1048576, 1), "frames": n})
+    rows.sort(key=lambda r: -r["mb"])
+    return rows[:top_n], round(sum(r["mb"] for r in rows), 1)
+
+
+def _cache_census_tick(now: float, rss_mb: float) -> None:
+    try:
+        if rss_mb / RSS_LIMIT_MB * 100 < CACHE_CENSUS_START_PCT or now - _CACHE_CENSUS["_last_ts"] < CACHE_CENSUS_GAP_S:
+            return
+        t0 = time.time()
+        top, total = _cache_census()
+        _CACHE_CENSUS.update(runs=_CACHE_CENSUS["runs"] + 1, at_ist=_ist_str(now), rss_mb=round(rss_mb, 1),
+                             seconds=round(time.time() - t0, 3), total_mb=total, top=top, _last_ts=now)
+    except Exception as e:  # noqa: BLE001
+        _CACHE_CENSUS.update(last_error=f"{type(e).__name__}: {str(e)[:120]}", _last_ts=now)
+
+
+def _cache_census_snapshot() -> dict:
+    return {k: v for k, v in _CACHE_CENSUS.items() if not k.startswith("_")}
+
 
 def _memory_guard_tick(now=None, rss_mb=None, trim=None, pressure=None) -> dict | None:
     now = time.time() if now is None else now
@@ -45178,6 +45242,7 @@ def _memory_guard_tick(now=None, rss_mb=None, trim=None, pressure=None) -> dict 
     _MEMORY_GUARD_STATE["last_rss_mb"] = rss_mb
     pct = rss_mb / RSS_LIMIT_MB * 100
     out = {"rss_mb": rss_mb, "pct": round(pct, 1), "trimmed": False, "pressure": False}
+    _cache_census_tick(now, rss_mb)  # B-2038: diagnostic only, never raises
     if pct >= RSS_WARN_PCT:
         (pressure or _memory_pressure_check)(now_mb=rss_mb)  # clears the data cache + native trim itself
         _MEMORY_GUARD_STATE["pressure_checks"] += 1
