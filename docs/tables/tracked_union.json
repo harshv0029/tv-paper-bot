@@ -49,6 +49,22 @@
    "symbol": "CGPOWER.NS"
   },
   {
+   "day": "2026-12-17",
+   "entry_order_id": "261217000313478",
+   "entry_price": 561.15,
+   "first_seen_day": "2026-12-17",
+   "is_short": 1,
+   "kotak_trading_symbol": "LICHSGFIN-EQ",
+   "opened_at": 1797484995.4967422,
+   "owner": "short",
+   "qty": 1,
+   "sl_trigger_price": 578.0,
+   "source": "position",
+   "stop_loss": null,
+   "strategy": "news_event__confirmed__short__1d__v1",
+   "symbol": "LICHSGFIN.NS"
+  },
+  {
    "day": "2026-11-09",
    "entry_order_id": "261109000519865",
    "entry_price": 1207.5,
