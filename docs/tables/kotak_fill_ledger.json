@@ -2494,7 +2494,7 @@
    "buy_amt": 9157.5,
    "sell_qty": 0.0,
    "sell_amt": 0.0,
-   "updated_at": 1797480135.3666043
+   "updated_at": 1797480441.2986774
   },
   {
    "day": "2026-12-17",
@@ -2506,7 +2506,7 @@
    "buy_amt": 0.0,
    "sell_qty": 9.0,
    "sell_amt": 7327.8,
-   "updated_at": 1797480135.3666043
+   "updated_at": 1797480441.2986774
   },
   {
    "day": "2026-12-17",
@@ -2518,8 +2518,20 @@
    "buy_amt": 0.0,
    "sell_qty": 1.0,
    "sell_amt": 560.8,
-   "updated_at": 1797480135.3666043
+   "updated_at": 1797480441.2986774
+  },
+  {
+   "day": "2026-12-17",
+   "trdsym": "SIEMENS-EQ",
+   "prod": "MIS",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 1.0,
+   "sell_amt": 3930.1,
+   "updated_at": 1797480441.2986774
   }
  ],
- "synced_at_utc": "2026-12-17T04:02:47Z"
+ "synced_at_utc": "2026-12-17T04:08:26Z"
 }
