@@ -6,6 +6,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
+| B-2042 MCX cell hold times (avg_held_hrs from sweep run 49830128436; 620/1004 MCX cells pass View 1 for real option entries) + /fo-entry-diagnosis ?day= param | cbe1f490c 4379adf75 | 2026-12-18 01:13 IST user "Queue it for 8:30" | YES: decides real MCX option entries (shown to user first; suite 4908 pass, 1 pre-existing date-dependent failure noted) |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
