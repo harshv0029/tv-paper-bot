@@ -2555,7 +2555,19 @@
    "sell_qty": 12.0,
    "sell_amt": 5251.8,
    "updated_at": 1797531222.6236024
+  },
+  {
+   "day": "2026-12-18",
+   "trdsym": "BSE-EQ",
+   "prod": "MIS",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 2.0,
+   "sell_amt": 8204.6,
+   "updated_at": 1797566277.89975
   }
  ],
- "synced_at_utc": "2026-12-18T03:35:11Z"
+ "synced_at_utc": "2026-12-18T03:58:08Z"
 }
