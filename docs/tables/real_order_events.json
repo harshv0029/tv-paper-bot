@@ -178055,7 +178055,19 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band_mr__short__5m__atr1d5_hold40_ve10d0e4_z1d0_fl1515__v2\", \"opened_at\": 1797566006.3073275, \"day\": \"2026-12-18\", \"entry_price\": 4102.3, \"stop_loss\": null, \"qty\": 2}}"
+  },
+  {
+   "id": 29027,
+   "ts": 1797571521.2991712,
+   "symbol": "MARKET:NSE",
+   "kotak_trading_symbol": null,
+   "leg": "market",
+   "event": "market_open_event",
+   "order_id": null,
+   "prev_state": "closed",
+   "new_state": "open",
+   "detail": "reason: NSE market opened (calendar session window): protection pass, then queued-entry replay | {\"segment\": \"nse\", \"calendar_open\": true, \"ticks\": {\"open\": false, \"reason\": \"only 0 nse symbols with a new trade in 120s (need 2; snapshots never count)\", \"symbols\": [], \"count\": 0, \"segment\": \"nse\"}, \"protection\": {\"ok\": true, \"ran\": \"joined the in-flight 5-min reconcile\", \"seconds\": 12.1}, \"replay\": {\"placed\": 0, \"dropped\": 0, \"requeued\": 0, \"considered\": 0}}"
   }
  ],
- "synced_at_utc": "2026-12-18T04:58:26Z"
+ "synced_at_utc": "2026-12-18T05:27:18Z"
 }
