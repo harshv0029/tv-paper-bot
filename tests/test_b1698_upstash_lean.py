@@ -9,7 +9,9 @@ import main
 
 def test_lean_month_only():
     assert main._upstash_lean(dt.datetime(2026, 11, 25, 10, 0)) is True
-    assert main._upstash_lean(dt.datetime(2026, 12, 1, 10, 0)) is False
+    assert main._upstash_lean(dt.datetime(2026, 12, 1, 10, 0)) is True  # B-2055: permanent
+    assert main._upstash_lean(dt.datetime(2027, 3, 2, 10, 0)) is True
+    assert main._upstash_lean(dt.datetime(2026, 10, 30, 10, 0)) is False
 
 
 def test_restart_events_exempt():

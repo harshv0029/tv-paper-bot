@@ -29243,29 +29243,32 @@ def _upstash_month_headroom_ok(today_bytes: int, today_ops: int = 0, now=None) -
 # real-money state (real positions/stops, kill switches, runtime settings, T1 flags, usage counter, restart heartbeat)
 # keeps writing, so a restart on a closed day never loses open real money (MCX trades on some NSE holidays). Reads are
 # not refused: a restore after a disk wipe still works.
-_UPSTASH_CLOSED_DAY_MONTHS = frozenset({"2026-11"})
+# B-2055 (user 2026-12-18 "Yes make them"): permanent from Nov 2026 on (was Nov-only; it lapsed on 01-Dec).
+_UPSTASH_CLOSED_DAY_SINCE = "2026-11"
 # B-1698 (user 2026-11-24 IST: "Till Nov 2026 end you will use Upstash for minimum usage, because the limit has crossed
 # 80%; after that trade entry/exit will stop"): lean mode for the listed months. Reads dominated (24-Nov: 308 MB, ~97%
 # GETs), so lean mode cuts READS that trading does not need: the option-candle boot restore keeps only the latest 2
 # days and skips older days already on disk, and the viable-stack push drops its read-back GET. Real-money state,
 # kill switches and the boot restore of every real table are unchanged.
-_UPSTASH_LEAN_MONTHS = frozenset({"2026-11"})
+# B-2055 (user 2026-12-18 "Yes make them"): permanent from Nov 2026 on. Nov-only lean lapsed on 01-Dec and every
+# boot then restored 15 days of option candles (~57 MB; 227 MB on 18-Dec with 4 deploy boots, 73.5% of the day).
+_UPSTASH_LEAN_SINCE = "2026-11"
 
 
 def _upstash_lean(now=None) -> bool:
-    """B-1698: True while `now` (IST, default now) is in a month listed in _UPSTASH_LEAN_MONTHS."""
+    """B-1698/B-2055: True from _UPSTASH_LEAN_SINCE (IST month) onward."""
     try:
         t = ist_now() if now is None else now
-        return t.strftime("%Y-%m") in _UPSTASH_LEAN_MONTHS
+        return t.strftime("%Y-%m") >= _UPSTASH_LEAN_SINCE
     except Exception:
         return False
 
 
 def _upstash_closed_day_pause(now=None) -> bool:
-    """B-1697: True when `now` (IST, default now) is an NSE-closed day in a month listed in _UPSTASH_CLOSED_DAY_MONTHS."""
+    """B-1697: True when `now` (IST, default now) is an NSE-closed day from _UPSTASH_CLOSED_DAY_SINCE (IST month) onward (B-2055)."""
     try:
         t = ist_now() if now is None else now
-        if t.strftime("%Y-%m") not in _UPSTASH_CLOSED_DAY_MONTHS:
+        if t.strftime("%Y-%m") < _UPSTASH_CLOSED_DAY_SINCE:
             return False
         return not _nse_calendar_trading_day(t.date())
     except Exception:
