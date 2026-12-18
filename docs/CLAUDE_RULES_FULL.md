@@ -780,6 +780,8 @@ User 2026-12-18: "Exit must be done on same day as it is naked trade / And can't
 - Index option legs: last entry NSE close - 20 min, sell close - 10 min (15:10 / 15:20 IST on a 15:30 close), close from the B-2020 calendar; never past 15:30.
 - A strategy with a multi-day hold (4h/1d/swing) that drives a naked option leg is still flattened that day; overnight holds are never allowed for it.
 - Still open at close - 5 min: RED alarm and forced exit through the owning engine. Applies to every category that can place a naked option.
+- MCX too (user 2026-12-18 "Single leg all / Exit same day as of now"): every single-leg option, MCX included, exits the same day; MCX swing / multi-day cells no longer carry their real leg overnight (sold at the day's MCX exit minute, the paper twin may still run multi-day); the close - 5 net also covers mcx_fo at the day's MCX close - 5.
+- User 2026-12-18 "Overnight not processed until I mention explicitly": no real option leg is carried overnight in any engine unless the user explicitly says so for it.
 
 ## Everything fires into this chat (B-2046, user 2026-12-18, thumb rule)
 User 2026-12-18: "Every alaram or thread must be using this chat only / No separate chat or thread".

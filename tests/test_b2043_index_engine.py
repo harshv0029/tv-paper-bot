@@ -53,8 +53,12 @@ def _ohlc(seed=1):
 
 # ------------------------------------------------------------------ cells: empty = no trades, generator, registry
 def test_empty_cells_no_trades_no_errors(tmp_path, monkeypatch):
-    with open("docs/index_intraday_cells.json") as f:
-        assert json.load(f)["cells"] == []  # user decision 5: starts empty until the user has seen the list
+    # B-2043 same-as-stocks (user 2026-12-18): the committed list is now the stock-wired set; an empty / missing list
+    # still means no cells and no trades
+    empty = tmp_path / "empty.json"
+    empty.write_text(json.dumps({"cells": []}))
+    _orig = ii.load_cells
+    monkeypatch.setattr(ii, "load_cells", lambda path=str(empty): _orig(path))
     assert ii.load_cells() == [] and ii.load_cells(str(tmp_path / "missing.json")) == []
     c = _db(monkeypatch, tmp_path)
     out = main._idx_ip_step(c, now=DAY.replace(hour=10), now_ts=1.0)
@@ -176,7 +180,7 @@ def _engine(tmp_path, monkeypatch, cell, df, fire_at):
         d.clear()
     main._IDX_IP_SKIPS.clear()
     real = {"open": [], "close": []}
-    monkeypatch.setattr(main, "_idx_ip_real_open", lambda conn, c, ebar, now, spot=None:
+    monkeypatch.setattr(main, "_idx_ip_real_open", lambda conn, c, ebar, now, spot=None, stop=None:
                         real["open"].append((c["tag"], str(ebar), spot)))
     monkeypatch.setattr(main, "_idx_ip_real_close", lambda conn, c, why: real["close"].append((c["tag"], why)))
     monkeypatch.setattr(ii, "load_cells", lambda path=None: [cell])
@@ -282,16 +286,14 @@ def test_option_pool_and_registry_name_and_buy_cutoff(monkeypatch):
 
 # ------------------------------------------------------------------ quantity and strike
 def test_lots_are_the_max_inside_every_cap(monkeypatch):
-    monkeypatch.setattr(main, "_real_loss_budget", lambda conn: {"cap_inr": None, "real_pnl_today": None})
+    """Strike-selection lots = the cash caps only (B-1952 budget, FO_MAX_LOTS_PER_ENTRY, one tranche); the risk caps
+    come after the pick at the strike's real per-lot risk (tests/test_b2043_same_as_stocks.py)."""
     monkeypatch.setitem(main._real_capital_cache, "value", 40000.0)
-    risk = max(main.FO_STRIKE_TRAIL_MAX_PCT, main.FO_OPTION_INITIAL_STOP_PCT) + main.FO_OPTION_SL_LIMIT_OFFSET_PCT
     fn = main._idx_ip_lots_fn(None, 100000.0)
     usable = 40000.0 / main.CAPITAL_TRANCHES
     cost = 10.0 * 75
-    want = min(int(100000 // cost), main.FO_MAX_LOTS_PER_ENTRY, int(usable * 0.01 // (cost * risk / 100)),
-               int(usable // cost))
-    assert fn(10.0, 75) == want == 3  # the 1% per-trade risk is the binding cap here
-    assert fn(100.0, 75) == 0  # one lot risks more than 1% of usable
+    assert fn(10.0, 75) == min(int(100000 // cost), main.FO_MAX_LOTS_PER_ENTRY, int(usable // cost))
+    assert main._idx_ip_lots_fn(None, 1000.0)(10.0, 75) == 1  # the B-1952 cash budget binds
     monkeypatch.setitem(main._real_capital_cache, "value", None)
     assert main._idx_ip_lots_fn(None, 100000.0)(10.0, 75) == 0  # unknown cash: fail closed
 
@@ -301,13 +303,21 @@ def test_zero_lots_logged_skip_and_lots_passed_to_the_buy(monkeypatch):
     monkeypatch.setattr(main, "_log_real_fo_attempt", lambda conn, lk, side, st, **k: logs.append((st, k.get("detail"))))
     monkeypatch.setattr(main, "_real_fo_buy_contract", lambda *a, **k: buys.append(k))
     con = {"strike": 26000, "premium": 100.0, "lot_size": 75, "kotak_trading_symbol": "NIFTYCE", "lots": 0}
+    monkeypatch.setattr(main, "_real_loss_budget", lambda conn: {"cap_inr": None, "real_pnl_today": None})
+    monkeypatch.setitem(main._real_capital_cache, "value", 10_000_000.0)
+    kw = dict(index_entry=26000.0, index_stop=25950.0)
     main._real_fo_buy_picked(None, "NIFTY:CALL", "NIFTY", con, CELL["tag"], P + CELL["tag"], "call", "^NSEI", 26000,
-                             50000.0, "budget")
+                             50000.0, "budget", **kw)
     assert logs and logs[0][0] == "skipped_zero_lots_inside_caps" and f"strategy_tag={CELL['tag']}" in logs[0][1]
     assert buys == []
     main._real_fo_buy_picked(None, "NIFTY:CALL", "NIFTY", dict(con, lots=4), CELL["tag"], P + CELL["tag"], "call",
-                             "^NSEI", 26000, 50000.0, "budget")
-    assert buys == [{"budget_inr": 50000.0, "max_lots": 4}]
+                             "^NSEI", 26000, 50000.0, "budget", **kw)
+    assert len(buys) == 1 and buys[0]["budget_inr"] == 50000.0 and buys[0]["max_lots"] == 4
+    assert buys[0]["trail_dist"] > 0 and buys[0]["risk_pct_exact"] is True
+    logs.clear()
+    main._real_fo_buy_picked(None, "NIFTY:CALL", "NIFTY", dict(con, lots=4), CELL["tag"], P + CELL["tag"], "call",
+                             "^NSEI", 26000, 50000.0, "budget")  # no index stop: never a trade without an SL
+    assert logs[0][0] == "skipped_no_index_stop" and len(buys) == 1
 
 
 def test_most_active_strike_within_atm_band(chain):  # noqa: F811
@@ -344,9 +354,11 @@ def test_existing_one_lot_callers_unchanged(monkeypatch):
         main._maybe_place_real_fo_option_entry(c, "^NSEI", 26000.0, "t", "call")
         assert set(sel[0]) == {"max_lot_cost", "min_dte", "lots_fn", "activity_check"}
         assert buys[0] == ("single_leg_call", {"budget_inr": 50000.0})
+        monkeypatch.setitem(main._real_capital_cache, "value", 10_000_000.0)
+        monkeypatch.setattr(main, "_real_loss_budget", lambda conn: {"cap_inr": None, "real_pnl_today": None})
         main._maybe_place_real_fo_option_entry(c, "^NSEI", 26000.0, "t", "call", tag_col=P + "t", pick="most_active",
-                                               lots_fn=main._idx_ip_lots_fn)
-        assert sel[1]["pick"] == "most_active" and buys[1] == (P + "t", {"budget_inr": 50000.0, "max_lots": 2})
+                                               lots_fn=main._idx_ip_lots_fn, index_entry=26000.0, index_stop=25950.0)
+        assert sel[1]["pick"] == "most_active" and buys[1][0] == P + "t" and buys[1][1]["max_lots"] == 2
     finally:
         c.close()
 
@@ -360,10 +372,11 @@ def test_real_open_uses_most_active_pick_and_own_prefix(monkeypatch):
     ebar = pd.Timestamp("2026-12-16 10:00")
     main._idx_ip_real_open(None, SHORT, ebar, dt.datetime(2026, 12, 16, 10, 7), 80000.0)
     assert logs == [("SENSEX:PUT", "skipped_stale_signal")] and calls == []
-    main._idx_ip_real_open(None, SHORT, ebar, dt.datetime(2026, 12, 16, 10, 2), 80000.0)
+    main._idx_ip_real_open(None, SHORT, ebar, dt.datetime(2026, 12, 16, 10, 2), 80000.0, 80200.0)
     a, k = calls[0]
     assert a[1:5] == ("^BSESN", 80000.0, SHORT["tag"], "put")
-    assert k == {"tag_col": P + SHORT["tag"], "pick": "most_active", "lots_fn": main._idx_ip_lots_fn}
+    assert k == {"tag_col": P + SHORT["tag"], "pick": "most_active", "lots_fn": main._idx_ip_lots_fn,
+                 "index_entry": 80000.0, "index_stop": 80200.0}
 
 
 # ------------------------------------------------------------------ Upstash mirror + restore-on-wipe, coverage

@@ -21828,7 +21828,8 @@ def _band_watch_loop(sleep=time.sleep, rounds=None):
 
 
 def _maybe_place_real_fo_option_entry(conn, symbol: str, spot: float, strategy_tag: str | None, right: str = "call",
-                                      tag_col: str | None = None, pick: str | None = None, lots_fn=None):
+                                      tag_col: str | None = None, pick: str | None = None, lots_fn=None,
+                                      index_entry: float | None = None, index_stop: float | None = None):
     """Mirrors a paper long (index OR MCX commodity, entered_long) as a
     REAL long call on the matching F&O underlying, sized at exactly 1 lot
     (smallest tradeable unit - same "qty=1" first-version precedent
@@ -21885,7 +21886,7 @@ def _maybe_place_real_fo_option_entry(conn, symbol: str, spot: float, strategy_t
         return
     if pick is not None:
         return _real_fo_buy_picked(conn, leg_key, fo_underlying, contract, strategy_tag, tag_col or f"single_leg_{right}",
-                                   right, symbol, spot, budget, bwhy)
+                                   right, symbol, spot, budget, bwhy, index_entry=index_entry, index_stop=index_stop)
 
     return _real_fo_buy_contract(
         conn, leg_key, fo_underlying, contract, strategy_tag, tag_col or f"single_leg_{right}",
@@ -22095,7 +22096,9 @@ def _real_fo_buy_contract_unlocked(conn, leg_key: str, fo_underlying: str, contr
     # B-1316: prove the initial protective SL (the 3% trigger _sync_real_fo_option_sl places, with
     # place_real_fo_stop_loss's own tick rounding) can rest before buying; never buy what must be unwound.
     import kotak_real_fo_orders as _krfo
-    _slp_ok, _slp_why = _krfo.option_entry_sl_placeable(_prem, FO_OPTION_INITIAL_STOP_PCT, bid=_bid)
+    _slp_pct = (_stop_pct if trail_dist and str(tag_col or "").startswith(IDX_IP_REAL_PREFIX)  # B-2043: its own SL
+                else FO_OPTION_INITIAL_STOP_PCT)
+    _slp_ok, _slp_why = _krfo.option_entry_sl_placeable(_prem, _slp_pct, bid=_bid)
     if not _slp_ok:
         _log_real_fo_attempt(conn, leg_key, "B", "skipped_option_stop_not_placeable",
                              kotak_trading_symbol=contract.get("kotak_trading_symbol"), price_est=_prem,
@@ -22538,6 +22541,11 @@ _fo_option_sl_lock = threading.RLock()  # B-1856: one SL pass at a time (30s tic
 def _fo_option_desired_trigger(row, peak: float, prev_trigger: float) -> float:
     """The trailing-SL trigger rule for one real option leg (shared by the governance pass and the B-1856 5s loop)."""
     entry = float(row["entry_price"])
+    if str(row["strategy_tag"]).startswith(IDX_IP_REAL_PREFIX) and row["trail_dist"]:
+        # B-2043 (user 2026-12-18 "use those strategies for entry and SL"): the option SL sits the strategy's own index
+        # stop distance x |delta| (trail_dist, set at entry) under the entry premium, then trails that rupee distance
+        # under the running peak (single-strike options always trail).
+        return max(prev_trigger, max(float(peak), entry) - float(row["trail_dist"]))
     if str(row["strategy_tag"]).startswith(FNO_V6_REAL_TAG_PREFIX) and row["trail_dist"]:
         # B-1858 (user 2026-12-03 "It should follow real money ticker"): the variant's trail % below the REAL contract's
         # own peak (Kotak fill, Kotak LTP and the Kotak tick feed), not a fixed rupee distance set off the pre-trade
@@ -22577,7 +22585,7 @@ def _sync_real_fo_option_sl(conn, leg_key: str, reason: str = "trailing sync") -
     row = conn.execute("SELECT * FROM real_fo_positions WHERE leg_key = ?", (leg_key,)).fetchone()
     if not row or not str(row["strategy_tag"]).startswith(("single_leg_", "strike_setup_")):
         return "not_option_leg"
-    if _mcx_ip_leg_holds(row) and not _mcx_session_live():
+    if _mcx_ip_multiday_cell(row) and not _mcx_session_live():
         return "mcx_closed_hold"  # B-2023: carried MCX leg; MCX is shut, its SL is re-placed by this pass after 09:00 IST
     sym = row["kotak_trading_symbol"]
     st = kotak_real_fo_orders.fetch_kotak_option_state(sym)
@@ -23015,7 +23023,14 @@ _mcx_ip_load_real_cells()
 
 
 def _mcx_ip_leg_holds(row) -> bool:
-    """True for a real leg opened by a B-2023 swing / multi-day MCX cell (carried until the paper twin closes)."""
+    """B-2045 (user 2026-12-18 "Single leg all / Exit same day as of now"): no real single-leg option is held overnight,
+    MCX included, so this is always False now (was: True for a B-2023 swing / multi-day MCX cell's leg). The paper twin
+    still runs multi-day; its real leg is sold at the day's MCX exit minute."""
+    return False
+
+
+def _mcx_ip_multiday_cell(row) -> bool:
+    """True for a real leg opened by a B-2023 swing / multi-day MCX cell (informational; it no longer holds overnight)."""
     try:
         tag = str(row["strategy_tag"] or "")
     except Exception:  # noqa: BLE001
@@ -23345,7 +23360,7 @@ def mcx_intraday_paper(limit: int = 100):
         agg = conn.execute(f"SELECT COUNT(*), SUM(net_pct > 0), SUM(net_pct) FROM {_MCX_IP_TABLE} "
                            "WHERE status = 'closed'").fetchone()
         real = [{"leg": r["leg_key"], "tag": str(r["strategy_tag"])[len(MCX_IP_REAL_PREFIX):], "day": r["day"],
-                 "held_overnight_rule": _mcx_ip_leg_holds(r)}
+                 "held_overnight_rule": _mcx_ip_leg_holds(r), "multiday_cell": _mcx_ip_multiday_cell(r)}
                 for r in conn.execute("SELECT * FROM real_fo_positions WHERE strategy_tag LIKE ?", (MCX_IP_REAL_PREFIX + "%",))]
     n = int(agg[0] or 0)
     return {"paper_only": False, "real_legs": real, "health": dict(_MCX_IP_HEALTH), "cells_wired": len(_mcx_ip.load_cells()),
@@ -23393,7 +23408,9 @@ def _idx_ip_load_real_cells():
     _IDX_IP_REAL_CELLS.clear()
     for _c in _idx_ip.load_cells():
         _IDX_IP_REAL_CELLS[_c["tag"]] = _c
-        _STRATEGY_TAG_TO_REGISTRY_NAME.setdefault(_c["tag"], _c["tag"])  # registry row = the tag itself
+        # registry row = the tag itself (S1 sweep cells) or, for a same-as-stocks cell (user 2026-12-18 "Same to same"),
+        # the STOCK strategy's own registry row: View 1 is derived from its stock-pooled metrics, nothing stored.
+        _STRATEGY_TAG_TO_REGISTRY_NAME.setdefault(_c["tag"], _c.get("registry_name") or _c["tag"])
 
 
 _idx_ip_load_real_cells()
@@ -23432,49 +23449,126 @@ def _idx_ip_entry_closed(now=None) -> bool:
     return close is None or now.hour * 60 + now.minute >= _idx_ip.entry_cutoff_min(close)
 
 
-def _idx_ip_lots_fn(conn, budget):
-    """B-2043 decision 2: lots of one strike inside EVERY existing cap: the B-1952 lots (single-leg cash budget, today's
-    loss budget, FO_MAX_LOTS_PER_ENTRY), 1% of usable per-trade risk at the same per-lot risk the buy checks, and one
-    tranche (usable = free Kotak cash / CAPITAL_TRANCHES) of notional. Unknown cash = 0 lots (fail closed)."""
-    base = _single_leg_lots_fn(conn, budget)
+def _idx_ip_usable() -> float | None:
     free = _real_capital_cache.get("value")
-    usable = max(float(free), 0.0) / CAPITAL_TRANCHES if free is not None else 0.0
-    risk_inr = usable * IDX_IP_RISK_PER_TRADE_PCT / 100.0
-    risk_pct = max(FO_STRIKE_TRAIL_MAX_PCT, FO_OPTION_INITIAL_STOP_PCT) + FO_OPTION_SL_LIMIT_OFFSET_PCT
+    return max(float(free), 0.0) / CAPITAL_TRANCHES if free is not None else None
+
+
+def _idx_ip_lots_fn(conn, budget):
+    """B-2043 decision 2, strike-selection stage: lots of one strike inside the CASH caps (B-1952 single-leg budget = at
+    most 50% of free Kotak cash, FO_MAX_LOTS_PER_ENTRY, one tranche of notional: usable = free cash / CAPITAL_TRANCHES).
+    The RISK caps (1% of usable per trade, daily loss cap) are applied after the strike is picked, at that strike's REAL
+    per-lot risk from the strategy's own index stop (_idx_ip_risk_lots). Unknown cash = 0 lots (fail closed)."""
+    usable = _idx_ip_usable()
 
     def fn(px, lot):
         cost = float(px) * int(lot)
-        if cost <= 0:
+        if cost <= 0 or usable is None:
             return 0
-        n = int(base(px, lot) or 0)
-        n = min(n, int(risk_inr // (cost * risk_pct / 100.0)), int(usable // cost))
-        return max(n, 0)
+        n = FO_MAX_LOTS_PER_ENTRY if not math.isfinite(budget) else min(int(budget // cost), FO_MAX_LOTS_PER_ENTRY)
+        return max(min(n, int(usable // cost)), 0)
     return fn
 
 
+IDX_IP_DELTA_FALLBACK = 0.5  # user 2026-12-18: delta from the option chain, 0.5 when it cannot be read
+
+
+def _idx_ip_option_delta(contract: dict, spot, right: str) -> tuple:
+    """(|delta|, source) of the picked contract: the chain's own delta when present, else Black-Scholes delta at the
+    IV implied by the chain's live premium (strike, spot, days to expiry); fallback IDX_IP_DELTA_FALLBACK."""
+    try:
+        d = contract.get("delta")
+        if d is not None and 0 < abs(float(d)) <= 1:
+            return round(abs(float(d)), 4), "chain"
+    except (TypeError, ValueError):
+        pass
+    try:
+        px, k, s_ = float(contract["premium"]), float(contract["strike"]), float(spot)
+        t = max(float(contract.get("dte") or 0.0), 0.25) / 365.0
+        ot = "CE" if right == "call" else "PE"
+        iv = _bs_implied_vol(px, s_, k, t, ot)
+        if iv:
+            d = abs(float(_bs_greeks(s_, k, t, iv, ot)["delta"]))
+            if 0 < d <= 1:
+                return round(d, 4), "chain_premium_iv"
+    except Exception:  # noqa: BLE001
+        pass
+    return IDX_IP_DELTA_FALLBACK, "fallback"
+
+
+def _idx_ip_option_sl(premium: float, delta: float, index_entry: float, index_stop: float) -> tuple:
+    """(option SL trigger, distance, per-unit risk). Distance = |delta| x |index entry - index stop| (the strategy's own
+    stop mapped onto the premium), kept at least one tick above zero premium. Per-unit risk adds the SL-limit offset
+    (B-1323: the limit rests FO_OPTION_SL_LIMIT_OFFSET_PCT under the trigger)."""
+    prem = float(premium)
+    dist = abs(float(delta)) * abs(float(index_entry) - float(index_stop))
+    dist = round(min(dist, prem - FO_OPTION_TICK), 2)
+    trig = round(prem - dist, 2)
+    unit = dist + trig * FO_OPTION_SL_LIMIT_OFFSET_PCT / 100.0
+    return trig, dist, round(unit, 4)
+
+
+def _idx_ip_risk_lots(conn, contract: dict, unit_risk: float) -> tuple:
+    """(lots, why): the picked strike's selection lots (cash caps) cut to the RISK caps at its real per-lot risk
+    (unit_risk x lot): 1% of usable per trade and what is left of today's loss budget. Never above any cap."""
+    lot = int(contract.get("lot_size") or 0)
+    per_lot = float(unit_risk) * lot
+    usable = _idx_ip_usable()
+    if per_lot <= 0 or usable is None:
+        return 0, "per-lot risk or free cash unknown"
+    risk_inr = usable * IDX_IP_RISK_PER_TRADE_PCT / 100.0
+    n = min(int(contract.get("lots") or 0), int(risk_inr // per_lot))
+    why = (f"per-lot risk Rs{per_lot:.0f}; {IDX_IP_RISK_PER_TRADE_PCT}% of usable Rs{usable:.0f} = Rs{risk_inr:.0f}; "
+           f"cash-cap lots {int(contract.get('lots') or 0)}")
+    try:
+        lc = _real_loss_budget(conn)
+        left = lc.get("left_inr")
+        if left is None and lc.get("cap_inr") is not None and lc.get("real_pnl_today") is not None:
+            left = lc["cap_inr"] + min(lc["real_pnl_today"], 0.0)
+    except Exception:  # noqa: BLE001
+        left = None
+    if left is not None:
+        n = min(n, int(max(float(left), 0.0) // per_lot))
+        why += f"; daily loss left Rs{float(left):.0f}"
+    return max(n, 0), why
+
+
 def _real_fo_buy_picked(conn, leg_key, fo_underlying, contract, strategy_tag, tag_col, right, symbol, spot, budget,
-                        bwhy):
-    """B-2043: buy the picked (most active) strike with the lots the selection found inside the caps. 0 lots is a logged
-    skip, never a 1-lot round-up."""
-    lots = int(contract.get("lots") or 0)
+                        bwhy, index_entry=None, index_stop=None):
+    """B-2043: buy the picked (most active) strike. User 2026-12-18 "use those strategies for entry and SL calculations;
+    option chain for strike selection and qty": the option SL = entry premium - |delta| x (index entry - index stop) of
+    the strategy's own stop (delta from the chain, _idx_ip_option_delta), trailing; lots = the most whose real option-SL
+    loss fits every cap (_idx_ip_risk_lots). No index stop = no trade (never without an SL); 0 lots = logged skip."""
+    prem = float(contract.get("premium") or 0)
+    if index_entry is None or index_stop is None or not prem > 0 or float(index_entry) == float(index_stop):
+        _log_real_fo_attempt(conn, leg_key, "B", "skipped_no_index_stop",
+                             kotak_trading_symbol=contract.get("kotak_trading_symbol"), price_est=contract.get("premium"),
+                             detail=f"strategy_tag={strategy_tag}; B-2043 option SL needs the strategy's index entry and "
+                                    f"stop (entry {index_entry}, stop {index_stop}, premium {prem})")
+        return
+    delta, dsrc = _idx_ip_option_delta(contract, spot, right)
+    trig, dist, unit = _idx_ip_option_sl(prem, delta, index_entry, index_stop)
+    lots, lwhy = _idx_ip_risk_lots(conn, contract, unit)
+    sl_note = (f"index entry {index_entry} stop {index_stop}; |delta| {delta} ({dsrc}); option SL {trig} "
+               f"(premium {prem} - {dist}), trailing")
     if lots < 1:
         _log_real_fo_attempt(conn, leg_key, "B", "skipped_zero_lots_inside_caps",
                              kotak_trading_symbol=contract.get("kotak_trading_symbol"), price_est=contract.get("premium"),
                              detail=f"strategy_tag={strategy_tag}; B-2043 most active strike {contract.get('strike')} "
-                                    f"(lot {contract.get('lot_size')} x {contract.get('premium')}): 0 lots fit {bwhy}, "
-                                    f"{IDX_IP_RISK_PER_TRADE_PCT}% per-trade risk, daily loss cap; "
-                                    f"{contract.get('liquidity_note') or ''}")
+                                    f"(lot {contract.get('lot_size')} x {contract.get('premium')}): 0 lots fit {bwhy}; "
+                                    f"{lwhy}; {sl_note}; {contract.get('liquidity_note') or ''}")
         return
     return _real_fo_buy_contract(
         conn, leg_key, fo_underlying, contract, strategy_tag, tag_col,
         f"{right} bought on viable setup strategy_tag={strategy_tag} index signal on {symbol}, spot {spot}; "
-        f"B-2043 most active strike {contract.get('strike')} x {lots} lots inside {bwhy}; "
+        f"B-2043 most active strike {contract.get('strike')} x {lots} lots inside {bwhy}; {lwhy}; {sl_note}; "
         f"liquidity {contract.get('liquidity_note') or 'n/a'}",
-        budget_inr=budget, max_lots=lots,
+        budget_inr=budget, max_lots=lots, trail_dist=dist, risk_pct=round(unit / prem * 100.0, 4),
+        risk_pct_exact=True,
     )
 
 
-def _idx_ip_real_open(conn, cell: dict, ebar, now, spot=None) -> None:
+def _idx_ip_real_open(conn, cell: dict, ebar, now, spot=None, stop=None) -> None:
     """Real twin of a paper open. Only on the entry bar itself (a late paper open after a restart never buys)."""
     import pandas as _pd
     tag = cell["tag"]
@@ -23494,12 +23588,20 @@ def _idx_ip_real_open(conn, cell: dict, ebar, now, spot=None) -> None:
     if not _switch_allows_entries(conn):
         _log_real_fo_attempt(conn, leg_key, "B", "skipped_switch_off", detail=f"strategy_tag={tag}")
         return
+    entry_px = spot  # the paper twin's index entry (the option SL is mapped from its index stop)
+    stock_tag = cell.get("stock_tag")
+    if stock_tag and (stock_tag in REPLAY_OWED_TAGS or stock_tag in REPLAY_FAILED_TAGS):
+        # same-as-stocks: the stock tag's own replay hold closes real entry exactly as on the stock path
+        _log_real_fo_attempt(conn, leg_key, "B", "skipped_strategy_not_viable",
+                             detail=f"strategy_tag={tag}; stock tag {stock_tag} replay_owed/replay_below_floor")
+        return
     spot = _index_band_spot.get(fo_u) or spot
     if not spot or not float(spot) > 0:
         _log_real_fo_attempt(conn, leg_key, "B", "skipped_no_index_spot", detail=f"strategy_tag={tag}")
         return
     _maybe_place_real_fo_option_entry(conn, cell["symbol"], float(spot), tag, right, tag_col=IDX_IP_REAL_PREFIX + tag,
-                                      pick="most_active", lots_fn=_idx_ip_lots_fn)
+                                      pick="most_active", lots_fn=_idx_ip_lots_fn, index_entry=entry_px,
+                                      index_stop=stop)
 
 
 def _idx_ip_real_close(conn, cell: dict, why: str) -> None:
@@ -23512,6 +23614,134 @@ def _idx_ip_real_close(conn, cell: dict, why: str) -> None:
                        (f"{fo_u}:{right}", IDX_IP_REAL_PREFIX + cell["tag"])).fetchone()
     if row is not None:
         _close_real_fo_option_leg(conn, row, f"B-2043 {cell['tag']}: paper twin closed ({why}), exit")
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# B-2045 thumb rule (user 2026-12-18 "Exit must be done on same day as it is naked trade ... can't take it overnight ...
+# Make this thumb rule"; "Yes add 15:25 safety net"): every naked (bought, unhedged) NSE/BSE option leg is flat before the
+# close. From close - 5 min (15:25 IST on a 15:30 close; B-2020 calendar, nse_cas_start_min fallback) until the close,
+# each scheduler tick reads Kotak positions FIRST (ground truth, never the DB), raises a RED alarm for every open long
+# CE/PE on nse_fo / bse_fo, and sells each tracked leg through its owner's close (_close_real_fo_option_leg, the shared
+# single-leg F&O close every option engine uses; it re-reads positions + the order book, so a resting exit or a filled
+# SL never gets a second SELL). MCX legs (mcx_fo) get the same net at the day's MCX close - 5. A Kotak option with no tracked row
+# has no owning engine: alarm only (never sold by a non-owner). Retried every tick until flat or the close.
+B2045_BEFORE_CLOSE_MIN = 5
+B2045_REASON = "B-2045 close-5 safety net"
+B2045_SEGMENTS = ("nse_fo", "bse_fo")
+B2045_MCX_SEGMENTS = ("mcx_fo",)  # user 2026-12-18 "Single leg all / Exit same day": MCX legs too, at MCX close - 5
+_B2045_STATE: dict = {"active": False, "day": None, "legs": [], "untracked": [], "checked_at": None, "error": None,
+                      "alarms_sent": set(), "exits_tried": 0}
+
+
+def _b2045_segments(now=None) -> tuple:
+    """The F&O segments inside their close - 5 min window now: nse_fo / bse_fo from the NSE close - 5 (B-2020 calendar;
+    closed day: none), mcx_fo from the day's MCX close - 5 (mcx_close_min, weekdays)."""
+    now = now or ist_now()
+    m = now.hour * 60 + now.minute
+    segs = ()
+    close = _idx_close_min(now)
+    if close is not None and close - B2045_BEFORE_CLOSE_MIN <= m < close:
+        segs += B2045_SEGMENTS
+    if now.weekday() < 5:
+        mc = mcx_close_min(now)
+        if mc - B2045_BEFORE_CLOSE_MIN <= m < mc:
+            segs += B2045_MCX_SEGMENTS
+    return segs
+
+
+def _b2045_in_window(now=None) -> bool:
+    """True inside any segment's close - 5 min window (see _b2045_segments)."""
+    return bool(_b2045_segments(now))
+
+
+def _b2045_naked_rows(prow, segments=B2045_SEGMENTS) -> list:
+    """Kotak positions rows that are open naked option buys on NSE/BSE F&O: net long > 0 of a CE / PE. A same-symbol
+    net short is never 'naked long'; any other hedge structure is paper only today (Views 7 / 9)."""
+    import kotak_real_fo_orders as _krfo
+    out = []
+    for r in prow or []:
+        seg = str(r.get("exSeg") or "").lower()
+        sym = str(r.get("trdSym") or "").upper()
+        if seg not in segments or not (sym.endswith("CE") or sym.endswith("PE")):
+            continue
+        net = _krfo._pos_net_qty(r)
+        if net > 0:
+            out.append({"symbol": r.get("trdSym"), "segment": seg, "net_qty": net})
+    return out
+
+
+def _b2045_alarm(now, legs: list, untracked: list) -> None:
+    """RED alarm: log line + one Telegram text per new set of open legs (symbols only, no account or order ids)."""
+    names = sorted({str(x["symbol"]) for x in legs})
+    print(f"[B-2045] RED: {len(names)} naked option leg(s) open at close - {B2045_BEFORE_CLOSE_MIN} min: "
+          f"{', '.join(names)}; untracked (no owner, alarm only): {', '.join(sorted(untracked)) or 'none'}")
+    key = (now.strftime("%Y-%m-%d"), tuple(names))
+    if key in _B2045_STATE["alarms_sent"]:
+        return
+    _B2045_STATE["alarms_sent"].add(key)
+    try:
+        if _tgn.enabled():
+            _tgn.send(f"RED B-2045 {now.strftime('%H:%M')} IST: naked option legs still open at close - "
+                      f"{B2045_BEFORE_CLOSE_MIN} min: {', '.join(names)}. Forcing the exit through the owning engine"
+                      + (f"; no owner (sell manually): {', '.join(sorted(untracked))}" if untracked else "") + ".")
+    except Exception as e:  # noqa: BLE001
+        print(f"[B-2045] telegram alarm failed (non-fatal): {str(e)[:120]}")
+
+
+def _b2045_safety_net(conn, now=None) -> dict:
+    """One pass (see the block comment). Returns {ran, open, sold, untracked, error}. Never raises."""
+    now = now or ist_now()
+    out = {"ran": False, "open": 0, "sold": 0, "untracked": [], "error": None}
+    if not _b2045_in_window(now):
+        if _B2045_STATE["day"] != now.strftime("%Y-%m-%d"):
+            _B2045_STATE.update(active=False, legs=[], untracked=[])
+        return out
+    out["ran"] = True
+    _B2045_STATE.update(day=now.strftime("%Y-%m-%d"), checked_at=time.time())
+    try:
+        import kotak_real_orders as _kro_
+        pos = _kro_._kotak_read("positions")  # Kotak FIRST: ground truth, never the DB or a cache
+        prow = pos.get("data") if isinstance(pos, dict) else None
+        if not isinstance(prow, list):
+            raise RuntimeError(f"positions unreadable: {str(pos)[:120]}")
+    except Exception as e:  # noqa: BLE001
+        out["error"] = _B2045_STATE["error"] = f"{type(e).__name__}: {str(e)[:160]}"
+        _B2045_STATE["active"] = True  # cannot prove flat: stay loud
+        print(f"[B-2045] RED: Kotak positions unreadable at close - {B2045_BEFORE_CLOSE_MIN} min ({out['error']}); "
+              "naked option legs cannot be proven flat")
+        return out
+    legs = _b2045_naked_rows(prow, _b2045_segments(now))
+    _B2045_STATE.update(error=None, legs=legs, active=bool(legs))
+    out["open"] = len(legs)
+    if not legs:
+        _B2045_STATE["untracked"] = []
+        return out
+    untracked = []
+    for leg in legs:
+        row = conn.execute("SELECT * FROM real_fo_positions WHERE kotak_trading_symbol = ? ORDER BY opened_at LIMIT 1",
+                           (leg["symbol"],)).fetchone()
+        if row is None:
+            untracked.append(str(leg["symbol"]))
+            continue
+        _B2045_STATE["exits_tried"] += 1
+        try:
+            import kotak_real_fo_orders as _krfo_
+            ost = _krfo_.fetch_kotak_option_state(leg["symbol"])  # pending order book first: no double SELL
+            # today's filled + resting exit SELLs (book_buy - book_net) already cover the open qty: never a 2nd SELL.
+            # A leg carried over from an earlier day has no BUY in today's book, so it is NOT skipped (sold now).
+            _exit_q = float(ost.get("book_buy", 0) or 0) - float(ost.get("book_net", 0) or 0)
+            if ost.get("ok") and float(ost.get("net_qty", 0) or 0) > 0 and _exit_q >= float(ost.get("net_qty", 0)):
+                print(f"[B-2045] {leg['symbol']}: an exit SELL is already resting (order book), not sent again")
+                continue
+            owner = str(row["strategy_tag"] or "").split("_")[:3]
+            if _close_real_fo_option_leg(conn, row, f"{B2045_REASON} (owner {'_'.join(owner)})"):
+                out["sold"] += 1
+            conn.commit()
+        except Exception as e:  # noqa: BLE001
+            print(f"[B-2045] exit of {leg['symbol']} raised (retried next tick): {str(e)[:160]}")
+    out["untracked"] = _B2045_STATE["untracked"] = untracked
+    _b2045_alarm(now, legs, untracked)
+    return out
 
 
 _IDX_IP_TABLE = "index_intraday_paper_trades"
@@ -23772,7 +24002,7 @@ def _idx_ip_step(conn, now=None, now_ts=None, frames=None) -> dict:
             out["opened"] += 1
             conn.commit()
             try:
-                _idx_ip_real_open(conn, cell, ebar, now, e_real)
+                _idx_ip_real_open(conn, cell, ebar, now, e_real, _idx_ip.to_real(st["stop"], cell["dir"]))
             except Exception as e:  # noqa: BLE001
                 print(f"[IDX_IP] real open {tag} failed (non-fatal): {e}")
         except Exception as e:  # noqa: BLE001
@@ -39166,6 +39396,11 @@ async def _scheduler_tick():
             await _real_off_loop(_market_open_event_check)
         except Exception as e:  # noqa: BLE001
             print(f"[B-1512] market-open event check failed (non-fatal): {e}")
+        try:  # B-2045: naked option close - 5 min safety net (Kotak first, owner close), only inside its window
+            if _b2045_in_window():
+                await _real_off_loop(_b2045_safety_net)
+        except Exception as e:  # noqa: BLE001
+            print(f"[B-2045] safety net failed (non-fatal, retried next tick): {e}")
         if _nse_equity_market_open_now():
             try:  # B-1365: off the event loop (Kotak/yfinance calls froze /health -> Render restarts)
                 await _real_off_loop(_ensure_gap_and_go_state_for_held)
