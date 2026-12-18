@@ -773,3 +773,10 @@ updated_pfnet is not null use this field for the viability rule. So if category 
 available it should be > 1.23. But if updated pfnet is null then pfnet from backdated data should be used."
 - updated_pfnet = (backtest net wins + real net wins) / (backtest net losses + real net losses), refreshed after every real exit, every category.
 - Every viability threshold reads updated_pfnet when it is not null, else the backtest pfnet. Never stored as a viability flag; derived.
+
+## Naked option buys exit the same day (B-2045, user 2026-12-18, thumb rule)
+User 2026-12-18: "Exit must be done on same day as it is naked trade / And can't take it overnight / It's highly risky / Make this thumb rule".
+- Every naked (unhedged) real option position, index (NIFTY/SENSEX) or stock, CE or PE, in every engine and view, is exited the same trading day.
+- Index option legs: last entry NSE close - 20 min, sell close - 10 min (15:10 / 15:20 IST on a 15:30 close), close from the B-2020 calendar; never past 15:30.
+- A strategy with a multi-day hold (4h/1d/swing) that drives a naked option leg is still flattened that day; overnight holds are never allowed for it.
+- Still open at close - 5 min: RED alarm and forced exit through the owning engine. Applies to every category that can place a naked option.
