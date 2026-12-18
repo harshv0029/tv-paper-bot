@@ -177419,7 +177419,19 @@
    "prev_state": "none",
    "new_state": "none (placement failed)",
    "detail": "reason: stop-loss placement was rejected or failed; position stays unprotected and is retried | B-1380: no SL before 09:15 IST (exchange rejects it)"
+  },
+  {
+   "id": 28974,
+   "ts": 1797561775.3360462,
+   "symbol": "VBL.NS",
+   "kotak_trading_symbol": "VBL-EQ",
+   "leg": "sl",
+   "event": "failed",
+   "order_id": null,
+   "prev_state": "none",
+   "new_state": "none (placement failed)",
+   "detail": "reason: stop-loss placement was rejected or failed; position stays unprotected and is retried | B-1380: no SL before 09:15 IST (exchange rejects it)"
   }
  ],
- "synced_at_utc": "2026-12-18T02:33:09Z"
+ "synced_at_utc": "2026-12-18T02:43:02Z"
 }
