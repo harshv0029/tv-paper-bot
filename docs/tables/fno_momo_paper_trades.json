@@ -119177,7 +119177,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 100190.0, \"oi_change\": 23773.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:15 IST\", \"iv_pct\": 13.01, \"delta\": -0.205, \"gamma\": 0.000792, \"theta_per_day\": -11.0735, \"vega_per_vol_pt\": 7.8313, \"theta_frac\": 0.2662, \"days_to_expiry\": 4.24}, \"index_pct\": -0.34, \"nifty_pct\": -0.34, \"rank\": 12, \"gate\": \"basic\"}",
    "trough_price": 41.3,
    "price_path": "[[1797567246.7,41.6],[1797567296.3,41.3],[1797567311.5,44.6],[1797567362.8,44.6],[1797567368.1,44.6]]"
+  },
+  {
+   "tag": "fno_mostactive_momo__fast5m_idxconfirm_delta_ivrel_alldte__long_opt__5m__trail2_hold15__v1",
+   "day": "2026-12-18",
+   "status": "open",
+   "contract": "MIDCPNIFTY 14450 PE 29-Dec-2026",
+   "underlying": "MIDCPNIFTY",
+   "option_type": "PE",
+   "opened_ts": 1797567416.8187363,
+   "entry_price": 161.35,
+   "peak_price": 161.35,
+   "stop_price": 158.123,
+   "last_price": 161.35,
+   "last_ts": 1797567416.8187363,
+   "entry_pchange": 31.5,
+   "open_reason": "MIDCPNIFTY ATM +-10 leg (best 7.57% 5-min rise of the passing legs), 860 contracts, index -0.41% / NIFTY -0.36%, gate fast_v3 on atm10_top5; OI long_buildup, IV 16.47%, delta -0.4847, theta -6.1206/day (3.8% of premium); 5m 7.57% / 15m None% / 1h None%, IV vs index median 16.65%, 11.24 days to expiry, OI change 30.0 (since 09:15 IST)",
+   "close_ts": null,
+   "close_price": null,
+   "close_reason": null,
+   "gross_pct": null,
+   "net_pct": null,
+   "stop_at_exit": null,
+   "observed_exit_price": null,
+   "observed_net_pct": null,
+   "entry_meta": "{\"metrics\": {\"oi\": 530.0, \"oi_change\": 30.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:15 IST\", \"iv_pct\": 16.47, \"delta\": -0.4847, \"gamma\": 0.000956, \"theta_per_day\": -6.1206, \"vega_per_vol_pt\": 10.0947, \"theta_frac\": 0.0379, \"days_to_expiry\": 11.24, \"chg15_pct\": null, \"chg5_pct\": 7.57, \"chg60_pct\": null}, \"index_pct\": -0.41, \"nifty_pct\": -0.36, \"rank\": 21, \"gate\": \"fast_v3\"}",
+   "trough_price": 161.35,
+   "price_path": "[[1797567416.8, 161.35]]"
   }
  ],
- "synced_at_utc": "2026-12-18T04:16:40Z"
+ "synced_at_utc": "2026-12-18T04:18:22Z"
 }
