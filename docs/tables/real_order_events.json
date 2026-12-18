@@ -178031,7 +178031,19 @@
    "prev_state": "resting",
    "new_state": "filled @ Rs4185.50",
    "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=B qty=2"
+  },
+  {
+   "id": 29029,
+   "ts": 1797568949.9840677,
+   "symbol": "BSE.NS",
+   "kotak_trading_symbol": null,
+   "leg": "short_cover",
+   "event": "skipped_no_real_row",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "no real short row in this app; no order sent",
+   "detail": "reason: short paper exit: exited_short_stop_hit"
   }
  ],
- "synced_at_utc": "2026-12-18T04:42:20Z"
+ "synced_at_utc": "2026-12-18T04:43:08Z"
 }
