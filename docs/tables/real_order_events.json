@@ -178019,7 +178019,19 @@
    "prev_state": "none",
    "new_state": "resting SELL trigger Rs1517.70",
    "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+   "id": 29028,
+   "ts": 1797568930.1014185,
+   "symbol": "BSE.NS",
+   "kotak_trading_symbol": "BSE-EQ",
+   "leg": "sl",
+   "event": "filled",
+   "order_id": "261218000040671",
+   "prev_state": "resting",
+   "new_state": "filled @ Rs4185.50",
+   "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=B qty=2"
   }
  ],
- "synced_at_utc": "2026-12-18T04:17:12Z"
+ "synced_at_utc": "2026-12-18T04:42:20Z"
 }
