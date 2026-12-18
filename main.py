@@ -23519,14 +23519,18 @@ def fo_strike_monitoring(symbol: str | None = None):
 
 
 @app.get("/fo-entry-diagnosis")
-def fo_entry_diagnosis():
+def fo_entry_diagnosis(day: str | None = None):
     """Why is no index call/put being bought? Read-only, no token, NO account data
     (no balances/capital/order ids). Per underlying: switch states, entry window,
     viable setup tags, per-status strike counts from the in-memory monitor, held
     sides, today's skipped_* reason counts from real_fo_trades, and one
-    'primary_blocker' picked by priority."""
+    'primary_blocker' picked by priority.
+    B-2042 (user 2026-12-18 "Yes to both"): ?day=YYYY-MM-DD reads the skipped counts and attempt lists of that IST day,
+    so the evening MCX attempts can still be read after midnight. Anything else falls back to today."""
     t = ist_now()
     today = t.strftime("%Y-%m-%d")
+    if day and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(day)):
+        today = str(day)
     in_window = t.weekday() < 5 and (9, 20) <= (t.hour, t.minute) < (15, 0)
     real_fo = bool(is_real_fo_trading_enabled())
     master = True
@@ -23620,7 +23624,7 @@ def fo_entry_diagnosis():
             blocker = "none_detected"
         unders[u] = {"strikes_by_status": counts, "held_sides": sorted(held_by_u.get(u, ())),
                      "primary_blocker": blocker}
-    return {"as_of_ist": t.strftime("%Y-%m-%d %H:%M:%S"), "real_fo_switch_on": real_fo,
+    return {"as_of_ist": t.strftime("%Y-%m-%d %H:%M:%S"), "attempts_day_ist": today, "real_fo_switch_on": real_fo,
             "master_trading_switch_on": master, "entry_window_open_ist_0920_1500": in_window,
             "viable_strike_setup_tags": viable_tags, "setup_tags_checked": tags,
             "last_scan_ts": meta.get("last_scan_ts"), "scans_today": meta.get("scans_today"),

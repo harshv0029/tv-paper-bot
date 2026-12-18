@@ -1,0 +1,34 @@
+name: B-2042 MCX cell hold hours (research only)
+on:  # a new workflow cannot be dispatched until it is on main; a push of the request file runs it from the branch
+  push:
+    branches: [claude/confident-fermi-mlqbka]
+    paths: [docs/mcx_holds_request.json]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  holds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: claude/confident-fermi-mlqbka
+      - name: Source run id
+        id: req
+        run: echo "run_id=$(python3 -c 'import json;print(json.load(open("docs/mcx_holds_request.json"))["run_id"])')" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: mcx-category-sweep-results
+          run-id: ${{ steps.req.outputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: sweep_art
+      - name: Extract hold hours of the wired cells
+        run: python3 scripts/mcx_cell_holds.py sweep_art/mcx_category_sweep_results.json docs/mcx_intraday_cells.json docs/backtest_data/mcx_cell_holds_${{ steps.req.outputs.run_id }}.json
+      - name: Commit
+        run: |
+          git config user.name "github-actions"; git config user.email "actions@users.noreply.github.com"
+          git add docs/backtest_data/mcx_cell_holds_*.json
+          git commit -q -m "B-2042 MCX cell hold hours (research data) [skip render]" || exit 0
+          for i in 1 2 3 4; do git pull --rebase -q origin claude/confident-fermi-mlqbka && git push -q origin HEAD:claude/confident-fermi-mlqbka && break; sleep $((i*5)); done

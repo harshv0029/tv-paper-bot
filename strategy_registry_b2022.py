@@ -9,13 +9,21 @@ import os
 import strategy_registry as sr
 
 _DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "backtest_data")
-_FN = "b2022_secshock_5m_20261216.json"
+_FNS = ("b2022_secshock_5m_20261216.json",  # run 1: sector-shock proxy
+        "b2022_ortrap_5m15m_20261217.json")  # run 2 (2026-12-17): failed opening-range breakout
 
 
 def build():
     out, seen = [], {x.name for x in sr.REGISTRY}
+    for fn in _FNS:
+        out.extend(_build_one(fn, seen))
+    return out
+
+
+def _build_one(fn, seen):
+    out = []
     try:
-        d = json.load(open(os.path.join(_DIR, _FN)))
+        d = json.load(open(os.path.join(_DIR, fn)))
     except Exception:
         return out
     ref = d.get("ref", "B-2022")
@@ -27,14 +35,17 @@ def build():
             seen.add(name)
             cat = sr.TradeCategory.SHORT_SELL if r["dir"] == "short" else sr.TradeCategory.BUY
             out.append(sr.StrategyDef(
-                name=name, asset_class=sr.AssetClass.EQUITY_INTRADAY, categories=(cat,), timeframe="5m",
+                name=name, asset_class=sr.AssetClass.EQUITY_INTRADAY, categories=(cat,), timeframe=r.get("tf", "5m"),
                 status=sr.StrategyStatus.RESEARCH, entry_fn=None,
                 metrics=sr.Metrics(pfnet=float(r["pfnet"]), pfgross=None, win_rate_pct=float(r["win_pct"]),
                                    n_trades=int(r["n"]), avg_held_hrs=None, avg_held_bars=None, avg_held_raw_unit="",
                                    universe="372-symbol 5m archive (proxy)", run_ref=ref),
-                source="scratch b2022_shock.py (B-2022 daily discovery)",
+                source=f"scratch {fn} (B-2022 daily discovery)",
                 evidence=f"{ref}: PFnet {r['pfnet']}, avg net {r['avg_net_pct']}%/trade, win {r['win_pct']}%, n={r['n']}",
-                notes=f"{r['mode']} on a {r['shock']} sector shock, ATR k {r['atr_k']}, target {r['target_r']}R; below floor, never wired."))
+                notes=(f"{r['mode']} on a {r['shock']} sector shock, ATR k {r['atr_k']}, target {r['target_r']}R; below floor, never wired."
+                       if "mode" in r else
+                       f"failed opening-range (09:15-09:45) break, close back inside within {r['win']} bar(s); stop {r['stop']}, "
+                       f"exit {r['exit']}; below floor, never wired.")))
         except Exception:
             continue
     return out
