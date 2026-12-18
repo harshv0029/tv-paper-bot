@@ -2,6 +2,9 @@ name: Proxy candle recorder (B-2044)
 # Records 5m/15m/1h bars for the MCX and index research proxies so the category sweeps' history grows past Yahoo's
 # 60d / 730d caps. 18:35 UTC = 00:05 IST, after the MCX close (23:30 IST). Research data only.
 on:
+  push:  # schedules and manual starts need the file on main; a push of the request file runs it from the branch
+    branches: [claude/confident-fermi-mlqbka]
+    paths: [docs/proxy_candle_request.json]
   schedule:
     - cron: "35 18 * * 1-5"
   workflow_dispatch:
