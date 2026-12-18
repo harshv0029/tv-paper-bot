@@ -178199,7 +178199,55 @@
    "prev_state": "long 1 @ Rs1597.60",
    "new_state": "closed, 1 @ Rs1609.00",
    "detail": "reason: intraday paper exit: exited_flatten_1515"
+  },
+  {
+   "id": 29039,
+   "ts": 1797588098.8780475,
+   "symbol": "PIDILITIND.NS",
+   "kotak_trading_symbol": "PIDILITIND-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_gap__buy_on_gap__long__1d__atr4d0_top10__v1\", \"opened_at\": 1797567307.2699845, \"day\": \"2026-12-18\", \"entry_price\": 1597.6, \"stop_loss\": null, \"qty\": 1}}"
+  },
+  {
+   "id": 29040,
+   "ts": 1797588100.3206635,
+   "symbol": "ADANIPORTS.NS",
+   "kotak_trading_symbol": null,
+   "leg": "sl",
+   "event": "cleared_no_live_sl_at_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "none",
+   "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
+  },
+  {
+   "id": 29041,
+   "ts": 1797588100.3845325,
+   "symbol": "ABCAPITAL.NS",
+   "kotak_trading_symbol": null,
+   "leg": "sl",
+   "event": "cleared_no_live_sl_at_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "none",
+   "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
+  },
+  {
+   "id": 29042,
+   "ts": 1797588100.4042838,
+   "symbol": "ZYDUSLIFE.NS",
+   "kotak_trading_symbol": null,
+   "leg": "sl",
+   "event": "cleared_no_live_sl_at_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "none",
+   "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
   }
  ],
- "synced_at_utc": "2026-12-18T09:43:43Z"
+ "synced_at_utc": "2026-12-18T10:03:12Z"
 }
