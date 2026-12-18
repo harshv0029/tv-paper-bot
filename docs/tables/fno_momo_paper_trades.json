@@ -119285,7 +119285,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 296.0, \"oi_change\": -2.0, \"oi_build\": \"short_covering\", \"oi_change_basis\": \"since 09:18 IST\", \"iv_pct\": 16.96, \"delta\": -0.3007, \"gamma\": 0.00081, \"theta_per_day\": -5.867, \"vega_per_vol_pt\": 8.8165, \"theta_frac\": 0.0704, \"days_to_expiry\": 11.24}, \"index_pct\": -0.34, \"nifty_pct\": -0.28, \"rank\": 4, \"gate\": \"strict\"}",
    "trough_price": 74.5,
    "price_path": "[[1797567586.6,83.35],[1797567675.8,74.5]]"
+  },
+  {
+   "tag": "fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1",
+   "day": "2026-12-18",
+   "status": "open",
+   "contract": "FINNIFTY 28150 PE 29-Dec-2026",
+   "underlying": "FINNIFTY",
+   "option_type": "PE",
+   "opened_ts": 1797567861.1231234,
+   "entry_price": 195.55,
+   "peak_price": 195.55,
+   "stop_price": 191.639,
+   "last_price": 195.55,
+   "last_ts": 1797567954.6804404,
+   "entry_pchange": 27.64,
+   "open_reason": "FINNIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 31 contracts, index -0.04% / NIFTY -0.15%, gate basic on atm10_top5; OI long_buildup, IV 19.07%, delta -0.3124, theta -13.4186/day (6.9% of premium)",
+   "close_ts": null,
+   "close_price": null,
+   "close_reason": null,
+   "gross_pct": null,
+   "net_pct": null,
+   "stop_at_exit": null,
+   "observed_exit_price": null,
+   "observed_net_pct": null,
+   "entry_meta": "{\"metrics\": {\"oi\": 30.0, \"oi_change\": 16.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:21 IST\", \"iv_pct\": 19.07, \"delta\": -0.3124, \"gamma\": 0.000371, \"theta_per_day\": -13.4186, \"vega_per_vol_pt\": 17.7238, \"theta_frac\": 0.0686, \"days_to_expiry\": 11.23}, \"index_pct\": -0.04, \"nifty_pct\": -0.15, \"rank\": 2, \"gate\": \"basic\"}",
+   "trough_price": 195.55,
+   "price_path": "[[1797567861.1,195.55],[1797567954.7,195.55]]"
   }
  ],
- "synced_at_utc": "2026-12-18T04:21:47Z"
+ "synced_at_utc": "2026-12-18T04:26:20Z"
 }
