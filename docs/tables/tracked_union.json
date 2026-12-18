@@ -27,7 +27,7 @@
    "owner": "swing",
    "qty": 5,
    "sl_trigger_price": 1805.2,
-   "source": "position+holding",
+   "source": "position",
    "stop_loss": 1801.52,
    "strategy": "macddiv__hist_any__long__1h__atr3_w5__nonovl__v2",
    "symbol": "ADANIPORTS.NS"
