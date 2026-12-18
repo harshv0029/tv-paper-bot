@@ -27,8 +27,8 @@ def test_charges_estimated_and_netted_from_loss_figure(monkeypatch):
     t = _run(monkeypatch, rows)
     assert t[0]["pnl_inr"] == -70.5
     c = t[0]["charges_est_inr"]
-    # STT 5.90 + exchange 4.16 + SEBI 0.01 + stamp 0.18 + GST 0.75 = about 11.0
-    assert 10.5 < c < 11.5
+    # B-2051: Kotak's own contract note for this trade (21-Oct): STT 9.00 + exch 4.22 + SEBI 0.01 + GST 0.76 = 13.99
+    assert 13.5 < c < 14.5
     main._real_trades_cache["fetched_at"] = __import__("time").time()
     assert round(main.get_real_pnl_today_inr(), 2) == round(-70.5 - c, 2)
 

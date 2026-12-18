@@ -30293,8 +30293,35 @@ _CHARGE_RATES = {
     "mcx_option": (0.0005, 0.000418, 0.00003),
     "mcx_future": (0.0001, 0.000021, 0.00002),
 }
+_CHARGE_RATES["bse_option"] = _CHARGE_RATES["nse_option"]
 _SEBI_FEE_RATE = 0.000001
 _GST_RATE = 0.18
+KOTAK_CHARGES_TABLE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "kotak_charges_table.json")
+
+
+def _apply_kotak_charges_table(path: str = KOTAK_CHARGES_TABLE_FILE) -> int:
+    """B-2051 (user 2026-12-18): docs/kotak_charges_table.json, measured from Kotak's own contract notes, is the
+    reference for real charges. Each verified category overrides the schedule above; a null (unverified) category
+    keeps it. Delivery STT is charged on both sides (stt_buy), handled in _estimate_statutory_charges_inr.
+    Returns how many categories were applied; a missing or bad file keeps the defaults (never raises)."""
+    global _SEBI_FEE_RATE, _GST_RATE
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            tbl = json.load(fh)
+        n = 0
+        for kind, r in (tbl.get("categories") or {}).items():
+            if isinstance(r, dict):
+                _CHARGE_RATES[kind] = (float(r["stt_sell"]), float(r["exch"]), float(r["stamp_buy"]))
+                n += 1
+        _SEBI_FEE_RATE = float(tbl.get("sebi_rate", _SEBI_FEE_RATE))
+        _GST_RATE = float(tbl.get("gst_rate", _GST_RATE))
+        return n
+    except Exception as e:
+        print(f"[charges] kotak_charges_table.json not applied: {e}")
+        return 0
+
+
+_apply_kotak_charges_table()
 
 
 def _estimate_statutory_charges_inr(seg: str, trdsym: str, prod: str, buy_amt: float, sell_amt: float) -> float:
@@ -30304,7 +30331,7 @@ def _estimate_statutory_charges_inr(seg: str, trdsym: str, prod: str, buy_amt: f
     if seg.startswith("mcx"):
         kind = "mcx_option" if is_opt else "mcx_future"
     elif seg == "nse_fo" or seg == "bse_fo":
-        kind = "nse_option" if is_opt else "nse_future"
+        kind = (("bse_option" if seg == "bse_fo" else "nse_option") if is_opt else "nse_future")  # B-2051: BSE fee
     else:
         kind = "eq_delivery" if str(prod or "").upper() == "CNC" else "eq_intraday"
     stt, txn, stamp = _CHARGE_RATES[kind]
