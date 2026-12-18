@@ -788,3 +788,11 @@ User 2026-12-18: "Every alaram or thread must be using this chat only / No separ
 - Every scheduled task, send_later check-in and reminder binds to this session (persistent_session_id = this session); never create_new_session_on_fire or another session.
 - 2026-12-18 audit: 6 enabled scheduled tasks already fire here; the poke-only "Deploy Gate Agent - manual invoke" (bound to another session) was disabled.
 - "Thread" in bot code (e.g. the idx-ip engine thread) is a Python worker inside the bot, not a chat; the bot's own alarms go to Telegram as before.
+
+## Never assume; fetch before replying (B-2047, user 2026-12-18, thumb rule)
+User 2026-12-18: "Make it a thumb rule. Not to assume. But always pull or fetch info before replying. No need to hallucinate."
+- Before stating any fact (live bot state, P&L, capital, counts, cause of an issue, what code does, account deposits), fetch it from
+  the source: diag.sh endpoints, Kotak via the bot, the code (grep + read), git, Gmail, NSE MCP.
+- Never present a guess as a finding. No "likely" / "probably" causes without a check. If a fact cannot be fetched in this turn,
+  label it "not verified" and say what would verify it.
+- Trigger: 2026-12-18 View 4 capital check, where the +Rs 14,777 gain was attributed to a "likely" missing deposit without checking.
