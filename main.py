@@ -49898,7 +49898,10 @@ def _fno_tape_payload(groups: dict, index_pct: dict, chains: dict = None, index_
     pct = dict(index_pct or {})
     vd = (index_detail or {}).get("INDIAVIX") or {}
     vix = {"last": vd.get("last"), "pct": pct.get("INDIAVIX")}
-    return {"cols": list(FNO_TAPE_COLS) + list(FNO_TAPE_GREEK_COLS), "rows": out, "src": src, "atm": atm, "index_pct": pct, "vix": vix}
+    # B-2054: each index's chain factors (put/call OI ratio, ATM +-2 OI by side, ATM IVs, skew, largest-OI strikes)
+    fac = {u: h[-1][1] for u, h in _FNO_FACTOR_HIST.items() if h and u in chains}
+    return {"cols": list(FNO_TAPE_COLS) + list(FNO_TAPE_GREEK_COLS), "rows": out, "src": src, "atm": atm, "index_pct": pct,
+            "vix": vix, "factors": fac}
 
 
 def _fno_tape_pack(payload: str) -> str:
@@ -49978,14 +49981,16 @@ def _fno_tape_minutes(day: str) -> list:
 FNO_TAPE_FILL_CHUNK = 100  # B-1971: keys per Upstash MGET in the /fno-tape fill
 
 
-def _fno_tape_export(day: str, fill: bool = False, conn=None) -> dict:
-    """The day's tape from SQLite; with fill, minutes missing locally (a Render wipe) are read back from Upstash."""
+def _fno_tape_export(day: str, fill: bool = False, conn=None, since: str = "") -> dict:
+    """The day's tape from SQLite; with fill, minutes missing locally (a Render wipe) are read back from Upstash.
+    B-2054: since=HH:MM keeps only later minutes (local rows and the Upstash fill alike)."""
     own = conn is None
     c = conn or get_db()
     try:
         _fno_tape_ensure(c)
         rows = {m: json.loads(p) for m, p in c.execute(
-            "SELECT minute, payload FROM fno_tape WHERE day = ? ORDER BY minute", (day,)).fetchall()}
+            "SELECT minute, payload FROM fno_tape WHERE day = ? AND minute > ? ORDER BY minute",
+            (day, since or "")).fetchall()}
     finally:
         if own:
             c.close()
@@ -49996,7 +50001,7 @@ def _fno_tape_export(day: str, fill: bool = False, conn=None) -> dict:
         # Now: skip minutes not yet reached today, skip while Upstash sleeps, MGET in chunks of 100.
         now_ist = ist_now()
         cutoff = now_ist.strftime("%H:%M") if day == now_ist.strftime("%Y-%m-%d") else "99:99"
-        missing = [m for m in _fno_tape_minutes(day) if m not in rows and m <= cutoff]
+        missing = [m for m in _fno_tape_minutes(day) if m not in rows and (since or "") < m <= cutoff]
         if missing and _upstash_offhours_zero():
             fill_err = "upstash_offhours (B-1709): fill skipped"
             missing = []
@@ -50015,19 +50020,22 @@ def _fno_tape_export(day: str, fill: bool = False, conn=None) -> dict:
                     except Exception:  # noqa: BLE001 - one corrupt minute never sinks the export
                         pass
     return {"day": day, "minutes": len(rows), "local": local, "filled_from_upstash": filled, "fill_error": fill_err,
-            "expected_minutes": len(_fno_tape_minutes(day)),
+            "expected_minutes": len(_fno_tape_minutes(day)), "since": since or None,
             "tape": [dict(v, minute=m) for m, v in sorted(rows.items())]}
 
 
 @app.get("/fno-tape")
-def fno_tape(date: str = "", fill: int = 0, summary: int = 0):
-    """B-1687 (b): the per-minute View 6 tape for one IST day (default today). summary=1 drops the rows."""
+def fno_tape(date: str = "", fill: int = 0, summary: int = 0, since: str = ""):
+    """B-1687 (b): the per-minute View 6 tape for one IST day (default today). summary=1 drops the rows.
+    B-2054: since=HH:MM returns only the minutes after it (the hourly journal parts), so each minute leaves Render once."""
     day = date or ist_now().strftime("%Y-%m-%d")
     try:
         dt.date.fromisoformat(day)
     except ValueError:
         return {"error": "date must be YYYY-MM-DD"}
-    out = _fno_tape_export(day, fill=bool(fill))
+    if since and not re.fullmatch(r"\d{2}:\d{2}", since):
+        return {"error": "since must be HH:MM"}
+    out = _fno_tape_export(day, fill=bool(fill), since=since)
     out["state"] = {k: (list(v) if isinstance(v, tuple) else v) for k, v in _FNO_TAPE_STATE.items()}
     if summary:
         out.pop("tape", None)
@@ -50232,6 +50240,7 @@ def _fno_atmc_note(chains: dict, now_ts: float) -> None:
         if not chains:
             return
         _FNO_ATMC_CACHE.update(ts=now_ts, chains=dict(chains))
+        _fno_factor_note(chains, ist_now(), now_ts)  # B-2053
         _fno_atmc_hist_restore(now_ts)  # B-1925: once per boot, before the first new sample
         for w, _atm in chains.values():
             for r in w or []:
@@ -50741,6 +50750,47 @@ FNO_MOMO_B1926_GRID = tuple(
 FNO_MOMO_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_B1926_GRID
 FNO_MOMO_ALL_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_RETIRED_VARIANTS
 FNO_V6_PARKED_MARKERS = FNO_V6_PARKED_MARKERS + ("_c4_",)
+# B-2052 (user 2026-12-18 "Use Info from Greeks / Iv and other factors too ... build all three"): stage-5 Greeks grid,
+#   PAPER ONLY (parked marker _c5_). Evidence, 4,392 View 6 paper trades 23-Nov..17-Dec bucketed by the Greeks recorded
+#   at entry (entry_meta.metrics): |delta| 0.20-0.35 PF 1.63 and 0.35-0.50 PF 1.24 vs 0.50-0.65 PF 0.39; dte 1-2 PF 1.42
+#   and 4-8 PF 1.27 vs expiry day PF 0.53 and >= 8 PF 0.41; gamma >= 0.004 PF 0.05; OI long/short build-up PF 1.15/1.11
+#   vs unwinding 0.10 / covering 0.45 / flat 0.44; NIFTY CE 1.67, SENSEX CE 1.44, MIDCPNIFTY 0.24. One 18-day window with
+#   correlated tags: hypotheses for paper, never real rules. Every leg: NIFTY/SENSEX ATM +-10 (+ top-5), index-direction
+#   type (as the momentum base), premium rising over 5 and 15 min, never an expiry-day leg, gamma < 0.004. Knobs: delta
+#   band x dte band x OI build-up filter x IV <= same-type ATM IV x exit (3% stop, trail arms at +1R, time exit 15/30 min:
+#   the B-2014 review found 15-30 min time exits beat the trail and winners give back ~4 points from the peak).
+FNO_C5_GATE = "greek_v5"
+FNO_C5_BASE = {"gate": FNO_C5_GATE, "allow_expiry": False, "hold_any_gate": True, "trail_arm_r": 1.0,
+               "c5_underlyings": ("NIFTY", "SENSEX"), "c5_max_gamma": 0.004, "c5_dir": "index", "c5_momentum": True}
+FNO_C5_DELTA = (("d20_35", (0.20, 0.35)), ("d35_50", (0.35, 0.50)))
+FNO_C5_DTE = (("dte1_2", (1.0, 2.0)), ("dte4_8", (4.0, 8.0)))
+FNO_C5_OI = (("oiany", None), ("oibuild", ("long_buildup", "short_buildup")))
+FNO_C5_IV = (("ivany", False), ("ivleatm", True))
+FNO_C5_EXITS = (("trail3arm1r_hold15", 0.03, 900), ("trail3arm1r_hold30", 0.03, 1800))
+FNO_MOMO_B2052_GRID = tuple(
+    dict(FNO_C5_BASE, c5_delta=dl, c5_dte=dt_, c5_oi_builds=ob, c5_iv_le_atm=iv, trail=tr, max_hold_s=hs,
+         tag=f"fno_atm10top5_greeks__c5_{dc}_{tc}_{oc}_{ic}__long_opt__5m__{ec}__v1")
+    for dc, dl in FNO_C5_DELTA for tc, dt_ in FNO_C5_DTE for oc, ob in FNO_C5_OI for ic, iv in FNO_C5_IV
+    for ec, tr, hs in FNO_C5_EXITS)
+# B-2053 (same ask; user: "These Greeks n iv acts as indicators which are not lagging to judge direction"): stage-6
+#   options-LED direction, PAPER ONLY (parked marker _c6_). The direction comes from the option chain itself, not the
+#   index's price move: oi15 = ATM +-2 put minus call OI added over 15 min (writers' side, >= 0.5% of the window OI)
+#   with that side's ATM premium falling; pcr15 / pcr30 = change of the ATM +-10 put/call OI ratio over 15 / 30 min
+#   (>= +0.05 bullish, <= -0.05 bearish); skew15 = change of (ATM put IV - ATM call IV) over 15 min (<= -0.5 vol pt
+#   bullish, >= +0.5 bearish); vote2 = at least two of oi15 / pcr15 / skew15 agree and none disagrees. Bullish buys
+#   the CE, bearish the PE: |delta| 0.35-0.50 (closest to 0.45), dte 1-8 (never expiry day), gamma < 0.004, NIFTY /
+#   SENSEX; no premium-momentum need (the point is to enter before the price move). Thresholds are untested starting
+#   values (no stored chain history yet: B-2054), judged only on their own paper record.
+FNO_C6_GATE = "optlead_v6"
+FNO_C6_MODES = ("oi15", "pcr15", "pcr30", "skew15", "vote2")
+FNO_MOMO_B2053_GRID = tuple(
+    dict(FNO_C5_BASE, gate=FNO_C6_GATE, c5_dir=mode, c5_momentum=False, c5_delta=(0.35, 0.50), c5_dte=(1.0, 8.0),
+         c5_oi_builds=None, c5_iv_le_atm=False, trail=tr, max_hold_s=hs,
+         tag=f"fno_atm10top5_optlead__c6_{mode}__long_opt__5m__{ec}__v1")
+    for mode in FNO_C6_MODES for ec, tr, hs in FNO_C5_EXITS)
+FNO_MOMO_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_B2052_GRID + FNO_MOMO_B2053_GRID
+FNO_MOMO_ALL_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_RETIRED_VARIANTS
+FNO_V6_PARKED_MARKERS = FNO_V6_PARKED_MARKERS + ("_c5_", "_c6_")
 
 
 def _fno_c4_skip(variant, metrics, index_pct, underlying):
@@ -50976,6 +51026,11 @@ def _fno_momo_trail_stop(variant, row, peak: float) -> float:
     ATR initial stop until the trail locks at least break-even (peak x (1 - trail) >= entry), then the trail; never lower
     than the stop already resting."""
     trail_lvl = round(peak * (1.0 - _fno_momo_trail(variant)), 4)
+    arm_r = (variant or {}).get("trail_arm_r")
+    if arm_r:  # B-2052: the initial stop rests until the peak is +arm_r x R (R = the trail %) above entry, then trails
+        cur, entry = float(row["stop_price"] or 0.0), float(row["entry_price"] or 0.0)
+        armed = entry > 0 and peak >= entry * (1.0 + _fno_momo_trail(variant) * float(arm_r))
+        return max(cur, trail_lvl) if armed else cur
     if not (variant or {}).get("atr_stop_k"):
         return trail_lvl
     cur = float(row["stop_price"] or 0.0)
@@ -51472,6 +51527,215 @@ def _fno_momo_pick_atmc(chains: dict, pct: dict, now, now_ts: float, min_leverag
     return cand, m, checked
 
 
+# B-2053: per-index option-chain factors, one sample per chain refresh (>= 50 s apart), kept 45 min (pcr30 needs 30).
+FNO_FACTOR_KEEP_S = 45 * 60
+FNO_FACTOR_BASE_SLACK_S = 120  # the base sample must be window..window+120 s old, else "warming up" (no stale base)
+FNO_C6_OI_FLOW_MIN = 0.005
+FNO_C6_PCR_MIN = 0.05
+FNO_C6_SKEW_MIN = 0.5
+_FNO_FACTOR_HIST = {}  # index -> [(ts, factors)], oldest first
+_FNO_GREEK_LEGS = {"ts": None, "legs": {}}  # B-2052: per-chain-refresh leg metrics, shared by every c5/c6 variant
+
+
+def _fno_chain_factors(rows, atm, now) -> dict:
+    """B-2053: put/call OI ratio, ATM +-2 OI by side, ATM call / put IV and premium, skew, the largest-OI strikes."""
+    rows = [r for r in rows or [] if r.get("contract")]
+    strikes = sorted({_fno_num(r.get("strikePrice")) for r in rows})
+    a = _fno_num(atm)
+    near = set(strikes[max(0, strikes.index(a) - 2): strikes.index(a) + 3]) if a in strikes else set()
+    oi = {"CE": 0.0, "PE": 0.0}
+    oi2 = {"CE": 0.0, "PE": 0.0}
+    top = {"CE": (0.0, None), "PE": (0.0, None)}
+    atm_leg = {}
+    for r in rows:
+        ot = _fno_momo_opt_type(r.get("optionType")) or next(
+            (t for t in str(r.get("contract")).split() if t in ("CE", "PE")), "")
+        if ot not in oi:
+            continue
+        k, o = _fno_num(r.get("strikePrice")), _fno_num(r.get("openInterest"))
+        oi[ot] += o
+        if k in near:
+            oi2[ot] += o
+        if o > top[ot][0]:
+            top[ot] = (o, k)
+        if k == a:
+            atm_leg[ot] = r
+    iv = {}
+    for ot, r in atm_leg.items():
+        try:
+            iv[ot] = _fno_option_metrics(r, now).get("iv_pct")
+        except Exception:  # noqa: BLE001
+            iv[ot] = None
+    ce_iv, pe_iv = iv.get("CE"), iv.get("PE")
+    return {"pcr_oi": round(oi["PE"] / oi["CE"], 4) if oi["CE"] > 0 else None,
+            "oi_ce": oi["CE"], "oi_pe": oi["PE"], "oi_ce_atm2": oi2["CE"], "oi_pe_atm2": oi2["PE"],
+            "atm_ce_iv": ce_iv, "atm_pe_iv": pe_iv,
+            "skew": round(pe_iv - ce_iv, 4) if ce_iv is not None and pe_iv is not None else None,
+            "atm_ce_px": _fno_num((atm_leg.get("CE") or {}).get("lastPrice")) or None,
+            "atm_pe_px": _fno_num((atm_leg.get("PE") or {}).get("lastPrice")) or None,
+            "max_oi_ce_strike": top["CE"][1], "max_oi_pe_strike": top["PE"][1], "atm": a or None}
+
+
+def _fno_factor_note(chains: dict, now, now_ts: float) -> None:
+    """B-2053: samples every index's chain factors into _FNO_FACTOR_HIST. Never raises."""
+    try:
+        for u, (w, atm) in (chains or {}).items():
+            h = _FNO_FACTOR_HIST.setdefault(u, [])
+            if not h or now_ts - h[-1][0] >= 50:
+                h.append((now_ts, _fno_chain_factors(w, atm, now)))
+            _FNO_FACTOR_HIST[u] = [s for s in h if now_ts - s[0] <= FNO_FACTOR_KEEP_S]
+    except Exception as e:  # noqa: BLE001
+        _FNO_TAPE_STATE["last_error"] = f"factor note: {str(e)[:120]}"
+
+
+def _fno_factor_base(u: str, now_ts: float, window_s: float):
+    """The factor sample window_s..window_s + FNO_FACTOR_BASE_SLACK_S old (closest to window_s), else None."""
+    best = None
+    for ts, f in _FNO_FACTOR_HIST.get(u) or []:
+        if window_s <= now_ts - ts <= window_s + FNO_FACTOR_BASE_SLACK_S:
+            best = f
+    return best
+
+
+def _fno_optlead_dir(u: str, mode: str, now_ts: float):
+    """B-2053: ("CE" bullish | "PE" bearish | None no signal, detail dict) from the option chain's own factors."""
+    h = _FNO_FACTOR_HIST.get(u) or []
+    if not h:
+        return None, {"why": "no_factors"}
+    cur = h[-1][1]
+    if mode == "vote2":
+        votes = [_fno_optlead_dir(u, m, now_ts)[0] for m in ("oi15", "pcr15", "skew15")]
+        ce, pe = votes.count("CE"), votes.count("PE")
+        side = "CE" if ce >= 2 and pe == 0 else "PE" if pe >= 2 and ce == 0 else None
+        return side, {"votes": votes}
+    win = 1800 if mode == "pcr30" else 900
+    base = _fno_factor_base(u, now_ts, win)
+    if base is None:
+        return None, {"why": "warming_up"}
+    if mode in ("pcr15", "pcr30"):
+        if cur.get("pcr_oi") is None or base.get("pcr_oi") is None:
+            return None, {"why": "pcr_unknown"}
+        d = round(cur["pcr_oi"] - base["pcr_oi"], 4)
+        return ("CE" if d >= FNO_C6_PCR_MIN else "PE" if d <= -FNO_C6_PCR_MIN else None), {"pcr_chg": d}
+    if mode == "skew15":
+        if cur.get("skew") is None or base.get("skew") is None:
+            return None, {"why": "skew_unknown"}
+        d = round(cur["skew"] - base["skew"], 4)
+        return ("CE" if d <= -FNO_C6_SKEW_MIN else "PE" if d >= FNO_C6_SKEW_MIN else None), {"skew_chg": d}
+    if mode == "oi15":
+        tot = (cur.get("oi_ce") or 0.0) + (cur.get("oi_pe") or 0.0)
+        if tot <= 0:
+            return None, {"why": "oi_unknown"}
+        flow = ((cur["oi_pe_atm2"] - base.get("oi_pe_atm2", 0.0)) - (cur["oi_ce_atm2"] - base.get("oi_ce_atm2", 0.0))) / tot
+        pe_fall = (cur.get("atm_pe_px") or 0) > 0 and (base.get("atm_pe_px") or 0) > 0 and cur["atm_pe_px"] < base["atm_pe_px"]
+        ce_fall = (cur.get("atm_ce_px") or 0) > 0 and (base.get("atm_ce_px") or 0) > 0 and cur["atm_ce_px"] < base["atm_ce_px"]
+        side = "CE" if flow >= FNO_C6_OI_FLOW_MIN and pe_fall else "PE" if flow <= -FNO_C6_OI_FLOW_MIN and ce_fall else None
+        return side, {"oi_flow": round(flow, 5)}
+    return None, {"why": "unknown_mode"}
+
+
+def _fno_greek_legs(chains: dict, now, now_ts: float, extra=None) -> dict:
+    """B-2052: {index: [(row, type, price, metrics)]} for the c5/c6 indices, computed once per chain refresh."""
+    key = (_FNO_ATMC_CACHE.get("ts"), int(now_ts // 60))
+    if _FNO_GREEK_LEGS["ts"] == key:
+        return _FNO_GREEK_LEGS["legs"]
+    out = {}
+    for u in ("NIFTY", "SENSEX"):
+        w, atm = (chains or {}).get(u) or ([], None)
+        legs = []
+        for r in list(w or []) + list((extra or {}).get(u) or []):
+            px = _fno_num(r.get("lastPrice"))
+            ot = _fno_momo_opt_type(r.get("optionType")) or next(
+                (t for t in str(r.get("contract") or "").split() if t in ("CE", "PE")), "")
+            if px <= 0 or not ot or not r.get("contract"):
+                continue
+            m = _fno_option_metrics(r, now)
+            hk = {r["contract"]: _fno_leg_hist(r["contract"]) or []}
+            m["chg15_pct"] = _fno_chg_window(hk, r["contract"], px, now_ts, FNO_CHG_WINDOW_S, FNO_CHG_MAX_BASE_AGE_S)[0]
+            m["chg5_pct"] = _fno_chg_window(hk, r["contract"], px, now_ts, FNO_CHG5_WINDOW_S, FNO_CHG5_MAX_BASE_AGE_S)[0]
+            m["atm_iv"] = None
+            legs.append((r, ot, px, m))
+        atm_iv = {ot: m.get("iv_pct") for r, ot, px, m in legs
+                  if atm is not None and _fno_num(r.get("strikePrice")) == _fno_num(atm)}
+        for r, ot, px, m in legs:
+            m["atm_iv"] = atm_iv.get(ot)
+        out[u] = (legs, atm)
+    _FNO_GREEK_LEGS.update(ts=key, legs=out)
+    return out
+
+
+def _fno_c5_leg_skip(variant, r, ot, u, px, m, side, pct, now_ts, day):
+    """B-2052/B-2053: the first failing check for one leg of a c5/c6 variant (None = passes)."""
+    v = variant or {}
+    if u not in (v.get("c5_underlyings") or ("NIFTY", "SENSEX")):
+        return "skipped_c5_index"
+    if day and _fno_momo_is_expiry_day(r.get("contract"), day):
+        return "skipped_expiry_day"
+    if _fno_quote_stale(_fno_leg_hist(r.get("contract")), px, now_ts):
+        return "skipped_stale_quote"
+    if _fno_num(r.get("numberOfContractsTraded")) < FNO_ATMC_MIN_CONTRACTS:
+        return "skipped_low_contracts_traded"
+    if side is None:
+        return "skipped_no_direction"
+    if ot != side:
+        return "skipped_direction_disagrees"
+    if v.get("c5_momentum"):
+        c5, c15 = m.get("chg5_pct"), m.get("chg15_pct")
+        if c5 is None or c15 is None:
+            return "skipped_momentum_warming_up"
+        if c5 <= 0 or c15 <= 0:
+            return "skipped_momentum_not_rising"
+    if m.get("delta") is None or m.get("iv_pct") is None or m.get("days_to_expiry") is None:
+        return "skipped_greeks_unknown"
+    lo, hi = v.get("c5_delta") or (0.0, 1.0)
+    if not (lo <= abs(m["delta"]) <= hi):
+        return "skipped_delta_out_of_band"
+    dlo, dhi = v.get("c5_dte") or (0.0, 1e9)
+    if not (dlo <= m["days_to_expiry"] <= dhi):
+        return "skipped_dte_out_of_band"
+    if v.get("c5_max_gamma") is not None and (m.get("gamma") is None or m["gamma"] >= v["c5_max_gamma"]):
+        return "skipped_gamma_high"
+    if v.get("c5_oi_builds") and m.get("oi_build") not in v["c5_oi_builds"]:
+        return "skipped_c5_oi_build"
+    if v.get("c5_iv_le_atm"):
+        if not m.get("atm_iv"):
+            return "skipped_atm_iv_unknown"
+        if m["iv_pct"] > m["atm_iv"]:
+            return "skipped_iv_above_atm"
+    return None
+
+
+def _fno_momo_pick_c5(variant, chains: dict, pct: dict, now, now_ts: float, day: str, extra=None):
+    """B-2052 (greek_v5: index direction + rising premium, best 5/15-min score) and B-2053 (optlead_v6: direction from
+    the chain's own factors, the leg with |delta| closest to 0.45). Returns (candidate, metrics, checked)."""
+    v = variant or {}
+    legs_by_u = _fno_greek_legs(chains, now, now_ts, extra)
+    checked, passed = [], []
+    for u, (legs, atm) in legs_by_u.items():
+        if v.get("c5_dir", "index") == "index":
+            s = _fno_momo_sentiment("CE", (pct or {}).get(u), (pct or {}).get("NIFTY"))
+            side, ddet = ("CE" if s is True else "PE" if s is False else None), {}
+        else:
+            side, ddet = _fno_optlead_dir(u, v["c5_dir"], now_ts)
+        if not legs:
+            checked.append({"contract": None, "skip": "skipped_atm_chain_unavailable", "index": u})
+        for r, ot, px, m in legs:
+            skip = _fno_c5_leg_skip(v, r, ot, u, px, m, side, pct, now_ts, day)
+            checked.append({"contract": r["contract"], "skip": skip})
+            if skip is None:
+                mm = dict(m, direction=side, direction_detail=ddet, factors=(_FNO_FACTOR_HIST.get(u) or [(0, None)])[-1][1],
+                          leverage=_fno_atmc_leverage(r, m, px))
+                mm["score"] = (round(m["chg5_pct"] + m["chg15_pct"] / 3.0, 4) if v.get("c5_momentum")
+                               else round(-abs(abs(m["delta"]) - 0.45), 4))
+                passed.append(({"contract": r["contract"], "underlying": u, "option_type": ot, "lastPrice": px,
+                                "pChange": _fno_num(r.get("pChange")), "rank": 0, "row": r, "atm_strike": atm,
+                                "atm_iv": m.get("atm_iv"), "iv_median": m.get("atm_iv")}, mm))
+    if not passed:
+        return None, None, checked
+    cand, m = max(passed, key=lambda cm: (cm[1]["score"], _fno_num(cm[0]["row"].get("numberOfContractsTraded"))))
+    return cand, m, checked
+
+
 def _fno_momo_is_stale_close(reason) -> bool:
     """B-1750: a paper row closed on a frozen quote (left out of the View 6 stats; the row itself stays)."""
     return str(reason or "").startswith(FNO_STALE_EXIT_REASON)
@@ -51898,7 +52162,7 @@ def _fno_momo_step(conn, now=None, snapshot=None, now_ts=None, variant=None, quo
         elif (variant["gate"] != FNO_ATMC_GATE and not _fno_momo_is_atm10(variant) and snap.get("ok")
               and row["contract"] not in top):  # B-1757 / B-1777: never for an ATM +-10 universe (not picked by rank)
             reason = "confidence_lost_top3"
-        elif senti is False:
+        elif senti is False and variant["gate"] != FNO_C6_GATE:  # B-2053: options-led legs never follow the index
             reason = "confidence_lost_sentiment"
         if reason:
             acts.append(_fno_momo_close(conn, row, fill, reason, now_ts, observed=price))
@@ -51909,14 +52173,23 @@ def _fno_momo_step(conn, now=None, snapshot=None, now_ts=None, variant=None, quo
                          (peak, stop, price, now_ts, trough, path, row["id"]))
     elif scan_due and snap.get("ok"):
         state["last_scan_ts"] = now_ts
-        v2 = variant["gate"] in ("mtf_v2", "fast_v3", "pullback_v4", FNO_ATMC_GATE)
+        v2 = variant["gate"] in ("mtf_v2", "fast_v3", "pullback_v4", FNO_ATMC_GATE, FNO_C5_GATE, FNO_C6_GATE)
         _lf = _fno_variant_leg_filter(variant, now_ts, day)  # B-1798 (None for every earlier variant)
         _wskip = _fno_variant_window_skip(variant, now)
         if v2 and _wskip:
             cand, v2m, checked = None, None, [{"contract": None, "skip": _wskip}]
             scan = {"ts": now_ts, "candidate": None, "entered": False, "skip": None, "checked": checked}  # B-1808
         elif v2:  # B-1714 / B-1715 / B-1728 / B-1757
-            if variant["gate"] == FNO_ATMC_GATE:
+            if variant["gate"] in (FNO_C5_GATE, FNO_C6_GATE):  # B-2052 / B-2053
+                chains = _FNO_ATMC_CACHE.get("chains") or {}
+                if now_ts - (_FNO_ATMC_CACHE.get("ts") or 0.0) > FNO_ATMC_CHAIN_MAX_AGE_S:
+                    chains = {}
+                cand, v2m, checked = _fno_momo_pick_c5(
+                    variant, chains, pct, now, now_ts, day,
+                    extra=_fno_top5_extra(groups, {u: (w or ([], None))[0] for u, w in chains.items()}))
+                if not chains:
+                    checked = [{"contract": None, "skip": "skipped_atm_chain_unavailable"}]
+            elif variant["gate"] == FNO_ATMC_GATE:
                 chains = _FNO_ATMC_CACHE.get("chains") or {}
                 if now_ts - (_FNO_ATMC_CACHE.get("ts") or 0.0) > FNO_ATMC_CHAIN_MAX_AGE_S:
                     chains = {}
