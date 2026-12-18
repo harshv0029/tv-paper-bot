@@ -177407,7 +177407,19 @@
    "prev_state": "none",
    "new_state": "none (placement failed)",
    "detail": "reason: stop-loss placement was rejected or failed; position stays unprotected and is retried | B-1380: no SL before 09:15 IST (exchange rejects it)"
+  },
+  {
+   "id": 28973,
+   "ts": 1797561166.7598438,
+   "symbol": "SIEMENS.NS",
+   "kotak_trading_symbol": "SIEMENS-EQ",
+   "leg": "sl",
+   "event": "failed",
+   "order_id": null,
+   "prev_state": "none",
+   "new_state": "none (placement failed)",
+   "detail": "reason: stop-loss placement was rejected or failed; position stays unprotected and is retried | B-1380: no SL before 09:15 IST (exchange rejects it)"
   }
  ],
- "synced_at_utc": "2026-12-18T02:32:53Z"
+ "synced_at_utc": "2026-12-18T02:33:09Z"
 }
