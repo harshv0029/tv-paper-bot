@@ -3210,3 +3210,16 @@ Profit-booking / exit takeaway: a sector shock is worth acting on only as an exi
   above 1.00. Gross edge is about zero: the trap reversal does not move far enough in one session to pay the round trip.
 - Profit-booking / exit takeaway: an intraday reversal off the opening range earns less than the 0.8% cost under every stop and
   exit tested; a failed breakout is useful only as a reason not to chase the breakout, not as an entry.
+
+## 2026-12-18 B-2052/B-2053/B-2054 Greeks, IV and option-chain factors as entry inputs (View 6 paper)
+- Fetched first: 4,392 View 6 paper trades with the Greeks stored at entry. Delta, dte, gamma and the OI state separate
+  winners from losers (abs delta 0.20-0.50 PF 1.24-1.63 vs 0.50-0.65 PF 0.39; expiry day PF 0.53; gamma >= 0.004 PF 0.05;
+  long_buildup CE PF 4.16 vs short_covering CE 0.40). IV LEVEL alone showed no monotonic edge.
+- Delta, gamma, theta and vega are outputs of price, strike, time and IV: they choose the strike, expiry and stop, not the
+  direction. Positioning data (OI flow, put/call OI ratio, IV skew change) can lead price; only OI was testable, because
+  IV change was never stored and the tape journal had saved 0 minutes (Render restarts + Upstash budget skip, B-2054).
+- One 18-day window, an up-trending market (calls favoured), and many tags sharing the same moves: hypotheses, so all 42
+  new tags are parked paper (_c5_ / _c6_), judged on their own deduplicated paper record.
+- Profit-booking / exit takeaway: the B-2014 review said 15-30 min time exits beat the trail and winners give back ~4
+  points; the new variants use a 3% initial stop with the trail armed only at +1R plus a 15 or 30 min time exit, so the
+  paper record will show whether arming late keeps more of the winners than trailing from the first tick.

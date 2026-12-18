@@ -3,9 +3,15 @@
 # 15:50 IST weekdays = 10:20 UTC. The bot keeps 3 days in SQLite + Upstash, so a missed run can be re-run by date.
 name: fno-tape-journal
 
+# B-2054 (2026-12-18): the once-a-day run journalled 0 minutes on 11/12/15/17-Dec: a Render restart empties the local
+# SQLite tape and the Upstash copy is skipped while the Upstash budget is critical. Now hourly in the session too,
+# each run saving only the minutes after the last saved part (docs/fno_tape/<day>_<from>-<to>.json.gz), so a restart
+# loses at most the minutes since the last part. Egress: each minute leaves Render once (~2-3 MB a day, < 0.1 GB a
+# month vs 25 GB); Upstash: at most 4 MGET a run, only for minutes missing locally.
 on:
   schedule:
     - cron: "20 10 * * 1-5"
+    - cron: "45 4-9 * * 1-5"
   workflow_dispatch:
     inputs:
       date:
@@ -31,26 +37,33 @@ jobs:
           # B-1971: GitHub fires this cron hours late (2026-12-11: 17 h, at 09:08 IST). Before 15:35 IST the session
           # to journal is the previous weekday's, not today's empty tape.
           if [ -z "$DAY" ]; then
-            if [ "$(TZ=Asia/Kolkata date +%H%M)" -ge 1535 ]; then DAY=$(TZ=Asia/Kolkata date +%F)
+            if [ "$(TZ=Asia/Kolkata date +%H%M)" -ge 0916 ]; then DAY=$(TZ=Asia/Kolkata date +%F)
             else
               DAY=$(TZ=Asia/Kolkata date -d yesterday +%F)
               while [ "$(date -d "$DAY" +%u)" -ge 6 ]; do DAY=$(date -d "$DAY - 1 day" +%F); done
             fi
           fi
           echo "DAY=$DAY" >> "$GITHUB_ENV"
+          # B-2054: the last minute already journalled for DAY (whole-day file = done; parts end in -HHMM)
+          SINCE=""
+          if [ -f "docs/fno_tape/$DAY.json.gz" ]; then echo "Whole-day journal exists for $DAY."; echo "SKIP=1" >> "$GITHUB_ENV"; exit 0; fi
+          LAST=$(ls docs/fno_tape/${DAY}_*.json.gz 2>/dev/null | sed -E 's/.*-([0-9]{4})\.json\.gz$/\1/' | sort | tail -1)
+          if [ -n "$LAST" ]; then SINCE="${LAST:0:2}:${LAST:2:2}"; fi
+          echo "SINCE=$SINCE" >> "$GITHUB_ENV"
           curl --compressed -sS -m 60 "https://tv-paper-bot-gdan.onrender.com/health" > /dev/null || true
           for i in 1 2 3; do
-            curl --compressed -sS -m 180 -f "https://tv-paper-bot-gdan.onrender.com/fno-tape?date=$DAY&fill=1" -o /tmp/tape.json && break
+            curl --compressed -sS -m 180 -f "https://tv-paper-bot-gdan.onrender.com/fno-tape?date=$DAY&fill=1&since=$SINCE" -o /tmp/tape.json && break
             sleep $((i * 30))
           done
           jq '{day, minutes, local, filled_from_upstash, fill_error, expected_minutes}' /tmp/tape.json
       - name: Commit
         run: |
+          if [ "${SKIP:-0}" = "1" ]; then exit 0; fi
           N=$(jq '.minutes' /tmp/tape.json)
-          if [ "${N:-0}" -lt 1 ]; then echo "No tape rows for $DAY (holiday or bot down) - nothing to commit."; exit 0; fi
+          if [ "${N:-0}" -lt 1 ]; then echo "No new tape rows for $DAY after ${SINCE:-open} - nothing to commit."; exit 0; fi
           mkdir -p docs/fno_tape
-          OUT="docs/fno_tape/$DAY.json.gz"
-          if [ -f "$OUT" ] && [ "$(zcat "$OUT" | jq '.minutes')" -ge "$N" ]; then echo "Journal already has $N+ minutes."; exit 0; fi
+          FIRST=$(jq -r '.tape[0].minute' /tmp/tape.json | tr -d ':'); LASTM=$(jq -r '.tape[-1].minute' /tmp/tape.json | tr -d ':')
+          OUT="docs/fno_tape/${DAY}_${FIRST}-${LASTM}.json.gz"
           jq -c 'del(.state)' /tmp/tape.json | gzip -9n > "$OUT"
           git config user.name "tv-paper-bot journal sync"
           git config user.email "actions@users.noreply.github.com"

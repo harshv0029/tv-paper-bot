@@ -221,6 +221,7 @@ def build():
     out += _b1891_grid()  # B-1891
     out += _b1867_news_grid()  # B-1867
     out += _b1926_grid()  # B-1926
+    out += _b2052_grid()  # B-2052 / B-2053
     out = [dataclasses.replace(d, notes=REACTIVATED_X + d.notes) if "RETIRED" in (d.notes or "") else d
            for d in out]  # B-1778
     for knob, desc in ATMCL_GRID:  # B-1772 exit grid on the lev40 twin
@@ -476,3 +477,37 @@ def _b1926_grid():
                        f"trail {tr}%, max hold {h} days, sentiment weak / news reversed"
                        + (" / 14:50 IST flatten" if d == "short" else "") + ". Net of 0.8% cost. PAPER ONLY.")))
     return out
+
+
+B2052_EVIDENCE = ("B-2052: 4,392 View 6 paper trades 23-Nov..17-Dec bucketed by the Greeks at entry: |delta| 0.20-0.35 "
+                  "PF 1.63, 0.35-0.50 PF 1.24, 0.50-0.65 PF 0.39; dte 1-2 PF 1.42, 4-8 PF 1.27, expiry day 0.53, >= 8 "
+                  "0.41; gamma >= 0.004 PF 0.05; OI build-up PF 1.11-1.15 vs unwinding/covering/flat 0.10-0.45; "
+                  "long_buildup CE PF 4.16 vs short_covering CE 0.40. One 18-day window, correlated tags: hypotheses. ")
+
+
+def _b2052_grid():
+    """B-2052 Greeks grid (_c5_) and B-2053 options-led direction (_c6_): View 6 PAPER ONLY (user 2026-12-18).
+    Tags mirror main.FNO_MOMO_B2052_GRID / FNO_MOMO_B2053_GRID (no main import: main imports the registry)."""
+    exits = (("trail3arm1r_hold15", 15), ("trail3arm1r_hold30", 30))
+    cells = []
+    for dc, dl in (("d20_35", "0.20-0.35"), ("d35_50", "0.35-0.50")):
+        for tc, tl in (("dte1_2", "1-2"), ("dte4_8", "4-8")):
+            for oc, ol in (("oiany", ""), ("oibuild", ", OI long/short build-up")):
+                for ic, il in (("ivany", ""), ("ivleatm", ", IV <= same-type ATM IV")):
+                    for ec, hm in exits:
+                        cells.append((f"fno_atm10top5_greeks__c5_{dc}_{tc}_{oc}_{ic}__long_opt__5m__{ec}__v1",
+                                      f"|delta| {dl}, dte {tl}{ol}{il}. Direction: index day move; premium rising "
+                                      "over 5 and 15 min", hm, "FNO_MOMO_B2052_GRID (B-2052)",
+                                      "Greek filters on the index-direction momentum leg."))
+    for mode in ("oi15", "pcr15", "pcr30", "skew15", "vote2"):
+        for ec, hm in exits:
+            cells.append((f"fno_atm10top5_optlead__c6_{mode}__long_opt__5m__{ec}__v1",
+                          f"|delta| 0.35-0.50, dte 1-8. Direction from the option chain: {mode}", hm,
+                          "FNO_MOMO_B2053_GRID (B-2053)", f"Direction from the option chain ({mode}); thresholds untested."))
+    return [sr.StrategyDef(
+        name=n, asset_class=sr.AssetClass.OPTIONS, categories=(sr.TradeCategory.OPTIONS,), timeframe="5m",
+        status=sr.StrategyStatus.RESEARCH, entry_fn=None, metrics=None, source="main.py " + src,
+        evidence=B2052_EVIDENCE + ev,
+        notes=("ACTIVE paper plan. NIFTY/SENSEX ATM +-10 (+ top-5) legs, never expiry day, gamma < 0.004, " + d
+               + f". Exit: 3% stop, trail arms at +1R, time exit {hm} min, stale quote, 15:15 forced. Net of 0.8% cost. "
+               "PAPER ONLY (parked).")) for n, d, hm, src, ev in cells]
