@@ -178067,7 +178067,19 @@
    "prev_state": "closed",
    "new_state": "open",
    "detail": "reason: NSE market opened (calendar session window): protection pass, then queued-entry replay | {\"segment\": \"nse\", \"calendar_open\": true, \"ticks\": {\"open\": false, \"reason\": \"only 0 nse symbols with a new trade in 120s (need 2; snapshots never count)\", \"symbols\": [], \"count\": 0, \"segment\": \"nse\"}, \"protection\": {\"ok\": true, \"ran\": \"joined the in-flight 5-min reconcile\", \"seconds\": 12.1}, \"replay\": {\"placed\": 0, \"dropped\": 0, \"requeued\": 0, \"considered\": 0}}"
+  },
+  {
+   "id": 29028,
+   "ts": 1797573077.0993524,
+   "symbol": "INDIGO.NS",
+   "kotak_trading_symbol": "INDIGO-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 1 @ Rs5488.00",
+   "new_state": "cancel resting SL/target, then market SELL to be sent to Kotak",
+   "detail": "reason: intraday paper exit: exited_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-18T05:27:18Z"
+ "synced_at_utc": "2026-12-18T05:51:25Z"
 }
