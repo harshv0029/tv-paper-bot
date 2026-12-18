@@ -178139,7 +178139,67 @@
    "prev_state": null,
    "new_state": "sl_placed",
    "detail": "reason: initial protective SL right after entry | trailing SL trigger 7.35 (peak 7.6, ltp 7.5)"
+  },
+  {
+   "id": 29034,
+   "ts": 1797586833.6163576,
+   "symbol": "NATGASMINI:CALL",
+   "kotak_trading_symbol": "NATGASMINI23DEC26345CE",
+   "leg": "fo_sl",
+   "event": "sl_modified",
+   "order_id": "261218000466451",
+   "prev_state": null,
+   "new_state": "sl_modified",
+   "detail": "reason: fast trail (5s, B-1856) | trailing SL trigger 7.6 (peak 7.7, ltp 7.7)"
+  },
+  {
+   "id": 29035,
+   "ts": 1797586865.588691,
+   "symbol": "NATGASMINI:CALL",
+   "kotak_trading_symbol": "NATGASMINI23DEC26345CE",
+   "leg": "fo_exit",
+   "event": "closed_per_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "closed_per_kotak",
+   "detail": "reason: Kotak positions show no open qty (trailing SL hit or position closed at Kotak)"
+  },
+  {
+   "id": 29036,
+   "ts": 1797586931.7371607,
+   "symbol": "PIDILITIND.NS",
+   "kotak_trading_symbol": "PIDILITIND-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 1 @ Rs1597.60",
+   "new_state": "cancel resting SL/target, then market SELL to be sent to Kotak",
+   "detail": "reason: intraday paper exit: exited_flatten_1515"
+  },
+  {
+   "id": 29037,
+   "ts": 1797586939.7635798,
+   "symbol": "PIDILITIND.NS",
+   "kotak_trading_symbol": "PIDILITIND-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261218000085398",
+   "prev_state": "resting",
+   "new_state": "cancelled (position exiting)",
+   "detail": "reason: intraday paper exit: exited_flatten_1515"
+  },
+  {
+   "id": 29038,
+   "ts": 1797586945.2802572,
+   "symbol": "PIDILITIND.NS",
+   "kotak_trading_symbol": "PIDILITIND-EQ",
+   "leg": "exit",
+   "event": "confirmed",
+   "order_id": "261218000477310",
+   "prev_state": "long 1 @ Rs1597.60",
+   "new_state": "closed, 1 @ Rs1609.00",
+   "detail": "reason: intraday paper exit: exited_flatten_1515"
   }
  ],
- "synced_at_utc": "2026-12-18T09:34:26Z"
+ "synced_at_utc": "2026-12-18T09:43:43Z"
 }
