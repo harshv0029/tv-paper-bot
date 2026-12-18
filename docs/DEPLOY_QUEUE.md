@@ -7,6 +7,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
 | B-2055 Upstash lean boot restore + closed-day write pause permanent (Upstash-only; no trading logic) | 05f18afde | 2026-12-18 15:44 IST | No |
+| B-2057 View 6 per-variant timing on /scan-sla (diagnostics only) | 94bfc3019 | 2026-12-18 18:31 IST | No |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
