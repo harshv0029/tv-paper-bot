@@ -119933,7 +119933,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 8180.0, \"oi_change\": -126.0, \"oi_build\": \"long_unwinding\", \"oi_change_basis\": \"prev_close\", \"iv_pct\": 15.52, \"delta\": 0.3717, \"gamma\": 0.000219, \"theta_per_day\": -33.3654, \"vega_per_vol_pt\": 42.1626, \"theta_frac\": 0.0764, \"days_to_expiry\": 11.19, \"chg15_pct\": 22.51, \"chg5_pct\": 5.23, \"score\": 12.7333, \"leverage\": 54.16}, \"index_pct\": 0.04, \"nifty_pct\": 0.3, \"rank\": 7, \"gate\": \"atmchain_v1\"}",
    "trough_price": 415.25,
    "price_path": "[[1797571479.7,437.0],[1797571540.3,415.25]]"
+  },
+  {
+   "tag": "fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1",
+   "day": "2026-12-18",
+   "status": "open",
+   "contract": "NIFTY 25600 CE 22-Dec-2026",
+   "underlying": "NIFTY",
+   "option_type": "CE",
+   "opened_ts": 1797572334.5509756,
+   "entry_price": 236.35,
+   "peak_price": 236.35,
+   "stop_price": 231.623,
+   "last_price": 236.35,
+   "last_ts": 1797572334.5509756,
+   "entry_pchange": 25.28,
+   "open_reason": "NIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 2403160 contracts, index 0.35% / NIFTY 0.35%, gate basic on atm10_top5; OI short_covering, IV 12.33%, delta 0.6938, theta -17.3987/day (7.4% of premium)",
+   "close_ts": null,
+   "close_price": null,
+   "close_reason": null,
+   "gross_pct": null,
+   "net_pct": null,
+   "stop_at_exit": null,
+   "observed_exit_price": null,
+   "observed_net_pct": null,
+   "entry_meta": "{\"metrics\": {\"oi\": 113436.0, \"oi_change\": -13723.0, \"oi_build\": \"short_covering\", \"oi_change_basis\": \"since 10:55 IST\", \"iv_pct\": 12.33, \"delta\": 0.6938, \"gamma\": 0.001033, \"theta_per_day\": -17.3987, \"vega_per_vol_pt\": 9.671, \"theta_frac\": 0.0736, \"days_to_expiry\": 4.18}, \"index_pct\": 0.35, \"nifty_pct\": 0.35, \"rank\": 15, \"gate\": \"basic\"}",
+   "trough_price": 236.35,
+   "price_path": "[[1797572334.6, 236.35]]"
   }
  ],
- "synced_at_utc": "2026-12-18T05:29:50Z"
+ "synced_at_utc": "2026-12-18T05:39:52Z"
 }
