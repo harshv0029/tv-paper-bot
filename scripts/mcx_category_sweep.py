@@ -73,6 +73,7 @@ SESSION_OPEN_MIN = 9 * 60
 SESSION_END_MIN = 23 * 60 + 30
 INTRADAY_FLAT_MIN = 23 * 60
 ENTRY_CUTOFF_MIN = 22 * 60 + 30
+SAME_DAY_ALL = False  # B-2043: scripts/index_category_sweep.py sets True (every family/tf flattens the same day)
 MIN_BARS = 200
 DEFAULT_MAX_TAGS = 3
 DEFAULT_EXTRA_TFS = {"1d": ("4h",), "1h": ("4h",), "4h": ("1d",)}  # native tf -> extra tfs run by default
@@ -700,11 +701,12 @@ def run_cells(fam, variant, spec, df, tf, sym, d, slots, cells):
         return 0, sig
     o, h, l, c = (df[x].to_numpy(float) for x in ("Open", "High", "Low", "Close"))
     a = atr14(df)
-    intraday = tf in INTRADAY_TFS and fam.kind in ("intraday", "flag")
+    intraday = tf in INTRADAY_TFS and (SAME_DAY_ALL or fam.kind in ("intraday", "flag"))
     flat_i = entry_ok = day = None
     if intraday:
         flat_i, entry_ok = intraday_bounds(df.index, tf)
-        day = pd.DatetimeIndex(df.index).normalize().asi8
+        # 1d (same-day mode only): the signal is a day close, the entry the next open, so no same-day check
+        day = None if tf == "1d" else pd.DatetimeIndex(df.index).normalize().asi8
     cat = category("intraday" if intraday else ("swing" if fam.kind == "flag" else fam.kind), d)
     wrote = 0
     for k in KS:

@@ -1,0 +1,65 @@
+name: Index category sweep (B-2043)
+# NIFTY 50 (^NSEI) and SENSEX (^BSESN) as symbols: every bot family through the REAL main.py signal functions, the
+# B-1907 exit sweep and the View 1 gate, NSE session, entry cutoff close-20, same-day flatten close-10
+# (scripts/index_category_sweep.py). Research only: no Kotak, no orders. Commits the compact pooled>1 file.
+on:  # a new workflow cannot be dispatched until it is on main; a push of the request file runs it from the branch
+  push:
+    branches: [claude/confident-fermi-mlqbka]
+    paths: [docs/index_sweep_request.json]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: index-category-sweep
+  cancel-in-progress: false
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: claude/confident-fermi-mlqbka
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Run sweep
+        shell: bash {0}
+        run: |
+          python scripts/index_category_sweep.py --all-tfs --max-tags 3 --budget-min 280 \
+            --out index_category_sweep_results.json \
+            --compact-out "docs/backtest_data/index_category_sweep_${GITHUB_RUN_ID}.json" > sweep.log 2>&1; rc=$?
+          grep -v '^\[' sweep.log | tail -40
+          exit $rc
+      - name: Summary
+        if: always()
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          p = "index_category_sweep_results.json"
+          if not os.path.exists(p):
+              print("No results file (see the Run sweep log)."); raise SystemExit
+          d = json.load(open(p)); s = d["summary"]
+          print("## Index category sweep (B-2043)")
+          print(f"cells {s['cells']} | PFnet>1 {s['pfnet_gt1']} | pooled>1 {s['pooled_gt1']} | View-1-viable {s['view1_viable']}")
+          print("\n| category | cells | pooled>1 | View-1 viable |\n|---|---|---|---|")
+          for c, b in sorted(s["by_category"].items()):
+              print(f"| {c} | {b['cells']} | {b['pooled_gt1']} | {b['view1_viable']} |")
+          PY
+      - name: Commit compact results
+        if: always()
+        run: |
+          ls docs/backtest_data/index_category_sweep_*.json >/dev/null 2>&1 || exit 0
+          git config user.name "github-actions"; git config user.email "actions@users.noreply.github.com"
+          git add docs/backtest_data/index_category_sweep_*.json
+          git commit -q -m "B-2043 index category sweep (research data) [skip render]" || exit 0
+          for i in 1 2 3 4; do git pull --rebase -q origin claude/confident-fermi-mlqbka && git push -q origin HEAD:claude/confident-fermi-mlqbka && break; sleep $((i*5)); done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: index-category-sweep-results
+          path: |
+            index_category_sweep_results.json
+            sweep.log
+          if-no-files-found: warn
