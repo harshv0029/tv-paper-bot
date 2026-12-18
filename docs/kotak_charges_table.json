@@ -1,0 +1,24 @@
+{
+  "note": "B-2051: Kotak charges per category, measured from 63 contract notes + 36 weekly ledgers (read 2026-12-18 IST). Reference for code; see docs/KOTAK_CHARGES_TABLE.md. Rates are fractions of value. null = not verified (no trades).",
+  "gst_rate": 0.18,
+  "sebi_rate": 0.000001,
+  "brokerage_per_order_inr": 0.0,
+  "broker_squareoff_brokerage_pct": 0.025,
+  "dp_charge_per_scrip_sell_day_inr": 23.6,
+  "categories": {
+    "eq_intraday":   {"stt_sell": 0.00025, "stt_buy": 0.0,   "exch": 0.0000307, "stamp_buy": 0.00003},
+    "eq_delivery":   {"stt_sell": 0.001,   "stt_buy": 0.001, "exch": 0.0000307, "stamp_buy": 0.00015},
+    "nse_option":    {"stt_sell": 0.0015,  "stt_buy": 0.0,   "exch": 0.000355,  "stamp_buy": 0.00003},
+    "bse_option":    {"stt_sell": 0.0015,  "stt_buy": 0.0,   "exch": 0.000325,  "stamp_buy": 0.00003},
+    "nse_future":    null,
+    "mcx_option":    null,
+    "mcx_future":    null
+  },
+  "evidence": {
+    "option_stt": "Rs 171 STT on Rs 1,13,691.99 option sell premium (7 days) = 0.150%",
+    "bse_option_exch": "SENSEX days 02/03/04-Dec: 0.03252%, 0.03249%, 0.03252% of premium turnover",
+    "nse_option_exch": "JIOFIN/TITAN/SIEMENS: 0.03556%, 0.03553%, 0.03559%",
+    "eq_exch": "Rs 28.94 on Rs 9,34,841 equity turnover = 0.00310%",
+    "dp": "ledger JV total Rs 1,888.00 = 80 x 23.60"
+  }
+}

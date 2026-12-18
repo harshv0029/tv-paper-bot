@@ -130,6 +130,9 @@ full file wins.
 - Views 8/9 (B-1930, user 2026-12-08): PAPER ONLY, `fno_futhedge.py` + `_fno_fut_*`. A View 1-viable buy/short/swing/
   swing-short paper entry on an F&O stock opens 1 lot of its future (View 8) and future + bought put/call hedge (View 9);
   closes when that paper trade closes. /trade-view8, /trade-view9, /fno-fut-paper.
+- **Thumb rule (user 2026-12-18, B-2047): never assume, always fetch before replying.** Every factual claim (live state, numbers,
+  causes, code behaviour, account facts) is pulled or read from its source (Kotak/Render endpoints, code, git, Gmail, NSE MCP) before the reply.
+  No guessed causes, no "likely"/"probably" in place of a check. If it cannot be fetched, say "not verified" and what is needed.
 - **Thumb rule (user 2026-12-18, B-2046): every scheduled task, alarm check-in and reminder fires into THIS chat only**
   (persistent session; never create_new_session_on_fire, never another session or a separate thread). The bot's own alarms still go to Telegram.
 - **Thumb rule (user 2026-12-18, B-2045): naked option buys exit the SAME DAY, never overnight** ("highly risky"). Every unhedged
