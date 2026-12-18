@@ -177983,7 +177983,19 @@
    "prev_state": "no position",
    "new_state": "long 1 @ Rs5488.00",
    "detail": "reason: paper long entry signal from strategy chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve10d0e4_z1d0__v1 passed the PFnet gate"
+  },
+  {
+   "id": 29025,
+   "ts": 1797566643.7102778,
+   "symbol": "INDIGO.NS",
+   "kotak_trading_symbol": "INDIGO-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261218000062932",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs5382.50",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
   }
  ],
- "synced_at_utc": "2026-12-18T04:03:59Z"
+ "synced_at_utc": "2026-12-18T04:05:25Z"
 }
