@@ -177947,7 +177947,31 @@
    "prev_state": "none",
    "new_state": "resting BUY trigger Rs4185.50",
    "detail": "reason: resting buy-stop placed so the open short is protected"
+  },
+  {
+   "id": 29022,
+   "ts": 1797566403.9001336,
+   "symbol": "LICHSGFIN.NS",
+   "kotak_trading_symbol": "LICHSGFIN-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"news_event__confirmed__short__1d__v1\", \"opened_at\": 1797560863.1917872, \"day\": \"2026-12-18\", \"entry_price\": 560.8, \"stop_loss\": null, \"qty\": 1}}"
+  },
+  {
+   "id": 29023,
+   "ts": 1797566411.3054564,
+   "symbol": "CGPOWER.NS",
+   "kotak_trading_symbol": "CGPOWER-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band_mr__short__5m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2\", \"opened_at\": 1797561166.210287, \"day\": \"2026-12-18\", \"entry_price\": 819.03, \"stop_loss\": null, \"qty\": 7}}"
   }
  ],
- "synced_at_utc": "2026-12-18T03:57:04Z"
+ "synced_at_utc": "2026-12-18T04:00:28Z"
 }
