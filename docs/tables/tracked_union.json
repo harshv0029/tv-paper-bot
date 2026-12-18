@@ -27,10 +27,26 @@
    "owner": "swing",
    "qty": 5,
    "sl_trigger_price": 1805.2,
-   "source": "holding",
+   "source": "position+holding",
    "stop_loss": 1801.52,
    "strategy": "macddiv__hist_any__long__1h__atr3_w5__nonovl__v2",
    "symbol": "ADANIPORTS.NS"
+  },
+  {
+   "day": null,
+   "entry_order_id": null,
+   "entry_price": 560.8,
+   "first_seen_day": "2026-12-18",
+   "is_short": 1,
+   "kotak_trading_symbol": "LICHSGFIN-EQ",
+   "opened_at": null,
+   "owner": "short",
+   "qty": 1,
+   "sl_trigger_price": null,
+   "source": "position",
+   "stop_loss": null,
+   "strategy": "news_event__confirmed__short__1d__v1",
+   "symbol": null
   },
   {
    "day": "2026-11-09",
