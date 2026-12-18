@@ -177455,7 +177455,103 @@
    "prev_state": "live SL at Kotak",
    "new_state": "resting SELL trigger Rs1805.20",
    "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs1805.20 already covers the position (target stop Rs1805.20), adopted, nothing placed"
+  },
+  {
+   "id": 28981,
+   "ts": 1797565510.3633082,
+   "symbol": "ADANIPORTS.NS",
+   "kotak_trading_symbol": "ADANIPORTS-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261218000009731",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs1805.20",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs1805.20 already covers the position (target stop Rs1805.20), adopted, nothing placed"
+  },
+  {
+   "id": 28982,
+   "ts": 1797565510.477177,
+   "symbol": "ADANIPORTS.NS",
+   "kotak_trading_symbol": "ADANIPORTS-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261218000009731",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs1805.20",
+   "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs1805.20 (target stop Rs1805.20)"
+  },
+  {
+   "id": 28983,
+   "ts": 1797565510.4827366,
+   "symbol": "ABCAPITAL.NS",
+   "kotak_trading_symbol": "ABCAPITAL-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261218000009938",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs373.25",
+   "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs373.25 (target stop Rs373.25)"
+  },
+  {
+   "id": 28984,
+   "ts": 1797565510.484718,
+   "symbol": "ZYDUSLIFE.NS",
+   "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261218000009806",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs1201.50",
+   "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs1201.50 (target stop Rs1145.70); strategy stop Rs1145.70 is outside the day's price band, so the stop rests at the band floor Rs1201.50"
+  },
+  {
+   "id": 28985,
+   "ts": 1797565512.0624194,
+   "symbol": "ABCAPITAL.NS",
+   "kotak_trading_symbol": "ABCAPITAL-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261218000009938",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs373.25",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs373.25 already covers the position (target stop Rs373.25), adopted, nothing placed"
+  },
+  {
+   "id": 28986,
+   "ts": 1797565512.464776,
+   "symbol": "ABCAPITAL.NS",
+   "kotak_trading_symbol": "ABCAPITAL-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261218000009938",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs373.25",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs373.25 already covers the position (target stop Rs373.25), adopted, nothing placed"
+  },
+  {
+   "id": 28987,
+   "ts": 1797565513.8680754,
+   "symbol": "ZYDUSLIFE.NS",
+   "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261218000009806",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs1201.50",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs1201.50 already covers the position (target stop Rs1145.70), adopted, nothing placed"
+  },
+  {
+   "id": 28988,
+   "ts": 1797565514.5739758,
+   "symbol": "ZYDUSLIFE.NS",
+   "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261218000009806",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs1201.50",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs1201.50 already covers the position (target stop Rs1145.70), adopted, nothing placed"
   }
  ],
- "synced_at_utc": "2026-12-18T03:45:24Z"
+ "synced_at_utc": "2026-12-18T03:46:37Z"
 }
