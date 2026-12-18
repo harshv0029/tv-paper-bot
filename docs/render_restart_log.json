@@ -6540,5 +6540,26 @@
       "mcx-ip: _mcx_ip_loop:23310 > _mcx_ip_tick:23340 > _mcx_ip_step:23231",
       "band-watch: _band_watch_loop:21827"
     ]
+  },
+  {
+    "boot_ts": 1797586158.3156211,
+    "boot_ist": "2026-12-18 14:59:18 IST",
+    "logged_ist": "2026-12-18 15:00:05 IST",
+    "commit": "3e999b677e89",
+    "cause_guess": "deploy",
+    "in_market_hours": true,
+    "prev_commit": "5bd181299ccf",
+    "prev_boot_ist": "2026-12-18 14:30:31 IST",
+    "prev_last_alive_ist": "2026-12-18 14:59:28 IST",
+    "prev_uptime_min": 29.0,
+    "downtime_s_max": -10.6,
+    "prev_rss_now_mb": 1358.7,
+    "prev_peak_rss_mb": 1423.6,
+    "prev_loop_lag_s": 0.1,
+    "prev_watchdog_alarms": 0,
+    "prev_threadpool": "0/80",
+    "prev_last_alarm": null,
+    "prev_first_alarm_threads": [],
+    "prev_last_alarm_threads": []
   }
 ]
