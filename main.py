@@ -40111,7 +40111,8 @@ def scan_sla():
     return {"day_ist": _SCAN_SLA["day"], "engines": _scan_sla_summary(), "budgets_s": SCAN_SLA_BUDGETS,
             "boot_ist": (dt.datetime.utcfromtimestamp(APP_PROCESS_STARTED_AT_EPOCH)
                          + dt.timedelta(minutes=IST_OFFSET_MIN)).strftime("%Y-%m-%d %H:%M:%S IST"),
-            "note": "in memory since boot_ist; a restart resets the day"}
+            "note": "in memory since boot_ist; a restart resets the day",
+            "view6_variant_timing": _fno_variant_time_summary()}  # B-2057
 
 
 @app.get("/scheduler-status")
@@ -52329,6 +52330,40 @@ def _fno_momo_due(now=None) -> bool:
 # 09:30-15:20 window too, so a missed 15:15 exit (pass hung / bot down) is closed and pushed as soon as the bot sees it;
 # (3) a hung pass is visible (/fno-momo-paper "health") instead of silently freezing the strategy.
 FNO_MOMO_STALL_S = 180
+# B-2057 (user 2026-12-18 "Yes" to timing each View 6 variant): per-variant seconds today (IST), in memory. /scan-sla
+# shows the slowest variants and the per-gate totals so the slow part of the momo_variants step can be named.
+_FNO_VARIANT_TIME: dict = {"day": "", "by_tag": {}, "by_gate": {}}
+
+
+def _fno_variant_time_note(variant: dict, seconds: float, gate_acc: dict = None, now=None) -> None:
+    try:
+        day = (ist_now() if now is None else now).strftime("%Y-%m-%d")
+        if _FNO_VARIANT_TIME["day"] != day:
+            _FNO_VARIANT_TIME.update(day=day, by_tag={}, by_gate={})
+        sec = float(seconds)
+        gate = str(variant.get("gate") or "?")
+        tag = str(variant.get("tag") or gate)
+        for d, k in ((_FNO_VARIANT_TIME["by_tag"], tag), (_FNO_VARIANT_TIME["by_gate"], gate)):
+            r = d.setdefault(k, {"runs": 0, "sum_s": 0.0, "max_s": 0.0})
+            r["runs"] += 1
+            r["sum_s"] += sec
+            r["max_s"] = max(r["max_s"], sec)
+        if gate_acc is not None:
+            gate_acc[gate] = gate_acc.get(gate, 0.0) + sec
+    except Exception:  # noqa: BLE001 - diagnostics never break a pass
+        pass
+
+
+def _fno_variant_time_summary(top: int = 15) -> dict:
+    def _fmt(d):
+        return {k: {"runs": r["runs"], "avg_s": round(r["sum_s"] / r["runs"], 3) if r["runs"] else None,
+                    "max_s": round(r["max_s"], 2), "sum_s": round(r["sum_s"], 1)} for k, r in d.items()}
+    tags = sorted(_FNO_VARIANT_TIME["by_tag"].items(), key=lambda kv: -kv[1]["sum_s"])[:top]
+    gates = sorted(_FNO_VARIANT_TIME["by_gate"].items(), key=lambda kv: -kv[1]["sum_s"])
+    return {"day_ist": _FNO_VARIANT_TIME["day"], "variants_timed": len(_FNO_VARIANT_TIME["by_tag"]),
+            "by_gate": _fmt(dict(gates)), "slowest_variants": _fmt(dict(tags))}
+
+
 _FNO_MOMO_HEALTH = {"pass_started_ts": None, "pass_done_ts": None, "last_error": None, "sweeps": 0,
                     "skipped_unhydrated": 0}
 
@@ -52433,13 +52468,19 @@ def _fno_momo_tick_hook() -> None:
             _lap("eod_sweep")
             _fno_v6_real_sweep(conn)  # B-1799: real View 6 legs out before the 15:15 order cancel
             _lap("v6_real_sweep")
+            _gate_s: dict = {}  # B-2057: seconds per gate inside momo_variants (rides on the /scan-sla row)
             for v in FNO_MOMO_VARIANTS:  # B-1686: one active strategy
+                _tv = time.time()
                 try:
                     _fno_momo_step(conn, snapshot=snap, variant=v, quote=_fno_contract_ltp)
                 except Exception as e:  # noqa: BLE001
                     _FNO_MOMO_HEALTH["last_error"] = f"{v['gate']}: {str(e)[:200]}"
                     print(f"[FNO_MOMO] paper pass {v['gate']} failed (non-fatal): {str(e)[:200]}")
+                _fno_variant_time_note(v, time.time() - _tv, _gate_s)
             _lap("momo_variants")
+            for _g, _gs in _gate_s.items():
+                if _gs >= 0.5:
+                    _steps[f"v6gate:{_g}"] = _gs
             _idxopt_tick(conn)  # B-1746 index ATM option paper engine (never raises)
             _lap("idxopt")
             _fno_ml_tick(conn, snap=snap)  # B-1801 View 7 multi-leg paper (never raises)
