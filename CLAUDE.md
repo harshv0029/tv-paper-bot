@@ -130,6 +130,8 @@ full file wins.
 - Views 8/9 (B-1930, user 2026-12-08): PAPER ONLY, `fno_futhedge.py` + `_fno_fut_*`. A View 1-viable buy/short/swing/
   swing-short paper entry on an F&O stock opens 1 lot of its future (View 8) and future + bought put/call hedge (View 9);
   closes when that paper trade closes. /trade-view8, /trade-view9, /fno-fut-paper.
+- **Thumb rule (user 2026-12-18, B-2046): every scheduled task, alarm check-in and reminder fires into THIS chat only**
+  (persistent session; never create_new_session_on_fire, never another session or a separate thread). The bot's own alarms still go to Telegram.
 - **Thumb rule (user 2026-12-18, B-2045): naked option buys exit the SAME DAY, never overnight** ("highly risky"). Every unhedged
   real option leg (index or stock, CE or PE, any engine/view) is sold before the NSE close (index legs: close - 10 min, 15:20 IST);
   multi-day strategies driving such a leg are still flattened that day. A leg still open at close - 5 min is a RED alarm + forced exit.

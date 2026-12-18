@@ -780,3 +780,9 @@ User 2026-12-18: "Exit must be done on same day as it is naked trade / And can't
 - Index option legs: last entry NSE close - 20 min, sell close - 10 min (15:10 / 15:20 IST on a 15:30 close), close from the B-2020 calendar; never past 15:30.
 - A strategy with a multi-day hold (4h/1d/swing) that drives a naked option leg is still flattened that day; overnight holds are never allowed for it.
 - Still open at close - 5 min: RED alarm and forced exit through the owning engine. Applies to every category that can place a naked option.
+
+## Everything fires into this chat (B-2046, user 2026-12-18, thumb rule)
+User 2026-12-18: "Every alaram or thread must be using this chat only / No separate chat or thread".
+- Every scheduled task, send_later check-in and reminder binds to this session (persistent_session_id = this session); never create_new_session_on_fire or another session.
+- 2026-12-18 audit: 6 enabled scheduled tasks already fire here; the poke-only "Deploy Gate Agent - manual invoke" (bound to another session) was disabled.
+- "Thread" in bot code (e.g. the idx-ip engine thread) is a Python worker inside the bot, not a chat; the bot's own alarms go to Telegram as before.
