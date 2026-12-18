@@ -178115,7 +178115,31 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve10d0e4_z1d0__v1\", \"opened_at\": 1797566625.39975, \"day\": \"2026-12-18\", \"entry_price\": 5488.0, \"stop_loss\": null, \"qty\": 1}}"
+  },
+  {
+   "id": 29032,
+   "ts": 1797586392.4970086,
+   "symbol": "NATGASMINI:CALL",
+   "kotak_trading_symbol": "NATGASMINI23DEC26345CE",
+   "leg": "fo_entry",
+   "event": "confirmed",
+   "order_id": "261218000466343",
+   "prev_state": null,
+   "new_state": "confirmed",
+   "detail": "reason: call bought on viable setup strategy_tag=book_afml_cusum__rev_2_0_ng__long__1d__atr4d0_t3r__v1 index signal on NG=F, spot 331.7 | B-1952 strike 345.0 fits budget Rs17097 = 50% of free cash Rs34193 + open legs Rs0, minus open legs; spread 0.7% (bid 7.55 ask 7.6); trailing SL follows"
+  },
+  {
+   "id": 29033,
+   "ts": 1797586398.9335835,
+   "symbol": "NATGASMINI:CALL",
+   "kotak_trading_symbol": "NATGASMINI23DEC26345CE",
+   "leg": "fo_sl",
+   "event": "sl_placed",
+   "order_id": "261218000466451",
+   "prev_state": null,
+   "new_state": "sl_placed",
+   "detail": "reason: initial protective SL right after entry | trailing SL trigger 7.35 (peak 7.6, ltp 7.5)"
   }
  ],
- "synced_at_utc": "2026-12-18T09:33:33Z"
+ "synced_at_utc": "2026-12-18T09:34:26Z"
 }
