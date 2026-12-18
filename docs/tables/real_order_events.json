@@ -178079,7 +178079,31 @@
    "prev_state": "long 1 @ Rs5488.00",
    "new_state": "cancel resting SL/target, then market SELL to be sent to Kotak",
    "detail": "reason: intraday paper exit: exited_state_exit"
+  },
+  {
+   "id": 29029,
+   "ts": 1797573083.438428,
+   "symbol": "INDIGO.NS",
+   "kotak_trading_symbol": "INDIGO-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261218000062932",
+   "prev_state": "resting",
+   "new_state": "cancelled (position exiting)",
+   "detail": "reason: intraday paper exit: exited_state_exit"
+  },
+  {
+   "id": 29030,
+   "ts": 1797573089.114651,
+   "symbol": "INDIGO.NS",
+   "kotak_trading_symbol": "INDIGO-EQ",
+   "leg": "exit",
+   "event": "confirmed",
+   "order_id": "261218000244832",
+   "prev_state": "long 1 @ Rs5488.00",
+   "new_state": "closed, 1 @ Rs5515.50",
+   "detail": "reason: intraday paper exit: exited_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-18T05:51:25Z"
+ "synced_at_utc": "2026-12-18T05:52:23Z"
 }
