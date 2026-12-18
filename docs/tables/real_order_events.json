@@ -177911,7 +177911,31 @@
    "prev_state": "queued at open",
    "new_state": "dropped",
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_dp_min_notional | swing sector_rotation__momentum_n200_main1p__long__1d__atr6d0_flclose_h20_l5_n5__v1: skipped_dp_min_notional: position Rs428.25 < Rs4,720 minimum: DP charge Rs23.60 would be 5.51% (max 0.5%)"
+  },
+  {
+   "id": 29019,
+   "ts": 1797566006.307313,
+   "symbol": "BSE.NS",
+   "kotak_trading_symbol": "BSE-EQ",
+   "leg": "short_entry",
+   "event": "kotak_placed",
+   "order_id": "261218000038724",
+   "prev_state": "sent to Kotak",
+   "new_state": "accepted",
+   "detail": "reason: real market SELL-to-open short entry; Kotak accepted it"
+  },
+  {
+   "id": 29020,
+   "ts": 1797566039.5886931,
+   "symbol": "BSE.NS",
+   "kotak_trading_symbol": "BSE-EQ",
+   "leg": "short_entry",
+   "event": "confirmed",
+   "order_id": "261218000038724",
+   "prev_state": "no position",
+   "new_state": "short 2 @ Rs4102.30",
+   "detail": "reason: paper short entry signal from strategy chan_kalman__band_mr__short__5m__atr1d5_hold40_ve10d0e4_z1d0_fl1515__v2 passed the PFnet gate"
   }
  ],
- "synced_at_utc": "2026-12-18T03:49:43Z"
+ "synced_at_utc": "2026-12-18T03:54:53Z"
 }
