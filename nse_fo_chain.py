@@ -655,7 +655,8 @@ def strike_liquid(vol, bid, ask, lot, busiest, oi=None, minutes_open=None, activ
 
 
 def select_nse_option_contract(underlying: str, spot: float, right: str, expiry_ok=None, max_lot_cost=None,
-                               min_dte=None, band=SINGLE_LEG_STRIKE_BAND, lots_fn=None, activity_check=False):
+                               min_dte=None, band=SINGLE_LEG_STRIKE_BAND, lots_fn=None, activity_check=False,
+                               pick=None):
     """Nearest-ATM strike, nearest valid-DTE-window expiry, for
     `underlying`'s `right` ('call'/'put'). Returns (contract_dict, None)
     or (None, reason_str). Mirrors options_pricing.py's
@@ -742,6 +743,12 @@ def select_nse_option_contract(underlying: str, spot: float, right: str, expiry_
             rows_by.setdefault(s_, r_)
         i0 = ladder.index(atm_strike)
         steps = ladder[i0:i0 + band + 1] if right == "call" else list(reversed(ladder[max(0, i0 - band):i0 + 1]))
+        most_active = pick == "most_active" and lots_fn is not None
+        if most_active:
+            # B-2043 (user 2026-12-18): the index engine takes the MOST ACTIVE strike (highest volume today) within ATM
+            # +-band on BOTH sides for the right; qty is decided after (may be 0 lots: the caller logs the skip).
+            # Default pick (every other caller) is unchanged.
+            steps = ladder[max(0, i0 - band):i0 + band + 1]
         tried, best = [], None
         if lots_fn is not None:
             # B-1957 (user 2026-12-10, TITAN 5300 CE: "Volume was not there ... Volume must be there then u maximise
@@ -856,6 +863,10 @@ def select_nse_option_contract(underlying: str, spot: float, right: str, expiry_
                                 else "") + (f"bk{side_qty / lot:.0f}" if side_qty is not None else "")
                              + " " + shadow_note(shadow_metrics(_VOL_SAMPLES.get(ctx["t"], []), _now, max(1, n) * lot,
                                                                 ctx["q"], ctx["t"])))
+                if most_active:
+                    if best is None or float(vol or 0) > best[4]:
+                        best = (s_, row, px, max(int(n), 0), float(vol or 0))
+                    continue
                 if n >= 1 and (best is None or n * lot > best[3] * int(best[1]["lLotSize"])):
                     best = (s_, row, px, n)
         else:
@@ -892,6 +903,8 @@ def select_nse_option_contract(underlying: str, spot: float, right: str, expiry_
         "kotak_trading_symbol": atm_row["pTrdSymbol"], "instrument_token": str(atm_row["pSymbol"]),
         "exchange_segment": segment, "lot_size": int(atm_row["lLotSize"]),
         "liquidity_note": _picked_note if max_lot_cost is not None and lots_fn is not None else "",
+        **({"lots": int(best[3]), "pick": "most_active"}
+           if max_lot_cost is not None and lots_fn is not None and pick == "most_active" else {}),
     }, None
 
 

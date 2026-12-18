@@ -1,0 +1,6 @@
+{
+ "source": null,
+ "rule": "pooled PFnet > 1.00 (strict); nifty/sensex; best ret/day per signal; same-day exit",
+ "note": "B-2043: EMPTY until the user has seen the qualifying list (no cells = no trades). Fill with scripts/gen_index_intraday_cells.py.",
+ "cells": []
+}

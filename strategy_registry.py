@@ -3356,6 +3356,11 @@ def _extend_with_sweeps():
         REGISTRY.extend(_mcxip.build())
     except Exception:
         pass
+    try:  # B-2043: NIFTY / SENSEX category-sweep cells (pooled PFnet > 1), judged by the real-money viability gate
+        import strategy_registry_index_ip as _idxip
+        REGISTRY.extend(_idxip.build())
+    except Exception:
+        pass
     try:
         import strategy_registry_cup_cheat_mr as _cupmr
         REGISTRY.extend(_cupmr.build())

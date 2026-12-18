@@ -63,8 +63,10 @@ def same_day_bounds(idx, tf):
     return flat_i, entry_ok
 
 
-def apply_index_profile():
-    """Rebind the MCX sweep's session globals to the NSE index profile (functions read them at call time)."""
+def apply_index_profile(mod=None):
+    """Rebind the MCX sweep's session globals to the NSE index profile (functions read them at call time).
+    B-2043 S2: mod = another loaded copy of mcx_category_sweep.py (the live index engine's own instance); default m."""
+    m = mod or globals()["m"]
     m.SYMS = dict(SYMS)
     m.DROPPED_SYMS = {}
     m.POOL_ONLY_SYMS = {}  # B-2044: Brent is a crude-only pool proxy

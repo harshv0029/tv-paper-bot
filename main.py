@@ -1407,6 +1407,21 @@ def init_db():
             """
         )
         conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_mcx_ip_paper ON mcx_intraday_paper_trades (tag, sig_bar_ts)")
+        # B-2043: NIFTY / SENSEX same-day PAPER twins (index_intraday.py). Same shape as the MCX table; Upstash generic
+        # mirror + restore-on-wipe. Real legs live in real_fo_positions (strategy_tag single_leg_idx_ip_<tag>).
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS index_intraday_paper_trades (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, tag TEXT NOT NULL, family TEXT, variant TEXT, sym TEXT,
+                symbol TEXT NOT NULL, direction TEXT NOT NULL, tf TEXT NOT NULL, category TEXT, atr_k REAL,
+                exit_mode TEXT, pooled_pfnet REAL, status TEXT NOT NULL DEFAULT 'open', sig_bar_ts TEXT NOT NULL,
+                entry_bar_ts TEXT, opened_ts REAL NOT NULL, entry_px REAL NOT NULL, stop_px REAL, state_json TEXT,
+                last_bar_ts TEXT, last_px REAL, close_ts REAL, exit_bar_ts TEXT, exit_px REAL, close_reason TEXT,
+                net_pct REAL
+            )
+            """
+        )
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_idx_ip_paper ON index_intraday_paper_trades (tag, sig_bar_ts)")
         # B-1933: last Telegram trade card sent per real trade (so a restart never re-sends and a change is diffed).
         conn.execute("CREATE TABLE IF NOT EXISTS telegram_cards (key TEXT PRIMARY KEY, card_json TEXT NOT NULL, "
                      "sent_ts REAL NOT NULL, closed INTEGER NOT NULL DEFAULT 0)")
@@ -17922,6 +17937,8 @@ def _registry_name_for_real_tag(tag) -> str | None:
         return None
     if t.startswith(MCX_IP_REAL_PREFIX):
         t = t[len(MCX_IP_REAL_PREFIX):]
+    elif t.startswith(IDX_IP_REAL_PREFIX):  # B-2043
+        t = t[len(IDX_IP_REAL_PREFIX):]
     name = _STRATEGY_TAG_TO_REGISTRY_NAME.get(t)
     if name:
         return name
@@ -21811,7 +21828,7 @@ def _band_watch_loop(sleep=time.sleep, rounds=None):
 
 
 def _maybe_place_real_fo_option_entry(conn, symbol: str, spot: float, strategy_tag: str | None, right: str = "call",
-                                      tag_col: str | None = None):
+                                      tag_col: str | None = None, pick: str | None = None, lots_fn=None):
     """Mirrors a paper long (index OR MCX commodity, entered_long) as a
     REAL long call on the matching F&O underlying, sized at exactly 1 lot
     (smallest tradeable unit - same "qty=1" first-version precedent
@@ -21853,13 +21870,22 @@ def _maybe_place_real_fo_option_entry(conn, symbol: str, spot: float, strategy_t
     _is_mcx = nse_fo_chain._UNDERLYING_TO_SEGMENT.get(fo_underlying.upper(), "").startswith("mcx")
     # B-1952: strike within ATM +-10 whose 1 lot fits the single-leg cash budget; B-1953: an index (cash-settled, sold
     # the same day) may take its expiry-day contract. MCX keeps the old window (options devolve into futures).
-    contract, err = nse_fo_chain.select_nse_option_contract(fo_underlying, spot, right, max_lot_cost=budget,
-                                                            min_dte=None if _is_mcx else 0,
-                                                            lots_fn=_single_leg_lots_fn(conn, budget),
-                                                            activity_check="history")
+    if pick is None:
+        contract, err = nse_fo_chain.select_nse_option_contract(fo_underlying, spot, right, max_lot_cost=budget,
+                                                                min_dte=None if _is_mcx else 0,
+                                                                lots_fn=_single_leg_lots_fn(conn, budget),
+                                                                activity_check="history")
+    else:  # B-2043: the index engine's own strike pick and lots (every other caller takes the branch above)
+        contract, err = nse_fo_chain.select_nse_option_contract(fo_underlying, spot, right, max_lot_cost=budget,
+                                                                min_dte=None if _is_mcx else 0,
+                                                                lots_fn=(lots_fn or _single_leg_lots_fn)(conn, budget),
+                                                                activity_check="history", pick=pick)
     if contract is None:
         _log_real_fo_attempt(conn, leg_key, "B", "skipped_no_contract", detail=f"{err}; {bwhy}")
         return
+    if pick is not None:
+        return _real_fo_buy_picked(conn, leg_key, fo_underlying, contract, strategy_tag, tag_col or f"single_leg_{right}",
+                                   right, symbol, spot, budget, bwhy)
 
     return _real_fo_buy_contract(
         conn, leg_key, fo_underlying, contract, strategy_tag, tag_col or f"single_leg_{right}",
@@ -21962,6 +21988,8 @@ def _single_leg_must_exit_today(row, now=None) -> bool:
         return False
     if str(row["day"] or "") < now.strftime("%Y-%m-%d"):
         return True
+    if _idx_ip_leg(row):  # B-2043: close - 10 min (15:20 IST)
+        return now.hour * 60 + now.minute >= _idx_ip_exit_min(now)
     m = now.hour * 60 + now.minute
     return m >= (_single_leg_mcx_exit_min(now) if _single_leg_is_mcx(row["exchange_segment"]) else SINGLE_LEG_NSE_EXIT_MIN)
 
@@ -21976,6 +22004,9 @@ def _option_pool_allows(strategy_tag: str | None, right: str | None = None) -> b
         # category-sweep cell buys a CE when long and a PE when short, swing / multi-day included (held until its paper
         # twin closes). Overrides B-1970 for these MCX cells only; viability, sizing and the SL are unchanged.
         return right == ("put" if _ipc.get("dir") == "short" else "call")
+    _xpc = _IDX_IP_REAL_CELLS.get(strategy_tag or "")
+    if _xpc is not None:  # B-2043: a NIFTY / SENSEX cell buys a CE when long, a PE when short (same day)
+        return right == ("put" if _xpc.get("dir") == "short" else "call")
     registry_name = _STRATEGY_TAG_TO_REGISTRY_NAME.get(strategy_tag or "")
     if not registry_name and (strategy_tag or "") in _FNO_MOMO_STATES:
         registry_name = strategy_tag  # B-1799: a View 6 tag is its own registry name (registered OPTIONS)
@@ -22011,7 +22042,7 @@ def _real_fo_buy_contract(*args, **kwargs):
 def _real_fo_buy_contract_unlocked(conn, leg_key: str, fo_underlying: str, contract: dict, strategy_tag, tag_col: str,
                           reason: str, trail_dist: float | None = None, budget_inr: float | None = None,
                           extra_reserved_inr: float = 0.0, risk_pct: float | None = None,
-                          risk_pct_exact: bool = False, limit_mid: bool = False):
+                          risk_pct_exact: bool = False, limit_mid: bool = False, max_lots: int | None = None):
     """Shared real BUY of ONE resolved option contract (caps, loss budget,
     margin check, order, row insert, initial trailing SL). Used by the index
     mirror (ATM strike) and the per-strike setup scan (the strike whose own
@@ -22021,7 +22052,8 @@ def _real_fo_buy_contract_unlocked(conn, leg_key: str, fo_underlying: str, contr
         _log_real_fo_attempt(conn, leg_key, "B", "skipped_not_option_pool",
                              detail=f"B-1314/B-1951 strategy_tag={strategy_tag} right={_right}")
         return
-    if _single_leg_entry_closed(contract.get("exchange_segment")):
+    if (_idx_ip_entry_closed() if str(tag_col or "").startswith(IDX_IP_REAL_PREFIX)  # B-2043: close - 20 min
+            else _single_leg_entry_closed(contract.get("exchange_segment"))):
         _log_real_fo_attempt(conn, leg_key, "B", "skipped_after_same_day_cutoff",
                              kotak_trading_symbol=contract.get("kotak_trading_symbol"),
                              detail="B-1951 single-leg options are intraday: no new buy this late in the day")
@@ -22075,6 +22107,13 @@ def _real_fo_buy_contract_unlocked(conn, leg_key: str, fo_underlying: str, contr
         # the budget, at least 1, capped at FO_MAX_LOTS_PER_ENTRY as an order-size guard)
         lots = int(budget_inr // (contract["lot_size"] * contract["premium"]))
         qty = contract["lot_size"] * min(max(lots, 1), FO_MAX_LOTS_PER_ENTRY)
+    if max_lots is not None:  # B-2043: the picked strike's lots inside every cap (never more; None = unchanged)
+        qty = min(qty, contract["lot_size"] * max(int(max_lots), 0))
+        if qty < contract["lot_size"]:
+            _log_real_fo_attempt(conn, leg_key, "B", "skipped_zero_lots_inside_caps",
+                                 kotak_trading_symbol=contract.get("kotak_trading_symbol"), price_est=_prem,
+                                 detail=f"B-2043 strategy_tag={strategy_tag}: 0 lots fit the caps")
+            return
     notional_inr = qty * contract["premium"]  # every F&O underlying wired here is INR-native, no fx conversion
     # 2026-09-17, explicit user instruction ("Daily F&O cap = Kotak
     # available capital. Not a fix number"): the daily F&O spend ceiling
@@ -22338,8 +22377,8 @@ def _maybe_place_real_fo_option_exit(conn, symbol: str, right: str, reason: str 
     row = conn.execute("SELECT * FROM real_fo_positions WHERE leg_key = ?", (leg_key,)).fetchone()
     if not row:
         return
-    if str(row["strategy_tag"]).startswith("single_leg_mcx_"):
-        return  # engine ownership: MCX daily engine exits only its own legs
+    if str(row["strategy_tag"]).startswith(("single_leg_mcx_", IDX_IP_REAL_PREFIX)):
+        return  # engine ownership: MCX daily engine / B-2043 index engine exit only their own legs
     return _close_real_fo_option_leg(conn, row, reason)
 
 
@@ -23313,6 +23352,529 @@ def mcx_intraday_paper(limit: int = 100):
             "summary": {"closed": n, "win_pct": round(100 * float(agg[1] or 0) / n, 1) if n else None,
                         "sum_net_pct": round(float(agg[2] or 0), 3)},
             "open": opened, "closed": closed, "skips": _MCX_IP_SKIPS[-50:]}
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# B-2043 S2/S3 (user 2026-12-18 "Build step 2 and 3 for nifty sensex now"): NIFTY 50 (^NSEI) and SENSEX (^BSESN) as
+# symbols for every category-sweep cell with pooled PFnet > 1.00. Clone of the B-2023 MCX engine (own module
+# index_intraday.py, own sweep copy, own table, own thread "idx-ip", own real tag prefix). User decisions (binding):
+#  1. real entry gate = View 1 viability (registry row per cell, strategy_registry_index_ip.py);
+#  2. qty = the most lots inside the EXISTING caps (B-1952 single-leg cash budget, daily loss cap, 1% of usable per-trade
+#     risk with usable = free Kotak cash / CAPITAL_TRANCHES, FO_MAX_LOTS_PER_ENTRY); strike = the most active (highest
+#     volume today) liquid strike within ATM +-10 for the right (CE long, PE short). 0 lots = skipped_*, logged;
+#  3. the strategy's own index-level SL / target drives the paper twin; the real leg rests a trailing option SL at Kotak
+#     (the single-leg mechanism, _sync_real_fo_option_sl). No trade without an SL;
+#  4. always sold the same day: last entry close - 20 min, sell close - 10 min (15:10 / 15:20 IST), close from the B-2020
+#     calendar (nse_session_today) with the nse_cas_start_min fallback, never past 15:30. The paper twin closing sells the
+#     real leg; index-mirror / other single-leg exits never touch these legs and this engine never touches theirs;
+#  5. docs/index_intraday_cells.json starts EMPTY (the user sees the qualifying list first): no cells = no trades.
+import index_intraday as _idx_ip
+
+IDX_IP_REAL_PREFIX = "single_leg_idx_ip_"  # own prefix: the index mirror exit and every other engine skip it
+IDX_IP_RISK_PER_TRADE_PCT = 1.0  # CLAUDE.md "1% of usable" per-trade risk (never raised, B-2018)
+# Per-category coverage (CLAUDE.md "every resolution is applied to every category it can touch"):
+IDX_IP_CATEGORY_COVERAGE = {
+    "buy": "covered: long cells, paper twin + real CE (most active ATM +-10), same day",
+    "short": "covered: short cells, paper twin (mirror series) + real PE (most active ATM +-10), same day",
+    "swing": "n/a: the index sweep flattens every family the same day (user: always sold the same day)",
+    "swing_short": "n/a: same-day only (see swing)",
+    "bidirectional": "n/a: no native two-sided family in the index sweep cells",
+    "futures": "n/a: real leg is a bought option, never a future",
+    "options": "covered: the real leg (single-leg buy, trailing SL, B-1952 budget, View 1 gate)",
+    "options_multi": "n/a: single leg only",
+    "commodity": "n/a: NSE/BSE indices only (MCX has its own B-2023 engine)",
+    "currency": "n/a: NSE/BSE indices only",
+}
+_IDX_IP_REAL_CELLS: dict = {}  # tag -> cell, for the option pool and the hold rule
+_IDX_IP_SEEN: dict = {}        # tag -> (last completed bar, next bar open?)
+
+
+def _idx_ip_load_real_cells():
+    _IDX_IP_REAL_CELLS.clear()
+    for _c in _idx_ip.load_cells():
+        _IDX_IP_REAL_CELLS[_c["tag"]] = _c
+        _STRATEGY_TAG_TO_REGISTRY_NAME.setdefault(_c["tag"], _c["tag"])  # registry row = the tag itself
+
+
+_idx_ip_load_real_cells()
+
+
+def _idx_ip_leg(row) -> bool:
+    """True for a real leg opened by this engine (own tag prefix). Never raises."""
+    try:
+        return str(row["strategy_tag"] or "").startswith(IDX_IP_REAL_PREFIX)
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _idx_close_min(now=None):
+    """B-2043: today's NSE close in IST minutes from the B-2020 calendar (special session or the regular close); a
+    tick-only day (close unknown) falls back to kotak_real_orders.nse_cas_start_min. Never past 15:30. None = closed."""
+    now = now or ist_now()
+    sess = nse_session_today(now)
+    if not sess:
+        return None
+    close = sess.get("close_min")
+    if close is None:
+        close = _nse_cas_start_min_safe(now.date())
+    return min(int(close), _idx_ip.LATEST_CLOSE_MIN)
+
+
+def _idx_ip_exit_min(now=None) -> int:
+    """Sell minute (close - 10). A closed day uses the latest close (15:20), so a leg found open is still sold."""
+    return _idx_ip.exit_min(_idx_close_min(now) or _idx_ip.LATEST_CLOSE_MIN)
+
+
+def _idx_ip_entry_closed(now=None) -> bool:
+    """True from close - 20 min (15:10 IST) and on a closed day."""
+    now = now or ist_now()
+    close = _idx_close_min(now)
+    return close is None or now.hour * 60 + now.minute >= _idx_ip.entry_cutoff_min(close)
+
+
+def _idx_ip_lots_fn(conn, budget):
+    """B-2043 decision 2: lots of one strike inside EVERY existing cap: the B-1952 lots (single-leg cash budget, today's
+    loss budget, FO_MAX_LOTS_PER_ENTRY), 1% of usable per-trade risk at the same per-lot risk the buy checks, and one
+    tranche (usable = free Kotak cash / CAPITAL_TRANCHES) of notional. Unknown cash = 0 lots (fail closed)."""
+    base = _single_leg_lots_fn(conn, budget)
+    free = _real_capital_cache.get("value")
+    usable = max(float(free), 0.0) / CAPITAL_TRANCHES if free is not None else 0.0
+    risk_inr = usable * IDX_IP_RISK_PER_TRADE_PCT / 100.0
+    risk_pct = max(FO_STRIKE_TRAIL_MAX_PCT, FO_OPTION_INITIAL_STOP_PCT) + FO_OPTION_SL_LIMIT_OFFSET_PCT
+
+    def fn(px, lot):
+        cost = float(px) * int(lot)
+        if cost <= 0:
+            return 0
+        n = int(base(px, lot) or 0)
+        n = min(n, int(risk_inr // (cost * risk_pct / 100.0)), int(usable // cost))
+        return max(n, 0)
+    return fn
+
+
+def _real_fo_buy_picked(conn, leg_key, fo_underlying, contract, strategy_tag, tag_col, right, symbol, spot, budget,
+                        bwhy):
+    """B-2043: buy the picked (most active) strike with the lots the selection found inside the caps. 0 lots is a logged
+    skip, never a 1-lot round-up."""
+    lots = int(contract.get("lots") or 0)
+    if lots < 1:
+        _log_real_fo_attempt(conn, leg_key, "B", "skipped_zero_lots_inside_caps",
+                             kotak_trading_symbol=contract.get("kotak_trading_symbol"), price_est=contract.get("premium"),
+                             detail=f"strategy_tag={strategy_tag}; B-2043 most active strike {contract.get('strike')} "
+                                    f"(lot {contract.get('lot_size')} x {contract.get('premium')}): 0 lots fit {bwhy}, "
+                                    f"{IDX_IP_RISK_PER_TRADE_PCT}% per-trade risk, daily loss cap; "
+                                    f"{contract.get('liquidity_note') or ''}")
+        return
+    return _real_fo_buy_contract(
+        conn, leg_key, fo_underlying, contract, strategy_tag, tag_col,
+        f"{right} bought on viable setup strategy_tag={strategy_tag} index signal on {symbol}, spot {spot}; "
+        f"B-2043 most active strike {contract.get('strike')} x {lots} lots inside {bwhy}; "
+        f"liquidity {contract.get('liquidity_note') or 'n/a'}",
+        budget_inr=budget, max_lots=lots,
+    )
+
+
+def _idx_ip_real_open(conn, cell: dict, ebar, now, spot=None) -> None:
+    """Real twin of a paper open. Only on the entry bar itself (a late paper open after a restart never buys)."""
+    import pandas as _pd
+    tag = cell["tag"]
+    right = "put" if cell["dir"] == "short" else "call"
+    fo_u = _REAL_OPTION_UNDERLYING.get(cell["symbol"])
+    if not fo_u:
+        return
+    leg_key = f"{fo_u}:{right.upper()}"
+    bar_min = _idx_ip.BAR_MIN[cell["tf"]]
+    if now.replace(tzinfo=None) - _pd.Timestamp(ebar).to_pydatetime() > dt.timedelta(minutes=bar_min):
+        _log_real_fo_attempt(conn, leg_key, "B", "skipped_stale_signal", detail=f"strategy_tag={tag}; entry bar {ebar} passed")
+        return
+    if _idx_ip_entry_closed(now):
+        _log_real_fo_attempt(conn, leg_key, "B", "skipped_after_same_day_cutoff",
+                             detail=f"strategy_tag={tag}; B-2043 last entry close - {_idx_ip.ENTRY_BEFORE_CLOSE} min")
+        return
+    if not _switch_allows_entries(conn):
+        _log_real_fo_attempt(conn, leg_key, "B", "skipped_switch_off", detail=f"strategy_tag={tag}")
+        return
+    spot = _index_band_spot.get(fo_u) or spot
+    if not spot or not float(spot) > 0:
+        _log_real_fo_attempt(conn, leg_key, "B", "skipped_no_index_spot", detail=f"strategy_tag={tag}")
+        return
+    _maybe_place_real_fo_option_entry(conn, cell["symbol"], float(spot), tag, right, tag_col=IDX_IP_REAL_PREFIX + tag,
+                                      pick="most_active", lots_fn=_idx_ip_lots_fn)
+
+
+def _idx_ip_real_close(conn, cell: dict, why: str) -> None:
+    """Sell the real leg this cell opened (engine ownership: only its own tag) when the paper twin closes."""
+    fo_u = _REAL_OPTION_UNDERLYING.get(cell["symbol"])
+    if not fo_u:
+        return
+    right = "PUT" if cell["dir"] == "short" else "CALL"
+    row = conn.execute("SELECT * FROM real_fo_positions WHERE leg_key = ? AND strategy_tag = ?",
+                       (f"{fo_u}:{right}", IDX_IP_REAL_PREFIX + cell["tag"])).fetchone()
+    if row is not None:
+        _close_real_fo_option_leg(conn, row, f"B-2043 {cell['tag']}: paper twin closed ({why}), exit")
+
+
+_IDX_IP_TABLE = "index_intraday_paper_trades"
+IDX_IP_PASS_SECONDS = 60
+IDX_IP_LOOP_SLEEP_S = 15
+IDX_IP_DEFER_MAX_S = 120
+IDX_IP_BROKEN_AFTER = 3
+_IDX_IP_HEALTH: dict = {"pass_started_ts": None, "pass_done_ts": None, "cells": 0, "opened": 0, "closed": 0,
+                        "last_error": None, "skipped_unhydrated": 0, "fetch_errors": 0,
+                        "pass_seconds": None, "deferred": 0, "broken_cells": {}}
+_IDX_IP_DEFER: dict = {"since": 0.0}
+_IDX_IP_FAILS: dict = {}
+_IDX_IP_DECIDED: dict = {}  # (tag, signal bar) -> opened / skipped_* (each signal judged once)
+_IDX_IP_SKIPS: list = []    # recent skip records (never silent), newest last, capped
+_IDX_IP_SPECS = None
+_IDX_IP_FRAME_CACHE: dict = {}  # (symbol, tf) -> (bar bucket, frame): 2 symbols x 5 tfs, replaced per bar
+_idx_ip_last_pass_ts = 0.0
+
+
+def _idx_ip_table_ready() -> bool:
+    if not (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN) or _IDX_IP_TABLE in _generic_mirror_hydrated:
+        return True
+    try:
+        hydrate_generic_tables_from_external(only={_IDX_IP_TABLE})
+    except Exception as e:  # noqa: BLE001
+        print(f"[IDX_IP] table restore retry failed (non-fatal): {str(e)[:160]}")
+    return _IDX_IP_TABLE in _generic_mirror_hydrated
+
+
+def _idx_ip_skip(tag: str, sig_ts: str, why: str, detail: str = "") -> None:
+    _IDX_IP_DECIDED[(tag, sig_ts)] = why
+    _IDX_IP_SKIPS.append({"ts": time.time(), "tag": tag, "signal_bar": sig_ts, "reason": why, "detail": detail[:160]})
+    del _IDX_IP_SKIPS[:-300]
+    print(f"[IDX_IP] {tag} signal {sig_ts}: {why} {detail[:120]}")
+
+
+def _idx_ip_frame(symbol: str, tf: str):
+    """Session-shaped bars exactly as the index sweep builds them (IST naive index; 4h from 1h; 1d prep)."""
+    iv, per = _idx_ip.LIVE_FETCH[tf]
+    raw = fetch_ohlc(symbol, per, iv)
+    df = raw.set_index("Date")[["Open", "High", "Low", "Close", "Volume"]]
+    sw = _idx_ip.sweep()
+    if tf == "1d":
+        return sw.prep_daily(df)
+    df = sw.session_filter(df)
+    return sw.resample_4h(df) if tf == "4h" else df
+
+
+def _idx_ip_completed(df, tf: str, now_naive):
+    """Drop the still-forming bar: intraday bars whose end is after now (4h: the bucket end, capped at the 15:30 close);
+    daily bars dated today or later."""
+    if tf == "1d":
+        return df[df.index < now_naive.replace(hour=0, minute=0, second=0, microsecond=0)]
+    import pandas as _pd
+    end = df.index + _pd.Timedelta(minutes=_idx_ip.BAR_MIN[tf])
+    if tf == "4h":
+        cap = df.index.normalize() + _pd.Timedelta(minutes=_idx_ip.LATEST_CLOSE_MIN)
+        end = end.where(end <= cap, cap)
+    return df[end <= now_naive]
+
+
+def _idx_ip_close_row(conn, cell: dict, row, st: dict, exit_t: float, why: str, bar_ts: str, now_ts: float) -> None:
+    d = cell["dir"]
+    net = _idx_ip.net_ret(st["e"], exit_t, ROUND_TRIP_COST_PCT / 100)
+    conn.execute(f"UPDATE {_IDX_IP_TABLE} SET status = 'closed', close_ts = ?, exit_bar_ts = ?, exit_px = ?, "
+                 "close_reason = ?, net_pct = ?, state_json = ?, last_bar_ts = ?, last_px = ? WHERE id = ?",
+                 (now_ts, bar_ts, _idx_ip.to_real(exit_t, d), why, round(100 * net, 4), json.dumps(st), bar_ts,
+                  _idx_ip.to_real(exit_t, d), row["id"]))
+    _IDX_IP_HEALTH["closed"] += 1
+    try:
+        _idx_ip_real_close(conn, cell, why)
+    except Exception as e:  # noqa: BLE001
+        print(f"[IDX_IP] real close {cell['tag']} failed (non-fatal; the leg's 15:20 exit and SL still run): {e}")
+
+
+def _idx_ip_advance(conn, cell: dict, row, src, flag, now_ts: float, close_min: int) -> bool:
+    """Step an open paper trade over every completed bar after its last processed bar. True when it closed."""
+    st = json.loads(row["state_json"])
+    last = str(row["last_bar_ts"])
+    rule = None
+    if flag is not None:
+        rule = {str(ts): bool(v) for ts, v in zip(src.index, flag)}
+    o_, h_, l_, c_ = (src[x].to_numpy(float) for x in ("Open", "High", "Low", "Close"))
+    d = cell["dir"]
+    for i, ts in enumerate(src.index):
+        sts = str(ts)
+        if sts <= last:
+            continue
+        x, why = _idx_ip.step_bar(cell, st, o_[i], h_[i], l_[i], c_[i], ts, rule.get(sts) if rule else None,
+                                  close_min=close_min)
+        last = sts
+        if x is not None:
+            _idx_ip_close_row(conn, cell, row, st, x, why, sts, now_ts)
+            return True
+    if last != str(row["last_bar_ts"]) and len(c_):
+        conn.execute(f"UPDATE {_IDX_IP_TABLE} SET state_json = ?, last_bar_ts = ?, stop_px = ?, last_px = ? WHERE id = ?",
+                     (json.dumps(st), last, _idx_ip.to_real(st["stop"], d), _idx_ip.to_real(float(c_[-1]), d),
+                      row["id"]))
+    return False
+
+
+def _idx_ip_time_flat(conn, cell: dict, row, full, now, now_ts: float, why: str) -> None:
+    """Sell by the clock (close - 10 min, or a trade left open from an earlier day) at the latest seen price."""
+    st = json.loads(row["state_json"])
+    px = None
+    if full is not None and len(full):
+        px = float(full["Close"].iloc[-1])
+    if not (px and px > 0):
+        px = float(row["last_px"] or row["entry_px"])
+    exit_t = 1.0 / px if cell["dir"] == "short" else px
+    _idx_ip_close_row(conn, cell, row, st, exit_t, why, now.strftime("%Y-%m-%d %H:%M:%S"), now_ts)
+
+
+def _idx_ip_forming_hit(cell: dict, row, full, comp):
+    """4h / 1d: the entry bar is still forming until the close, so its index-level stop / target is checked on the
+    forming bar's high / low so far (the sweep checks the same bar). (exit_t, reason, bar ts) or None."""
+    if full is None or not len(full):
+        return None
+    last = comp.index[-1] if comp is not None and len(comp) else None
+    if last is not None and not full.index[-1] > last:
+        return None
+    if str(full.index[-1]) <= str(row["last_bar_ts"]):
+        return None
+    st = json.loads(row["state_json"])
+    b = full.iloc[-1]
+    o, h, l = float(b["Open"]), float(b["High"]), float(b["Low"])
+    if cell["dir"] == "short":
+        o, h, l = 1.0 / o, 1.0 / l, 1.0 / h
+    if l <= st["stop"]:
+        return min(st["stop"], o), "stop", str(full.index[-1])
+    if st.get("tgt") is not None and h >= st["tgt"]:
+        return max(st["tgt"], o), "target", str(full.index[-1])
+    return None
+
+
+def _idx_ip_step(conn, now=None, now_ts=None, frames=None) -> dict:
+    """One pass over every wired cell: advance / clock-sell open paper trades, then open on a fresh last-bar signal."""
+    global _IDX_IP_SPECS
+    now = now or ist_now()
+    now_ts = now_ts or time.time()
+    now_naive = now.replace(tzinfo=None)
+    now_min = now.hour * 60 + now.minute
+    cells = _idx_ip.load_cells()
+    _IDX_IP_HEALTH["cells"] = len(cells)
+    out = {"opened": 0, "closed": 0, "cells": len(cells)}
+    if not cells:
+        return out
+    close_min = _idx_close_min(now) or _idx_ip.LATEST_CLOSE_MIN
+    flat_at = _idx_ip.exit_min(close_min)
+    cutoff = _idx_ip.entry_cutoff_min(close_min)
+    today = now.strftime("%Y-%m-%d")
+    if _IDX_IP_SPECS is None:
+        _IDX_IP_SPECS = _idx_ip.family_specs(sys.modules[__name__])
+    sw = _idx_ip.sweep()
+    frames = {} if frames is None else frames
+
+    def frame(sym, tf):
+        if (sym, tf) not in frames:
+            bucket = f"{now:%Y-%m-%d}:{max(0, now_min - 2) // min(_idx_ip.BAR_MIN[tf], 60)}"
+            hit = _IDX_IP_FRAME_CACHE.get((sym, tf))
+            if hit and hit[0] == bucket:
+                frames[(sym, tf)] = hit[1]
+                return hit[1]
+            try:
+                frames[(sym, tf)] = _idx_ip_frame(sym, tf)
+                _IDX_IP_FRAME_CACHE[(sym, tf)] = (bucket, frames[(sym, tf)])
+            except Exception as e:  # noqa: BLE001
+                _IDX_IP_HEALTH["fetch_errors"] += 1
+                frames[(sym, tf)] = None
+                print(f"[IDX_IP] fetch {sym} {tf} failed (non-fatal): {str(e)[:120]}")
+        return frames[(sym, tf)]
+
+    for cell in cells:
+        tag, tf = cell["tag"], cell["tf"]
+        if tag in _IDX_IP_HEALTH["broken_cells"]:
+            continue
+        try:
+            row = conn.execute(f"SELECT * FROM {_IDX_IP_TABLE} WHERE tag = ? AND status = 'open'", (tag,)).fetchone()
+            if row is not None and str(row["entry_bar_ts"] or "")[:10] < today:
+                _idx_ip_time_flat(conn, cell, row, None, now, now_ts, "stale_prev_day_close")  # never carried
+                out["closed"] += 1
+                row = None
+            full = frame(cell["symbol"], tf)
+            comp = _idx_ip_completed(full, tf, now_naive) if full is not None else None
+            if row is not None and (now_min >= flat_at or full is None or comp is None or not len(comp)):
+                if now_min >= flat_at:  # the clock sell: completed bars first, then the latest price
+                    src_ = None if comp is None or not len(comp) else (
+                        sw.mirror(comp) if cell["dir"] == "short" else comp)
+                    if src_ is None or not _idx_ip_advance(conn, cell, row, src_, None, now_ts, close_min):
+                        row = conn.execute(f"SELECT * FROM {_IDX_IP_TABLE} WHERE id = ?", (row["id"],)).fetchone()
+                        _idx_ip_time_flat(conn, cell, row, full, now, now_ts, "idx_time_flat_close_minus_10")
+                    out["closed"] += 1
+                continue
+            if row is not None and tf in ("4h", "1d"):
+                hit = _idx_ip_forming_hit(cell, row, full, comp)
+                if hit is not None:
+                    _idx_ip_close_row(conn, cell, row, json.loads(row["state_json"]), hit[0], hit[1], hit[2], now_ts)
+                    out["closed"] += 1
+                    row = None
+            if _IDX_IP_SPECS and (cell["family"], cell["variant"]) not in _IDX_IP_SPECS:
+                _idx_ip_mark_broken(conn, tag, f"family/variant not in main.py: {cell['family']} {cell['variant']}")
+                continue
+            if full is None or len(comp) < sw.MIN_BARS:
+                continue
+            seen = (str(comp.index[-1]), bool((full.index > comp.index[-1]).any()), row is None)
+            if _IDX_IP_SEEN.get(tag) == seen:
+                continue
+            _IDX_IP_SEEN[tag] = seen
+            if cell["family"] == "chan_gap":
+                daily = frame(cell["symbol"], "1d")
+                sw.CTX["daily"] = _idx_ip_completed(daily, "1d", now_naive) if daily is not None else None
+            fired, src, flag = _idx_ip.evaluate(_IDX_IP_SPECS, cell, comp)
+            if row is not None:
+                if _idx_ip_advance(conn, cell, row, src, flag, now_ts, close_min):
+                    out["closed"] += 1
+                else:
+                    continue  # one position per cell (sweep: one at a time)
+            if not fired:
+                continue
+            sig_ts = str(comp.index[-1])
+            if (tag, sig_ts) in _IDX_IP_DECIDED:
+                continue
+            if conn.execute(f"SELECT 1 FROM {_IDX_IP_TABLE} WHERE tag = ? AND sig_bar_ts = ?", (tag, sig_ts)).fetchone():
+                _IDX_IP_DECIDED[(tag, sig_ts)] = "opened"
+                continue
+            after = full[full.index > comp.index[-1]]
+            if after.empty:
+                continue  # entry is the next bar's open; wait for it (not decided yet)
+            ebar = after.index[0]
+            if now_min >= cutoff:
+                _idx_ip_skip(tag, sig_ts, "skipped_after_entry_cutoff",
+                             f"now {now:%H:%M} >= close - {_idx_ip.ENTRY_BEFORE_CLOSE} min ({cutoff // 60:02d}:{cutoff % 60:02d})")
+                continue
+            if tf == "1d":
+                bad = ebar.normalize() != now_naive.replace(hour=0, minute=0, second=0, microsecond=0)
+            else:
+                bad = ebar.normalize() != comp.index[-1].normalize() or not _idx_ip.entry_bar_ok(ebar, tf, close_min)
+            if bad:
+                _idx_ip_skip(tag, sig_ts, "skipped_session_window",
+                             f"entry bar {ebar} outside 09:15-close-20 / not the signal's day")
+                continue
+            a = _idx_ip.atr_last(src)
+            e_real = float(after["Open"].iloc[0])
+            if not (a == a and e_real > 0):
+                _idx_ip_skip(tag, sig_ts, "skipped_no_atr_or_price")
+                continue
+            e_t = 1.0 / e_real if cell["dir"] == "short" else e_real
+            st = _idx_ip.new_state(cell, e_t, a)
+            conn.execute(
+                f"INSERT OR IGNORE INTO {_IDX_IP_TABLE} (tag, family, variant, sym, symbol, direction, tf, category, "
+                "atr_k, exit_mode, pooled_pfnet, status, sig_bar_ts, entry_bar_ts, opened_ts, entry_px, stop_px, "
+                "state_json, last_bar_ts, last_px) VALUES (?,?,?,?,?,?,?,?,?,?,?,'open',?,?,?,?,?,?,?,?)",
+                (tag, cell["family"], cell["variant"], cell.get("sym"), cell["symbol"], cell["dir"], tf,
+                 cell.get("category"), float(cell["atr_k"]), cell["exit"], float(cell["pooled_pfnet"]), sig_ts,
+                 str(ebar), now_ts, e_real, _idx_ip.to_real(st["stop"], cell["dir"]), json.dumps(st), sig_ts, e_real))
+            _IDX_IP_DECIDED[(tag, sig_ts)] = "opened"
+            _IDX_IP_HEALTH["opened"] += 1
+            out["opened"] += 1
+            conn.commit()
+            try:
+                _idx_ip_real_open(conn, cell, ebar, now, e_real)
+            except Exception as e:  # noqa: BLE001
+                print(f"[IDX_IP] real open {tag} failed (non-fatal): {e}")
+        except Exception as e:  # noqa: BLE001
+            _IDX_IP_SEEN.pop(tag, None)
+            _IDX_IP_HEALTH["last_error"] = f"{tag}: {str(e)[:160]}"
+            print(f"[IDX_IP] {tag} failed (non-fatal): {str(e)[:160]}")
+            _IDX_IP_FAILS[tag] = _IDX_IP_FAILS.get(tag, 0) + 1
+            if _IDX_IP_FAILS[tag] >= IDX_IP_BROKEN_AFTER:
+                _idx_ip_mark_broken(conn, tag, f"{type(e).__name__}: {str(e)[:160]}")
+        else:
+            _IDX_IP_FAILS.pop(tag, None)
+    conn.commit()
+    return out
+
+
+def _idx_ip_mark_broken(conn, tag: str, why: str) -> bool:
+    """Stop evaluating a cell that cannot be evaluated, logged once; never while it has an open paper trade."""
+    if conn.execute(f"SELECT 1 FROM {_IDX_IP_TABLE} WHERE tag = ? AND status = 'open'", (tag,)).fetchone():
+        return False
+    _IDX_IP_HEALTH["broken_cells"][tag] = why[:200]
+    print(f"[IDX_IP] cell {tag} skipped from now on: {why[:200]}")
+    return True
+
+
+def _idx_ip_scan_busy() -> bool:
+    return _PREFETCH_ACTIVE["n"] > 0 or any(v > 0 for k, v in _STAGE_ACTIVE.items() if k not in ("mcx_ip_pass",
+                                                                                                  "idx_ip_pass"))
+
+
+def _idx_ip_loop(sleep=time.sleep, rounds=None) -> None:
+    """Daemon thread (idx-ip) running the NIFTY / SENSEX pass, off the F&O tick thread. Never raises."""
+    n = 0
+    while rounds is None or n < rounds:
+        try:
+            with closing(get_db()) as c:
+                _idx_ip_tick(c)
+        except Exception as e:  # noqa: BLE001
+            print(f"[IDX_IP] loop failed (non-fatal): {str(e)[:200]}")
+        n += 1
+        sleep(IDX_IP_LOOP_SLEEP_S)
+
+
+def _idx_ip_tick(conn) -> None:
+    """NSE session (B-2020 calendar) 09:15 IST to close + 5 min, once a minute. Never raises."""
+    global _idx_ip_last_pass_ts
+    now = ist_now()
+    mins = now.hour * 60 + now.minute
+    close = _idx_close_min(now)
+    if close is None or not (_idx_ip.SESSION_OPEN_MIN <= mins <= close + 5):
+        return
+    if time.time() - _idx_ip_last_pass_ts < IDX_IP_PASS_SECONDS:
+        return
+    # the clock sell (close - 10) never waits on a scan
+    if _idx_ip_scan_busy() and mins < _idx_ip.exit_min(close):
+        if not _IDX_IP_DEFER["since"]:
+            _IDX_IP_DEFER["since"] = time.time()
+        if time.time() - _IDX_IP_DEFER["since"] < IDX_IP_DEFER_MAX_S:
+            _IDX_IP_HEALTH["deferred"] += 1
+            return
+    _IDX_IP_DEFER["since"] = 0.0
+    _idx_ip_last_pass_ts = time.time()
+    _IDX_IP_HEALTH["pass_started_ts"] = time.time()
+    try:
+        if not _idx_ip_table_ready():
+            _IDX_IP_HEALTH["skipped_unhydrated"] += 1
+            return
+        with _stage_rss("idx_ip_pass"):
+            _idx_ip_step(conn, now=now)
+    except Exception as e:  # noqa: BLE001
+        _IDX_IP_HEALTH["last_error"] = str(e)[:200]
+        print(f"[IDX_IP] paper pass failed (non-fatal): {str(e)[:200]}")
+    finally:
+        _IDX_IP_HEALTH["pass_done_ts"] = time.time()
+        _IDX_IP_HEALTH["pass_seconds"] = round(time.time() - _IDX_IP_HEALTH["pass_started_ts"], 1)
+
+
+@app.get("/index-intraday-paper")
+def index_intraday_paper(limit: int = 100):
+    """B-2043 NIFTY / SENSEX engine: wired cells, open paper twins, real legs (leg + tag only), closed trades, summary,
+    skips. No account data, no order ids."""
+    with closing(get_db()) as conn:
+        cols = ("id, tag, family, sym, direction, tf, category, atr_k, exit_mode, pooled_pfnet, status, sig_bar_ts, "
+                "entry_bar_ts, entry_px, stop_px, last_px, exit_bar_ts, exit_px, close_reason, net_pct")
+        opened = [dict(r) for r in conn.execute(f"SELECT {cols} FROM {_IDX_IP_TABLE} WHERE status = 'open' ORDER BY id")]
+        closed = [dict(r) for r in conn.execute(
+            f"SELECT {cols} FROM {_IDX_IP_TABLE} WHERE status = 'closed' ORDER BY id DESC LIMIT ?",
+            (max(1, min(int(limit), 500)),))]
+        agg = conn.execute(f"SELECT COUNT(*), SUM(net_pct > 0), SUM(net_pct) FROM {_IDX_IP_TABLE} "
+                           "WHERE status = 'closed'").fetchone()
+        real = [{"leg": r["leg_key"], "tag": str(r["strategy_tag"])[len(IDX_IP_REAL_PREFIX):], "day": r["day"]}
+                for r in conn.execute("SELECT * FROM real_fo_positions WHERE strategy_tag LIKE ?", (IDX_IP_REAL_PREFIX + "%",))]
+    n = int(agg[0] or 0)
+    close = _idx_close_min()
+    return {"paper_only": False, "real_legs": real, "health": dict(_IDX_IP_HEALTH),
+            "cells_wired": len(_idx_ip.load_cells()),
+            "session_ist": None if close is None else {
+                "close": f"{close // 60:02d}:{close % 60:02d}",
+                "last_entry": f"{_idx_ip.entry_cutoff_min(close) // 60:02d}:{_idx_ip.entry_cutoff_min(close) % 60:02d}",
+                "sell": f"{_idx_ip.exit_min(close) // 60:02d}:{_idx_ip.exit_min(close) % 60:02d}"},
+            "summary": {"closed": n, "win_pct": round(100 * float(agg[1] or 0) / n, 1) if n else None,
+                        "sum_net_pct": round(float(agg[2] or 0), 3)},
+            "open": opened, "closed": closed, "skips": _IDX_IP_SKIPS[-50:]}
 
 
 def _run_fo_strike_setup_scan(conn):
@@ -27728,6 +28290,7 @@ _GENERIC_MIRROR_TABLES = (
     "fno_ml_viability",  # B-1801 View 7 slots
     "fno_fut_paper_trades",  # B-1930 Views 8/9 (paper only)
     "mcx_intraday_paper_trades",  # B-2023 MCX intraday/swing paper twins (real legs live in real_fo_positions)
+    "index_intraday_paper_trades",  # B-2043 NIFTY/SENSEX same-day paper twins (real legs live in real_fo_positions)
     "real_closed_trades",  # B-2036 closed real trades feeding updated_pfnet
     "telegram_cards",  # B-1933 last Telegram trade card per real trade
     "corporate_action_applied",  # B-1765: once-only bonus/split re-base journal (a re-apply would halve stops twice)
@@ -39241,6 +39804,8 @@ async def _start_scheduler():
             threading.Thread(target=_band_watch_loop, name="band-watch", daemon=True).start()  # B-1965
         if not os.environ.get("PYTEST_CURRENT_TEST"):
             threading.Thread(target=_mcx_ip_loop, name="mcx-ip", daemon=True).start()  # B-2038
+        if not os.environ.get("PYTEST_CURRENT_TEST"):
+            threading.Thread(target=_idx_ip_loop, name="idx-ip", daemon=True).start()  # B-2043
         if not os.environ.get("PYTEST_CURRENT_TEST"):
             threading.Thread(target=_open_protect_loop, name="open-protect", daemon=True).start()  # B-1363
         if not os.environ.get("PYTEST_CURRENT_TEST"):  # the heartbeat stops with each test app, so it would alarm

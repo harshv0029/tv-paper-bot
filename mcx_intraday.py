@@ -93,9 +93,11 @@ def new_state(cell: dict, entry_t: float, atr_v: float) -> dict:
             "best": entry_t, "bars": 0, "exit_next_open": False}
 
 
-def step_bar(cell: dict, st: dict, o: float, h: float, l: float, c: float, ts, rule_on=None):
+def step_bar(cell: dict, st: dict, o: float, h: float, l: float, c: float, ts, rule_on=None, flat_fn=None):
     """Advance one completed bar (trade space). Returns (exit_price_t, reason) or (None, None); mutates st.
-    Order is exactly sweep.simulate: pending rule exit -> stop -> target -> end bar -> rule -> trail updates."""
+    Order is exactly sweep.simulate: pending rule exit -> stop -> target -> end bar -> rule -> trail updates.
+    B-2043: flat_fn(ts, tf) -> reason or None replaces the MCX end-bar rule (index engine: its own NSE session);
+    None (every MCX caller) keeps the MCX rule unchanged."""
     sw = sweep()
     mode = cell["exit"]
     if st.get("exit_next_open"):
@@ -105,7 +107,11 @@ def step_bar(cell: dict, st: dict, o: float, h: float, l: float, c: float, ts, r
         return min(st["stop"], o), "stop"
     if st["tgt"] is not None and h >= st["tgt"]:
         return max(st["tgt"], o), "target"
-    if is_intraday(cell):
+    if flat_fn is not None:
+        why = flat_fn(ts, cell["tf"])
+        if why:
+            return c, why
+    elif is_intraday(cell):
         if is_flat_bar(ts, cell["tf"]):
             return c, "intraday_flat_2300"
     else:
@@ -135,9 +141,10 @@ def net_ret(entry_t: float, exit_t: float, cost: float) -> float:
     return exit_t / entry_t - 1 - cost
 
 
-def family_specs(main_mod) -> dict:
-    """(family, variant slug) -> (Fam, long_spec, short_spec), built once from main.py via the sweep."""
-    sw = sweep()
+def family_specs(main_mod, sw=None) -> dict:
+    """(family, variant slug) -> (Fam, long_spec, short_spec), built once from main.py via the sweep.
+    B-2043: sw = another sweep instance (index engine, own CTX); None = the MCX instance."""
+    sw = sw or sweep()
     fams, _ = sw.build_families(main_mod, max_tags=10 ** 6)
     out = {}
     for fam in fams:
@@ -146,9 +153,9 @@ def family_specs(main_mod) -> dict:
     return out
 
 
-def _last_fired(spec, df, tf):
+def _last_fired(spec, df, tf, sw=None):
     """(fired on the last bar, flag array or None). 'bar' specs run only on the last window (live cost)."""
-    sw = sweep()
+    sw = sw or sweep()
     n = len(df)
     if spec[0] == "bar":
         _, fn, window, warm = spec
@@ -159,10 +166,10 @@ def _last_fired(spec, df, tf):
     return bool(len(sig) and int(sig[-1]) == n - 1), flag
 
 
-def evaluate(specs: dict, cell: dict, df):
+def evaluate(specs: dict, cell: dict, df, sw=None):
     """On COMPLETED bars df (real series): (fired_on_last_bar, src_df trade space, rule flag array or None).
-    Same direction logic as sweep.run_sweep."""
-    sw = sweep()
+    Same direction logic as sweep.run_sweep. B-2043: sw = the index engine's own sweep instance (None = MCX)."""
+    sw = sw or sweep()
     key = (cell["family"], cell["variant"])
     if key not in specs:
         raise KeyError(f"family/variant not in main.py: {key}")
@@ -170,21 +177,21 @@ def evaluate(specs: dict, cell: dict, df):
     tf, d = cell["tf"], cell["dir"]
     mdf = sw.mirror(df)
     if d == "long" and ls == ("mirror_of_short",):
-        f, _ = _last_fired(ss, mdf, tf)
+        f, _ = _last_fired(ss, mdf, tf, sw)
         return f, df, None
     if d == "long":
-        f, flag = _last_fired(ls, df, tf)
+        f, flag = _last_fired(ls, df, tf, sw)
         return f, df, flag
     if ss is None:
-        f, flag = _last_fired(ls, mdf, tf)
+        f, flag = _last_fired(ls, mdf, tf, sw)
         return f, mdf, flag
     if ss == "none":
         return False, mdf, None
-    f, _ = _last_fired(ss, df, tf)
+    f, _ = _last_fired(ss, df, tf, sw)
     return f, mdf, None
 
 
-def atr_last(df) -> float:
-    v = sweep().atr14(df)
+def atr_last(df, sw=None) -> float:
+    v = (sw or sweep()).atr14(df)
     x = float(v[-1]) if len(v) else float("nan")
     return x if math.isfinite(x) and x > 0 else float("nan")
