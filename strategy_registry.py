@@ -3356,6 +3356,17 @@ def _extend_with_sweeps():
         REGISTRY.extend(_mcxip.build())
     except Exception:
         pass
+    try:  # B-2043 S1: every saved index-sweep result, pass or fail, as its own row (registered BEFORE build() so a wired
+        # sweep cell is judged on its own per-index backtest row, user 2026-12-18 "Wire them if they cross the pfnet")
+        import strategy_registry_index_ip as _idxips
+        REGISTRY.extend(_idxips.build_sweep())
+    except Exception:
+        pass
+    try:  # B-2043: NIFTY / SENSEX category-sweep cells (pooled PFnet > 1), judged by the real-money viability gate
+        import strategy_registry_index_ip as _idxip
+        REGISTRY.extend(_idxip.build())
+    except Exception:
+        pass
     try:
         import strategy_registry_cup_cheat_mr as _cupmr
         REGISTRY.extend(_cupmr.build())

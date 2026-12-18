@@ -130,6 +130,11 @@ full file wins.
 - Views 8/9 (B-1930, user 2026-12-08): PAPER ONLY, `fno_futhedge.py` + `_fno_fut_*`. A View 1-viable buy/short/swing/
   swing-short paper entry on an F&O stock opens 1 lot of its future (View 8) and future + bought put/call hedge (View 9);
   closes when that paper trade closes. /trade-view8, /trade-view9, /fno-fut-paper.
+- **Thumb rule (user 2026-12-18, B-2046): every scheduled task, alarm check-in and reminder fires into THIS chat only**
+  (persistent session; never create_new_session_on_fire, never another session or a separate thread). The bot's own alarms still go to Telegram.
+- **Thumb rule (user 2026-12-18, B-2045): naked option buys exit the SAME DAY, never overnight** ("highly risky"). Every unhedged
+  real option leg (index, stock or MCX, CE or PE, any engine/view; MCX added by user 2026-12-18 "Single leg all / Exit same day as of now") is sold before its exchange's close (index legs: close - 10 min, 15:20 IST; MCX: the day's MCX exit minute);
+  multi-day strategies driving such a leg are still flattened that day. A leg still open at close - 5 min is a RED alarm + forced exit.
 - **Thumb rule (user 2026-12-16, B-2025): Telegram cards stay RAW.** Never change their format, keying or content to make them read better; explain a confusing card in chat instead.
 - Telegram (B-1933, user 2026-12-08): `telegram_notify.py` + `_tg_*` send a card per viability-passed real attempt (re-sent on any
   change) and :20 / 16:00 status; the watchdog and 4 PM review also dispatch `telegram-notify.yml`. Never put account ids in a message.

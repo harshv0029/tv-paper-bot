@@ -6,11 +6,11 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
-| B-2042 MCX cell hold times (avg_held_hrs from sweep run 49830128436; 620/1004 MCX cells pass View 1 for real option entries) + /fo-entry-diagnosis ?day= param | cbe1f490c 4379adf75 | 2026-12-18 01:13 IST user "Queue it for 8:30" | YES: decides real MCX option entries (shown to user first; suite 4908 pass, 1 pre-existing date-dependent failure noted) |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
 |---|---|---|---|
+| B-2042 MCX cell hold times (620/1004 MCX cells pass View 1) + /fo-entry-diagnosis ?day= | cbe1f490c 4379adf75 (branch b44c556d0, live bbad8d1b35b9) | 50215445202 (dispatched 08:43 IST, user "Do it right now") | 2026-12-18 08:49:44 IST |
 | B-2005 Upstash compression (viable stack + option candle chunks) | 5dad2d717 (main d74e8c793) | 49455031043 (user 'Deploy now' 15-Dec 08:56 IST; suite had 1 order-dependent failure, B-2015, fix later per user) | 2026-12-15 09:00:33 IST; upstash_ok true, rss 52.6%, unprotected [] at 09:04 IST |
 | B-1971 /fno-tape MGET fill + journal previous session; B-1968 step 1 wait sampler | 21c3d54ce | 2026-12-14 10:33 IST user "Deploy" (market hours: right away) | run 49216573332 | 10:39:39 (live dc6f4cd423fd) |
 | B-1942 + B-1943 View 6 restore + B-1945 Telegram skip cards + B-1946 viability history | e8148344d | 2026-12-09 ~11:10 IST user "Yes" to "deploy B-1942, B-1943, B-1945, B-1946" (market hours: right away) | run 48238413157 (2026-12-09 11:15 IST) | 11:19:49 (live b6a04aebff70) |

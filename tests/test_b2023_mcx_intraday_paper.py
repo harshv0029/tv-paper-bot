@@ -211,7 +211,10 @@ def test_option_pool_mcx_cells_ce_long_pe_short_swing_included(real_cells):
 def test_hold_depends_on_the_cell_that_fired(real_cells):
     now = dt.datetime(2026, 12, 17, 10, 0)
     old = {"day": "2026-12-16", "exchange_segment": "mcx_fo"}
-    assert _REAL_EXIT_TODAY(dict(old, strategy_tag=main.MCX_IP_REAL_PREFIX + _SWING["tag"]), now) is False
+    # B-2045 (user 2026-12-18 "Single leg all / Exit same day"): a swing / multi-day MCX cell's leg is no longer carried
+    assert _REAL_EXIT_TODAY(dict(old, strategy_tag=main.MCX_IP_REAL_PREFIX + _SWING["tag"]), now) is True
+    assert main._mcx_ip_leg_holds(dict(old, strategy_tag=main.MCX_IP_REAL_PREFIX + _SWING["tag"])) is False
+    assert main._mcx_ip_multiday_cell(dict(old, strategy_tag=main.MCX_IP_REAL_PREFIX + _SWING["tag"])) is True
     assert _REAL_EXIT_TODAY(dict(old, strategy_tag=main.MCX_IP_REAL_PREFIX + _INTRA["tag"]), now) is True
     assert _REAL_EXIT_TODAY(dict(old, strategy_tag=main.MCX_IP_REAL_PREFIX + "unknown__x"), now) is True
     assert _REAL_EXIT_TODAY(dict(old, strategy_tag="single_leg_call"), now) is True

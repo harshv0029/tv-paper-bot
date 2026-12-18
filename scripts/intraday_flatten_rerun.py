@@ -38,6 +38,10 @@ BAR_MIN = {"5m": 5, "15m": 15, "1h": 60}
 PER_DAY = {"5m": 75, "15m": 25, "1h": 6}
 PERIOD = {"5m": "60d", "15m": "60d", "1h": "730d"}
 SESSION_HOURS = 6.25
+# B-2042/B-2043: MCX cells (TradeCategory.COMMODITY) are judged on the MCX session, not NSE's. Session 09:00-23:30 IST
+# (14.5 h, the intraday hold limit); day-end close = the MCX sweep's INTRADAY_FLAT_MIN (23:00 IST), kept in step with it.
+MCX_SESSION_HOURS = 14.5
+MCX_CUTOFF_MIN = 23 * 60
 BAR_HOURS = {"5m": 5 / 60, "15m": 0.25, "1h": 1.0}
 FLAT_TAG_SUFFIX = "_fl1515"
 PATTERN_RULES = ("month_effect", "lunar_full_new")
@@ -159,6 +163,21 @@ def simulate_flat(sig, o, h, l, c, atr, hold, k, cost, side, noentry, dci):
 
 
 # ------------------------------------------------------------------ registry-derived cell list
+def is_mcx(d):
+    import strategy_registry as sr
+    return sr.TradeCategory.COMMODITY in (getattr(d, "categories", None) or ())
+
+
+def session_hours_for(d):
+    """Intraday hold limit for this cell: one MCX session for MCX cells, one NSE session otherwise."""
+    return MCX_SESSION_HOURS if is_mcx(d) else SESSION_HOURS
+
+
+def cutoff_for(d):
+    """Forced day-end exit minute (IST) for this cell's re-run: MCX day-end close, or NSE 15:15."""
+    return MCX_CUTOFF_MIN if is_mcx(d) else CUTOFF_MIN
+
+
 def target_cells(registry=None, floor=None):
     """Viable intraday-bar cells needing a flatten re-run (derived at read time from the registry)."""
     import strategy_registry as sr
@@ -167,7 +186,7 @@ def target_cells(registry=None, floor=None):
     out = []
     for d in reg:
         m = d.metrics
-        if m is None or m.pfnet < fl or m.avg_held_hrs is None or m.avg_held_hrs > SESSION_HOURS:
+        if m is None or m.pfnet < fl or m.avg_held_hrs is None or m.avg_held_hrs > session_hours_for(d):
             continue
         if d.timeframe not in BAR_MIN:
             continue
@@ -182,7 +201,7 @@ def overnight_by_construction(registry=None, floor=None, max_hrs=24.0):
     reg = sr.REGISTRY if registry is None else registry
     fl = sr.PFNET_LIVE_FLOOR if floor is None else floor
     return [d for d in reg if d.metrics is not None and d.metrics.pfnet >= fl and d.metrics.avg_held_hrs is not None
-            and SESSION_HOURS < d.metrics.avg_held_hrs <= max_hrs and d.timeframe in ("1h", "4h", "15m", "5m")]
+            and session_hours_for(d) < d.metrics.avg_held_hrs <= max_hrs and d.timeframe in ("1h", "4h", "15m", "5m")]
 
 
 def _family_of(name):

@@ -27,7 +27,8 @@ def test_main_reexports_and_unwired():
     assert main.book789_exit_reason is B.exit_reason
     reg = getattr(main, "_STRATEGY_TAG_TO_REGISTRY_NAME", {})
     # B-1896: only registry-built wired book cells are mapped (the 1d long stage); the rest stay unwired
-    assert all(k in main.BOOK_DAILY_CELLS or k in main.BOOK_BARS_CELLS for k in reg if str(k).startswith(("afml_", "am_", "ltcm_")))
+    assert all(k in main.BOOK_DAILY_CELLS or k in main.BOOK_BARS_CELLS for k in reg if str(k).startswith(("afml_", "am_", "ltcm_"))
+               and k not in main._IDX_IP_REAL_CELLS)  # B-2043 same-as-stocks index cells: own engine
 
 
 def test_tag_grammar():

@@ -144,8 +144,30 @@ def test_target_cells_derived_from_registry_and_floor():
     import strategy_registry as sr
     for d in cells:
         assert d.metrics.pfnet >= sr.PFNET_LIVE_FLOOR and d.timeframe in fr.BAR_MIN
-        assert d.metrics.avg_held_hrs <= fr.SESSION_HOURS
-    assert len(fr.target_cells(floor=99)) == 0
+        assert d.metrics.avg_held_hrs <= fr.session_hours_for(d)
+    # 999 is the stored PFnet of a cell with no losing trade (the highest a cell can carry), so 1000 admits nothing
+    assert len(fr.target_cells(floor=1000)) == 0
+
+
+def test_mcx_cells_judged_on_mcx_session():
+    # B-2042/B-2043: MCX (COMMODITY) cells are kept, judged against the 14.5 h MCX session and cut at the MCX day-end
+    import strategy_registry as sr
+    import mcx_category_sweep as mcx
+    assert fr.MCX_CUTOFF_MIN == mcx.INTRADAY_FLAT_MIN
+    assert fr.MCX_SESSION_HOURS == (mcx.SESSION_END_MIN - mcx.SESSION_OPEN_MIN) / 60
+    st = next(iter(sr.StrategyStatus))
+    mk = lambda cats, hrs: sr.StrategyDef(
+        name="t__x__long__15m__p__v1", asset_class=sr.AssetClass.FUTURES, categories=cats, timeframe="15m", status=st,
+        metrics=sr.Metrics(pfnet=1.5, pfgross=1.8, win_rate_pct=50.0, n_trades=40, avg_held_hrs=hrs))
+    m10 = mk((sr.TradeCategory.BUY, sr.TradeCategory.COMMODITY), 10.0)
+    n10 = mk((sr.TradeCategory.BUY,), 10.0)
+    got = fr.target_cells(registry=[m10, n10], floor=1.0)
+    assert m10 in got and n10 not in got  # 10 h fits one MCX session, not one NSE session
+    assert fr.cutoff_for(m10) == 23 * 60 and fr.cutoff_for(n10) == fr.CUTOFF_MIN
+    assert m10 not in fr.overnight_by_construction(registry=[m10], floor=1.0)
+    idx = pd.date_range("2026-12-14 09:00", "2026-12-14 23:15", freq="15min", tz="Asia/Kolkata")
+    cut, noentry, dci = fr.flatten_masks(idx, "15m", cutoff_min=fr.cutoff_for(m10))
+    assert idx[cut.argmax()].strftime("%H:%M") == "22:45"  # last 15m bar ending <= 23:00
 
 
 def _fake_frames(interval, ndays=30):
