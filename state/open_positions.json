@@ -1,4 +1,24 @@
 {
-  "synced_at_utc": "2026-12-17T15:58:42Z",
-  "open_positions": []
+  "synced_at_utc": "2026-12-18T09:16:05Z",
+  "open_positions": [
+    {
+      "symbol": "PIDILITIND.NS",
+      "qty": 1.0,
+      "entry_price_native": 1595.9000244140625,
+      "stop_loss_native": 1457.6000453404017,
+      "initial_stop_loss_native": 1457.6000453404017,
+      "target_native": 15959.0002,
+      "fx_to_inr": 1.0,
+      "notional_inr": 1595.9,
+      "orb_high_native": null,
+      "orb_low_native": 1457.6000453404017,
+      "entry_ts": 1797567300.1257904,
+      "interval": "5m",
+      "strategy": "orb-swing-gap-and-go",
+      "sma_fast": 9,
+      "sma_slow": 21,
+      "entry_regime": "chan_gap",
+      "real_entry_reason": null
+    }
+  ]
 }

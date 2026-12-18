@@ -1,3 +1,21 @@
 {
-  "open_real_positions": []
+  "open_real_positions": [
+    {
+      "symbol": "PIDILITIND.NS",
+      "kotak_trading_symbol": "PIDILITIND-EQ",
+      "qty": 1,
+      "entry_price": 1597.6,
+      "entry_order_id": "261218000084833",
+      "opened_at": 1797567307.2699845,
+      "day": "2026-12-18",
+      "sl_order_id": "261218000085398",
+      "sl_trigger_price": 1517.7,
+      "target_order_id": null,
+      "target_price": null,
+      "exit_legs_json": null,
+      "protection_degraded_since": null,
+      "strategy": "chan_gap__buy_on_gap__long__1d__atr4d0_top10__v1",
+      "product": "MIS"
+    }
+  ]
 }
