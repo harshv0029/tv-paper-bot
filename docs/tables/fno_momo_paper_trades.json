@@ -119883,7 +119883,7 @@
   {
    "tag": "fno_mostactive_momo__fast5m_idxconfirm_delta_ivrel_alldte__long_opt__5m__trail2_hold15__v1",
    "day": "2026-12-18",
-   "status": "open",
+   "status": "closed",
    "contract": "FINNIFTY 28800 CE 29-Dec-2026",
    "underlying": "FINNIFTY",
    "option_type": "CE",
@@ -119892,20 +119892,20 @@
    "peak_price": 317.5,
    "stop_price": 311.15,
    "last_price": 317.5,
-   "last_ts": 1797571622.4307978,
+   "last_ts": 1797571722.7011948,
    "entry_pchange": 7.03,
    "open_reason": "FINNIFTY ATM +-10 leg (best 9.37% 5-min rise of the passing legs), 93 contracts, index 0.36% / NIFTY 0.27%, gate fast_v3 on atm10_top5; OI long_buildup, IV 17.93%, delta 0.4676, theta -18.3123/day (5.8% of premium); 5m 9.37% / 15m 15.45% / 1h None%, IV vs index median 17.37%, 11.19 days to expiry, OI change 10.0 (since 09:28 IST)",
-   "close_ts": null,
-   "close_price": null,
-   "close_reason": null,
-   "gross_pct": null,
-   "net_pct": null,
-   "stop_at_exit": null,
-   "observed_exit_price": null,
-   "observed_net_pct": null,
+   "close_ts": 1797571722.7011948,
+   "close_price": 317.5,
+   "close_reason": "stale_quote_exit",
+   "gross_pct": 0.0,
+   "net_pct": -0.8,
+   "stop_at_exit": 311.15,
+   "observed_exit_price": 317.5,
+   "observed_net_pct": -0.8,
    "entry_meta": "{\"metrics\": {\"oi\": 164.0, \"oi_change\": 10.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:28 IST\", \"iv_pct\": 17.93, \"delta\": 0.4676, \"gamma\": 0.000442, \"theta_per_day\": -18.3123, \"vega_per_vol_pt\": 19.9527, \"theta_frac\": 0.0577, \"days_to_expiry\": 11.19, \"chg15_pct\": 15.45, \"chg5_pct\": 9.37, \"chg60_pct\": null}, \"index_pct\": 0.36, \"nifty_pct\": 0.27, \"rank\": 24, \"gate\": \"fast_v3\"}",
    "trough_price": 317.5,
-   "price_path": "[[1797571355.7,317.5],[1797571455.2,317.5],[1797571622.4,317.5]]"
+   "price_path": "[[1797571355.7,317.5],[1797571455.2,317.5],[1797571622.4,317.5],[1797571722.7,317.5]]"
   },
   {
    "tag": "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm__long_opt__5m__trail2_hold15__v1",
@@ -119935,5 +119935,5 @@
    "price_path": "[[1797571479.7,437.0],[1797571540.3,415.25]]"
   }
  ],
- "synced_at_utc": "2026-12-18T05:27:59Z"
+ "synced_at_utc": "2026-12-18T05:29:50Z"
 }
