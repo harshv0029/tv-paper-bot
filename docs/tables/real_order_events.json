@@ -177383,7 +177383,19 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"news_event__confirmed__short__1d__v1\", \"opened_at\": 1797491640.2225575, \"day\": \"2026-12-17\", \"entry_price\": 565.1, \"stop_loss\": null, \"qty\": 1}}"
+  },
+  {
+   "id": 28971,
+   "ts": 1797560863.418651,
+   "symbol": "LICHSGFIN.NS",
+   "kotak_trading_symbol": "LICHSGFIN-EQ",
+   "leg": "sl",
+   "event": "failed",
+   "order_id": null,
+   "prev_state": "none",
+   "new_state": "none (placement failed)",
+   "detail": "reason: stop-loss placement was rejected or failed; position stays unprotected and is retried | B-1380: no SL before 09:15 IST (exchange rejects it)"
   }
  ],
- "synced_at_utc": "2026-12-17T10:19:26Z"
+ "synced_at_utc": "2026-12-18T02:27:50Z"
 }
