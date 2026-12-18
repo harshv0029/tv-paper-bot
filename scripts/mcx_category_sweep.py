@@ -59,7 +59,15 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 SYMS = {"gc": "GC=F", "si": "SI=F", "cl": "CL=F", "ng": "NG=F"}
 DROPPED_SYMS = {"hg": "HG=F", "ali": "ALI=F"}
-TFS = {"5m": ("5m", "60d"), "15m": ("15m", "60d"), "1h": ("1h", "730d"), "4h": ("1h", "730d"), "1d": ("1d", "5y")}
+TFS = {"5m": ("5m", "60d"), "15m": ("15m", "60d"), "1h": ("1h", "730d"), "4h": ("1h", "730d"), "1d": ("1d", "max")}
+# B-2044 (user 2026-12-18 "more sample, better pfnet n hold time"): 1d reads Yahoo's full daily history ("max", ~2000 on),
+# not 5y. Intraday tfs keep Yahoo's caps but are merged with our own recorded bars (RECORDED_DIR, written daily by
+# scripts/collect_proxy_candles.py), so their history grows past 60d / 730d every day.
+RECORDED_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "intraday", "proxy")
+# B-2044: pool-only proxies add trades to the pooled PFnet / hold of every pooled key, but never become a cell of their
+# own (no MCX contract is traded for them). Brent (BZ=F) is the second crude series.
+POOL_ONLY_SYMS = {"bz": "BZ=F"}
+SHRINK_PRIOR_N = 10  # B-2044 report-only: pseudo-trades pulling a small sample's pooled PFnet toward 1.00
 TF_ORDER = ("5m", "15m", "1h", "4h", "1d")
 INTRADAY_TFS = ("5m", "15m", "1h")
 BAR_MIN = {"5m": 5, "15m": 15, "1h": 60, "4h": 240}
@@ -161,6 +169,36 @@ def prep_daily(df):
     return out
 
 
+def recorded_path(sym, iv, root=None):
+    slug_ = "".join(ch if ch.isalnum() else "_" for ch in sym)
+    return os.path.join(root or RECORDED_DIR, iv, f"{slug_}.csv.gz")
+
+
+def load_recorded(sym, iv, root=None):
+    """Our own recorded bars (UTC ts, o/h/l/c/v) as a tz-aware UTC OHLCV frame; empty frame when none (B-2044)."""
+    p = recorded_path(sym, iv, root)
+    if not os.path.exists(p):
+        return pd.DataFrame(columns=["Open", "High", "Low", "Close", "Volume"])
+    r = pd.read_csv(p)
+    df = pd.DataFrame({"Open": r["o"].values, "High": r["h"].values, "Low": r["l"].values, "Close": r["c"].values,
+                       "Volume": r["v"].values}, index=pd.DatetimeIndex(pd.to_datetime(r["ts"], utc=True)))
+    return df
+
+
+def merge_recorded(df, rec):
+    """Yahoo bars + recorded bars, de-duplicated on timestamp (Yahoo wins), sorted (B-2044)."""
+    if rec is None or rec.empty:
+        return df
+    idx = pd.DatetimeIndex(df.index)
+    if idx.tz is None:
+        idx = idx.tz_localize("UTC")
+    df = df.copy()
+    df.index = idx.tz_convert("UTC")
+    out = pd.concat([rec, df])
+    out = out[~out.index.duplicated(keep="last")].sort_index()
+    return out
+
+
 def fetch(sym, tf):
     import yfinance as yf
     iv, per = TFS[tf]
@@ -168,6 +206,8 @@ def fetch(sym, tf):
     if isinstance(df.columns, pd.MultiIndex):
         df.columns = df.columns.get_level_values(0)
     df = df.dropna()[["Open", "High", "Low", "Close", "Volume"]]
+    if iv != "1d":
+        df = merge_recorded(df, load_recorded(sym, iv))  # B-2044
     if tf == "1d":
         return prep_daily(df)
     df = session_filter(df)
@@ -726,6 +766,16 @@ def run_cells(fam, variant, spec, df, tf, sym, d, slots, cells):
     return wrote, sig
 
 
+def shrunk_pfnet(sum_win, sum_loss, n, prior_n=None):
+    """B-2044 report-only: pooled PFnet with prior_n pseudo-trades of the sample's mean |net return|, half won and half
+    lost, so a small sample is pulled toward 1.00 and a 'no losses' sample gets a finite value. Never a wiring input."""
+    pn = SHRINK_PRIOR_N if prior_n is None else prior_n
+    if not n:
+        return None
+    a = pn * ((sum_win + sum_loss) / n) / 2
+    return round((sum_win + a) / (sum_loss + a), 3) if (sum_loss + a) > 0 else None
+
+
 def pool(cells):
     """Pooled PFnet per pooled_key across symbols (sum of winning / losing net returns, strict > 1.00 flag)."""
     agg = {}
@@ -735,6 +785,8 @@ def pool(cells):
         g["sum_win"] += s["sum_win"]; g["sum_loss"] += s["sum_loss"]; g["n"] += s["n"]; g["syms"].append(s["sym"])
     for g in agg.values():
         g["pfnet"] = round(g["sum_win"] / g["sum_loss"], 3) if g["sum_loss"] > 0 else None
+        g["no_losses"] = g["sum_loss"] == 0 and g["n"] > 0  # B-2044: "n trades, no losses", not a real PFnet
+        g["pfnet_shrunk"] = shrunk_pfnet(g["sum_win"], g["sum_loss"], g["n"])  # B-2044 report-only
         g["gt1"] = bool(g["pfnet"] is not None and g["pfnet"] > 1.0) or (g["sum_loss"] == 0 and g["sum_win"] > 0)
         g["sum_win"], g["sum_loss"] = round(g["sum_win"], 4), round(g["sum_loss"], 4)
     for s in cells.values():
@@ -814,6 +866,8 @@ def main_run(argv=None):
         want = [x.strip() for x in a.family.split(",") if x.strip()]
         fams = [f for f in fams if any(f.name == w or f.name.startswith(w) for w in want)]
     syms = [s for s in (a.sym.split(",") if a.sym else SYMS) if s in SYMS]
+    pool_only = [s for s in (a.sym.split(",") if a.sym else POOL_ONLY_SYMS) if s in POOL_ONLY_SYMS]  # B-2044
+    all_syms = {**POOL_ONLY_SYMS, **SYMS}
     tfw = set(a.tf.split(",")) if a.tf else set(TF_ORDER)
     for f in fams:
         f._tfs = [t for t in family_tfs(f, a.all_tfs) if t in tfw]
@@ -823,12 +877,12 @@ def main_run(argv=None):
     for k_, s_ in DROPPED_SYMS.items():
         skipped.append({"sym": k_, "symbol": s_, "reason": "out of scope (user 2026-12-15: gold, silver, crude, natural gas only)"})
     frames = {}
-    for sk in syms:
+    for sk in syms + pool_only:
         for tf in TF_ORDER:
             if tf not in need:
                 continue
             try:
-                df = fetch(SYMS[sk], tf)
+                df = fetch(all_syms[sk], tf)
             except Exception as e:
                 skipped.append({"sym": sk, "tf": tf, "reason": f"fetch failed: {e}"[:200]}); continue
             if len(df) < MIN_BARS:
@@ -838,8 +892,13 @@ def main_run(argv=None):
     slots = load_view1_slots()
     cells, skipped = run_sweep(frames, fams, slots, a.budget_min * 60, skipped, log=lambda m: print(m, flush=True))
     pooled = pool(cells)
-    summary = summarize(cells)
-    out = {"meta": {"cost_pct": 100 * COST, "symbols": {k: SYMS[k] for k in syms}, "ks": KS, "modes": MODES,
+    # B-2044: pool-only (Brent) cells stay in `cells` so mcx_cell_holds.py pools their holds too; gen_mcx_intraday_cells.py
+    # wires only gold/silver/crude/gas rows, and the summary counts only those.
+    summary = summarize({t: c for t, c in cells.items() if c.get("sym") not in POOL_ONLY_SYMS})
+    out = {"meta": {"cost_pct": 100 * COST, "symbols": {k: SYMS[k] for k in syms},
+                    "pool_only_symbols": {k: POOL_ONLY_SYMS[k] for k in pool_only}, "shrink_prior_n": SHRINK_PRIOR_N,
+                    "daily_period": TFS["1d"][1], "recorded_bars": "docs/intraday/proxy (merged on 5m/15m/1h)",
+                    "ks": KS, "modes": MODES,
                     "max_tags": a.max_tags, "max_hold_bars": MAX_HOLD, "session_ist": "09:00-23:30",
                     "intraday_flatten_ist": "23:00", "entry_cutoff_ist": "22:30",
                     "families": {f.name: {"kind": f.kind, "tfs": f._tfs, "variants": [v[0] for v in f.variants]} for f in fams},

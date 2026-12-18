@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 import mcx_category_sweep as m  # noqa: E402
 import index_category_sweep as ix  # noqa: E402
 
-_ATTRS = ("SYMS", "DROPPED_SYMS", "SESSION_OPEN_MIN", "SESSION_END_MIN", "INTRADAY_FLAT_MIN", "ENTRY_CUTOFF_MIN",
+_ATTRS = ("SYMS", "DROPPED_SYMS", "POOL_ONLY_SYMS", "SESSION_OPEN_MIN", "SESSION_END_MIN", "INTRADAY_FLAT_MIN", "ENTRY_CUTOFF_MIN",
           "INTRADAY_TFS", "SAME_DAY_ALL", "UNIVERSE", "RUN_REF", "intraday_bounds")
 
 

@@ -67,6 +67,7 @@ def apply_index_profile():
     """Rebind the MCX sweep's session globals to the NSE index profile (functions read them at call time)."""
     m.SYMS = dict(SYMS)
     m.DROPPED_SYMS = {}
+    m.POOL_ONLY_SYMS = {}  # B-2044: Brent is a crude-only pool proxy
     m.SESSION_OPEN_MIN = 9 * 60 + 15
     m.SESSION_END_MIN = NSE_CLOSE_MIN
     m.INTRADAY_FLAT_MIN = FLAT_MIN

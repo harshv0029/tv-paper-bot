@@ -1,0 +1,31 @@
+name: Proxy candle recorder (B-2044)
+# Records 5m/15m/1h bars for the MCX and index research proxies so the category sweeps' history grows past Yahoo's
+# 60d / 730d caps. 18:35 UTC = 00:05 IST, after the MCX close (23:30 IST). Research data only.
+on:
+  schedule:
+    - cron: "35 18 * * 1-5"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: proxy-candle-collect
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: claude/confident-fermi-mlqbka
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas numpy yfinance
+      - run: python scripts/collect_proxy_candles.py
+      - name: Commit data
+        run: |
+          git config user.name "github-actions"; git config user.email "actions@users.noreply.github.com"
+          git add docs/intraday/proxy
+          git commit -m "Proxy 5m/15m/1h candles recorded [skip render]" || exit 0
+          for i in 1 2 3 4; do git pull --rebase origin claude/confident-fermi-mlqbka && git push origin HEAD:claude/confident-fermi-mlqbka && break; sleep $((i*5)); done
