@@ -81,6 +81,22 @@
    "symbol": null
   },
   {
+   "day": null,
+   "entry_order_id": null,
+   "entry_price": 437.65,
+   "first_seen_day": "2026-12-18",
+   "is_short": 1,
+   "kotak_trading_symbol": "VBL-EQ",
+   "opened_at": null,
+   "owner": "short",
+   "qty": 12,
+   "sl_trigger_price": null,
+   "source": "position",
+   "stop_loss": null,
+   "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2",
+   "symbol": null
+  },
+  {
    "day": "2026-11-09",
    "entry_order_id": "261109000519865",
    "entry_price": 1207.5,
