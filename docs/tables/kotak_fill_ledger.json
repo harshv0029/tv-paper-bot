@@ -2566,7 +2566,7 @@
    "buy_amt": 8371.0,
    "sell_qty": 2.0,
    "sell_amt": 8204.6,
-   "updated_at": 1797586815.6493769
+   "updated_at": 1797587119.1823478
   },
   {
    "day": "2026-12-18",
@@ -2578,7 +2578,7 @@
    "buy_amt": 5488.0,
    "sell_qty": 1.0,
    "sell_amt": 5515.5,
-   "updated_at": 1797586815.6493769
+   "updated_at": 1797587119.1823478
   },
   {
    "day": "2026-12-18",
@@ -2588,9 +2588,9 @@
    "seg": "mcx_fo",
    "buy_qty": 750.0,
    "buy_amt": 5700.0,
-   "sell_qty": 0.0,
-   "sell_amt": 0.0,
-   "updated_at": 1797586815.6493769
+   "sell_qty": 750.0,
+   "sell_amt": 5700.0,
+   "updated_at": 1797587119.1823478
   },
   {
    "day": "2026-12-18",
@@ -2600,10 +2600,10 @@
    "seg": "nse_cm",
    "buy_qty": 1.0,
    "buy_amt": 1597.6,
-   "sell_qty": 0.0,
-   "sell_amt": 0.0,
-   "updated_at": 1797586815.6493769
+   "sell_qty": 1.0,
+   "sell_amt": 1609.0,
+   "updated_at": 1797587119.1823478
   }
  ],
- "synced_at_utc": "2026-12-18T09:42:56Z"
+ "synced_at_utc": "2026-12-18T09:46:52Z"
 }
