@@ -1,0 +1,29 @@
+name: B-2063 swing entry trigger research
+
+# Research only, read-only (user 2026-12-19 "Yes"). Tests whether an intraday level trigger (first 15m candle high,
+# previous-day high, or both) improves the entry of passing daily O'Neil swing signals versus buying at the open.
+# Daily bars from Yahoo (full NSE universe for the RS rank); intraday from docs/intraday/5m. No orders, no Render, no Kotak.
+on:
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -q -r requirements.txt
+      - name: Run research
+        run: |
+          set -o pipefail
+          python3 scripts/b2063_swing_entry_trigger.py | tee b2063_table.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: b2063-swing-entry-trigger
+          path: |
+            docs/b2063_swing_entry_trigger.json
+            b2063_table.txt
