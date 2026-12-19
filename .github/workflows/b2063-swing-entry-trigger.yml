@@ -4,6 +4,9 @@ name: B-2063 swing entry trigger research
 # previous-day high, or both) improves the entry of passing daily O'Neil swing signals versus buying at the open.
 # Daily bars from Yahoo (full NSE universe for the RS rank); intraday from docs/intraday/5m. No orders, no Render, no Kotak.
 on:
+  push:
+    branches: [claude/confident-fermi-mlqbka]
+    paths: [docs/b2063_request.json]
   workflow_dispatch:
 
 jobs:
