@@ -12,7 +12,7 @@ on:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -22,11 +22,16 @@ jobs:
       - name: Run research
         run: |
           set -o pipefail
-          python3 scripts/b2063_swing_entry_trigger.py | tee b2063_table.txt
+          if [ "$(python3 -c "import json;print(json.load(open('docs/b2063_request.json')).get('mode',''))")" = long ]; then
+            python3 scripts/b2063_swing_entry_trigger_long.py | tee b2063_table.txt
+          else
+            python3 scripts/b2063_swing_entry_trigger.py | tee b2063_table.txt
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: b2063-swing-entry-trigger
           path: |
             docs/b2063_swing_entry_trigger.json
+            docs/b2063_long.json
             b2063_table.txt
