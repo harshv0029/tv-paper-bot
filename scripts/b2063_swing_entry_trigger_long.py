@@ -109,7 +109,7 @@ def main():
             data[s] = df
     print("daily symbols", len(data), flush=True)
     rs_all = orr.rs_rank_matrix(pd.DataFrame({s: df["Close"] for s, df in data.items()}), cfg["rs_lb"])
-    res, skipped, sigs_by_sym = {}, {}, {}
+    res, skipped, badpx, sigs_by_sym = {}, {}, {}, {}
     last_day = max(str(df.index[-1])[:10] for df in data.values())
     h_start = str((pd.Timestamp(last_day) - pd.Timedelta(days=725)).date())
     for s, df in data.items():
@@ -179,6 +179,11 @@ def main():
                             continue
                         i = cand.index[0]
                         ent2 = float(bars.c.iloc[i])
+                        # B-2063 fix (2026-12-20): a 60m close outside the day's daily low-high range means the
+                        # hourly and daily series disagree (scale/bad bar); skip it and count it.
+                        if not (l[e] * 0.995 <= ent2 <= h[e] * 1.005):
+                            badpx[("B", fam, kind, wn)] = badpx.get(("B", fam, kind, wn), 0) + 1 / 3
+                            continue
                         after = bars.iloc[i + 1:]
                         day_low = float(after.l.min()) if len(after) else None
                         for sk, stop in (("atr3", ent2 - 3 * atr[t]), ("fhl", fhl)):
@@ -192,16 +197,17 @@ def main():
         rows.append(dict(part=part, family=fam, entry=kind, window=wn, stop=sk, hold=hold, year=yr, n=len(v),
                          pfnet=round(w / lo, 3) if lo else 99.0, avg_net_pct=round(v.mean() * 100, 3),
                          win_pct=round((v > 0).mean() * 100, 1), ret_per_day_pct=round(v.mean() * 100 / hold, 4),
-                         skipped=int(round(skipped.get((part, fam, kind, wn), 0)))))
+                         skipped=int(round(skipped.get((part, fam, kind, wn), 0))),
+                         bad_price=int(round(badpx.get((part, fam, kind, wn), 0)))))
     rows.sort(key=lambda r: (r["part"], r["family"], r["hold"], r["stop"], r["entry"], r["window"], r["year"]))
-    json.dump({"ref": "B-2063 long (2026-12-19)", "hourly_from": h_start, "rows": rows},
+    json.dump({"ref": "B-2063 long run 3 (2026-12-20, hourly price check)", "hourly_from": h_start, "rows": rows},
               open(os.path.join(ROOT, "docs", "b2063_long.json"), "w"), indent=0)
-    print("part | family | entry | window | stop | hold | year | n | PFnet | avg net % | win % | ret/day % | skipped")
+    print("part | family | entry | window | stop | hold | year | n | PFnet | avg net % | win % | ret/day % | skipped | bad_price")
     for r in rows:
         if r["year"] == "all":
             print("ROW", " | ".join(str(r[k]) for k in ("part", "family", "entry", "window", "stop", "hold", "year",
                                                         "n", "pfnet", "avg_net_pct", "win_pct", "ret_per_day_pct",
-                                                        "skipped")))
+                                                        "skipped", "bad_price")))
     for r in rows:
         if r["year"] != "all":
             print("YR", " | ".join(str(r[k]) for k in ("part", "family", "entry", "window", "stop", "hold", "year",
