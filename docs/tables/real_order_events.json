@@ -179363,7 +179363,19 @@
    "prev_state": null,
    "new_state": "closed_per_kotak",
    "detail": "reason: Kotak positions show no open qty (trailing SL hit or position closed at Kotak)"
+  },
+  {
+   "id": 29136,
+   "ts": 1797843861.287627,
+   "symbol": "MAHABANK.NS",
+   "kotak_trading_symbol": "MAHABANK-EQ",
+   "leg": "sl",
+   "event": "moved",
+   "order_id": "261221000414890",
+   "prev_state": "Rs88.96",
+   "new_state": "Rs88.68 (modified in place)",
+   "detail": "reason: trailing stop-loss tightened; same order modified, no gap without a stop (B-1737)"
   }
  ],
- "synced_at_utc": "2026-12-21T08:35:36Z"
+ "synced_at_utc": "2026-12-21T09:05:07Z"
 }
