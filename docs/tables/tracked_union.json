@@ -17,6 +17,22 @@
    "symbol": "ABCAPITAL.NS"
   },
   {
+   "day": null,
+   "entry_order_id": null,
+   "entry_price": null,
+   "first_seen_day": "2026-12-21",
+   "is_short": 0,
+   "kotak_trading_symbol": "ADANIENT-EQ",
+   "opened_at": null,
+   "owner": "untracked",
+   "qty": 7,
+   "sl_trigger_price": null,
+   "source": "position",
+   "stop_loss": null,
+   "strategy": null,
+   "symbol": null
+  },
+  {
    "day": "2026-12-17",
    "entry_order_id": "261217000018193",
    "entry_price": 1831.5,
