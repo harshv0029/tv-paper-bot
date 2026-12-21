@@ -179423,7 +179423,43 @@
    "prev_state": null,
    "new_state": "no real short row in this app; no order sent",
    "detail": "reason: short paper exit: exited_short_eod_squareoff"
+  },
+  {
+   "id": 29141,
+   "ts": 1797845265.2459168,
+   "symbol": "BANKINDIA.NS",
+   "kotak_trading_symbol": "BANKINDIA-EQ",
+   "leg": "short_cover",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "short 1",
+   "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+   "detail": "reason: short paper exit: exited_short_eod_squareoff"
+  },
+  {
+   "id": 29142,
+   "ts": 1797845269.9190242,
+   "symbol": "BANKINDIA.NS",
+   "kotak_trading_symbol": "BANKINDIA-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261221000355048",
+   "prev_state": "resting",
+   "new_state": "cancelled (position covering)",
+   "detail": "reason: short paper exit: exited_short_eod_squareoff"
+  },
+  {
+   "id": 29143,
+   "ts": 1797845274.6955976,
+   "symbol": "BANKINDIA.NS",
+   "kotak_trading_symbol": "BANKINDIA-EQ",
+   "leg": "short_cover",
+   "event": "confirmed",
+   "order_id": "261221000496878",
+   "prev_state": "short 1",
+   "new_state": "no position",
+   "detail": "reason: short paper exit: exited_short_eod_squareoff"
   }
  ],
- "synced_at_utc": "2026-12-21T09:23:01Z"
+ "synced_at_utc": "2026-12-21T09:29:02Z"
 }
