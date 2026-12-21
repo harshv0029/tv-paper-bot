@@ -156,7 +156,8 @@ def test_not_wired_live():
     for fn in ("oneil_ext_signals(", "oneil_ext_signal_at(", "oneil_ext_bull_signals(", "oneil_rsscreen_signals("):
         uses = src.count(fn) - src.count("def " + fn)
         # internal calls between the ported functions themselves + the one live 1d call
-        assert uses <= 3, (fn, uses)
+        # B-2063 (user 2026-12-21): + one live 1d call in b2063_daily_fired (entry-trigger cells, rsscreen rs90)
+        assert uses <= (4 if fn == "oneil_rsscreen_signals(" else 3), (fn, uses)
     assert "oneil_ext_signal" not in inspect.getsource(app._oneil_swing_try_entry)
     assert "oneil_ext_signals(" in inspect.getsource(app._oneil_daily_last_bar_signals)
     assert app.ONEIL_RSSCREEN_1D_TAG not in app.ONEIL_DAILY_CELLS

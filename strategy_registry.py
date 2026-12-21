@@ -3327,6 +3327,11 @@ def _extend_with_sweeps():
     except Exception:
         pass
     try:
+        import strategy_registry_b2063 as _b2063  # B-2063 O'Neil daily-signal entry-trigger cells (run 7)
+        REGISTRY.extend(_b2063.build())
+    except Exception:
+        pass
+    try:
         import strategy_registry_b1485 as _b1485  # B-1485 band_cap=trail replays of wired swing cells
         REGISTRY.extend(_b1485.build())
     except Exception:

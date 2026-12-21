@@ -10234,7 +10234,7 @@ def book_daily_exit_reason(df, tag: str, entry_day: str, entry_price: float, ini
     return (res[0] if res else None), new_running_max
 
 
-def _book_replay_exit(frame, cell, dates, entry_key, entry_price, initial_stop, atr_at_entry, live_px=None):
+def _book_replay_exit(frame, cell, dates, entry_key, entry_price, initial_stop, atr_at_entry, live_px=None, pre=None):
     """(reason, px) or None. Replays book exit_reason over the completed bars dated >= entry_key (the entry bar, as the
     replay walk), state rebuilt from the stored entry each pass; then the forming bar is checked only for the (trailed)
     stop and the 2R target against live_px. A missing atr_at_entry (restored orphan row) is recovered exactly from the
@@ -10244,7 +10244,7 @@ def _book_replay_exit(frame, cell, dates, entry_key, entry_price, initial_stop, 
     atr0 = float(atr_at_entry or 0.0)
     if not atr0 > 0 and float(k) > 0:
         atr0 = abs(ep - stop0) / float(k)
-    pre = _book_precompute(frame, cell)
+    pre = pre if pre is not None else _book_precompute(frame, cell)
     e = next((i for i, x in enumerate(dates) if x >= entry_key), None)
     st = {"stop": stop0, "risk": abs(ep - stop0), "best": ep, "k_atr": float(k) * atr0}
     if e is not None:
@@ -10317,6 +10317,260 @@ def _book_daily_try_entry(conn, symbol, df, capital, risk_pct, today, fx) -> boo
         return True
     return False
 
+
+# ---- B-2063 (user 2026-12-21 "Wire everything that crosses pfnet >1"): O'Neil daily-signal ENTRY-TRIGGER cells ----
+# Research: scripts/b2063_exit_sweep.py run 7 (Actions 50735607576), RS ranked inside SWING_WATCHLIST (rs_universe=n200),
+# one cell per setup (best return per held day among 1.00 < pooled PFnet < 99), cells from strategy_registry_b2063.
+# Signal at the CLOSE of daily bar t (main.oneil_signal_at / oneil_rsscreen_signals, chase tested on today's open), valid
+# only on the first NSE session after t. Part A (tf 1d, daily swing pass): buy-stop at PDH = high[t]; pdhstop_g2 skips an
+# open > 2% above PDH; live: enter once today's high has reached PDH, at the live price, and never above
+# B2063_CHASE_CAP x max(open, PDH) (live guard: the replay fills at max(open, PDH)). Part B (tf 1h, long 1h pass): the
+# daily pass arms the symbol; enter on the first COMPLETED 60m bar (start > 09:15, <= the window's last bar start) whose
+# close is above the level (fh = 09:15 bar high, pdh, both = max), only while that bar is the newest completed bar.
+# Stop = entry - k x ATR14[t] (always set, frozen on Kotak); exits = book789.exit_reason (EXIT_SPEC mode, max hold in
+# daily bars, entry day = bar 1) via _book_replay_exit on the daily pass. One position per symbol; real entry gated by
+# View 1 viability inside _maybe_place_real_swing_entry; risk unchanged (_swing_position_size).
+B2063_CHASE_CAP = 1.02
+B2063_GAP_SKIP = 1.02
+B2063_WIN_LAST_BAR = {"c1115": "10:15", "c1215": "11:15", "c1530": "15:15"}
+
+
+def _b2063_cells() -> dict:
+    """{tag: cell} for every wired B-2063 cell (registry is_wired), ordered by return per held day (best first)."""
+    try:
+        import strategy_registry as sr
+        import strategy_registry_b2063 as _b
+        rows = []
+        for s in sr.REGISTRY:
+            if getattr(s, "source", "") != "b2063_exit_sweep.py" or not s.is_wired():
+                continue
+            r = _b.CELLS.get(s.name)
+            if r is None:
+                continue
+            fam, var, rsp = r["family"].split("__")
+            rsf, chase = "none", None
+            for p in rsp.split("_"):
+                if p.startswith("rs"):
+                    rsf = p[2:]
+                elif p.startswith("chase"):
+                    chase = int(p[5:]) / 100.0
+            cell = dict(part=r["part"], family=fam, variant=var, rsf=rsf, chase=chase, entry=r["entry"],
+                        window=r["window"], k=float(r["stop"][3:]), exit=r["exit"], hold=int(r["hold"]))
+            rows.append((-float(_b.RET_PER_DAY.get(s.name, 0.0)), s.name, cell))
+        return {t: c for _r, t, c in sorted(rows)}
+    except Exception as e:
+        print(f"[B2063] cell build failed (no B-2063 cells wired): {e}")
+        return {}
+
+
+B2063_CELLS = _b2063_cells()
+_SWING_LIVE_OHL: dict = {}   # symbol -> (today's open, today's high so far) seen by the current swing pass
+_B2063_ARMED: dict = {}      # symbol -> {"day", "signal_day", "pdh", "atr", "tags"} for the 1h pass (Part B)
+
+
+def b2063_daily_fired(df, cell, symbol=None, today_open=None) -> bool:
+    """True if the cell's daily O'Neil signal fired at the last completed bar t (df = completed daily bars). The chase
+    test needs today's open (o[t+1]); none -> False (fail closed). RS filters use the pass's watchlist RS rank."""
+    if df is None or len(df) < 260:
+        return False
+    fam = cell["family"]
+    dates = _oneil_daily_dates(df)
+    rs = None
+    if fam == "oneil_rsscreen" or cell["rsf"] not in ("none", "", None):
+        rs = _oneil_rs_for(symbol, "1d", dates)
+        if rs is None:
+            return False
+    c = df["Close"].to_numpy(float)
+    if fam == "oneil_rsscreen":
+        return bool(oneil_rsscreen_signals(c, rs, "1d", "long")[-1])
+    if today_open is None or not float(today_open) > 0:
+        return False
+    o, h, l, c2, v = (np.append(df[x].to_numpy(float), y) for x, y in
+                      (("Open", float(today_open)), ("High", float(today_open)), ("Low", float(today_open)),
+                       ("Close", float(today_open)), ("Volume", 0.0)))
+    rs2 = None if rs is None else np.append(rs, np.nan)
+    return bool(oneil_signal_at(fam, "long", "1d", len(c) - 1, o, h, l, c2, v, rs2, cell["chase"],
+                                None if cell["rsf"] in ("none", "", None) else cell["rsf"]))
+
+
+def _b2063_first_session(df, today) -> str | None:
+    sig_day = _oneil_daily_dates(df)[-1]
+    try:
+        return sig_day if _add_nse_trading_days(sig_day, 1) == str(today)[:10] else None
+    except Exception:
+        return None
+
+
+def b2063_daily_entry_signal(df, tag, symbol=None, live_px=None, today_open=None, today_high=None, today=None):
+    """Part A live check (see block comment). Returns the swing signal dict or None."""
+    cell = B2063_CELLS.get(tag)
+    if cell is None or cell["part"] != "A" or df is None or len(df) < 260:
+        return None
+    today = str(today or ist_now().strftime("%Y-%m-%d"))[:10]
+    sig_day = _b2063_first_session(df, today)
+    if sig_day is None or live_px is None or not float(live_px) > 0 or today_open is None or not float(today_open) > 0:
+        return None
+    if not b2063_daily_fired(df, cell, symbol, today_open):
+        return None
+    h, l, c = (df[x].to_numpy(float) for x in ("High", "Low", "Close"))
+    pdh, op, px = float(h[-1]), float(today_open), float(live_px)
+    if cell["entry"] == "pdhstop_g2" and op > pdh * B2063_GAP_SKIP:
+        return None
+    hi = max(float(today_high or 0.0), op, px)
+    if hi < pdh or px > max(op, pdh) * B2063_CHASE_CAP:
+        return None  # buy-stop not reached yet, or the live price ran away from the replay fill
+    atr = float(oneil_atr14(h, l, c)[-1])
+    if not np.isfinite(atr) or atr <= 0:
+        return None
+    stop = px - cell["k"] * atr
+    if not (0 < stop < px):
+        return None  # no trade without SL
+    return {"entry_price": px, "stop_loss": float(stop), "atr_at_entry": atr, "risk": px - float(stop),
+            "direction": "long", "signal_day": sig_day}
+
+
+def _b2063_arm(df, symbol, today, today_open) -> None:
+    """Daily pass: remember which Part B cells' daily signal fired for this symbol today (the 1h pass enters)."""
+    _B2063_ARMED.pop(symbol, None)
+    sig_day = _b2063_first_session(df, today)
+    if sig_day is None:
+        return
+    tags = [t for t, cl in B2063_CELLS.items() if cl["part"] == "B" and b2063_daily_fired(df, cl, symbol, today_open)]
+    if not tags:
+        return
+    h, l, c = (df[x].to_numpy(float) for x in ("High", "Low", "Close"))
+    atr = float(oneil_atr14(h, l, c)[-1])
+    if np.isfinite(atr) and atr > 0:
+        _B2063_ARMED[symbol] = {"day": str(today)[:10], "signal_day": sig_day, "pdh": float(h[-1]), "atr": atr,
+                                "tags": tags}
+
+
+def b2063_1h_entry_signal(df1h, tag, armed, live_px=None, today=None):
+    """Part B live check on completed 1h bars (Date 'YYYY-MM-DD HH:MM' IST bar start). Returns the signal dict or None."""
+    cell = B2063_CELLS.get(tag)
+    if cell is None or cell["part"] != "B" or not armed or tag not in armed.get("tags", ()):
+        return None
+    today = str(today or ist_now().strftime("%Y-%m-%d"))[:10]
+    if armed.get("day") != today or df1h is None or len(df1h) == 0 or live_px is None or not float(live_px) > 0:
+        return None
+    ds = df1h["Date"].astype(str)
+    bars = df1h[(ds.str[:10] == today).to_numpy()]
+    if bars.empty:
+        return None
+    hm = bars["Date"].astype(str).str[11:16].to_list()
+    if hm[0] != "09:15":
+        return None
+    fhh, pdh = float(bars["High"].iloc[0]), float(armed["pdh"])
+    lvl = {"fh": fhh, "pdh": pdh, "both": max(fhh, pdh)}[cell["entry"]]
+    last = B2063_WIN_LAST_BAR[cell["window"]]
+    cl = bars["Close"].to_numpy(float)
+    hit = next((i for i in range(1, len(hm)) if hm[i] <= last and cl[i] > lvl), None)
+    if hit is None or hit != len(hm) - 1:
+        return None  # no qualifying close yet, or it is not the newest completed bar (entry window passed)
+    px = float(live_px)
+    stop = px - cell["k"] * float(armed["atr"])
+    if not (0 < stop < px):
+        return None
+    return {"entry_price": px, "stop_loss": float(stop), "atr_at_entry": float(armed["atr"]), "risk": px - float(stop),
+            "direction": "long", "signal_day": armed["signal_day"]}
+
+
+def _b2063_open(conn, symbol, tag, sig, capital, risk_pct, today, fx) -> bool:
+    """Paper row + trades row + real mirror, same pattern as _book_daily_try_entry."""
+    if conn.execute("SELECT 1 FROM trades WHERE symbol = ? AND action = 'buy' AND raw_payload LIKE ? AND raw_payload LIKE ?",
+                    (symbol, '%"b2063_cell": 1%', f'%"signal_day": "{sig["signal_day"]}"%')).fetchone():
+        return False  # never re-buy the same signal bar (any sibling B-2063 cell)
+    entry_price, stop_loss = sig["entry_price"], sig["stop_loss"]
+    qty = _swing_position_size(conn, capital, risk_pct, entry_price, stop_loss)
+    if qty <= 0:
+        return False
+    conn.execute(
+        "INSERT INTO signal_state_swing (symbol, strategy, entry_day, entry_price, "
+        "initial_stop_loss, gap_low, qty, entry_ts, fx_to_inr, atr_at_entry, running_max_close) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (symbol, tag, today, entry_price, stop_loss, None, qty, time.time(), fx, sig["atr_at_entry"], entry_price),
+    )
+    apply_paper_trade(conn, symbol, "buy", qty, entry_price)
+    conn.execute(
+        "INSERT INTO trades (ts, symbol, action, qty, price, fx_to_inr, strategy, raw_payload) "
+        "VALUES (?, ?, 'buy', ?, ?, ?, ?, ?)",
+        (time.time(), symbol, qty, entry_price, fx, SWING_STRATEGY_TAG,
+         json.dumps({"entry_reason": tag, "stop_loss": stop_loss, "atr_at_entry": sig["atr_at_entry"],
+                     "signal_day": sig["signal_day"], "b2063_cell": 1})),
+    )
+    conn.commit()
+    print(f"[SWING] entry {symbol} ({tag}) qty={qty} @ {entry_price:.2f} stop={stop_loss:.2f}")
+    try:
+        _maybe_place_real_swing_entry(conn, symbol, qty, entry_price, stop_loss, tag)
+    except Exception as e:
+        print(f"[REAL SWING] entry mirror failed for {symbol} (non-fatal, paper entry already recorded): {e}")
+    return True
+
+
+def _b2063_daily_try_entry(conn, symbol, df, capital, risk_pct, today, fx) -> bool:
+    """Daily pass: arm Part B for the 1h pass, then open at most one Part A position (first wired cell that fires)."""
+    if not B2063_CELLS:
+        return False
+    op, hi = _SWING_LIVE_OHL.get(symbol, (None, None))
+    try:
+        _b2063_arm(df, symbol, today, op)
+    except Exception as e:
+        print(f"[B2063] arm failed for {symbol} (non-fatal): {e}")
+    for tag, cell in B2063_CELLS.items():
+        if cell["part"] != "A":
+            continue
+        _record_strategy_scan(tag)
+        sig = b2063_daily_entry_signal(df, tag, symbol, _SWING_LIVE_PX.get(symbol), op, hi, today)
+        if not sig:
+            continue
+        if not _is_strategy_wired(tag):
+            _record_blocked_trigger(tag)
+            continue
+        return _b2063_open(conn, symbol, tag, sig, capital, risk_pct, today, fx)
+    return False
+
+
+def _b2063_1h_try_entry(conn, symbol, df1h, capital, risk_pct, fx=1.0) -> bool:
+    """1h pass: open at most one Part B position for an armed symbol (first wired cell that fires)."""
+    armed = _B2063_ARMED.get(symbol)
+    if not armed:
+        return False
+    today = ist_now().strftime("%Y-%m-%d")
+    for tag in armed.get("tags", ()):
+        if tag not in B2063_CELLS:
+            continue
+        _record_strategy_scan(tag)
+        sig = b2063_1h_entry_signal(df1h, tag, armed, _SWING_LIVE_PX.get(symbol), today)
+        if not sig:
+            continue
+        if not _is_strategy_wired(tag):
+            _record_blocked_trigger(tag)
+            continue
+        return _b2063_open(conn, symbol, tag, sig, capital, risk_pct, today, fx)
+    return False
+
+
+def _b2063_cell_tuple(tag):
+    cell = B2063_CELLS.get(tag)
+    if cell is None:
+        return None
+    return (book789, cell["family"], cell["variant"], "long", "1d", None, cell["k"], cell["exit"], cell["hold"])
+
+
+def b2063_exit_reason(df, tag, entry_day, entry_price, initial_stop, atr_at_entry, running_max_close, live_px=None):
+    """book789.exit_reason replay over completed daily bars dated >= entry_day (entry bar = bar 1), plus the forming
+    session's stop / R-target check against live_px. No state exits (pre arrays all False). (reason, new_running_max)."""
+    if df is None or len(df) == 0:
+        return None, running_max_close
+    new_running_max = max(float(running_max_close or 0.0), float(df["Close"].iloc[-1]))
+    cell = _b2063_cell_tuple(tag)
+    if cell is None:
+        return None, new_running_max
+    frame = _book_daily_frame(df)
+    z = np.zeros(len(frame), bool)
+    res = _book_replay_exit(frame, cell, [str(x)[:10] for x in frame.index], str(entry_day)[:10], entry_price,
+                            initial_stop, atr_at_entry, live_px, pre={"xl": z, "xs": z, "eod": z})
+    return (res[0] if res else None), new_running_max
 
 
 # ---- B-1896 A3: books 7-12 1h / 4h LONG cells on the long swing engine's 1h leg (_run_long_swing_1h_pass) ----
@@ -33593,6 +33847,7 @@ def _run_swing_scan_pass(conn):
     _prefetched = _swing_prefetch_daily(list(SWING_WATCHLIST))
 
     _SWING_LIVE_PX.clear()
+    _SWING_LIVE_OHL.clear()  # B-2063: today's open/high are per pass, never carried over
     _oneil_daily_fetch_index()  # B-1463: ^NSEI once per pass for the O'Neil 1d/1w index cells (None -> fail closed)
     # B-1468: RS ranks for the oneil_rsscreen cells, from the frames this pass already fetched (none -> fail closed)
     _oneil_rs_set_for_pass({_s: _v[0] for _s, _v in _prefetched.items() if _v and _v[0] is not None})
@@ -33625,6 +33880,7 @@ def _run_swing_scan_pass(conn):
             if str(df.index[-1])[:10] == today and (_nse_equity_market_open_now() or not nse_session_closed_for_day()):
                 if _nse_equity_market_open_now():
                     _SWING_LIVE_PX[symbol] = float(df["Close"].iloc[-1])  # B-1463: today's forming close = live entry ref
+                    _SWING_LIVE_OHL[symbol] = (float(df["Open"].iloc[-1]), float(df["High"].iloc[-1]))  # B-2063
                 df = df.iloc[:-1]
         except Exception:
             pass
@@ -33761,6 +34017,14 @@ def _run_swing_scan_pass(conn):
                 reason, new_running_max = _oneil_daily_exit_adapter(
                     df, pos["entry_day"], pos["initial_stop_loss"], pos["atr_at_entry"], pos["running_max_close"],
                     tag=pos["strategy"])
+                if not reason:
+                    conn.execute("UPDATE signal_state_swing SET running_max_close = ? WHERE symbol = ?",
+                                 (new_running_max, symbol))
+                    conn.commit()
+            elif pos["strategy"] in B2063_CELLS:
+                reason, new_running_max = b2063_exit_reason(
+                    df, pos["strategy"], pos["entry_day"], pos["entry_price"], pos["initial_stop_loss"],
+                    pos["atr_at_entry"], pos["running_max_close"], live_px=_SWING_LIVE_PX.get(symbol))
                 if not reason:
                     conn.execute("UPDATE signal_state_swing SET running_max_close = ? WHERE symbol = ?",
                                  (new_running_max, symbol))
@@ -34162,6 +34426,11 @@ def _run_swing_scan_pass(conn):
                             _book_daily_try_entry(conn, symbol, df, capital, risk_pct, today, fx)
                     except Exception as e:
                         print(f"[SWING] book 1d entry eval failed for {symbol} (non-fatal): {e}")
+                    try:  # B-2063 O'Neil entry-trigger cells (Part A enters here; Part B is armed for the 1h pass), LAST
+                        if not conn.execute("SELECT 1 FROM signal_state_swing WHERE symbol = ?", (symbol,)).fetchone():
+                            _b2063_daily_try_entry(conn, symbol, df, capital, risk_pct, today, fx)
+                    except Exception as e:
+                        print(f"[SWING] b2063 1d entry eval failed for {symbol} (non-fatal): {e}")
             continue
         # WIRE-NEXT: swingminrr VCP-based long tags (registry-viable ones only) take the VCP signal first; if none
         # is viable/sized the existing minervini_vcp_be3r path below runs exactly as before.
@@ -34376,6 +34645,8 @@ for _t in ONEIL_DAILY_CELLS:
     _STRATEGY_TAG_TO_REGISTRY_NAME.setdefault(_t, _t)  # B-1463: 1:1, main.py replay run 41847222200 (never merged)
 for _t in BOOK_DAILY_CELLS:
     _STRATEGY_TAG_TO_REGISTRY_NAME.setdefault(_t, _t)  # B-1896: 1:1, books 7-12 main replay rows (never merged)
+for _t in B2063_CELLS:
+    _STRATEGY_TAG_TO_REGISTRY_NAME.setdefault(_t, _t)  # B-2063: 1:1, run 7 exit-sweep rows (never merged)
 for _t in BOOK_BARS_CELLS:
     _STRATEGY_TAG_TO_REGISTRY_NAME.setdefault(_t, _t)  # B-1896 A3: 1:1, books 7-12 1h/4h main replay rows
 for _t in SHORT_SWING_TAGS:
@@ -35907,7 +36178,8 @@ def _run_long_swing_1h_pass(conn, symbols, capital, today, done_syms, fetch=None
                                 if _island_long_4h_try_entry(conn, symbol, df, capital, cfg["risk_pct"]) is None:  # B-1600 (b)
                                     if _pl1d_long_4h_try_entry(conn, symbol, df, capital, cfg["risk_pct"]) is None:  # B-1605
                                         if _island_long_1h_try_entry(conn, symbol, df, capital, cfg["risk_pct"]) is None:  # B-1600 (e)
-                                            _book_bars_try_entry(conn, symbol, df, capital, cfg["risk_pct"], fetch=fetch)  # B-1896 A3: LAST
+                                            if _book_bars_try_entry(conn, symbol, df, capital, cfg["risk_pct"], fetch=fetch) is None:  # B-1896 A3
+                                                _b2063_1h_try_entry(conn, symbol, df, capital, cfg["risk_pct"])  # B-2063 Part B: LAST
         except Exception as e:
             print(f"[SWING LONG 1h] scan failed for {symbol} (non-fatal): {e}")
 
@@ -41757,6 +42029,9 @@ _SWING_SL_RULES = {
             f"(exit also on the family state flip, close of daily bar {_c[8]})") for _t, _c in BOOK_DAILY_CELLS.items()},
     **{_t: (f"entry - {_c[6]:g}xATR14(Wilder), {'trails ' + format(_c[6], 'g') + 'xATR below the best close' if _c[7] == 'trail' else ('frozen, 2R target' if _c[7] == 'tgt2r' else 'frozen')} "
             f"(exit also on the family state flip, close of {_c[4]} bar {_c[8]})") for _t, _c in BOOK_BARS_CELLS.items()},
+    **{_t: (f"entry - {_c['k']:g}xATR14(simple mean) of the signal day, exit {_c['exit']} (book789 EXIT_SPEC; "
+            f"trails ratchet on daily closes), max hold {_c['hold']} daily bars, entry day = bar 1")
+       for _t, _c in B2063_CELLS.items()},  # B-2063
     **{_t: f"entry - {_a:g}xATR(Wilder), frozen (exit also on close<EMA13 falling, 30-bar max hold)"
        for _t, _a, _r in BRK20_LONG_SWING_CELLS},
     **{_t: f"entry - {_ISLAND_ATR_OF_TAG.get(_t, ISLAND_ATR_MULT):g}xATR(Wilder), frozen (exit also on close<EMA13 falling, 30-bar max hold)"
@@ -41899,6 +42174,8 @@ def _strategy_hold_spec(tag):
         return int(BOOK_DAILY_CELLS[tag][8]), tf
     if tag in BOOK_BARS_CELLS:
         return int(BOOK_BARS_CELLS[tag][8]), tf
+    if tag in B2063_CELLS:
+        return int(B2063_CELLS[tag]["hold"]), "1d"  # B-2063: exits run on daily bars for both parts
     if tag in GAPFADE_TAGS:
         return GAPFADE_MAX_HOLD_BARS, tf
     if tag in SWINGMINRR_TAGS:
