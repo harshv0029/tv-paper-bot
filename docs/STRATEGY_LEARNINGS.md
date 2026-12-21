@@ -3261,3 +3261,18 @@ stop on the underlying; a fixed option trail that tight measures noise, not the 
 chan_kalman/oneil longs (ADANIENT +342.50, HAL +295.50) carried it.
 Profit-booking / exit takeaway: size the single-leg option trail from the underlying's ATR (through delta), never tighter than
 a few spreads; a stop inside the bid/ask band turns a 15-hour setup into a 2-minute loss.
+
+## 2026-12-21 B-2022 daily discovery run 3: index open gap -> bought NIFTY/SENSEX option (View 6), 1,200 cells, none wired
+- Idea: NIFTY/SENSEX open with a gap vs the prior close (>= 0.3% / 0.6%); `cont` buys the option in the gap direction, `fade`
+  against it; ATM or 2 strikes OTM; entry at the 09:45 (5m/15m) or 10:15 (1h) close; same-day exit (B-2045), square-off 15:10.
+  B-1907 grid: underlying ATR(14) stop k 0.5-4.0 x exits close / 1-3R / breakeven 0.5R,1R / ATR trail at 1R / 2%,5% trail.
+  Premium on the Black-Scholes proxy, IV 0.13, 0.5% half spread each side, then the 0.8% round-trip cost on the premium return.
+- Proxy bug found first (B-2074): the calendar-clock proxy made a no-signal control (buy call AND put every day) win +11-15%
+  per trade. On a session clock (a day's theta burnt inside the 375-min session, 252-day year) the control is PFnet 0.6.
+- Result (session clock): 2-year 1h sample (n 214) is flat: best cont_g0d6 otm2 atr4d0 r2 PFnet 1.048, OOS 0.646; fade 0.99.
+  The 5m/15m fade (62 sessions, n 51) looks strong (21 cells hold IS and OOS, best fade_g0d3_w30_otm2 5m atr1d5 r1 PFnet
+  1.489 / OOS 1.522, +6.9% premium/trade) but its sample is one quarter, and the same fade an hour later fails over 2 years.
+  Not wired (B-2073): the tested exits are not View 6 exits, and the edge is not confirmed on the long sample.
+- Profit-booking / exit takeaway: an index-gap option trade lives or dies on theta; any intraday option backtest must burn the
+  day's theta inside the session, and the gap fade, if real, is an early (09:45) quick-target trade (1R, about an hour), not a
+  hold to the close.
