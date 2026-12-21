@@ -178259,7 +178259,19 @@
    "prev_state": "closed",
    "new_state": "open",
    "detail": "reason: MCX market opened (live ticks: 2 mcx symbols printed new trades today within 120s): protection pass, then queued-entry replay | {\"segment\": \"mcx\", \"calendar_open\": false, \"ticks\": {\"open\": true, \"reason\": \"2 mcx symbols printed new trades today within 120s\", \"symbols\": [\"CL=F\", \"SI=F\"], \"count\": 2, \"segment\": \"mcx\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 5.4}, \"replay\": {\"note\": \"no queued-entry engine for mcx\"}}"
+  },
+  {
+   "id": 29044,
+   "ts": 1797824709.9277854,
+   "symbol": "ABCAPITAL.NS",
+   "kotak_trading_symbol": "ABCAPITAL-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261221000013281",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs373.25",
+   "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); placed at Rs373.25 (target stop Rs373.25)"
   }
  ],
- "synced_at_utc": "2026-12-21T03:30:21Z"
+ "synced_at_utc": "2026-12-21T03:45:16Z"
 }
