@@ -179147,7 +179147,19 @@
    "prev_state": "short 3",
    "new_state": "no position",
    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 29118,
+   "ts": 1797827843.7158806,
+   "symbol": "ADANIENT.NS",
+   "kotak_trading_symbol": "ADANIENT-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 7 @ Rs2240.37",
+   "new_state": "cancel resting SL/target, then market SELL to be sent to Kotak",
+   "detail": "reason: intraday paper exit: exited_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-21T04:34:10Z"
+ "synced_at_utc": "2026-12-21T04:37:30Z"
 }
