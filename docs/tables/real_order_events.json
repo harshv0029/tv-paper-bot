@@ -179219,7 +179219,19 @@
    "prev_state": "tracked open (stale), long 3 @ Rs1702.60",
    "new_state": "cleared - Kotak already shows this closed",
    "detail": "reason: intraday paper exit: exited_stop_hit"
+  },
+  {
+   "id": 29124,
+   "ts": 1797833667.4183633,
+   "symbol": "LGEINDIA.NS",
+   "kotak_trading_symbol": "LGEINDIA-EQ",
+   "leg": "sl",
+   "event": "filled",
+   "order_id": "261221000083851",
+   "prev_state": "resting",
+   "new_state": "filled @ Rs1656.80",
+   "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=S qty=3"
   }
  ],
- "synced_at_utc": "2026-12-21T06:10:29Z"
+ "synced_at_utc": "2026-12-21T06:14:41Z"
 }
