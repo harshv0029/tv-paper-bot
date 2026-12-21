@@ -179051,7 +179051,19 @@
    "prev_state": "no live resting SL at Kotak (holdings + order book checked first)",
    "new_state": "resting SELL trigger Rs1805.20",
    "detail": "reason: a live SELL SL already covers it at Kotak (fresh order book), adopted, nothing placed"
+  },
+  {
+   "id": 29110,
+   "ts": 1797826331.6877663,
+   "symbol": "MAHABANK.NS",
+   "kotak_trading_symbol": "MAHABANK-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 41 @ Rs90.27",
+   "new_state": "cancel resting SL/target, then market SELL to be sent to Kotak",
+   "detail": "reason: news_exit: confirmed news against a long: 'fraud' reported by business-standard, economictimes; stock news score -0.229 - BCCI, state scheme accounts hit in \u20b992 cr Bank of Maharashtra cyber fraud - Business Standard"
   }
  ],
- "synced_at_utc": "2026-12-21T04:11:21Z"
+ "synced_at_utc": "2026-12-21T04:12:46Z"
 }
