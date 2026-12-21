@@ -2603,7 +2603,19 @@
    "sell_qty": 1.0,
    "sell_amt": 1609.0,
    "updated_at": 1797618373.700219
+  },
+  {
+   "day": "2026-12-21",
+   "trdsym": "ADANIENT-EQ",
+   "prod": "MIS",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 7.0,
+   "buy_amt": 15682.6,
+   "sell_qty": 0.0,
+   "sell_amt": 0.0,
+   "updated_at": 1797825455.5193677
   }
  ],
- "synced_at_utc": "2026-12-21T03:35:11Z"
+ "synced_at_utc": "2026-12-21T03:58:00Z"
 }
