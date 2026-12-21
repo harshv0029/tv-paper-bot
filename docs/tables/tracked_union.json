@@ -50,22 +50,6 @@
   },
   {
    "day": "2026-12-21",
-   "entry_order_id": "261221000079181",
-   "entry_price": 5956.0,
-   "first_seen_day": "2026-12-21",
-   "is_short": 1,
-   "kotak_trading_symbol": "HAL-EQ",
-   "opened_at": 1797825904.6751618,
-   "owner": "short",
-   "qty": 3,
-   "sl_trigger_price": 5995.5,
-   "source": "position",
-   "stop_loss": null,
-   "strategy": null,
-   "symbol": "HAL.NS"
-  },
-  {
-   "day": "2026-12-21",
    "entry_order_id": "261221000082879",
    "entry_price": 1702.6,
    "first_seen_day": "2026-12-21",
