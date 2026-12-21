@@ -41,7 +41,7 @@
       "source": "holding",
       "entry_price": 1207.5,
       "stop_loss": 1123.699951171875,
-      "sl_trigger_price": 1201.5,
+      "sl_trigger_price": 1271.6,
       "strategy": "minervini_vcp_livermore",
       "entry_order_id": "261109000519865",
       "opened_at": 1794206983.7167838,
@@ -49,5 +49,5 @@
       "first_seen_day": "2026-11-09"
     }
   ],
-  "synced_at_utc": "2026-12-18T15:36:41Z"
+  "synced_at_utc": "2026-12-21T09:53:14Z"
 }
