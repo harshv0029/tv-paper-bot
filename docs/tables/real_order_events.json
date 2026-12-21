@@ -179087,7 +179087,19 @@
    "prev_state": null,
    "new_state": "complete",
    "detail": "reason: real market SELL exit; Kotak accepted it; Kotak facts: 21-Dec-2026 09:43:19 S L qty 41 trg 0.00 status complete rejRsn --"
+  },
+  {
+   "id": 29113,
+   "ts": 1797826695.483858,
+   "symbol": "HAL.NS",
+   "kotak_trading_symbol": "HAL-EQ",
+   "leg": "sl",
+   "event": "moved",
+   "order_id": "261221000114666",
+   "prev_state": "none",
+   "new_state": "Rs5995.50",
+   "detail": "reason: stop-loss moved to follow the trailing stop"
   }
  ],
- "synced_at_utc": "2026-12-21T04:16:03Z"
+ "synced_at_utc": "2026-12-21T04:19:03Z"
 }
