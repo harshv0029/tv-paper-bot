@@ -179255,7 +179255,19 @@
    "prev_state": "no position",
    "new_state": "short 1 @ Rs163.44",
    "detail": "reason: paper short entry signal from strategy news_event__confirmed__short__1d__v1 passed the PFnet gate"
+  },
+  {
+   "id": 29127,
+   "ts": 1797836844.0765853,
+   "symbol": "BANKINDIA.NS",
+   "kotak_trading_symbol": "BANKINDIA-EQ",
+   "leg": "short_sl",
+   "event": "placed",
+   "order_id": "261221000355048",
+   "prev_state": "none",
+   "new_state": "resting BUY trigger Rs168.38",
+   "detail": "reason: resting buy-stop placed so the open short is protected"
   }
  ],
- "synced_at_utc": "2026-12-21T07:07:18Z"
+ "synced_at_utc": "2026-12-21T07:07:59Z"
 }
