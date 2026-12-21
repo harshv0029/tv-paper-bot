@@ -179471,7 +179471,19 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"news_event__confirmed__short__1d__v1\", \"opened_at\": 1797840524.5242934, \"day\": \"2026-12-21\", \"entry_price\": 88.65, \"stop_loss\": null, \"qty\": 1}}"
+  },
+  {
+   "id": 29145,
+   "ts": 1797846479.0333488,
+   "symbol": "BANKINDIA.NS",
+   "kotak_trading_symbol": "BANKINDIA-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"news_event__confirmed__short__1d__v1\", \"opened_at\": 1797836829.6916718, \"day\": \"2026-12-21\", \"entry_price\": 163.44, \"stop_loss\": null, \"qty\": 1}}"
   }
  ],
- "synced_at_utc": "2026-12-21T09:33:33Z"
+ "synced_at_utc": "2026-12-21T09:48:07Z"
 }
