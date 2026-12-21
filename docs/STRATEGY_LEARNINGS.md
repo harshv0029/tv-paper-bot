@@ -3253,3 +3253,11 @@ changing any real exit rule.
 - Profit-booking / exit takeaway: once return per held day is the yardstick, quick profit-locking exits win most cells
   (breakeven at 0.5R in 14, at 1R in 11, 3R target in 9); the wide 4 x ATR stop still leads (18 cells), so give the
   stop room but move to breakeven early.
+
+### 2026-12-21 daily review: MCX single-leg trail inside the quote noise (B-2072)
+NATGASMINI 320 PE from the 4h cup_cheat NG short (PFnet 1.879, n 11, avg hold 14.9 h) was stopped in 1.5 min for -Rs262.50:
+the leg's trail sat 0.15 (2.7%) under the fill while the quote was 5.45/5.50. The strategy's edge is measured on a 1x ATR 4h
+stop on the underlying; a fixed option trail that tight measures noise, not the setup. Day total +Rs235.44 net; the two
+chan_kalman/oneil longs (ADANIENT +342.50, HAL +295.50) carried it.
+Profit-booking / exit takeaway: size the single-leg option trail from the underlying's ATR (through delta), never tighter than
+a few spreads; a stop inside the bid/ask band turns a 15-hour setup into a 2-minute loss.
