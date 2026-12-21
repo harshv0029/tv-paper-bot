@@ -19313,8 +19313,8 @@ def _maybe_place_real_short_entry(conn, symbol: str):
     max_by_cap = math.floor(remaining_cap_inr / ltp) if ltp > 0 else 0
     max_by_capital = math.floor(real_capital_for_sizing / ltp) if ltp > 0 else 0
     qty = int(min(basis_qty, max_by_cap, max_by_capital))
-    if _news_short:
-        qty = min(qty, NEWS_REAL_QTY_CAP)  # B-1552: news shorts are capped like news longs
+    if _news_short and NEWS_REAL_QTY_CAP:
+        qty = min(qty, NEWS_REAL_QTY_CAP)  # B-1552 cap; None since B-2066 (risk-based size)
     if qty <= 0:
         _log_real_attempt(
             conn, symbol, "S", _real_qty_skip_status(max_by_capital), kotak_trading_symbol=kotak_symbol,
@@ -27313,7 +27313,9 @@ def _news_exit_real_holdings(conn, now_ts: float) -> list:
     return done
 
 
-NEWS_REAL_QTY_CAP = 1  # B-1543 (user 2026-11-10): real news buys are capped at 1 share until the user affirms a risk-based size
+NEWS_REAL_QTY_CAP = None  # B-1543 cap of 1 share lifted by B-2066 (user 2026-12-21 "Move to normal risk based sizing"): real news
+# longs and shorts are sized by the engines' own 1%-risk formula (usable = Net / CAPITAL_TRANCHES), daily cap and loss budget.
+NEWS_PAPER_QTY = 1  # B-2066: the paper news rows stay 1 share (paper P&L per share); real size comes from the risk formula
 
 
 def _news_take_paper_owner(conn, symbol: str, side: str):
@@ -27349,8 +27351,8 @@ def _news_restore_paper_owner(conn, side: str, old: dict) -> None:
 
 def _news_real_open(conn, symbol: str, direction: str, ltp: float, stop: float, now_ts: float) -> bool:
     """B-1543 (user 2026-11-10: "This news engine is one of entry criteria and skips viability rules ... uses real
-    money ... cap on qty"): a confirmed + confident GOOD-news paper open is mirrored as a REAL buy of at most
-    NEWS_REAL_QTY_CAP share through the swing engine (CNC, resting SL placed with the entry, 5-min backcheck, Upstash
+    money ... cap on qty"): a confirmed + confident GOOD-news paper open is mirrored as a REAL buy, sized by the
+    1%-risk rule (B-2066), through the swing engine (CNC, resting SL placed with the entry, 5-min backcheck, Upstash
     mirror - all the swing engine's own). The PFnet/viability gate is skipped for the news tag by the user's explicit
     override; every other gate (ALL TRADING switch, swing switch, session, cutoff, live tick, money, sector cap, daily
     loss cap, placeable SL) still applies and logs its own skipped_* status. Shorts stay paper: an overnight cash
@@ -27361,7 +27363,10 @@ def _news_real_open(conn, symbol: str, direction: str, ltp: float, stop: float, 
     if direction != "long":
         return False
     tag = NEWS_TRADE_TAGS["long"]
-    _dpmin = _dp_min_notional_block(NEWS_REAL_QTY_CAP, ltp)
+    _dp_qty = _real_swing_qty_by_risk(conn, symbol, ltp, stop) or 1  # B-2066: the DP floor on the size actually bought
+    if NEWS_REAL_QTY_CAP:
+        _dp_qty = min(_dp_qty, NEWS_REAL_QTY_CAP)
+    _dpmin = _dp_min_notional_block(_dp_qty, ltp)
     if _dpmin:  # B-1830 (user 2026-12-02 "Yes"): a news buy under the DP floor never fills; skip before any takeover
         try:
             _log_real_attempt(conn, symbol, "B", "skipped_dp_min_notional", strategy=tag, price_est=ltp,
@@ -27382,10 +27387,10 @@ def _news_real_open(conn, symbol: str, direction: str, ltp: float, stop: float, 
         conn.execute(
             "INSERT INTO signal_state_swing (symbol, strategy, entry_day, entry_price, initial_stop_loss, gap_low, qty, "
             "entry_ts, fx_to_inr) VALUES (?, ?, ?, ?, ?, NULL, ?, ?, 1.0)",
-            (symbol, tag, ist_now().strftime("%Y-%m-%d"), ltp, stop, NEWS_REAL_QTY_CAP, now_ts))
+            (symbol, tag, ist_now().strftime("%Y-%m-%d"), ltp, stop, NEWS_PAPER_QTY, now_ts))
         conn.commit()
         with _SCAN_DECISION_LOCK:
-            _maybe_place_real_swing_entry(conn, symbol, NEWS_REAL_QTY_CAP, ltp, stop, tag)
+            _maybe_place_real_swing_entry(conn, symbol, NEWS_PAPER_QTY, ltp, stop, tag)
         held = conn.execute("SELECT 1 FROM real_positions_swing WHERE symbol = ? AND strategy = ?", (symbol, tag)).fetchone()
         if held:
             conn.execute("UPDATE news_trades SET mode = 'real' WHERE symbol = ? AND direction = 'long' AND status = 'open'", (symbol,))
@@ -27414,7 +27419,7 @@ NEWS_SHORT_ENTRY_CUTOFF_MIN = 14 * 60 + 30  # B-1552: an intraday news short nee
 
 def _news_real_open_short(conn, symbol: str, ltp: float, stop: float, now_ts: float) -> bool:
     """B-1552 (user 2026-11-11 IST: "On negative news the stock should be shorting too"): confirmed + confident BAD
-    news opens a REAL intraday (MIS) short of at most NEWS_REAL_QTY_CAP share through the SHORT engine: a
+    news opens a REAL intraday (MIS) short, sized by the 1%-risk rule (B-2066), through the SHORT engine: a
     signal_state_short row carries the news tag, then _maybe_place_real_short_entry (Kotak first, every gate except
     PFnet/viability, which the news tag skips like the long side; ALL TRADING switch still applies) sells to open and
     places the resting buy-to-cover SL at the 3% stop; an SL that cannot be placed unwinds at market (no trade without
@@ -27441,7 +27446,7 @@ def _news_real_open_short(conn, symbol: str, ltp: float, stop: float, now_ts: fl
         conn.execute(
             "INSERT INTO signal_state_short (symbol, day, status, entry_price, stop_loss, initial_stop_loss, target, qty, "
             "entry_ts, fx_to_inr, interval, peak_ltp, strategy) VALUES (?, ?, 'short', ?, ?, ?, ?, ?, ?, 1.0, '5m', ?, ?)",
-            (symbol, n.strftime("%Y-%m-%d"), ltp, stop, stop, round(ltp * 0.9, 2), NEWS_REAL_QTY_CAP, now_ts, ltp, tag))
+            (symbol, n.strftime("%Y-%m-%d"), ltp, stop, stop, round(ltp * 0.9, 2), NEWS_PAPER_QTY, now_ts, ltp, tag))
         conn.commit()
         with _SCAN_DECISION_LOCK:
             _maybe_place_real_short_entry(conn, symbol)
@@ -27845,7 +27850,7 @@ def news_monitor_view(days: int = 30):
                               "entry: a NEW real entry is skipped (skipped_news_avoid) when stock news against it is confirmed "
                               "by 2+ trusted publishers, the stock score agrees, and a live tick exists",
                               "buy: good news confirmed by 2+ trusted publishers with an agreeing score and a live tick buys "
-                              f"{NEWS_REAL_QTY_CAP} real share (swing engine, 3% resting stop, viability gate skipped); sold when "
+                              "real shares sized by the 1%-risk rule (swing engine, 3% resting stop, viability gate skipped); sold when "
                               "the sentiment weakens, the news reverses, the stop hits, or after one week"],
                "pass_state": _news_pass_status(),  # B-1547
                "actionable_now": [{"symbol": k[0], "direction": k[1], **v} for k, v in list(_NEWS_ACTIONABLE.items())],
@@ -28344,6 +28349,7 @@ SCHEDULER_INTERVAL_SECONDS = 30
 # every signal decision and real order still runs one symbol at a time, so the
 # daily-loss / position caps cannot race.
 SCAN_PREFETCH_WORKERS = 8
+BAR_PREFETCH_DERIVE_15M = True  # B-2058 (user 2026-12-21 "Yes build both"): 15m frames come from the 5m download
 SCAN_PREFETCH_TIMEOUT_SECONDS = 60
 SCAN_PREFETCH_BATCH_KEYS = 48  # B-1629: keys queued per prefetch batch (6 rounds of the 8 workers), heap trimmed between
 _SCHEDULER_TICK_TIMING: dict = {"last": None, "recent": []}
@@ -28406,6 +28412,10 @@ def _prefetch_tick_ohlc_impl(symbols, period: str = "5d", interval: str = "5m",
     if not syms:
         return {"symbols": 0, "ok": 0, "failed": 0, "seconds": 0.0}
     ivs = list(intervals) if intervals else [interval]
+    # B-2058 (5m sweep 21-Dec: prefetch 119-150 s of a 300 s budget): 15m is built from the 5m frame of the same
+    # period instead of a second Yahoo download through the shared 4-slot cap.
+    derived = [iv for iv in ivs if BAR_PREFETCH_DERIVE_15M and "5m" in ivs and iv in data_fetch._DERIVE_MINUTES]
+    ivs_all, ivs = ivs, [iv for iv in ivs if iv not in derived]
     t0 = time.time()
     ok = failed = 0
     # Fixed size (not min(len(syms))): one pool for the process; ThreadPoolExecutor starts threads lazily.
@@ -28435,6 +28445,17 @@ def _prefetch_tick_ohlc_impl(symbols, period: str = "5d", interval: str = "5m",
                         ok += 1
                         if collect is not None:  # B-1419: the bar sweep pins these for its own scan (data_fetch._PINNED_FRAMES)
                             collect[key_of[f]] = (fetched_at, df)
+                        _k = key_of[f]
+                        if derived and _k[2] == "5m":
+                            for _iv in derived:  # B-2058
+                                try:
+                                    _d = data_fetch.resample_from_5m(df, _iv)
+                                    data_fetch.put_cache(_k[0], _k[1], _iv, _d, fetched_at)
+                                    if collect is not None:
+                                        collect[(_k[0], _k[1], _iv)] = (fetched_at, _d)
+                                    ok += 1
+                                except Exception:  # noqa: BLE001 - the scan then downloads it itself, as before
+                                    failed += 1
                     except Exception:  # noqa: BLE001
                         failed += 1
             except _cf.TimeoutError:
@@ -28451,7 +28472,7 @@ def _prefetch_tick_ohlc_impl(symbols, period: str = "5d", interval: str = "5m",
     finally:
         for f in futs:
             f.cancel()
-    return {"symbols": len(syms), "intervals": ivs, "ok": ok, "failed": failed, "batches": batches,
+    return {"symbols": len(syms), "intervals": ivs_all, "derived": derived, "ok": ok, "failed": failed, "batches": batches,
             "seconds": round(time.time() - t0, 2)}
 
 
@@ -32949,7 +32970,7 @@ def _maybe_place_real_swing_entry(conn, symbol, paper_qty, paper_entry_price, pa
         return  # expected default state - not logged, this isn't an "attempt"
     # B-1543 (user 2026-11-10, explicit override): the news tag skips the PFnet/viability gate; it still obeys the
     # ALL TRADING switch (checked here because that switch normally lives inside the viability verdict), buys no
-    # option leg, and is capped at NEWS_REAL_QTY_CAP shares.
+    # option leg, and is sized by the 1%-risk rule (B-2066; the 1-share cap is lifted).
     _news_tag = strategy == NEWS_TRADE_TAGS["long"]
     if _news_tag and not is_trading_enabled(conn):
         _log_real_attempt(conn, symbol, "B", "skipped_strategy_not_viable", strategy=strategy,
@@ -33104,8 +33125,8 @@ def _maybe_place_real_swing_entry(conn, symbol, paper_qty, paper_entry_price, pa
     # B-1387: size from real Kotak capital (risk formula), not the paper qty, when the stop is known.
     risk_qty = _real_swing_qty_by_risk(conn, symbol, ltp, paper_stop_loss) if paper_stop_loss else paper_qty
     qty = int(min(risk_qty, max_by_cap, max_by_capital))
-    if _news_tag:
-        qty = min(qty, NEWS_REAL_QTY_CAP)  # B-1543
+    if _news_tag and NEWS_REAL_QTY_CAP:
+        qty = min(qty, NEWS_REAL_QTY_CAP)  # B-1543 cap; None since B-2066 (risk-based size)
     _net_at_decision = get_scheduler_capital_inr()  # B-1515: the Net the sizing used (cache, same fetch)
     _size_note = _real_sizing_basis_note(ltp, paper_stop_loss, _net_at_decision, risk_qty)
     if qty <= 0:
@@ -33176,7 +33197,7 @@ def _maybe_place_real_swing_entry(conn, symbol, paper_qty, paper_entry_price, pa
                           price_est=ltp, detail=_fit_why, strategy=strategy)
         return
     _entry_reason = ((f"news entry: confirmed + confident good news ({strategy}); viability gate skipped by user override "
-                      f"2026-11-10, capped at {NEWS_REAL_QTY_CAP} share" if _news_tag else
+                      f"2026-11-10, sized by the 1%-risk rule (B-2066)" if _news_tag else
                       f"swing entry signal from strategy {strategy} passed the PFnet gate")
                      + ("" if _var is None else
                         f"; B-1500 exit variant {_var['mode']} ({_var['registry_tag']}, "
@@ -41315,7 +41336,31 @@ def strategy_viable_stack_get(full: int = 0):
                 "mirror": dict(_VIABLE_STACK_MIRROR_STATE), "live_gate": _live_entry_gate_summary(c)}
 
 
+_LIVE_GATE_CACHE: dict = {"ts": 0.0, "out": None}
+LIVE_GATE_CACHE_SECONDS = 60.0  # B-2059: the 5-min git sync and View 4 re-read it; one build per minute is plenty
+
+
 def _live_entry_gate_summary(conn) -> dict:
+    """B-2059 (watchdog 18-Dec 15:27 IST, loop lag 17.4 s inside this summary): served from a 60 s cache; the
+    build itself is _live_entry_gate_summary_build."""
+    import strategy_registry as sr
+    now = time.time()
+    try:  # a saved/rolled-back definition or a toggled switch rebuilds at once; only the counts may lag <= 60 s
+        top = conn.execute("SELECT id, label FROM strategy_viable_stack ORDER BY id DESC LIMIT 1").fetchone()
+        key = (DB_PATH, tuple(top) if top else None, bool(sr.VIABLE_STACK_ACTIVE), len(sr.VIABLE_OVERRIDES),
+               bool(is_trading_enabled(conn)))
+    except Exception:  # noqa: BLE001
+        key = None
+    hit = _LIVE_GATE_CACHE.get("out")
+    if (key is not None and hit is not None and _LIVE_GATE_CACHE.get("key") == key
+            and (now - float(_LIVE_GATE_CACHE.get("ts") or 0.0)) < LIVE_GATE_CACHE_SECONDS):
+        return hit
+    out = _live_entry_gate_summary_build(conn)
+    _LIVE_GATE_CACHE.update({"ts": now, "out": out, "key": key})
+    return out
+
+
+def _live_entry_gate_summary_build(conn) -> dict:
     """B-1370 (user 2026-10-26: "show the live viability condition on view 4, updated with latest code and
     condition"): every condition _is_strategy_viable_for_real_money checks right now, read from the running process
     (not a hardcoded copy), so View 4 always shows what the live bot is actually using."""
@@ -41365,17 +41410,26 @@ def _viability_slots_summary(conn, rejected: dict | None = None, day: str | None
     except Exception:
         pass
     out = []
+    # B-2059: resolve each rejected tag once, not once per slot (registry lookup + effective PFnet are pure Python).
+    _rej_rows = (rejected or {}).get("by_strategy", [])
+    _resolved = {}
+    for r in _rej_rows:
+        tag = r["strategy"]
+        if tag not in _resolved:
+            reg = _STRATEGY_TAG_TO_REGISTRY_NAME.get(tag)
+            strat = _registry_entry(reg) if reg else None
+            _resolved[tag] = (reg, strat, strat.metrics if strat is not None else None,
+                              _sr_effective_pfnet(strat))
     for i, sl in enumerate(slots, start=1):
         fails = {"pfnet": 0, "min_trades": 0, "max_hold": 0, "no_metrics": 0, "not_in_list": 0}
+        _names = set(sl.get("names") or [])  # B-2059: built once per slot (was rebuilt for every rejected row)
         rej = 0
-        for r in ((rejected or {}).get("by_strategy", []) if sl["enabled"] else []):  # a disabled slot judges nothing
-            reg = _STRATEGY_TAG_TO_REGISTRY_NAME.get(r["strategy"])
-            strat = _registry_entry(reg) if reg else None
-            m = strat.metrics if strat is not None else None
+        for r in (_rej_rows if sl["enabled"] else []):  # a disabled slot judges nothing
+            reg, strat, m, _pf = _resolved[r["strategy"]]
             if sl.get("criteria"):
-                ff = _slot_fail_factors(sl["criteria"], m, _sr_effective_pfnet(strat))
+                ff = _slot_fail_factors(sl["criteria"], m, _pf)
             else:
-                ff = [] if (reg and reg in set(sl.get("names") or [])) else ["not_in_list"]
+                ff = [] if (reg and reg in _names) else ["not_in_list"]
             if ff:
                 rej += r["count"]
                 for f in ff:

@@ -72,6 +72,31 @@ def cache_entry_time(symbol: str, period: str, interval: str):
     return hit[0] if hit else None
 
 
+_DERIVE_MINUTES = {"15m": 15}  # B-2058: bar sizes built from the 5m frame of the same period, not a 2nd Yahoo download
+
+
+def resample_from_5m(df5: pd.DataFrame, interval: str) -> pd.DataFrame:
+    """B-2058: an NSE `interval` frame built from a 5m frame (fetch_ohlc's shape: a Date column, then OHLCV).
+    Bars are left-labelled and anchored to midnight, so 15m bars start 09:15, 09:30, ... like Yahoo's; the last
+    (forming) bar aggregates the 5m bars seen so far, as Yahoo's forming 15m bar does."""
+    minutes = _DERIVE_MINUTES[interval]
+    d = df5.set_index("Date")
+    agg = {"Open": "first", "High": "max", "Low": "min", "Close": "last"}
+    for col in d.columns:
+        if col not in agg:
+            agg[col] = "sum" if col == "Volume" else "last"
+    out = d.resample(f"{minutes}min", label="left", closed="left", origin="start_day").agg(agg)
+    out = out.dropna(subset=["Open", "High", "Low", "Close"])
+    out.index.name = "Date"
+    return out.reset_index()
+
+
+def put_cache(symbol: str, period: str, interval: str, df: pd.DataFrame, ts: float) -> None:
+    """B-2058: store a derived frame under its own key with the source frame's fetch time (same expiry)."""
+    with _CACHE_LOCK:
+        _DATA_CACHE[(symbol, period, interval)] = (ts, df)
+
+
 def _prune_multitasking_tasks() -> int:
     """Memory leak fix (live 30-Oct-2026, ~52k dead Thread objects at 1.68 GB RSS): yf.download(threads=True) runs
     through the `multitasking` package, which appends every Thread it makes to the global config["TASKS"] list and

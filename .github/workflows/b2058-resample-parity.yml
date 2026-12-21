@@ -1,0 +1,20 @@
+name: B-2058 15m resample parity
+
+# Read-only check (user 2026-12-21 "Yes build both"): Yahoo 15m bars vs 15m built from 5m. No orders, no Render, no Kotak.
+on:
+  push:
+    branches: [claude/confident-fermi-mlqbka]
+    paths: [docs/b2058_request.json]
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -q -r requirements.txt
+      - run: python3 scripts/b2058_resample_parity.py
