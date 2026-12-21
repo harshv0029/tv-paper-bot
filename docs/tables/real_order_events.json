@@ -178919,7 +178919,19 @@
    "prev_state": "closed",
    "new_state": "open",
    "detail": "reason: NSE market opened (calendar session window): protection pass, then queued-entry replay | {\"segment\": \"nse\", \"calendar_open\": true, \"ticks\": {\"open\": true, \"reason\": \"16 nse symbols printed new trades today within 120s\", \"symbols\": [\"RELIANCE.NS\", \"SAIL.NS\", \"SBIN.NS\", \"SHRIRAMFIN.NS\", \"SUZLON.NS\", \"SWIGGY.NS\", \"TCS.NS\", \"TECHM.NS\", \"TITAN.NS\", \"TMCV.NS\"], \"count\": 16, \"segment\": \"nse\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 13.4}, \"replay\": {\"placed\": 0, \"dropped\": 51, \"requeued\": 0, \"considered\": 51}}"
+  },
+  {
+   "id": 29099,
+   "ts": 1797824866.812069,
+   "symbol": "ZYDUSLIFE.NS",
+   "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+   "leg": "sl",
+   "event": "trailed",
+   "order_id": "261221000013413",
+   "prev_state": "resting SELL trigger Rs1209.70",
+   "new_state": "resting SELL trigger Rs1271.60",
+   "detail": "reason: oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2 trail rule raised the stop from Rs1209.70 to Rs1271.60 | daily oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2 stop ratchet (modified; Kotak order book scanned first)"
   }
  ],
- "synced_at_utc": "2026-12-21T03:46:16Z"
+ "synced_at_utc": "2026-12-21T03:48:16Z"
 }
