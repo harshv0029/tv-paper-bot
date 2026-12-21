@@ -179075,7 +179075,19 @@
    "prev_state": "resting",
    "new_state": "cancelled (position exiting)",
    "detail": "reason: news_exit: confirmed news against a long: 'fraud' reported by business-standard, economictimes; stock news score -0.229 - BCCI, state scheme accounts hit in \u20b992 cr Bank of Maharashtra cyber fraud - Business Standard"
+  },
+  {
+   "id": 29112,
+   "ts": 1797826529.8474703,
+   "symbol": "MAHABANK.NS",
+   "kotak_trading_symbol": "MAHABANK-EQ",
+   "leg": "kotak",
+   "event": "kotak_order_not_in_app_log",
+   "order_id": "261221000105717",
+   "prev_state": null,
+   "new_state": "complete",
+   "detail": "reason: real market SELL exit; Kotak accepted it; Kotak facts: 21-Dec-2026 09:43:19 S L qty 41 trg 0.00 status complete rejRsn --"
   }
  ],
- "synced_at_utc": "2026-12-21T04:13:36Z"
+ "synced_at_utc": "2026-12-21T04:16:03Z"
 }
