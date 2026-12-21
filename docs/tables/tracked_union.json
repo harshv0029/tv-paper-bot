@@ -49,22 +49,6 @@
    "symbol": "BANKINDIA.NS"
   },
   {
-   "day": "2026-12-21",
-   "entry_order_id": "261221000414751",
-   "entry_price": 88.65,
-   "first_seen_day": "2026-12-21",
-   "is_short": 1,
-   "kotak_trading_symbol": "MAHABANK-EQ",
-   "opened_at": 1797840524.5242934,
-   "owner": "short",
-   "qty": 1,
-   "sl_trigger_price": 88.68,
-   "source": "position",
-   "stop_loss": null,
-   "strategy": "news_event__confirmed__short__1d__v1",
-   "symbol": "MAHABANK.NS"
-  },
-  {
    "day": "2026-11-09",
    "entry_order_id": "261109000519865",
    "entry_price": 1207.5,
