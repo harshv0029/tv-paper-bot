@@ -179351,7 +179351,19 @@
    "prev_state": null,
    "new_state": "sl_placed",
    "detail": "reason: initial protective SL retry after a failed placement | trailing SL trigger 5.4 (peak 5.55, ltp 5.55)"
+  },
+  {
+   "id": 29135,
+   "ts": 1797842122.06993,
+   "symbol": "NATGASMINI:PUT",
+   "kotak_trading_symbol": "NATGASMINI23DEC26320PE",
+   "leg": "fo_exit",
+   "event": "closed_per_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "closed_per_kotak",
+   "detail": "reason: Kotak positions show no open qty (trailing SL hit or position closed at Kotak)"
   }
  ],
- "synced_at_utc": "2026-12-21T08:34:49Z"
+ "synced_at_utc": "2026-12-21T08:35:36Z"
 }
