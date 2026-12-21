@@ -132623,7 +132623,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 743.0, \"oi_change\": 355.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:15 IST\", \"iv_pct\": 13.91, \"delta\": -0.5501, \"gamma\": 0.001307, \"theta_per_day\": -5.828, \"vega_per_vol_pt\": 8.6159, \"theta_frac\": 0.0408, \"days_to_expiry\": 8.24, \"chg15_pct\": 9.97, \"chg5_pct\": 2.15, \"score\": 5.4733, \"leverage\": 55.81}, \"index_pct\": -1.01, \"nifty_pct\": -0.53, \"rank\": 3, \"gate\": \"atmchain_v1\"}",
    "trough_price": 142.8,
    "price_path": "[[1797826363.0, 142.8]]"
+  },
+  {
+   "tag": "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm__long_opt__5m__trail5_hold30__v1",
+   "day": "2026-12-21",
+   "status": "open",
+   "contract": "MIDCPNIFTY 14550 PE 29-Dec-2026",
+   "underlying": "MIDCPNIFTY",
+   "option_type": "PE",
+   "opened_ts": 1797826395.8938632,
+   "entry_price": 142.8,
+   "peak_price": 142.8,
+   "stop_price": 135.66,
+   "last_price": 142.8,
+   "last_ts": 1797826395.8938632,
+   "entry_pchange": 24.88,
+   "open_reason": "ATM+3 MIDCPNIFTY (ATM 14475.0) best score 5.4733 of all ATM +-10 legs, 1519 contracts, index -1.01% / NIFTY -0.53%, gate atmchain_v1; OI long_buildup, IV 13.91%, delta -0.5501, theta -5.8283/day (4.1% of premium); 5m 2.15% / 15m 9.97% / 1h None%, IV vs index median 14.28%, 8.24 days to expiry, OI change 355.0 (since 09:15 IST)",
+   "close_ts": null,
+   "close_price": null,
+   "close_reason": null,
+   "gross_pct": null,
+   "net_pct": null,
+   "stop_at_exit": null,
+   "observed_exit_price": null,
+   "observed_net_pct": null,
+   "entry_meta": "{\"metrics\": {\"oi\": 743.0, \"oi_change\": 355.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:15 IST\", \"iv_pct\": 13.91, \"delta\": -0.5501, \"gamma\": 0.001307, \"theta_per_day\": -5.8283, \"vega_per_vol_pt\": 8.6157, \"theta_frac\": 0.0408, \"days_to_expiry\": 8.24, \"chg15_pct\": 9.97, \"chg5_pct\": 2.15, \"score\": 5.4733, \"leverage\": 55.81}, \"index_pct\": -1.01, \"nifty_pct\": -0.53, \"rank\": 3, \"gate\": \"atmchain_v1\"}",
+   "trough_price": 142.8,
+   "price_path": "[[1797826395.9, 142.8]]"
   }
  ],
- "synced_at_utc": "2026-12-21T04:13:24Z"
+ "synced_at_utc": "2026-12-21T04:14:08Z"
 }
