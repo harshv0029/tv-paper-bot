@@ -86,7 +86,7 @@ full file wins.
 - Ask before adding any new kill switch. There are three: equity, F&O and swing. Share one
   of them.
 - A rule that blocks or decides real entries is shown to the user before it ships. The
-  sector cap is 25% of the whole account.
+  sector cap is 50% of the whole account (B-2069, user 2026-12-21; was 25%).
 - A fired trigger is never dropped silently. It is rejected only under the viability, money
   or other-rule flags, with a logged `skipped_*`. The 1-share round-up (B-1509) is OFF since 2026-11-27 (B-1761);
   real positions exit in one order, no tranches (B-1762),

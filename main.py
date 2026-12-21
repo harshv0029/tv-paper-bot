@@ -32770,7 +32770,7 @@ def _swing_stop_below_price(stop, price):
     return stop
 
 
-SECTOR_EXPOSURE_CAP_PCT = 25.0
+SECTOR_EXPOSURE_CAP_PCT = 50.0  # B-2069 (user 2026-12-21 "Keep it 50"): was 25.0
 
 
 def _sector_cap_blocks(conn, symbol, qty, price):
