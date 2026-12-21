@@ -179303,7 +179303,43 @@
    "prev_state": "Rs91.34",
    "new_state": "Rs89.09 (modified in place)",
    "detail": "reason: trailing stop-loss tightened; same order modified, no gap without a stop (B-1737)"
+  },
+  {
+   "id": 29131,
+   "ts": 1797842004.1920478,
+   "symbol": "MAHABANK.NS",
+   "kotak_trading_symbol": "MAHABANK-EQ",
+   "leg": "sl",
+   "event": "moved",
+   "order_id": "261221000414890",
+   "prev_state": "Rs89.09",
+   "new_state": "Rs88.96 (modified in place)",
+   "detail": "reason: trailing stop-loss tightened; same order modified, no gap without a stop (B-1737)"
+  },
+  {
+   "id": 29132,
+   "ts": 1797842018.7199552,
+   "symbol": "NATGASMINI:PUT",
+   "kotak_trading_symbol": "NATGASMINI23DEC26320PE",
+   "leg": "fo_entry",
+   "event": "confirmed",
+   "order_id": "261221000438551",
+   "prev_state": null,
+   "new_state": "confirmed",
+   "detail": "reason: put bought on viable setup strategy_tag=cup_cheat__cup_cheat_3c_h6_ng__short__4h__atr1d0_t1d5r__v1 index signal on NG=F, spot 325.9 | B-1952 strike 320.0 fits budget Rs19682 = 50% of free cash Rs39365 + open legs Rs0, minus open legs; spread 0.9% (bid 5.45 ask 5.5); trailing SL follows"
+  },
+  {
+   "id": 29133,
+   "ts": 1797842019.1451235,
+   "symbol": "NATGASMINI:PUT",
+   "kotak_trading_symbol": "NATGASMINI23DEC26320PE",
+   "leg": "fo_sl",
+   "event": "sl_precheck_failed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "sl_precheck_failed",
+   "detail": "reason: initial protective SL right after entry | SL not sent: Kotak state unreadable before the SL send (order_report unreadable: {'Error': ApiException('(0)\\nReason: Server disconnected\\n')})"
   }
  ],
- "synced_at_utc": "2026-12-21T08:18:00Z"
+ "synced_at_utc": "2026-12-21T08:33:49Z"
 }
