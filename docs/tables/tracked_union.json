@@ -17,22 +17,6 @@
    "symbol": "ABCAPITAL.NS"
   },
   {
-   "day": "2026-12-21",
-   "entry_order_id": "261221000048655",
-   "entry_price": 2240.37,
-   "first_seen_day": "2026-12-21",
-   "is_short": 0,
-   "kotak_trading_symbol": "ADANIENT-EQ",
-   "opened_at": 1797825187.4905796,
-   "owner": "intraday",
-   "qty": 7,
-   "sl_trigger_price": 2188.4,
-   "source": "position",
-   "stop_loss": null,
-   "strategy": "chan_kalman__band__long__5m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2",
-   "symbol": "ADANIENT.NS"
-  },
-  {
    "day": "2026-12-17",
    "entry_order_id": "261217000018193",
    "entry_price": 1831.5,
