@@ -46,7 +46,7 @@ WIN_END = dict(L.HWINS)
 
 
 def sim(ent, risk, k_atr, e, o, h, l, c, hold, mode, cost, day_low, day_high, day_close):
-    """Net return of one long trade, or None when the hold runs past the data."""
+    """(net return, daily bars held incl. the entry bar) of one long trade, or None when the hold runs past the data."""
     last = e + hold - 1
     if last >= len(c):
         return None
@@ -55,11 +55,11 @@ def sim(ent, risk, k_atr, e, o, h, l, c, hold, mode, cost, day_low, day_high, da
     tgt = ent + tm * risk if tm is not None else None
     # entry day (rest of the day after the fill)
     if day_low is not None and day_low <= stop:
-        return (stop / ent - 1) - cost
+        return (stop / ent - 1) - cost, 1
     if tgt is not None and day_high is not None and day_high >= tgt:
-        return (tgt / ent - 1) - cost
+        return (tgt / ent - 1) - cost, 1
     if hold == 1:
-        return (day_close / ent - 1) - cost
+        return (day_close / ent - 1) - cost, 1
 
     def ratchet(stop, best, hi, cl):
         if be is not None and hi - ent >= be * risk:
@@ -74,13 +74,13 @@ def sim(ent, risk, k_atr, e, o, h, l, c, hold, mode, cost, day_low, day_high, da
     stop, best = ratchet(stop, best, day_high if day_high is not None else ent, day_close)
     for j in range(e + 1, last + 1):
         if l[j] <= stop:
-            return (min(o[j], stop) / ent - 1) - cost
+            return (min(o[j], stop) / ent - 1) - cost, j - e + 1
         if tgt is not None and h[j] >= tgt:
-            return (max(o[j], tgt) / ent - 1) - cost
+            return (max(o[j], tgt) / ent - 1) - cost, j - e + 1
         if j == last:
-            return (c[j] / ent - 1) - cost
+            return (c[j] / ent - 1) - cost, j - e + 1
         stop, best = ratchet(stop, best, h[j], c[j])
-    return (c[last] / ent - 1) - cost
+    return (c[last] / ent - 1) - cost, hold
 
 
 def run_trade(res, label, yr, ent, atr_t, e, o, h, l, c, cost, day_low, day_high, day_close):
@@ -178,20 +178,22 @@ def main():
                 run_trade(res, ("B", L.fam_name(key), kind, wn), yr, ent, atr[t], e, o, h, l, c, cost, dl, dh, c[e])
     rows = []
     for (part, fam, kind, wn, sk, mode, hold, yr), v in res.items():
-        v = np.array(v)
+        hd = np.array([x[1] for x in v], float)
+        v = np.array([x[0] for x in v], float)
         w, lo = v[v > 0].sum(), -v[v < 0].sum()
         rows.append(dict(part=part, family=fam, entry=kind, window=wn, stop=sk, exit=mode, hold=hold, year=yr,
                          n=len(v), pfnet=round(w / lo, 3) if lo else 99.0, avg_net_pct=round(v.mean() * 100, 3),
-                         win_pct=round((v > 0).mean() * 100, 1), ret_per_day_pct=round(v.mean() * 100 / hold, 4)))
+                         win_pct=round((v > 0).mean() * 100, 1), ret_per_day_pct=round(v.mean() * 100 / hold, 4),
+                         avg_hold_days=round(hd.mean(), 2), ret_per_held_day_pct=round(v.mean() * 100 / hd.mean(), 4)))
     rows.sort(key=lambda r: (r["part"], r["family"], r["entry"], r["window"], r["hold"], r["stop"], r["exit"],
                              r["year"]))
     json.dump({"ref": f"B-2063 exit sweep (2026-12-21, rs_universe={RS_UNIVERSE})", "hourly_from": h_start, "bad_price": {
         " ".join(k): n for k, n in badpx.items()}, "rows": rows},
         open(os.path.join(ROOT, "docs", "b2063_exit_sweep.json"), "w"), indent=0)
     print("rs_universe", RS_UNIVERSE, "bad_price", {" ".join(k): n for k, n in badpx.items()})
-    print("part | family | entry | window | stop | exit | hold | year | n | PFnet | avg net % | win % | ret/day %")
+    print("part | family | entry | window | stop | exit | hold | year | n | PFnet | avg net % | win % | ret/day % | avg hold days | ret/held day %")
     f = ("part", "family", "entry", "window", "stop", "exit", "hold", "year", "n", "pfnet", "avg_net_pct",
-         "win_pct", "ret_per_day_pct")
+         "win_pct", "ret_per_day_pct", "avg_hold_days", "ret_per_held_day_pct")
     for r in rows:
         if r["year"] == "all":
             print("ROW", " | ".join(str(r[x]) for x in f))
