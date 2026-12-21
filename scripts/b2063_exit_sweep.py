@@ -136,7 +136,7 @@ def main():
                         continue
                     pdh = h[t]
                     if o[e] >= pdh:
-                        if o[e] > pdh * 1.02:
+                        if kind == "pdhstop_g2" and o[e] > pdh * 1.02:
                             continue
                         ent = o[e]
                     elif h[e] >= pdh:
