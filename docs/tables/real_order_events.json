@@ -179339,7 +179339,19 @@
    "prev_state": null,
    "new_state": "sl_precheck_failed",
    "detail": "reason: initial protective SL right after entry | SL not sent: Kotak state unreadable before the SL send (order_report unreadable: {'Error': ApiException('(0)\\nReason: Server disconnected\\n')})"
+  },
+  {
+   "id": 29134,
+   "ts": 1797842034.9392655,
+   "symbol": "NATGASMINI:PUT",
+   "kotak_trading_symbol": "NATGASMINI23DEC26320PE",
+   "leg": "fo_sl",
+   "event": "sl_placed",
+   "order_id": "261221000438904",
+   "prev_state": null,
+   "new_state": "sl_placed",
+   "detail": "reason: initial protective SL retry after a failed placement | trailing SL trigger 5.4 (peak 5.55, ltp 5.55)"
   }
  ],
- "synced_at_utc": "2026-12-21T08:33:49Z"
+ "synced_at_utc": "2026-12-21T08:34:49Z"
 }
