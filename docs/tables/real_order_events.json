@@ -179267,7 +179267,19 @@
    "prev_state": "none",
    "new_state": "resting BUY trigger Rs168.38",
    "detail": "reason: resting buy-stop placed so the open short is protected"
+  },
+  {
+   "id": 29128,
+   "ts": 1797840525.584721,
+   "symbol": "MAHABANK.NS",
+   "kotak_trading_symbol": "MAHABANK-EQ",
+   "leg": "short_entry",
+   "event": "confirmed",
+   "order_id": "261221000414751",
+   "prev_state": "no position",
+   "new_state": "short 1 @ Rs88.65",
+   "detail": "reason: paper short entry signal from strategy news_event__confirmed__short__1d__v1 passed the PFnet gate"
   }
  ],
- "synced_at_utc": "2026-12-21T07:07:59Z"
+ "synced_at_utc": "2026-12-21T08:08:53Z"
 }
