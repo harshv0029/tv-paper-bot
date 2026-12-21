@@ -6561,5 +6561,93 @@
     "prev_last_alarm": null,
     "prev_first_alarm_threads": [],
     "prev_last_alarm_threads": []
+  },
+  {
+    "boot_ts": 1797823010.0069354,
+    "boot_ist": "2026-12-21 08:46:50 IST",
+    "logged_ist": "2026-12-21 09:04:34 IST",
+    "commit": "45e1cc34a7eb",
+    "cause_guess": "deploy",
+    "in_market_hours": false,
+    "prev_commit": "3e999b677e89",
+    "prev_boot_ist": "2026-12-18 14:59:18 IST",
+    "prev_last_alive_ist": "2026-12-18 23:45:47 IST",
+    "prev_uptime_min": 526.5,
+    "downtime_s_max": 205262.8,
+    "prev_rss_now_mb": 1274.0,
+    "prev_peak_rss_mb": 1590.0,
+    "prev_loop_lag_s": 0.9,
+    "prev_watchdog_alarms": 3,
+    "prev_threadpool": "0/80",
+    "prev_last_alarm": {
+      "ts": 1797588718.5689948,
+      "loop_lag_s": 0.7,
+      "rss_mb": 1535.8,
+      "threadpool": "0/80"
+    },
+    "prev_first_alarm_threads": [
+      "AnyIO worker thread: strategy_viable_stack_get:41037 > _live_entry_gate_summary:41069 > _viability_slots_summary:41111",
+      "scan-wait-sampler: _scan_wait_sampler_loop:38941",
+      "scan-prefetch_7: _prefetch_one_frame:28132 > fetch_ohlc:145",
+      "scan-prefetch_6: _prefetch_one_frame:28132 > fetch_ohlc:145",
+      "scan-prefetch_5: _prefetch_one_frame:28132 > fetch_ohlc:145",
+      "scan-prefetch_4: _prefetch_one_frame:28134 > fetch_ohlc:161",
+      "scan-prefetch_3: _prefetch_one_frame:28134 > fetch_ohlc:161",
+      "scan-prefetch_2: _prefetch_one_frame:28134 > fetch_ohlc:161"
+    ],
+    "prev_last_alarm_threads": [
+      "scan-wait-sampler: _scan_wait_sampler_loop:38941",
+      "scan-prefetch_7: _prefetch_one_frame:28132 > fetch_ohlc:145",
+      "scan-prefetch_6: _prefetch_one_frame:28132 > fetch_ohlc:140",
+      "scan-prefetch_5: _prefetch_one_frame:28132 > fetch_ohlc:145",
+      "scan-prefetch_4: _prefetch_one_frame:28132 > fetch_ohlc:145",
+      "scan-prefetch_3: _prefetch_one_frame:28132 > fetch_ohlc:145",
+      "scan-prefetch_2: _prefetch_one_frame:28132 > fetch_ohlc:140",
+      "scan-prefetch_1: _prefetch_one_frame:28132 > fetch_ohlc:140"
+    ]
+  },
+  {
+    "boot_ts": 1797847742.7465775,
+    "boot_ist": "2026-12-21 15:39:02 IST",
+    "logged_ist": "2026-12-21 15:39:47 IST",
+    "commit": "93109b4465cc",
+    "cause_guess": "deploy",
+    "in_market_hours": false,
+    "prev_commit": "45e1cc34a7eb",
+    "prev_boot_ist": "2026-12-21 08:46:50 IST",
+    "prev_last_alive_ist": "2026-12-21 15:39:20 IST",
+    "prev_uptime_min": 412.5,
+    "downtime_s_max": -17.4,
+    "prev_rss_now_mb": 1358.9,
+    "prev_peak_rss_mb": 1749.6,
+    "prev_loop_lag_s": 1.0,
+    "prev_watchdog_alarms": 25,
+    "prev_threadpool": "0/80",
+    "prev_last_alarm": {
+      "ts": 1797845200.1465602,
+      "loop_lag_s": 0.1,
+      "rss_mb": 1553.8,
+      "threadpool": "0/80"
+    },
+    "prev_first_alarm_threads": [
+      "chan-gap-select: _run:16008 > _chan_gap_build_selection:15985 > _daily:15964 > fetch_ohlc:140",
+      "scan-wait-sampler: _scan_wait_sampler_loop:38944",
+      "scan-prefetch_7: _prefetch_one_frame:28132 > fetch_ohlc:145",
+      "scan-prefetch_6: _prefetch_one_frame:28132 > fetch_ohlc:140",
+      "scan-prefetch_5: _prefetch_one_frame:28132 > fetch_ohlc:140",
+      "scan-prefetch_4: _prefetch_one_frame:28132 > fetch_ohlc:145",
+      "scan-prefetch_3: _prefetch_one_frame:28132 > fetch_ohlc:145",
+      "scan-prefetch_2: _prefetch_one_frame:28132 > fetch_ohlc:140"
+    ],
+    "prev_last_alarm_threads": [
+      "scan-wait-sampler: _scan_wait_sampler_loop:38944",
+      "scan-prefetch_7: _prefetch_one_frame:28132 > fetch_ohlc:145",
+      "scan-prefetch_6: _prefetch_one_frame:28132 > fetch_ohlc:140",
+      "scan-prefetch_5: _prefetch_one_frame:28132 > fetch_ohlc:145",
+      "scan-prefetch_4: _prefetch_one_frame:28132 > fetch_ohlc:145",
+      "scan-prefetch_3: _prefetch_one_frame:28132 > fetch_ohlc:140",
+      "scan-prefetch_2: _prefetch_one_frame:28132 > fetch_ohlc:140",
+      "scan-prefetch_1: _prefetch_one_frame:28132 > fetch_ohlc:145"
+    ]
   }
 ]
