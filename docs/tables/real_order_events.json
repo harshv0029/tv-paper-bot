@@ -179183,7 +179183,19 @@
    "prev_state": "long 7 @ Rs2240.37",
    "new_state": "closed, 7 @ Rs2289.30",
    "detail": "reason: intraday paper exit: exited_state_exit"
+  },
+  {
+   "id": 29121,
+   "ts": 1797828688.6613755,
+   "symbol": "HAL.NS",
+   "kotak_trading_symbol": "HAL-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": null, \"opened_at\": 1797825904.6751618, \"day\": \"2026-12-21\", \"entry_price\": 5956.0, \"stop_loss\": null, \"qty\": 3}}"
   }
  ],
- "synced_at_utc": "2026-12-21T04:39:23Z"
+ "synced_at_utc": "2026-12-21T04:51:37Z"
 }
