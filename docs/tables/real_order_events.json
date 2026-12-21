@@ -179375,7 +179375,19 @@
    "prev_state": "Rs88.96",
    "new_state": "Rs88.68 (modified in place)",
    "detail": "reason: trailing stop-loss tightened; same order modified, no gap without a stop (B-1737)"
+  },
+  {
+   "id": 29137,
+   "ts": 1797844407.9563665,
+   "symbol": "MAHABANK.NS",
+   "kotak_trading_symbol": "MAHABANK-EQ",
+   "leg": "sl",
+   "event": "found_dead_on_reconcile",
+   "order_id": "261221000414890",
+   "prev_state": "assumed resting",
+   "new_state": "dead at Kotak (rejected/cancelled, no fill)",
+   "detail": "reason: resting stop-loss was no longer live at Kotak; re-protecting the position | --"
   }
  ],
- "synced_at_utc": "2026-12-21T09:05:07Z"
+ "synced_at_utc": "2026-12-21T09:13:36Z"
 }
