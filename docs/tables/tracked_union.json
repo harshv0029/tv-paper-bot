@@ -33,22 +33,6 @@
    "symbol": "ADANIPORTS.NS"
   },
   {
-   "day": "2026-12-21",
-   "entry_order_id": "261221000082879",
-   "entry_price": 1702.6,
-   "first_seen_day": "2026-12-21",
-   "is_short": 0,
-   "kotak_trading_symbol": "LGEINDIA-EQ",
-   "opened_at": 1797825831.7934816,
-   "owner": "intraday",
-   "qty": 3,
-   "sl_trigger_price": 1656.8,
-   "source": "position",
-   "stop_loss": null,
-   "strategy": "chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve10d0e4_z1d0__v1",
-   "symbol": "LGEINDIA.NS"
-  },
-  {
    "day": "2026-11-09",
    "entry_order_id": "261109000519865",
    "entry_price": 1207.5,
