@@ -3223,3 +3223,10 @@ Profit-booking / exit takeaway: a sector shock is worth acting on only as an exi
 - Profit-booking / exit takeaway: the B-2014 review said 15-30 min time exits beat the trail and winners give back ~4
   points; the new variants use a 3% initial stop with the trail armed only at +1R plus a 15 or 30 min time exit, so the
   paper record will show whether arming late keeps more of the winners than trailing from the first tick.
+
+## 2026-12-18 daily review (B-2060)
+Four real entries (BSE short, INDIGO, PIDILITIND, NATGASMINI CE), net -Rs141.61 by Kotak positions. The BSE short stopped out in
+49 min; the NATGASMINI CE trail reached entry after one 0.10 tick and closed near break-even within 8 min. On a cheap MCX
+option, an unarmed trail turns every small wiggle into a scratch trade.
+Profit-booking / exit takeaway: test arming the trail at 1R on cheap option legs (paper first, as the B-2052 grid does) before
+changing any real exit rule.

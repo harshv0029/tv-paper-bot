@@ -43,6 +43,8 @@ full file wins.
   source_ref set to the working branch. Real-exit fixes are shown to the user before deploy.
 - A commit to main restarts Render (~8-11 min). Batch merges.
 - ONE production deploy per day, at 08:30 IST, outside market hours (user 2026-12-02 "Make it a discipline").
+- At most 2 production deploys per IST day, 08:30 included (user 2026-12-18, B-2056); a 3rd "deploy X" queues for the next 08:30.
+  Exempt: outage auto-deploy and a protection fix the user says to ship now.
   The user's "deploy X" queues X in `docs/DEPLOY_QUEUE.md`; the 08:30 IST scheduled task deploys the queue once.
   Outside market hours: no other deploy that day (outage auto-deploy: see the full rules file).
   During market hours (09:15-15:30 IST) the user's "deploy X" deploys RIGHT AWAY, every time (user 2026-12-03, B-1851),

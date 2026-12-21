@@ -697,6 +697,11 @@ User: "Only one movement to production during outside market hours per day / At 
   every unqueued commit that rides along). Never inside 09:05-09:35 IST (open protection): a "deploy" said then runs at
   09:35. A "deploy X" said outside market hours still queues X for the 08:30 IST task. Anything Pending in the queue
   ships with an intraday deploy and moves to Deployed.
+- AMENDED (user 2026-12-18 IST, B-2056: "Both" to "keep the restart limit to max 2 per day"): at most 2 production
+  deploys (Render restarts by deploy) per IST day, the 08:30 IST queue deploy included. A 3rd "deploy X" that day queues X
+  for the next 08:30 IST deploy instead and says so. Exempt: the render-watch outage auto-deploy (grant 2026-11-18) and a
+  real-money protection fix the user explicitly says to ship now. Why: each boot reads Upstash (B-2055: 4 deploy boots on
+  18-Dec, 227 MB of option-candle restore, the month went over pace). Count deploys from docs/DEPLOY_QUEUE.md before dispatch.
 
 ## Outage auto-deploy exception (user 2026-11-18 13:15 IST, B-1627)
 User asked for "an auto check and mitigation agent ... protects n correct the issues raised on render" and chose
