@@ -178931,7 +178931,19 @@
    "prev_state": "resting SELL trigger Rs1209.70",
    "new_state": "resting SELL trigger Rs1271.60",
    "detail": "reason: oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2 trail rule raised the stop from Rs1209.70 to Rs1271.60 | daily oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2 stop ratchet (modified; Kotak order book scanned first)"
+  },
+  {
+   "id": 29100,
+   "ts": 1797825212.2141879,
+   "symbol": "ADANIENT.NS",
+   "kotak_trading_symbol": "ADANIENT-EQ",
+   "leg": "entry",
+   "event": "confirmed",
+   "order_id": "261221000048655",
+   "prev_state": "no position",
+   "new_state": "long 7 @ Rs2240.37",
+   "detail": "reason: paper long entry signal from strategy chan_kalman__band__long__5m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2 passed the PFnet gate"
   }
  ],
- "synced_at_utc": "2026-12-21T03:48:16Z"
+ "synced_at_utc": "2026-12-21T03:53:40Z"
 }
