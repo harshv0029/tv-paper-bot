@@ -179387,7 +179387,19 @@
    "prev_state": "assumed resting",
    "new_state": "dead at Kotak (rejected/cancelled, no fill)",
    "detail": "reason: resting stop-loss was no longer live at Kotak; re-protecting the position | --"
+  },
+  {
+   "id": 29138,
+   "ts": 1797844602.1208086,
+   "symbol": "MAHABANK.NS",
+   "kotak_trading_symbol": "MAHABANK-EQ",
+   "leg": "sl",
+   "event": "filled",
+   "order_id": "261221000414890",
+   "prev_state": "resting",
+   "new_state": "filled @ Rs88.68",
+   "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=B qty=1"
   }
  ],
- "synced_at_utc": "2026-12-21T09:13:36Z"
+ "synced_at_utc": "2026-12-21T09:16:50Z"
 }
