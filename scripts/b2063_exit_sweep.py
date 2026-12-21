@@ -34,6 +34,14 @@ SETUPS = (("A", ("oneil_newhigh", "first", "long", None, "80"), "pdhstop_g2", "-
           ("B", ("oneil_pivot", "breakout", "long", 0.10, "80"), "both", "c1115"),
           ("B", ("oneil_pivot", "breakout", "long", 0.10, "80"), "pdh", "c1215"),
           ("B", ("oneil_newhigh", "first", "long", None, "80"), "both", "c1215"))
+# B-2063 run 5 (user 2026-12-21 "Wire everything that crosses pfnet >1"): RS_UNIVERSE=n200 ranks RS inside
+# main.SWING_WATCHLIST (the live swing scan's population, B-1468/B-1483 pattern) and trades only those symbols;
+# SETUPS_ALL=1 sweeps every family x entry trigger x window of run 3, not only the four that passed.
+RS_UNIVERSE = os.environ.get("RS_UNIVERSE", "full")
+if os.environ.get("SETUPS_ALL") == "1":
+    SETUPS = tuple(("A", k, kind, "-") for k in sorted(L.FAMS, key=str) for kind in ("pdhstop", "pdhstop_g2")) + \
+        tuple(("B", k, kind, wn) for k in sorted(L.FAMS, key=str) for kind in ("fh", "pdh", "both")
+              for wn, _we in L.HWINS)
 WIN_END = dict(L.HWINS)
 
 
@@ -90,7 +98,8 @@ def main():
     import main as app
     cost = app.ROUND_TRIP_COST_PCT / 100.0
     cfg = orr.CFG["1d"]
-    uni = app._load_nse_universe_from_file()
+    uni = sorted(app.SWING_WATCHLIST) if RS_UNIVERSE == "n200" else app._load_nse_universe_from_file()
+    print("RS_UNIVERSE", RS_UNIVERSE, "symbols requested", len(uni), "setups", len(SETUPS), flush=True)
     raw = L.download(uni, "5y", "1d")
     data = {}
     for s, df in raw.items():
@@ -176,10 +185,10 @@ def main():
                          win_pct=round((v > 0).mean() * 100, 1), ret_per_day_pct=round(v.mean() * 100 / hold, 4)))
     rows.sort(key=lambda r: (r["part"], r["family"], r["entry"], r["window"], r["hold"], r["stop"], r["exit"],
                              r["year"]))
-    json.dump({"ref": "B-2063 exit sweep (2026-12-21)", "hourly_from": h_start, "bad_price": {
+    json.dump({"ref": f"B-2063 exit sweep (2026-12-21, rs_universe={RS_UNIVERSE})", "hourly_from": h_start, "bad_price": {
         " ".join(k): n for k, n in badpx.items()}, "rows": rows},
         open(os.path.join(ROOT, "docs", "b2063_exit_sweep.json"), "w"), indent=0)
-    print("bad_price", {" ".join(k): n for k, n in badpx.items()})
+    print("rs_universe", RS_UNIVERSE, "bad_price", {" ".join(k): n for k, n in badpx.items()})
     print("part | family | entry | window | stop | exit | hold | year | n | PFnet | avg net % | win % | ret/day %")
     f = ("part", "family", "entry", "window", "stop", "exit", "hold", "year", "n", "pfnet", "avg_net_pct",
          "win_pct", "ret_per_day_pct")

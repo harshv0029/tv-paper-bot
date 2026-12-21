@@ -3230,3 +3230,17 @@ Four real entries (BSE short, INDIGO, PIDILITIND, NATGASMINI CE), net -Rs141.61 
 option, an unarmed trail turns every small wiggle into a scratch trade.
 Profit-booking / exit takeaway: test arming the trail at 1R on cheap option legs (paper first, as the B-2052 grid does) before
 changing any real exit rule.
+
+## 2026-12-21 B-2061/B-2062/B-2063: price levels as entry triggers on O'Neil daily swing signals
+- B-2061/B-2062 (support/resistance at previous-day high/low and the first 15m candle, standalone intraday): 5,808 cells,
+  none above pooled PFnet 1.00. Levels alone are not an edge after the 0.8% cost.
+- B-2063 (same levels used only to time the entry of a passing daily O'Neil signal), run 3 (hourly price check removed
+  4,944 bad 60m bars): a daily buy-stop at the signal day's high beats buying the next open (new high rs80, 60 d:
+  open 1.438 -> buy-stop skipping gaps >2% 1.592, n 8,908); hourly confirmation (close above first-hour high and PDH by
+  11:15) lifts pivot rs80 to 1.516 (n 270, 2025-26 only). Plain next-open entry on 60m data: 0.84-0.98.
+- Exit sweep (run 50723368048, B-1907 set): the widest stop won every setup (4 x ATR); new high rs80 buy-stop 1.691
+  n 8,932, every year 2024-26 above 1.1 with a 60-day hold, but 2026 drops to 0.79 with a 20-day hold.
+- Caveat: rs80 ranked across the full NSE list; the live swing scan ranks inside its 202-symbol watchlist (B-1468).
+  Run 5 re-tests every family x trigger with RS_UNIVERSE=n200 before anything is wired.
+- Profit-booking / exit takeaway: on these breakouts give the trade room (4 x ATR stop) and time (60 days); tight stops,
+  breakeven moves and short holds all cut PFnet. A 3R target only helps the hourly-confirmed pivot entries.
