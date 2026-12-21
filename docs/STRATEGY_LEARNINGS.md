@@ -3244,3 +3244,12 @@ changing any real exit rule.
   Run 5 re-tests every family x trigger with RS_UNIVERSE=n200 before anything is wired.
 - Profit-booking / exit takeaway: on these breakouts give the trade room (4 x ATR stop) and time (60 days); tight stops,
   breakeven moves and short holds all cut PFnet. A 3R target only helps the hourly-confirmed pivot entries.
+
+## 2026-12-21 B-2063 runs 5-7: exit sweep and wiring of O'Neil entry-trigger cells
+- Run 5 (n200 RS universe) had a gap-skip bug (applied to both daily kinds); run 6 fixed it: all 12 Part A daily cells
+  pass, PFnet 2.08-5.42; the 2% gap skip changes little. Run 7 added average hold and return per held day.
+- Wired 62 cells (one best exit per setup, 1 < PF < 99): 12 daily, 50 hourly. Hold caps 20 (38 cells) or 60 days (24).
+  Best return per held day: hourly flatbase breakouts (1.15-1.61%/day), but on small samples (n 2-14); watch them.
+- Profit-booking / exit takeaway: once return per held day is the yardstick, quick profit-locking exits win most cells
+  (breakeven at 0.5R in 14, at 1R in 11, 3R target in 9); the wide 4 x ATR stop still leads (18 cells), so give the
+  stop room but move to breakeven early.

@@ -14,7 +14,7 @@ Total rows: 1815 | closed: 1260 | not closed: 555
 | OPEN | 134 |
 | PARTIAL | 78 |
 | BLOCKED | 57 |
-| BUILT | 40 |
+| BUILT | 41 |
 | P1 | 39 |
 | P2 | 38 |
 | DONE-MERGED | 22 |
@@ -66,7 +66,6 @@ Total rows: 1815 | closed: 1260 | not closed: 555
 | NSE | 1 |
 | SCHEDULED | 1 |
 | B-1807 | 1 |
-| LEVELS | 1 |
 
 ## Counts by priority (all rows / not closed)
 
@@ -501,7 +500,7 @@ Total rows: 1815 | closed: 1260 | not closed: 555
 | B-1960 | P? | DEPLOYED | 2026-12-10 13:30 IST, user: "We can't afford this delay / Each buy is delayed by about 6 minutes", then cho... | owed, awaiting, waiting |
 | B-2061 | P? | S | 2026-12-19 IST | owed |
 | B-2062 | P? | S | 2026-12-19 IST | owed |
-| B-2063 | P? | LEVELS | 2026-12-19 IST | owed |
+| B-2063 | P? | BUILT | 2026-12-19 IST | owed |
 
 ## research-queue (146)
 
