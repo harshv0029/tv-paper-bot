@@ -178979,7 +178979,43 @@
    "prev_state": "no position",
    "new_state": "long 3 @ Rs1702.60",
    "detail": "reason: paper long entry signal from strategy chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve10d0e4_z1d0__v1 passed the PFnet gate"
+  },
+  {
+   "id": 29104,
+   "ts": 1797825847.2658486,
+   "symbol": "LGEINDIA.NS",
+   "kotak_trading_symbol": "LGEINDIA-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261221000083851",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs1656.80",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+   "id": 29105,
+   "ts": 1797825864.537711,
+   "symbol": "MAHABANK.NS",
+   "kotak_trading_symbol": "MAHABANK-EQ",
+   "leg": "entry",
+   "event": "confirmed",
+   "order_id": "261221000084681",
+   "prev_state": "no position",
+   "new_state": "long 41 @ Rs90.27",
+   "detail": "reason: paper long entry signal from strategy chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve10d0e4_z1d0__v1 passed the PFnet gate"
+  },
+  {
+   "id": 29106,
+   "ts": 1797825876.3465805,
+   "symbol": "MAHABANK.NS",
+   "kotak_trading_symbol": "MAHABANK-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261221000085183",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs86.89",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
   }
  ],
- "synced_at_utc": "2026-12-21T04:04:06Z"
+ "synced_at_utc": "2026-12-21T04:05:02Z"
 }
