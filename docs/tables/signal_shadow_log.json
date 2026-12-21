@@ -309858,7 +309858,117 @@
       "taken": 0,
       "reason": "option entry: strategy below PFnet floor",
       "hard_gate": 1
+    },
+    {
+      "id": 28170,
+      "ts": 1797848881.9041286,
+      "day": "2026-12-21",
+      "strategy_tag": "cup_cheat__cup_cheat_3c_h6_ng__short__4h__atr1d0_t1d5r__v1",
+      "symbol": "NG=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28171,
+      "ts": 1797848980.7021322,
+      "day": "2026-12-21",
+      "strategy_tag": "envelope__fade_ng__long__4h__atr2d5_t3r__v1",
+      "symbol": "NG=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28172,
+      "ts": 1797848985.5318515,
+      "day": "2026-12-21",
+      "strategy_tag": "book_afml_cusum__rev_2_0_ng__long__4h__atr4d0_base__v1",
+      "symbol": "NG=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28173,
+      "ts": 1797848987.8191216,
+      "day": "2026-12-21",
+      "strategy_tag": "volume_profile_poc__poc_si__long__1d__atr4d0_t1r__v1",
+      "symbol": "SI=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28174,
+      "ts": 1797856405.2862053,
+      "day": "2026-12-21",
+      "strategy_tag": "elder_b3__div_class_mr_kb_oscmacdh_gc__long__4h__atr4d0_t3r__v1",
+      "symbol": "GC=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28175,
+      "ts": 1797856405.5944366,
+      "day": "2026-12-21",
+      "strategy_tag": "chan_shape__mom_mr_hold10_ng__long__4h__atr4d0_t2r__v1",
+      "symbol": "NG=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28176,
+      "ts": 1797856407.52645,
+      "day": "2026-12-21",
+      "strategy_tag": "macddiv__hist_any_w5_ng__long__1h__atr4d0_base__v1",
+      "symbol": "NG=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28177,
+      "ts": 1797856407.9746013,
+      "day": "2026-12-21",
+      "strategy_tag": "elder_b3__div_class_mr_kb_oscrsi_gc__long__4h__atr4d0_t3r__v1",
+      "symbol": "GC=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28178,
+      "ts": 1797870766.7615383,
+      "day": "2026-12-21",
+      "strategy_tag": "book_dp_sweep_reclaim__swp_10_gc__long__4h__atr4d0_be0d5r__v1",
+      "symbol": "GC=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28179,
+      "ts": 1797870766.9925325,
+      "day": "2026-12-21",
+      "strategy_tag": "book_dp_sweep_reclaim__swp_10_si__long__4h__atr4d0_be0d5r__v1",
+      "symbol": "SI=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
     }
   ],
-  "synced_at_utc": "2026-12-18T08:58:59Z"
+  "synced_at_utc": "2026-12-21T19:33:09Z"
 }
