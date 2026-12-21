@@ -179123,7 +179123,31 @@
    "prev_state": "short 3",
    "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 29116,
+   "ts": 1797827583.6813664,
+   "symbol": "HAL.NS",
+   "kotak_trading_symbol": "HAL-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261221000114666",
+   "prev_state": "resting",
+   "new_state": "cancelled (position covering)",
+   "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 29117,
+   "ts": 1797827588.7021797,
+   "symbol": "HAL.NS",
+   "kotak_trading_symbol": "HAL-EQ",
+   "leg": "short_cover",
+   "event": "confirmed",
+   "order_id": "261221000143656",
+   "prev_state": "short 3",
+   "new_state": "no position",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-21T04:33:26Z"
+ "synced_at_utc": "2026-12-21T04:34:10Z"
 }
