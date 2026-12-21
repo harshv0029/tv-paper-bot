@@ -56,11 +56,7 @@ def dte(name, ts):
     if ts > end:
         exp = exp + dt.timedelta(days=7)
         end = dt.datetime.combine(exp, dt.time(15, 30))
-    left_today = max((dt.datetime.combine(d, dt.time(15, 30)) - ts).total_seconds() / 60.0, 0.0) / SESSION_MIN
-    full = sum(1 for j in range(1, (exp - d).days + 1) if (d + dt.timedelta(days=j)).weekday() < 5)
-    if exp == d:
-        full = 0
-    return max((left_today + full) * TD, 5.0 / 1440.0)
+    return P.session_days_to_expiry(ts, exp)  # B-2074 shared session clock
 
 
 def load(tf, fn):

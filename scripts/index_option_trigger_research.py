@@ -87,7 +87,31 @@ def resample_4h(df):
                  Close=("Close", "last"), Volume=("Volume", "sum")).reset_index(drop=True)
 
 
+def fetch_local(symbol, interval):
+    """B-2074: the repo's own index archive (docs/intraday/proxy/<tf>/_NSEI|_BSESN, UTC bars) in fetch()'s shape, for
+    sessions where Yahoo is unreachable. None when the symbol/interval is not archived (e.g. ^NSEBANK)."""
+    import gzip
+    import datetime as _dt
+    src = "1h" if interval == "4h" else interval
+    fn = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "intraday", "proxy", src,
+                      symbol.replace("^", "_") + ".csv.gz")
+    if not os.path.exists(fn):
+        return None
+    rows = []
+    with gzip.open(fn, "rt") as f:
+        next(f)
+        for ln in f:
+            p = ln.strip().split(",")
+            t = _dt.datetime.strptime(p[0][:16], "%Y-%m-%dT%H:%M") + _dt.timedelta(hours=5, minutes=30)
+            rows.append((t.strftime("%Y-%m-%d %H:%M:00+05:30"), *map(float, p[1:6])))
+    df = pd.DataFrame(rows, columns=["Date", "Open", "High", "Low", "Close", "Volume"])
+    df = df[(df[["Open", "High", "Low", "Close"]] > 0).all(axis=1)].reset_index(drop=True)
+    return resample_4h(df) if interval == "4h" else df
+
+
 def fetch(symbol, interval):
+    if os.environ.get("INDEX_LOCAL") == "1":
+        return fetch_local(symbol, interval)
     import yfinance as yf
     src = "1h" if interval == "4h" else interval
     df = _norm(yf.Ticker(symbol).history(period=PERIOD[interval], interval=src, auto_adjust=False))

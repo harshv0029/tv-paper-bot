@@ -3276,3 +3276,13 @@ a few spreads; a stop inside the bid/ask band turns a 15-hour setup into a 2-min
 - Profit-booking / exit takeaway: an index-gap option trade lives or dies on theta; any intraday option backtest must burn the
   day's theta inside the session, and the gap fade, if real, is an early (09:45) quick-target trade (1R, about an hour), not a
   hold to the close.
+
+## 2026-12-21 B-2074 option premium proxy on the session clock: earlier intraday option passes were inflated
+- Fix: the Black-Scholes premium proxy now burns a trading day's theta inside the 375-minute session (252-day year);
+  it used to spread it over 24 h, so an intraday hold paid about a quarter of the real decay.
+- Re-run of the B-1746 index replays (constant IV 0.13, India VIX unreachable from this session; BANKNIFTY not archived):
+  2-year 1h cells above 1.00 fell from 254 to 107 of 300 (median PFnet 1.673 -> 0.894); 5m/15m from 387 to 332 of 600
+  (median 1.475 -> 1.079). The live B-1746 paper cells still pass pooled: orb3 long 2.77 -> 1.33 (NIFTY alone 1.00),
+  ema9x21 short put 3.03 -> 1.30.
+- Profit-booking / exit takeaway: a bought option held intraday must earn more than a full trading day's theta, not a
+  quarter of it; quick exits (30-60 min) after a trigger matter more than the trail width, and NIFTY ORB calls are break-even.

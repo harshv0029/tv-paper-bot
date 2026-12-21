@@ -21,6 +21,14 @@ TRADING_DAYS_PER_YEAR = 365.0   # calendar-day convention for T (theta bleeds on
 DEFAULT_RATE = 0.065
 DEFAULT_IV = 0.15               # assumption, e.g. NIFTY ~ 12-18%
 MIN_T_YEARS = 1.0 / (365.0 * 24 * 12)   # floor at ~5 minutes to avoid div-by-zero at expiry
+# B-2074 (user 2026-12-21 "Yes fix that and re run"): session clock. Real premiums lose a trading day's theta inside
+# the 375-minute session (overnight/weekend decay is priced in by the open), so an intraday hold must burn
+# bar_minutes / SESSION_MINUTES of a trading day per bar, not bar_minutes / 1440 of a calendar day. The old calendar
+# clock let a no-signal "buy call AND put every day" control win +11-15%/trade on 2 years of 1h NIFTY/SENSEX.
+# Days are kept in the module's calendar-day unit (bs_price divides by 365): one trading day = 365/252 of them.
+SESSION_MINUTES = 375.0
+TRADING_DAYS = 252.0
+CAL_PER_TRADING_DAY = 365.0 / TRADING_DAYS
 
 
 def _ncdf(x: float) -> float:
@@ -84,10 +92,37 @@ def round_trip_cost(entry_premium: float, exit_premium: float, lot_qty: int, cos
     return spread + other + stt + 2 * cost.brokerage_per_order
 
 
+def session_days_to_expiry(ts, expiry_date, close_hhmm=(15, 30), session_start=(9, 15), holidays=()) -> float:
+    """B-2074: time to expiry on the session clock, in the module's day unit. ts is a naive IST datetime inside or
+    before a session; expiry_date the expiry's date. Counts the unexpired part of today's session plus each full
+    weekday session (holidays excluded) after today up to and including expiry day."""
+    import datetime as _dt
+    d = ts.date()
+    close = _dt.datetime.combine(d, _dt.time(*close_hhmm))
+    start = _dt.datetime.combine(d, _dt.time(*session_start))
+    left = max(min((close - max(ts, start)).total_seconds() / 60.0, SESSION_MINUTES), 0.0) / SESSION_MINUTES
+    full = 0
+    k = d + _dt.timedelta(days=1)
+    while k <= expiry_date:
+        if k.weekday() < 5 and k not in holidays:
+            full += 1
+        k += _dt.timedelta(days=1)
+    return max((left + full) * CAL_PER_TRADING_DAY, 5.0 / 1440.0)
+
+
 def premium_series(spots, days_to_expiry_at_start: float, strike: float, right: str = "call",
-                   iv: float = DEFAULT_IV, bar_minutes: float = 5.0, rate: float = DEFAULT_RATE) -> list:
-    """Premium per bar for fixed strike/IV as expiry approaches (theta decay included)."""
-    step_days = bar_minutes / (60.0 * 24.0)
+                   iv: float = DEFAULT_IV, bar_minutes: float = 5.0, rate: float = DEFAULT_RATE,
+                   clock: str = "session") -> list:
+    """Premium per bar for fixed strike/IV as expiry approaches (theta decay included).
+    clock="session" (default, B-2074): days_to_expiry_at_start must be on the session clock
+    (session_days_to_expiry); each bar burns bar_minutes / SESSION_MINUTES of a trading day.
+    clock="calendar": the pre-B-2074 behaviour, kept only to reproduce old results."""
+    if clock == "calendar":
+        step_days = bar_minutes / (60.0 * 24.0)
+    elif clock == "session":
+        step_days = bar_minutes / SESSION_MINUTES * CAL_PER_TRADING_DAY
+    else:
+        raise ValueError("clock must be 'session' or 'calendar'")
     return [bs_price(s, strike, days_to_expiry_at_start - i * step_days, iv, right, rate)
             for i, s in enumerate(spots)]
 
@@ -95,7 +130,7 @@ def premium_series(spots, days_to_expiry_at_start: float, strike: float, right: 
 def simulate_long_option_trade(spots, days_to_expiry_at_start: float, strike_step: float, right: str = "call",
                                otm_steps: int = 0, iv: float = DEFAULT_IV, lot_qty: int = 1,
                                initial_stop_pct: float = 3.0, trail_arm_pct: float = 1.0, trail_pct: float = 1.0,
-                               bar_minutes: float = 5.0, cost: CostModel = CostModel()) -> dict:
+                               bar_minutes: float = 5.0, cost: CostModel = CostModel(), clock: str = "session") -> dict:
     """Enter at bar 0 on the underlying path `spots`; manage with the live engine's trailing-SL SHAPE
     (initial stop below entry, trail arms once up trail_arm_pct, then peak - trail_pct), exit at the
     stop or the last bar. Mirrors main.FO_OPTION_* semantics only as a model; the constants are
@@ -104,7 +139,7 @@ def simulate_long_option_trade(spots, days_to_expiry_at_start: float, strike_ste
     if len(spots) < 2:
         raise ValueError("need at least two bars")
     strike = strike_for(spots[0], strike_step, right, otm_steps)
-    prem = premium_series(spots, days_to_expiry_at_start, strike, right, iv, bar_minutes)
+    prem = premium_series(spots, days_to_expiry_at_start, strike, right, iv, bar_minutes, clock=clock)
     half = (cost.half_spread_pct / 100.0)
     entry = prem[0] * (1 + half)             # pay the half spread on the way in
     stop = entry * (1 - initial_stop_pct / 100.0)

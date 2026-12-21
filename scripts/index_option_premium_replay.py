@@ -44,7 +44,8 @@ COST_08 = 0.8
 
 
 def days_to_expiry(ts, weekday, weekly):
-    """Calendar days (fractional, to 15:30 IST expiry) from bar time ts to the next expiry. Holidays ignored."""
+    """B-2074: SESSION-clock days (P.session_days_to_expiry) from bar time ts to the next expiry; was calendar days,
+    which under-burnt intraday theta. Holidays ignored."""
     d = ts.date()
     if weekly:
         ahead = (weekday - d.weekday()) % 7
@@ -61,7 +62,7 @@ def days_to_expiry(ts, weekday, weekly):
     now = dt.datetime.combine(d, ts.time())
     if now > expiry_close:  # after the close on expiry day: next cycle
         return days_to_expiry(pd.Timestamp(now + dt.timedelta(days=1)).replace(hour=9, minute=15), weekday, weekly)
-    return max((expiry_close - now).total_seconds() / 86400.0, 5.0 / 1440.0)
+    return P.session_days_to_expiry(now, exp)
 
 
 def signals(main, frame, sym, tf):
