@@ -6,12 +6,11 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
-| B-2055 Upstash lean boot restore + closed-day write pause permanent (Upstash-only; no trading logic) | 05f18afde | 2026-12-18 15:44 IST | No |
-| B-2057 View 6 per-variant timing on /scan-sla (diagnostics only) | 94bfc3019 | 2026-12-18 18:31 IST | No |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
 |---|---|---|---|
+| B-2055 Upstash lean mode permanent + B-2057 /scan-sla per-variant timing | 05f18afde 94bfc3019 (live 45e1cc34a7eb) | 50719281784 (08:30 IST daily task, dispatched 08:40 IST; suite 4987 passed) | 2026-12-21 08:46:50 IST; lean_mode true, Upstash ok 09:04 IST (off-hours boot defers slot to the open) |
 | B-2042 MCX cell hold times (620/1004 MCX cells pass View 1) + /fo-entry-diagnosis ?day= | cbe1f490c 4379adf75 (branch b44c556d0, live bbad8d1b35b9) | 50215445202 (dispatched 08:43 IST, user "Do it right now") | 2026-12-18 08:49:44 IST |
 | B-2005 Upstash compression (viable stack + option candle chunks) | 5dad2d717 (main d74e8c793) | 49455031043 (user 'Deploy now' 15-Dec 08:56 IST; suite had 1 order-dependent failure, B-2015, fix later per user) | 2026-12-15 09:00:33 IST; upstash_ok true, rss 52.6%, unprotected [] at 09:04 IST |
 | B-1971 /fno-tape MGET fill + journal previous session; B-1968 step 1 wait sampler | 21c3d54ce | 2026-12-14 10:33 IST user "Deploy" (market hours: right away) | run 49216573332 | 10:39:39 (live dc6f4cd423fd) |
