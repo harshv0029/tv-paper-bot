@@ -179771,7 +179771,19 @@
    "prev_state": "no position",
    "new_state": "long 45 @ Rs180.22",
    "detail": "reason: paper long entry signal from strategy chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve1d0e4_z2d0__v1 passed the PFnet gate"
+  },
+  {
+   "id": 29280,
+   "ts": 1797912191.8263395,
+   "symbol": "GAIL.NS",
+   "kotak_trading_symbol": "GAIL-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261222000098722",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs176.73",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
   }
  ],
- "synced_at_utc": "2026-12-22T04:03:20Z"
+ "synced_at_utc": "2026-12-22T04:04:19Z"
 }
