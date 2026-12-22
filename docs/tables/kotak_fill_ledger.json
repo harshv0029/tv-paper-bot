@@ -2675,7 +2675,19 @@
    "sell_qty": 1750.0,
    "sell_amt": 9450.0,
    "updated_at": 1797877552.1616592
+  },
+  {
+   "day": "2026-12-22",
+   "trdsym": "ICICIGI-EQ",
+   "prod": "CNC",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 3.0,
+   "buy_amt": 4932.6,
+   "sell_qty": 0.0,
+   "sell_amt": 0.0,
+   "updated_at": 1797911408.5231686
   }
  ],
- "synced_at_utc": "2026-12-21T18:26:17Z"
+ "synced_at_utc": "2026-12-22T03:50:24Z"
 }
