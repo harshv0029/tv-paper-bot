@@ -3393,3 +3393,9 @@ Profit-booking / exit takeaway: a trail only limits a loss once the broker holds
 - Account check at Rs43,611 free cash (1% risk of half, Rs4,720 minimum, 2-3 open trades, random choice on crowded days): the widest usable stop is about 4.6%. Cells above 1: 0 of 3,680 for the 55-day signal, 1 of 3,680 on every check for the 20-day signal, 0 for the washout. Not wired for real.
 - Lesson: pooled PFnet can come from a few crowded days (10 days hold 162 of 623 trades) that a small account cannot take in full. Check every real-money candidate on trades the account can size. The first suggestion (1.5 ATR, 1R, 5 days, 1.28) fell to 0.66 on that check.
 - Profit-booking / exit takeaway: this dip-buy needs a wide stop (6% or more) and about 10 days; arm any trail only after 0.5R to 1R of profit.
+
+2026-12-22 B-2168 what is not wired for real money (first list)
+- 11,358 unwired settings have PFnet above 1 with 50+ trades, but most repeat rules that are already wired. Only 31 share families have no wired version.
+- Lesson: one high number is not evidence. osc div_class 1d (3 ATR) shows 2.433 in one run and 0.958 in the run a day earlier; its neighbours lose. Compare a setting with its earlier run and its sibling stops before wiring.
+- Real size: 12 stocks carried a 2% risk setting from a September paper sweep; real size is now capped at 1% (B-2169, built, not deployed).
+- Profit-booking / exit takeaway: none new; choose exits after the main.py replay of each family.
