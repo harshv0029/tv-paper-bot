@@ -3327,3 +3327,8 @@ BANKINDIA news short: strategy stop 160.84, Kotak stop stuck at 165.17 for 3 h, 
 every stop move without a log line. MAHABANK short (85 @84.72) got its tighter stop (84.93) about 9 min after entry and
 closed there: -Rs17.85 before charges; at the first stop (87.27) it would have been about -Rs217.
 Profit-booking / exit takeaway: a trail only limits a loss once the broker holds it; send it in the same pass and only ever tighten.
+
+### 2026-12-22 IST: books 1-12 re-check, what is left to wire (B-2106)
+- Books 7-12 intraday cells (1m/5m/15m) with both halves n >= 50 and PFnet > 1 pooled, in-sample and out-of-sample: 1,178 at 0.10% cost, 302 at 0.20%, 0 at 0.35%. The whole intraday edge is a cost assumption, so slippage decides it.
+- Only 15m shorts keep a margin at 0.20%: chan2_vr_regime vr 1.34, afml_ffd revert 1.20, ltcm_relval converge 1.17. Long swing cells (1h/4h/1d) hold at 0.8% too and are already wired.
+- Profit-booking / exit takeaway: on these shorts the 4-ATR stop with a 1R target (or ATR trail) earns the most per trade (0.34-0.40% gross); tight 0.5-ATR stops look better at 0.10% cost and fail at 0.20%.
