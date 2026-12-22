@@ -3286,3 +3286,18 @@ a few spreads; a stop inside the bid/ask band turns a 15-hour setup into a 2-min
   ema9x21 short put 3.03 -> 1.30.
 - Profit-booking / exit takeaway: a bought option held intraday must earn more than a full trading day's theta, not a
   quarter of it; quick exits (30-60 min) after a trigger matter more than the trail width, and NIFTY ORB calls are break-even.
+
+## 2026-12-21 B-2075..B-2081: IV / VIX / Greeks families for Views 5-9 (premium proxy, IV = prior-day India VIX)
+- Data: 245 days of India VIX (NSE Bhavcopy MCP, saved to docs/intraday/proxy/1d/india_vix.csv); NIFTY/SENSEX 5m/15m
+  (2026-09-21..12-18) and 1h (2025-12-23..12-18); stock 5m archive for View 5. Live close 21-Dec: VIX 13.62 (low third of
+  its 1-year 8.72-28.91 range). Web sources gave only rules of thumb (expiry-day selling after 09:45 with VIX < 14-15).
+- Bias check: flipping every F2/F5 trigger's direction drops the median PFnet to 0.30, so the passing option cells are
+  direction edge, not a premium-proxy artefact.
+- What helped: VIX < 15 before buying options (median 1.20 vs 0.92 ungated); debit spreads over naked buys (1.10 vs 0.92);
+  VIX-divergence gate on index futures (1.14 vs 1.03); condors over flies on expiry day (2.05-2.74 vs 0.74).
+- What did not: IV < realised vol as a buy gate (0.87); VIX falling as a buy gate (0.68); stock gaps as a news proxy (0 of
+  800); View 6's 3% premium exits on the index gap fade (B-2073 best 0.84); any hedge on an intraday future (0.41-0.72).
+- Profit-booking / exit takeaway: buy premium only when it is cheap (VIX < 15) and cap the theta with a sold strike two
+  steps out; R-based exits (r1-r2) on the underlying beat tight premium trails; short premium on expiry day takes 50% of
+  the credit and leaves, and its proxy result needs a real paper record before anyone trusts it.
+- 2026-12-22 05:05 IST weekly context review (B-2082): save any large MCP fetch (e.g. 12-month index history, ~25k tokens) to a repo CSV on first use and read the file afterwards; keep CLAUDE.md lines one-liners that point to the full rules file. Profit-booking / exit takeaway: none (process entry).

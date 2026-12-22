@@ -11,7 +11,8 @@ import strategy_registry as sr
 _DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "backtest_data")
 _FNS = ("b2022_secshock_5m_20261216.json",  # run 1: sector-shock proxy
         "b2022_ortrap_5m15m_20261217.json",  # run 2 (2026-12-17): failed opening-range breakout
-        "b2022_idxgap_opt_20261221.json")  # run 3 (2026-12-21): index gap -> bought option (premium proxy), not wired
+        "b2022_idxgap_opt_20261221.json",  # run 3 (2026-12-21): index gap -> bought option (premium proxy), not wired
+        "b2075_iv_families_20261221.json")  # B-2075..B-2081 (user 2026-12-21): IV / VIX / Greeks families, Views 5-9, not wired
 
 
 def build():
@@ -34,6 +35,9 @@ def _build_one(fn, seen):
             if name in seen:
                 continue
             seen.add(name)
+            if "family" in r:
+                out.append(_b2075_def(r, ref))
+                continue
             opt = name.startswith("idxgap_opt__")
             cat = (sr.TradeCategory.OPTIONS if opt else
                    sr.TradeCategory.SHORT_SELL if r["dir"] == "short" else sr.TradeCategory.BUY)
@@ -57,3 +61,33 @@ def _build_one(fn, seen):
         except Exception:
             continue
     return out
+
+
+# B-2075..B-2081 families (scripts/b2075_iv_families.py): family -> (category, asset class, backlog row, View)
+_B2075 = {
+    "news_ivgate": (sr.TradeCategory.BIDIRECTIONAL, sr.AssetClass.EQUITY_INTRADAY, "B-2075", 5),
+    "gamma": (sr.TradeCategory.OPTIONS, sr.AssetClass.OPTIONS, "B-2076", 6),
+    "gap_v6x": (sr.TradeCategory.OPTIONS, sr.AssetClass.OPTIONS, "B-2077", 6),
+    "condor": (sr.TradeCategory.OPTIONS_MULTI, sr.AssetClass.OPTIONS, "B-2078", 7),
+    "debit": (sr.TradeCategory.OPTIONS_MULTI, sr.AssetClass.OPTIONS, "B-2079", 7),
+    "fut_vixdiv": (sr.TradeCategory.FUTURES, sr.AssetClass.FUTURES, "B-2080", 8),
+    "fut_hedge_iv": (sr.TradeCategory.FUTURES, sr.AssetClass.FUTURES, "B-2081", 9),
+}
+
+
+def _b2075_def(r, ref):
+    cat, asset, row, view = _B2075[r["family"]]
+    uni = ("372-symbol 5m archive, stock open gap as the news proxy" if view == 5 else
+           "NIFTY+SENSEX premium proxy (session-clock BS, IV = prior-day India VIX)")
+    return sr.StrategyDef(
+        name=r["tag"], asset_class=asset, categories=(cat,), timeframe=r.get("tf", "5m"),
+        status=sr.StrategyStatus.RESEARCH, entry_fn=None,
+        metrics=sr.Metrics(pfnet=float(r["pfnet"]), pfgross=None, win_rate_pct=float(r["win_pct"]),
+                           n_trades=int(r["n"]), avg_held_hrs=None, avg_held_bars=None,
+                           avg_held_raw_unit="", universe=uni, run_ref=ref),
+        source=f"scripts/b2075_iv_families.py ({row})",
+        evidence=f"{ref}: PFnet {r['pfnet']}, OOS {r.get('pfnet_oos')} (n_oos {r.get('n_oos')}), "
+                 f"avg net {r['avg_net_pct']}%/trade, win {r['win_pct']}%, n={r['n']}",
+        notes=(f"View {view} research ({row}): gate {r.get('gate', r.get('mode'))}, stop {r['stop']}, exit {r['exit']}; "
+               f"premium/price PROXY, paper research only, not wired (wiring needs the user's yes)."))
+
