@@ -2346,6 +2346,10 @@ def init_db():
         ):
             conn.execute(_ix_sql)
         _init_real_closed_trades(conn)  # B-2036
+        conn.execute(  # B-2089: record only, one row per (trade day, underlying); git tier, derived from daily bars
+            "CREATE TABLE IF NOT EXISTS trend_day_flags (day TEXT NOT NULL, symbol TEXT NOT NULL, state TEXT NOT NULL, "
+            "bars INTEGER, close REAL, ema_fast REAL, ema_slow REAL, ema_slow_prev REAL, adx REAL, computed_ts REAL, "
+            "PRIMARY KEY (day, symbol))")
         conn.commit()
 
 
@@ -18296,6 +18300,63 @@ def _updated_pfnet_tick(conn) -> None:
         print(f"[B-2036] updated_pfnet pass failed: {e}")
 
 
+# B-2089 (user 2026-12-22): the daily trend (up / down / sideways) of every executed trade, real and paper, stored for a
+# later correlation study. RECORD ONLY: no entry, sizing or exit reads it. Runs on its own thread outside 09:00-15:45 IST
+# (the trend uses bars before the trade day, so an evening run gives the same answer as one at the fill).
+TREND_FLAGS_PASS_SECONDS = 300
+TREND_FLAGS_LOOKBACK_DAYS = 400
+_TREND_FLAGS_STATUS: dict = {"last_ts": 0.0, "last": None, "error": None, "day": None, "failed": set()}
+
+
+def _trend_flags_index_map() -> dict:
+    return {v: k for k, v in _REAL_OPTION_UNDERLYING.items()}
+
+
+def _trend_flags_pass() -> dict:
+    """One pass with its own DB connection. A symbol whose history cannot be read is tried once per IST day."""
+    import trend_flags
+    st, day = _TREND_FLAGS_STATUS, ist_now().strftime("%Y-%m-%d")
+    if st["day"] != day:
+        st.update(day=day, failed=set())
+    with closing(get_db()) as conn:
+        out = trend_flags.collect(conn, lambda s: fetch_ohlc(s, "2y", "1d"), _trend_flags_index_map(),
+                                  time.time() - TREND_FLAGS_LOOKBACK_DAYS * 86400, skip=frozenset(st["failed"]))
+    st["failed"].update(out["failed"])
+    return out
+
+
+def _trend_flags_loop(sleep=time.sleep, rounds=None):
+    n = 0
+    while rounds is None or n < rounds:
+        n += 1
+        sleep(TREND_FLAGS_PASS_SECONDS)
+        now = ist_now()
+        if now.weekday() < 5 and 9 * 60 <= now.hour * 60 + now.minute < 15 * 60 + 45:
+            continue
+        try:
+            if "trend_day_flags" not in _git_tier_hydrated:
+                continue  # restore first, so the history is not computed twice after a restart
+            _TREND_FLAGS_STATUS.update(last=_trend_flags_pass(), last_ts=time.time(), error=None)
+        except Exception as e:  # noqa: BLE001
+            _TREND_FLAGS_STATUS["error"] = str(e)[:300]
+            print(f"[B-2089] trend flag pass failed: {e}")
+
+
+@app.get("/trade-trend-flags")
+def get_trade_trend_flags(days: int = 30, summary_only: int = 0):
+    """B-2089: each executed trade with the daily trend of its underlying, and counts / profit factor by relation (with,
+    against, sideways). No account data, no order ids."""
+    import trend_flags
+    with closing(get_db()) as conn:
+        out = trend_flags.joined(conn, _trend_flags_index_map(), time.time() - max(1, min(int(days), 400)) * 86400)
+    out["trades_n"] = len(out["trades"])
+    if summary_only:
+        out.pop("trades")
+    st = _TREND_FLAGS_STATUS
+    out["collector"] = {"last_ts": st["last_ts"], "last": st["last"], "error": st["error"], "failed_today": sorted(st["failed"])}
+    return out
+
+
 @app.get("/updated-pfnet")
 def get_updated_pfnet():
     """B-2036: per strategy, backtest PFnet, real closed-trade sums and updated_pfnet (the value viability now uses).
@@ -21009,6 +21070,58 @@ def _sl_book_status(order_id) -> str | None:
         return None
 
 
+def _real_sl_order_status(order_id: str) -> str | None:
+    """Lowercased ordSt of a resting SL at Kotak, or None when it cannot be read."""
+    import kotak_neo
+    ord_st = _sl_book_status(order_id)  # B-1995: one whole-book read per tick serves every row's lookup
+    if ord_st:
+        return ord_st
+    # not in the cached book (a just-placed SL), or the batch read failed: the per-id read, unchanged
+    try:
+        resp = kotak_neo.order_report(order_id=order_id)
+    except Exception:
+        return None
+    rows = resp.get("data") if isinstance(resp, dict) else None
+    if not rows or not isinstance(rows, list) or not isinstance(rows[0], dict):
+        return None
+    return str(rows[0].get("ordSt", "")).strip().lower() or None
+
+
+# B-2090 (LAURUSLABS 2026-12-22): a buy-stop that FILLED at 10:22:28 IST ("complete" at Kotak) was read as dead at
+# 10:23:15 and the closed position was marked unprotected, one failed positions read away from a second stop that could
+# have opened a new position. A filled stop is not dead: while Kotak shows the position closed (or cannot say), nothing is
+# placed, cleared or force-exited; the reconcile removes the row. If Kotak still shows it open SL_FILL_SETTLE_S after the
+# fill was first seen (a stop for fewer shares than held), the old path runs and protects the rest.
+SL_FILL_SETTLE_S = 60.0
+_SL_FILL_SEEN: dict = {}  # {order id: first time seen complete}
+
+
+def _real_sl_filled_hold(conn, real_row, still_open_fn) -> bool:
+    """True when real_row's stop has filled and this tick must leave the position alone. Never raises."""
+    try:
+        oid = str(real_row["sl_order_id"])
+        if _real_sl_order_status(oid) != "complete":
+            return False
+        now = time.time()
+        if oid not in _SL_FILL_SEEN:
+            if len(_SL_FILL_SEEN) > 500:
+                _SL_FILL_SEEN.clear()
+            _SL_FILL_SEEN[oid] = now
+            print(f"[REAL TRADE] resting SL for {real_row['kotak_trading_symbol']} FILLED at Kotak - position closing, no new stop")
+            try:
+                import kotak_neo
+                rep = kotak_neo.order_report(order_id=oid)
+                _log_sl_fills_from_kotak(conn, rep.get("data") if isinstance(rep, dict) else None)
+            except Exception as e:  # noqa: BLE001 - the reconcile logs it later
+                print(f"[REAL TRADE] SL fill not logged yet (non-fatal): {e}")
+        if still_open_fn() is not True:
+            return True
+        return now - _SL_FILL_SEEN[oid] < SL_FILL_SETTLE_S
+    except Exception as e:  # noqa: BLE001
+        print(f"[REAL TRADE] SL fill check failed (old path runs): {e}")
+        return False
+
+
 def _real_sl_order_is_live(order_id: str) -> bool | None:
     """True if `order_id`'s own status at Kotak (via order_report) is a
     genuinely still-resting/pending state; False if it's dead with no
@@ -21034,18 +21147,7 @@ def _real_sl_order_is_live(order_id: str) -> bool | None:
     _maybe_sync_real_stop_loss used to trust its own local sl_order_id
     column as proof of live protection forever, with no active
     reconciliation against Kotak's own order book to catch this."""
-    import kotak_neo
-    ord_st = _sl_book_status(order_id)  # B-1995: one whole-book read per tick serves every row's lookup
-    if not ord_st:
-        # not in the cached book (a just-placed SL), or the batch read failed: the per-id read, unchanged
-        try:
-            resp = kotak_neo.order_report(order_id=order_id)
-        except Exception:
-            return None
-        rows = resp.get("data") if isinstance(resp, dict) else None
-        if not rows or not isinstance(rows, list) or not isinstance(rows[0], dict):
-            return None
-        ord_st = str(rows[0].get("ordSt", "")).strip().lower()
+    ord_st = _real_sl_order_status(order_id)
     if not ord_st:
         return None
     # Confirmed live values (2026-09-22): "trigger pending" (resting,
@@ -21373,6 +21475,9 @@ def _maybe_sync_real_stop_loss(conn, symbol: str):
     # later reference in this function sees the corrected state.
     if real_row["sl_order_id"]:
         sl_is_live = _real_sl_order_is_live(real_row["sl_order_id"])
+        if sl_is_live is False and _real_sl_filled_hold(
+                conn, real_row, lambda: _kotak_symbol_still_open(real_row["kotak_trading_symbol"], _rp_product(real_row))):
+            return  # B-2090: the stop filled, the position is closed
         if sl_is_live is False:
             # Logged for visibility only, NOT fed to _flag_if_t1_restricted
             # (2026-09-23 correction of a mistake made earlier the same
@@ -21685,6 +21790,9 @@ def _maybe_sync_real_stop_loss_short(conn, symbol: str):
 
     if real_row["sl_order_id"]:
         sl_is_live = _real_sl_order_is_live(real_row["sl_order_id"])
+        if sl_is_live is False and _real_sl_filled_hold(
+                conn, real_row, lambda: _kotak_symbol_still_open_short(real_row["kotak_trading_symbol"])):
+            return  # B-2090: the stop filled, the position is closed
         if sl_is_live is False:
             rejection_detail = _real_sl_rejection_detail(real_row["sl_order_id"])
             print(f"[REAL SHORT] resting SL {real_row['sl_order_id']} for "
@@ -28797,6 +28905,7 @@ _GENERIC_MIRROR_TABLES = (
     "mcx_intraday_paper_trades",  # B-2023 MCX intraday/swing paper twins (real legs live in real_fo_positions)
     "index_intraday_paper_trades",  # B-2043 NIFTY/SENSEX same-day paper twins (real legs live in real_fo_positions)
     "real_closed_trades",  # B-2036 closed real trades feeding updated_pfnet
+    "trend_day_flags",  # B-2089 (record only, git tier)
     "telegram_cards",  # B-1933 last Telegram trade card per real trade
     "corporate_action_applied",  # B-1765: once-only bonus/split re-base journal (a re-apply would halve stops twice)
 )
@@ -28810,7 +28919,7 @@ _GENERIC_MIRROR_ALWAYS_RESTORE = ("trading_control", "real_trading_control")
 _GENERIC_MIRROR_GIT_TIER = ("swing_scan_log", "signal_shadow_log",
                             "strategy_scan_counts", "short_trades_closed",
                             "strategy_viable_stack", "real_order_events", "fno_momo_scan_log",
-                            "idxopt_futvol")
+                            "idxopt_futvol", "trend_day_flags")
 # B-1302 tiers: T1 safety-critical tables (kill switches, positions, signal state, stops) restore and push FIRST in
 # every pass, so a restart or a pass cut short by an Upstash failure still covers real-money state; T2 audit/log
 # tables (trades, real_trades, ...) follow; T3 counters/caches are _GENERIC_MIRROR_SLOW_TABLES (pushed at most every
@@ -38171,6 +38280,8 @@ def _align_intraday_sl_rows_to_kotak(conn, order_rows) -> list:
                                  (oid, trg, r["symbol"]))
                     out.append({"symbol": r["symbol"], "table": table, "action": "aligned_to_kotak",
                                 "order_id": oid, "trigger": trg})
+            elif r["sl_order_id"] and stored_state == "complete":
+                continue  # B-2090: filled, not dead; the id stays so the stop sync (_real_sl_filled_hold) decides
             elif r["sl_order_id"] and stored_state in terminal:
                 conn.execute(f"UPDATE {table} SET sl_order_id = NULL WHERE symbol = ?", (r["symbol"],))
                 out.append({"symbol": r["symbol"], "table": table, "action": "cleared_sl_terminal_at_kotak"})
@@ -40350,6 +40461,7 @@ async def _start_scheduler():
     if not _BACKGROUND_THREADS_STARTED:  # once per process: a test's repeated startups must not stack copies
         _BACKGROUND_THREADS_STARTED = True
         threading.Thread(target=_git_tier_push_loop, name="git-tier-push", daemon=True).start()  # B-1349
+        threading.Thread(target=_trend_flags_loop, name="trend-flags", daemon=True).start()  # B-2089
         threading.Thread(target=_unprotected_backcheck_loop, name="unprotected-backcheck", daemon=True).start()  # B-1354
         if not os.environ.get("PYTEST_CURRENT_TEST"):
             threading.Thread(target=_pending_limit_entries_loop, name="limit-entry-poll", daemon=True).start()  # B-1949
