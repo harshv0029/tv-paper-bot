@@ -180275,7 +180275,19 @@
    "prev_state": "short 1",
    "new_state": "no position",
    "detail": "reason: short paper exit: exited_short_stop_hit"
+  },
+  {
+   "id": 29322,
+   "ts": 1797928724.2178159,
+   "symbol": "BANKINDIA.NS",
+   "kotak_trading_symbol": "BANKINDIA-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"news_event__confirmed__short__1d__v1\", \"opened_at\": 1797916430.4542134, \"day\": \"2026-12-22\", \"entry_price\": 160.3, \"stop_loss\": null, \"qty\": 1}}"
   }
  ],
- "synced_at_utc": "2026-12-22T08:23:42Z"
+ "synced_at_utc": "2026-12-22T08:39:01Z"
 }
