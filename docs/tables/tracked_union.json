@@ -34,6 +34,22 @@
   },
   {
    "day": "2026-12-22",
+   "entry_order_id": "261222000097733",
+   "entry_price": 180.22,
+   "first_seen_day": "2026-12-22",
+   "is_short": 0,
+   "kotak_trading_symbol": "GAIL-EQ",
+   "opened_at": 1797912174.9157126,
+   "owner": "intraday",
+   "qty": 45,
+   "sl_trigger_price": 176.73,
+   "source": "position",
+   "stop_loss": null,
+   "strategy": "chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve1d0e4_z2d0__v1",
+   "symbol": "GAIL.NS"
+  },
+  {
+   "day": "2026-12-22",
    "entry_order_id": "261222000014047",
    "entry_price": 1644.2,
    "first_seen_day": "2026-12-22",
