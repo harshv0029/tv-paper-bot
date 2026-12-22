@@ -53728,7 +53728,7 @@ def _fno_fut_step(conn, now=None, now_ts=None, allow_open: bool = True, snap=Non
         reason = None
         if row["src_engine"] == _ivp.ENGINE:  # B-2080 / B-2081: index future on its own index rule, same day
             reason = _ivp.view8_exit(sys.modules[__name__], row, now, now_ts)
-        elif row["src_engine"] == _oiw.ENGINE:  # B-2123: its own stop, breakeven, 10-day exit and contract roll
+        elif row["src_engine"] == _oiw.ENGINE:  # B-2123 / B-2165: own stop, breakeven, day exit and roll
             reason = _oiw.exit_reason(sys.modules[__name__], conn, row, fpx, now, now_ts)
         elif key not in srcs:
             reason = "source_paper_exit"
@@ -55431,7 +55431,8 @@ def fno_fut_paper(view: int = 8, limit: int = 200):
                     + ("; View 9 adds a bought put (long) or call (short) hedge" if view == 9 else "")
                     + "; fut_* tags: NIFTY / SENSEX future on an index trigger, prior-day VIX gate, out by 15:10 IST"
                     + ("; oi_washout_fut: stock future bought after open interest and price both fell for 5 days, own stop, "
-                       "10 trading days" if view == 8 else ""),
+                       "10 trading days; fno_oi_brk: stock future bought after the first close under the 55-day low while open "
+                       "interest fell 5%, stop 1.5 ATR, 3 trading days" if view == 8 else ""),
             "variants": [dict(tag=t, daily=daily.get(t, {}), **opn.get(t, {"open_n": 0, "open_inr": 0.0}),
                               **summ.get(t, {"trades": 0})) for t in tags],
             "open": [r for r in rows if r["status"] == "open"],

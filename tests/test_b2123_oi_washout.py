@@ -93,6 +93,27 @@ def test_half_filled_store_is_never_published(monkeypatch, tmp_path):
     assert G.main(["--day", "2026-11-25", "--out", str(out)]) == 1 and not out.exists()
 
 
+def _brk_frames(oi_last=94.0, px=(99.5, 98.0), n=70):
+    """Flat for months, then the closes `px`; lows sit 1 under the close, so 99 is the 55-day low before the fall."""
+    d = pd.bdate_range("2026-08-03", periods=n)
+    c = [100.0] * (n - len(px)) + list(px)
+    oi = [100.0] * (n - 1) + [oi_last]
+    base = {"o": c, "h": [p + 1 for p in c], "l": [p - 1 for p in c], "c": c}
+    cash = pd.DataFrame(dict(base, sym="AAA.NS", ts=d, adj=c))
+    return pd.DataFrame(dict(base, sym="AAA", date=d, typ="STF", exp=pd.Timestamp("2026-12-29"), oi=oi, und=c)), cash
+
+
+def test_breakdown_list_b2165():
+    p = G.build(*_brk_frames(px=(100.0, 98.0)))
+    assert [s["sym"] for s in p["breakdowns"]] == ["AAA"] and p["judged_brk"] == 1 and p["signals"] == []
+    assert p["breakdowns"][0]["low55"] == 99.0 and p["breakdowns"][0]["oi_chg_pct"] == -6.0
+    assert not G.build(*_brk_frames(oi_last=96.0, px=(100.0, 98.0)))["breakdowns"]  # OI fell under 5%
+    assert not G.build(*_brk_frames(px=(100.0, 99.2)))["breakdowns"]  # not under the low
+    assert not G.build(*_brk_frames(px=(98.0, 96.0)))["breakdowns"]  # second close under it, not the first
+    p = G.build(*_brk_frames(px=(100.0, 98.0), n=50))
+    assert p["judged"] == 1 and p["judged_brk"] == 0 and not p["breakdowns"]  # too little history: not judged
+
+
 # ---------------------------------------------------------------- entry
 def test_opens_one_lot_near_the_open_once(env):
     r = step(9)
@@ -161,6 +182,33 @@ def test_a_split_rescales_the_trade_and_a_real_crash_hits_the_stop(env):
     assert step(11)["close_reason"] == "stop_4atr"
 
 
+def test_breakdown_variant_has_its_own_stop_and_three_day_exit(env):
+    env["list"].update(signals=[], breakdowns=[dict(SIG, oi_chg_pct=-6.0, low55=401.0)])
+    r = step(9)
+    assert r["tag"] == W.TAG_BRK and json.loads(r["state"])["risk"] == 7.5 and "55-day low 401.0" in r["open_reason"]
+    assert step(10, 15, 21)["status"] == "open" and step(11, 15, 19)["status"] == "open"
+    assert step(11, 15, 21)["close_reason"] == "time_3d"
+    env["list"].update(signal_date="2026-12-11")
+    assert step(14)["status"] == "open"
+    env["px"]["F1"] = 392.0
+    assert step(14, 12)["close_reason"] == "stop_1.5atr"
+
+
+def test_both_variants_can_hold_the_same_stock(env):
+    env["list"]["breakdowns"] = [dict(SIG, low55=401.0)]
+    step(9)
+    step(9, 9, 21)
+    env["px"]["F1"] = 392.0  # under the 1.5 ATR stop, far above the 4 ATR stop
+    step(9, 12)
+    with main.closing(main.get_db()) as c:
+        got = {r["tag"]: r["status"] for r in c.execute("SELECT tag, status FROM fno_fut_paper_trades")}
+    assert got == {W.TAG: "open", W.TAG_BRK: "closed"}
+
+
+def test_a_list_made_before_b2165_still_works(env):
+    assert "breakdowns" not in env["list"] and step(9)["tag"] == W.TAG and W.status()["breakdowns"] == 0
+
+
 # ---------------------------------------------------------------- contract roll
 def _to_expiry(env):
     env["list"]["signal_date"] = "2026-12-23"
@@ -221,13 +269,15 @@ def test_no_open_before_the_archive_is_restored(env, monkeypatch):
 def test_view_8_shows_it(env):
     step(9)
     d = main.fno_fut_paper(view=8)
-    assert W.TAG in [v["tag"] for v in d["variants"]] and d["oi_washout"]["signals"] == 1 and "oi_washout_fut" in d["rule"]
+    assert {W.TAG, W.TAG_BRK} <= {v["tag"] for v in d["variants"]} and d["oi_washout"]["signals"] == 1 and "oi_washout_fut" in d["rule"]
     assert W.TAG not in [v["tag"] for v in main.fno_fut_paper(view=9)["variants"]]
 
 
-def test_registered_as_paper_only():
+@pytest.mark.parametrize("tag", [W.TAG, W.TAG_BRK])
+def test_registered_as_paper_only(tag):
     import strategy_registry as sr
-    s = next(x for x in sr.REGISTRY if x.name == W.TAG)
+    s = next(x for x in sr.REGISTRY if x.name == tag)
+    assert "ACTIVE paper plan in View 8" in s.notes
     assert s.entry_fn is None and s.metrics.pfnet > 1 and "PAPER ONLY" in s.notes and s.categories == (sr.TradeCategory.FUTURES,)
 
 

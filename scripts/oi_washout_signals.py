@@ -41,9 +41,10 @@ def build(fno, cash, day=None):
     cal = sorted(front.index)
     exps = [d for d in cal if front[d] == d]  # an expiry day is its own nearest expiry
     since = sum(d > exps[-1] for d in cal) if exps else None
-    sig = [dict(r["signals"][s], since_expiry=since) for s in sorted(r["signals"])]
+    sig, brk = ([dict(r[k][s], since_expiry=since) for s in sorted(r[k])] for k in ("signals", "breakdowns"))
     return {"schema": 1, "tag": W.TAG, "signal_date": f"{day:%Y-%m-%d}", "judged": r["judged"], "missing": r["missing"], "bars_filled": filled,
-            "made_utc": f"{dt.datetime.now(dt.timezone.utc):%Y-%m-%dT%H:%M:%SZ}", "signals": sig}
+            "made_utc": f"{dt.datetime.now(dt.timezone.utc):%Y-%m-%dT%H:%M:%SZ}", "signals": sig, "breakdowns": brk,
+            "judged_brk": r["judged_brk"]}
 
 
 def main(argv=None):
@@ -53,13 +54,14 @@ def main(argv=None):
     ap.add_argument("--out", default=W.ASSET)
     a = ap.parse_args(argv)
     end = dt.date.fromisoformat(a.day) if a.day else dt.date.today()
-    start = f"{end - dt.timedelta(days=75)}"
+    start = f"{end - dt.timedelta(days=120)}"
     fno = mh.load("fno_nse", None, start, f"{end}")
     names = sorted(fno.loc[fno["typ"] == "STF", "sym"].unique())
     cash = mh.load("1d", [s + ".NS" for s in names], start, f"{end}")
     p = build(fno, cash, a.day)
     total = p["judged"] + len(p["missing"])
-    print(f"{p['signal_date']}: {len(p['signals'])} signals {[s['sym'] for s in p['signals']]}; judged {p['judged']} of {total}; "
+    print(f"{p['signal_date']}: {len(p['signals'])} signals {[s['sym'] for s in p['signals']]}; {len(p['breakdowns'])} breakdowns "
+          f"{[s['sym'] for s in p['breakdowns']]} ({p['judged_brk']} stocks with 55 days of prices); judged {p['judged']} of {total}; "
           f"missing {p['missing'][:15]}; "
           f"{p['bars_filled']} price bars filled from the exchange file")
     if not total or p["judged"] < MIN_JUDGED * total:
