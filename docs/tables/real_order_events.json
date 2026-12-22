@@ -179711,7 +179711,19 @@
    "prev_state": "sent to Kotak",
    "new_state": "accepted",
    "detail": "reason: real market SELL-to-open short entry; Kotak accepted it"
+  },
+  {
+   "id": 29275,
+   "ts": 1797911855.3682969,
+   "symbol": "LAURUSLABS.NS",
+   "kotak_trading_symbol": "LAURUSLABS-EQ",
+   "leg": "short_cover",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "short 5",
+   "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+   "detail": "reason: short paper exit: exited_short_stop_hit"
   }
  ],
- "synced_at_utc": "2026-12-22T03:54:10Z"
+ "synced_at_utc": "2026-12-22T03:57:47Z"
 }
