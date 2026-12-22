@@ -180335,7 +180335,19 @@
    "prev_state": "resting",
    "new_state": "filled @ Rs84.93",
    "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=B qty=85"
+  },
+  {
+   "id": 29327,
+   "ts": 1797931210.595274,
+   "symbol": "MAHABANK.NS",
+   "kotak_trading_symbol": "MAHABANK-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"news_event__confirmed__short__1d__v1\", \"opened_at\": 1797928992.8864481, \"day\": \"2026-12-22\", \"entry_price\": 84.72, \"stop_loss\": null, \"qty\": 85}}"
   }
  ],
- "synced_at_utc": "2026-12-22T09:05:38Z"
+ "synced_at_utc": "2026-12-22T09:20:31Z"
 }
