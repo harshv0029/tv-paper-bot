@@ -154,6 +154,11 @@ CAPITAL_TRANCHES = 2
 app = FastAPI(title="TradingView Paper Trading Bot")
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
+# B-2108 (user 2026-12-22): 6-digit Authenticator login in front of every page and endpoint, static files included.
+# Off until DASHBOARD_TOTP_SECRET is set on Render. Added first = innermost, so its replies are metered and gzipped too.
+from dashboard_login import DashboardLoginMiddleware  # noqa: E402
+app.add_middleware(DashboardLoginMiddleware)
+
 # Allows the dashboard (a page hosted on a different domain) to call /history,
 # /backtest, /sweep directly from the browser. Fine for these read-only,
 # unauthenticated GET endpoints - /webhook is POST-only and still requires the

@@ -20,6 +20,14 @@ jobs:
   audit:
     runs-on: ubuntu-latest
     steps:
+      - name: Dashboard login for curl (B-2108)
+        env:
+          TOK: ${{ secrets.KOTAK_NEO_API_TOKEN }}
+        run: |
+          # ~/.netrc is host-scoped: curl sends it to the bot only, never to another site or across a redirect.
+          echo "::add-mask::$(printf 'bot:%s' "$TOK" | base64 -w0)"
+          (umask 077; printf 'machine tv-paper-bot-gdan.onrender.com login bot password %s\n' "$TOK" > ~/.netrc)
+          echo netrc-optional >> ~/.curlrc
       - uses: actions/checkout@v4
       - name: Fetch trade book and order book, print schema only
         env:
@@ -194,6 +202,14 @@ jobs:
   entries:
     runs-on: ubuntu-latest
     steps:
+      - name: Dashboard login for curl (B-2108)
+        env:
+          TOK: ${{ secrets.KOTAK_NEO_API_TOKEN }}
+        run: |
+          # ~/.netrc is host-scoped: curl sends it to the bot only, never to another site or across a redirect.
+          echo "::add-mask::$(printf 'bot:%s' "$TOK" | base64 -w0)"
+          (umask 077; printf 'machine tv-paper-bot-gdan.onrender.com login bot password %s\n' "$TOK" > ~/.netrc)
+          echo netrc-optional >> ~/.curlrc
       - name: Kotak filled orders + app entry log
         env:
           KOTAK_NEO_API_TOKEN: ${{ secrets.KOTAK_NEO_API_TOKEN }}
@@ -230,6 +246,14 @@ jobs:
     # B-317: ETF liquidity screen (Yahoo is unreachable from the dev sandbox).
     runs-on: ubuntu-latest
     steps:
+      - name: Dashboard login for curl (B-2108)
+        env:
+          TOK: ${{ secrets.KOTAK_NEO_API_TOKEN }}
+        run: |
+          # ~/.netrc is host-scoped: curl sends it to the bot only, never to another site or across a redirect.
+          echo "::add-mask::$(printf 'bot:%s' "$TOK" | base64 -w0)"
+          (umask 077; printf 'machine tv-paper-bot-gdan.onrender.com login bot password %s\n' "$TOK" > ~/.netrc)
+          echo netrc-optional >> ~/.curlrc
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:

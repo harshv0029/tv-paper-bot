@@ -44,6 +44,14 @@ jobs:
   fetch:
     runs-on: ubuntu-latest
     steps:
+      - name: Dashboard login for curl (B-2108)
+        env:
+          TOK: ${{ secrets.KOTAK_NEO_API_TOKEN }}
+        run: |
+          # ~/.netrc is host-scoped: curl sends it to the bot only, never to another site or across a redirect.
+          echo "::add-mask::$(printf 'bot:%s' "$TOK" | base64 -w0)"
+          (umask 077; printf 'machine tv-paper-bot-gdan.onrender.com login bot password %s\n' "$TOK" > ~/.netrc)
+          echo netrc-optional >> ~/.curlrc
       - name: Validate path is a no-token diagnostic endpoint
         run: |
           PATH_INPUT="${{ inputs.path }}"

@@ -9,12 +9,13 @@ import time
 import urllib.request
 
 BASE = os.environ.get("BOT_URL", "https://tv-paper-bot-gdan.onrender.com")
+AUTH = {"Authorization": "Bearer " + os.environ["KOTAK_NEO_API_TOKEN"]} if os.environ.get("KOTAK_NEO_API_TOKEN") else {}  # B-2108
 PAGE = int(os.environ.get("PAGE_CHUNKS", "3"))
 
 
 def _get(day, start, n, timeout=110):
     url = f"{BASE}/fo-option-candles-export?day={day}&chunk_from={start}&chunk_n={n}"
-    req = urllib.request.Request(url, headers={"Accept-Encoding": "identity", "User-Agent": "fo-candles-export"})
+    req = urllib.request.Request(url, headers={"Accept-Encoding": "identity", "User-Agent": "fo-candles-export", **AUTH})
     for attempt in (1, 2):
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
