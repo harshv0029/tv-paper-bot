@@ -3332,3 +3332,10 @@ Profit-booking / exit takeaway: a trail only limits a loss once the broker holds
 - Books 7-12 intraday cells (1m/5m/15m) with both halves n >= 50 and PFnet > 1 pooled, in-sample and out-of-sample: 1,178 at 0.10% cost, 302 at 0.20%, 0 at 0.35%. The whole intraday edge is a cost assumption, so slippage decides it.
 - Only 15m shorts keep a margin at 0.20%: chan2_vr_regime vr 1.34, afml_ffd revert 1.20, ltcm_relval converge 1.17. Long swing cells (1h/4h/1d) hold at 0.8% too and are already wired.
 - Profit-booking / exit takeaway: on these shorts the 4-ATR stop with a 1R target (or ATR trail) earns the most per trade (0.34-0.40% gross). Slippage above about 0.35% round trip wipes out the edge at any stop width.
+
+### 2026-12-22 IST: the three 15m short families fail on the Nifty 200 (B-2106 replay)
+- Real main.py / book functions on stored 15m bars, 21-Sep to 22-Dec 11:30 IST, 5 stop widths x 11 exits x 2 params per family. Nifty 200 PFnet at 0.20% cost: chan2_vr_regime 0.47, afml_ffd 0.55, ltcm_relval 0.68; the Nifty 250 list is the same within 0.02. Gross per trade is about zero, so cost is not the reason.
+- The same code on the full market reproduces the original result (gross 0.37% vs 0.39% a trade). Split by turnover, stocks under Rs 1 crore a day earn 0.77-0.91% gross; stocks above Rs 10 crore earn about nothing or lose.
+- Likely cause, not proven: bid-ask bounce in thin stocks, which bar data shows as profit and a real order cannot collect.
+- Lesson: a full-market PFnet says nothing about the list the bot trades. Check a mean-reversion cell by turnover group before wiring it.
+- Profit-booking / exit takeaway: no stop or exit in the grid rescues an entry with zero gross edge.
