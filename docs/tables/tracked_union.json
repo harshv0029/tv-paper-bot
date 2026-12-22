@@ -65,22 +65,6 @@
    "symbol": "MAHABANK.NS"
   },
   {
-   "day": "2026-12-22",
-   "entry_order_id": "261222000257657",
-   "entry_price": 2501.05,
-   "first_seen_day": "2026-12-22",
-   "is_short": 0,
-   "kotak_trading_symbol": "SRF-EQ",
-   "opened_at": 1797916496.3173418,
-   "owner": "intraday",
-   "qty": 2,
-   "sl_trigger_price": 2426.4,
-   "source": "position",
-   "stop_loss": null,
-   "strategy": "chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve10d0e4_z1d0__v1",
-   "symbol": "SRF.NS"
-  },
-  {
    "day": "2026-11-09",
    "entry_order_id": "261109000519865",
    "entry_price": 1207.5,
