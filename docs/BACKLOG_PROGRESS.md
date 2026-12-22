@@ -218,7 +218,7 @@ Total rows: 1914 | closed: 1530 | not closed: 384
 | B-2112 | P1 | OPEN | 2026-12-22 daily review: BANKINDIA real short 10:43 IST and paper short 15:01 IST opened on Bank of Maharas... |  |
 | B-2114 | P1 | OPEN | 2026-12-22 16:07 IST: Render restarted on the same commit while view-speed was loading pages, 502 on every ... | open: |
 | B-2115 | P1 | OPEN | 2026-12-22 daily review: BSE fees change 1-Jan-2027 and BSE published 2027 holidays | open: |
-| B-2123 | P1 | OPEN | 2026-12-22 17:00 IST daily discovery (B-2022 grant: paper only, no ask needed) | open:, needs |
+| B-2123 | P1 | OPEN | 2026-12-22 17:00 IST daily discovery (B-2022 grant: paper only, no ask needed) | owed, open: |
 | B-311 | P2 | PARKED | User deferred 'later' | blocked, owner |
 | B-851 | P2 | OPEN | Reproducibility of Elder MACD/gap cells: re-run 38208431466 (7059 fetched) vs 38177547622 (7049): all 120 t... | needs |
 | B-870 | P2 | DONE-ON-BRANCH | 2026-10-12 IST, 4h candle owed note (B-16/B-341/B-424..B-452): yfinance has no 4h, so 4h needs a 1h resample | owed, needs |

@@ -3365,3 +3365,9 @@ Profit-booking / exit takeaway: a trail only limits a loss once the broker holds
 - Weak spots: no-expiry signals lost in 2025 (0.81); signals 6-10 trading days after expiry are flat (1.05, 267 trades).
 - Lesson: split every futures OI signal by days since the monthly expiry before trusting it.
 - Profit-booking / exit takeaway: exit unchanged (4 ATR stop, breakeven at 0.5R, 10 days); no separate exit was tuned for the two groups.
+
+2026-12-22 B-2123 built as a View 8 paper variant (oi_washout.py)
+- One open trade per stock: 2,209 trades, PFnet 1.76, against 1.75 when every repeat signal is taken, so repeats add trades but no edge.
+- Median 2 signals on a signal day, but up to 49 on one day after a market fall: losses can come together. This must be sized for before any real-money talk.
+- Yahoo can lack a third of the stocks' newest daily bar; the exchange F&O file holds the share close, so the signal can still be made.
+- Profit-booking / exit takeaway: exits are those tested (4 ATR stop, breakeven after a close 0.5R up, out on day 10); a contract roll keeps the profit so far and does not count the later contract's premium as gain.

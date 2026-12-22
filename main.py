@@ -1396,6 +1396,10 @@ def init_db():
             )
             """
         )
+        try:  # B-2123: JSON of the open-interest washout trade (stop distance, breakeven day, contract rolls)
+            conn.execute("ALTER TABLE fno_fut_paper_trades ADD COLUMN state TEXT")
+        except Exception:
+            pass
         conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_fno_fut_paper ON fno_fut_paper_trades "
                      "(tag, src_engine, symbol, src_entry_ts)")
         # B-2023: MCX intraday / swing / multi-day PAPER trades (mcx_intraday.py). Upstash generic mirror + restore.
@@ -53495,6 +53499,7 @@ def _fno_ml_tick(conn, snap=None, due=True) -> None:
 # option legs ... only those for which futures and options both enabled and View 1 viability trigger fires ... for both
 # View 8 and 9"). PAPER ONLY: no Kotak order call in this block. Logic in fno_futhedge.py.
 import fno_futhedge as _ffh
+import oi_washout as _oiw  # B-2123: open-interest washout futures, View 8, PAPER ONLY
 import nse_fo_chain
 
 _FNO_FUT_TABLE = "fno_fut_paper_trades"
@@ -53675,7 +53680,8 @@ def _fno_fut_open(conn, key, src: dict, legs_by_u: dict, now, now_ts: float) -> 
 
 def _fno_fut_close(conn, row, reason: str, now_ts: float, fut_px: float, opt_px) -> None:
     res = _ffh.trade_result(row["direction"], float(row["lot_size"]), float(row["fut_entry"]), fut_px,
-                            row["opt_entry"], opt_px if row["opt_entry"] is not None else None)
+                            row["opt_entry"], opt_px if row["opt_entry"] is not None else None,
+                            extra_cost=_oiw.roll_cost(row) if row["src_engine"] == _oiw.ENGINE else 0.0)
     conn.execute(f"UPDATE {_FNO_FUT_TABLE} SET status = 'closed', close_ts = ?, close_reason = ?, fut_exit = ?, "
                  "opt_exit = ?, fut_last = ?, opt_last = ?, last_ts = ?, gross_inr = ?, cost_inr = ?, net_inr = ?, "
                  "capital_inr = ?, net_pct = ? WHERE id = ?",
@@ -53722,6 +53728,8 @@ def _fno_fut_step(conn, now=None, now_ts=None, allow_open: bool = True, snap=Non
         reason = None
         if row["src_engine"] == _ivp.ENGINE:  # B-2080 / B-2081: index future on its own index rule, same day
             reason = _ivp.view8_exit(sys.modules[__name__], row, now, now_ts)
+        elif row["src_engine"] == _oiw.ENGINE:  # B-2123: its own stop, breakeven, 10-day exit and contract roll
+            reason = _oiw.exit_reason(sys.modules[__name__], conn, row, fpx, now, now_ts)
         elif key not in srcs:
             reason = "source_paper_exit"
         elif row["src_engine"] in _ffh.INTRADAY_ENGINES and mins >= FNO_FUT_INTRADAY_EOD_MIN:
@@ -53753,6 +53761,8 @@ def _fno_fut_step(conn, now=None, now_ts=None, allow_open: bool = True, snap=Non
                 legs = _fno_fut_legs()
             out["opened"] += _fno_fut_open(conn, key, src, legs, now, now_ts)
         out["opened"] += _ivp.view8_enter(sys.modules[__name__], conn, snap, now, now_ts)  # B-2080 / B-2081
+    if _fno_fut_git_ready():  # B-2123: own 09:16-10:30 IST window, so the entry is as near the open as the feed allows
+        out["opened"] += _oiw.enter(sys.modules[__name__], conn, now, now_ts)
     conn.commit()
     _FNO_FUT_HEALTH["opened"] += out["opened"]
     return out
@@ -55405,10 +55415,11 @@ def fno_fut_paper(view: int = 8, limit: int = 200):
         if r["status"] == "open" and r.get("fut_last"):
             r["open_mtm"] = _ffh.trade_result(r["direction"], float(r["lot_size"]), float(r["fut_entry"]),
                                               float(r["fut_last"]), r["opt_entry"],
-                                              r["opt_last"] if r["opt_entry"] is not None else None)
+                                              r["opt_last"] if r["opt_entry"] is not None else None,
+                                              extra_cost=_oiw.roll_cost(r) if r["src_engine"] == _oiw.ENGINE else 0.0)
         for k in ("fut_token", "opt_token"):
             r.pop(k, None)
-    tags = [v["tag"] for v in _ffh.VARIANTS + _ivp.F.V8 + _ivp.F.V9 if v["view"] == view]
+    tags = [v["tag"] for v in _ffh.VARIANTS + _oiw.VARIANTS + _ivp.F.V8 + _ivp.F.V9 if v["view"] == view]
     summ = _ffh.summarize(allc)
     _day = lambda ts: (dt.datetime.utcfromtimestamp(ts) + dt.timedelta(minutes=IST_OFFSET_MIN)).strftime("%Y-%m-%d")
     daily, opn = _ffh.daily_by_tag(allc, _day), _ffh.open_by_tag(allo)
@@ -55418,12 +55429,15 @@ def fno_fut_paper(view: int = 8, limit: int = 200):
             "rule": "opens when a buy / short / swing / swing-short PAPER entry passes the View 1 viability rule on a "
                     "symbol with stock futures + options; closes when that paper trade closes"
                     + ("; View 9 adds a bought put (long) or call (short) hedge" if view == 9 else "")
-                    + "; fut_* tags: NIFTY / SENSEX future on an index trigger, prior-day VIX gate, out by 15:10 IST",
+                    + "; fut_* tags: NIFTY / SENSEX future on an index trigger, prior-day VIX gate, out by 15:10 IST"
+                    + ("; oi_washout_fut: stock future bought after open interest and price both fell for 5 days, own stop, "
+                       "10 trading days" if view == 8 else ""),
             "variants": [dict(tag=t, daily=daily.get(t, {}), **opn.get(t, {"open_n": 0, "open_inr": 0.0}),
                               **summ.get(t, {"trades": 0})) for t in tags],
             "open": [r for r in rows if r["status"] == "open"],
             "closed": [r for r in rows if r["status"] == "closed"][:100],
             "skips": [dict(x, ist=_ist(x["ts"])) for x in _FNO_FUT_SKIPS[-50:]][::-1],
+            "oi_washout": _oiw.status() if view == 8 else None,  # B-2123: today's signal list
             "health": {k: (_ist(v) if k.endswith("_ts") else v) for k, v in _FNO_FUT_HEALTH.items()}}
 
 
