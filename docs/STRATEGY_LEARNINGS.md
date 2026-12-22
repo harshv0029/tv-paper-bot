@@ -3379,3 +3379,17 @@ Profit-booking / exit takeaway: a trail only limits a loss once the broker holds
 - Lesson: stored share closes are split-adjusted, futures prices are not. Never divide one by the other without undoing the splits. The first B-2117 / B-2130 stock premium numbers were wrong for this reason and were redone (tags v2).
 - Lesson: falling open interest during a price fall is the common part of every open-interest edge found so far (B-2123, B-2165): longs giving up, not new shorts.
 - Profit-booking / exit takeaway: the 55-day breakdown bounce pays fast, 3 days with a 1.5 ATR stop and breakeven at 0.5R; the 20-day version needs 10 days and 4 ATR.
+
+2026-12-22 B-2165 built as a second View 8 paper variant (oi_washout.py, user "Yes")
+- Same engine as B-2123 with its own list, stop (1.5 ATR), 3-day exit and open trades, so both can hold one stock. The nightly list equals the research on 47 test days in two periods (Feb-Mar 2022, Nov-Dec 2026): 50 of 50 signals, none extra.
+- Expect quiet weeks and crowded days: 7 signals in the last 25 trading days, up to 33 on one day in Feb-2022. Without a monthly expiry in the window 2026 is only 1.01.
+- Profit-booking / exit takeaway: a short 3-day hold with breakeven at 0.5R earned more per day (0.337%) than the 10-day hold on a 20-day breakdown (0.159%).
+
+2026-12-22 B-2165 as shares: every stop and trail combination (user "Try out different SL variants too ... All permutations n combo")
+- 7,820 cells per signal: 17 stops (0.5-5 ATR, 2-10%), 23 trails (none, breakeven, ATR and % trails from entry or after 0.5R / 1R), 5 targets, 4 holds, 0.8% cost, 2021-2026.
+- 55-day breakdown + falling open interest: PFnet above 1 in 4,765 cells, both halves in 3,973; best 1.58 (5 ATR stop, 1.5R target, 10 days, 600 trades). 20-day: best 1.42. B-2123 washout: about 1.20.
+- By stop width (median PFnet): 0.5 ATR 0.71, 1 ATR 0.95, 1.5 ATR 1.19, 5 ATR 1.26; 2% 0.70, 4% 1.00, 6% 1.15, 10% 1.19.
+- Trails: a tight one from entry hurts (2% 0.83, 3% 0.90); the same trail armed after 1R costs nothing (1.10).
+- Account check at Rs43,611 free cash (1% risk of half, Rs4,720 minimum, 2-3 open trades, random choice on crowded days): the widest usable stop is about 4.6%. Cells above 1: 0 of 3,680 for the 55-day signal, 1 of 3,680 on every check for the 20-day signal, 0 for the washout. Not wired for real.
+- Lesson: pooled PFnet can come from a few crowded days (10 days hold 162 of 623 trades) that a small account cannot take in full. Check every real-money candidate on trades the account can size. The first suggestion (1.5 ATR, 1R, 5 days, 1.28) fell to 0.66 on that check.
+- Profit-booking / exit takeaway: this dip-buy needs a wide stop (6% or more) and about 10 days; arm any trail only after 0.5R to 1R of profit.
