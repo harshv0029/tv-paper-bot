@@ -180119,7 +180119,19 @@
    "prev_state": null,
    "new_state": "no real short row in this app; no order sent",
    "detail": "reason: short paper exit: exited_short_stale_timeout"
+  },
+  {
+   "id": 29309,
+   "ts": 1797922461.8743784,
+   "symbol": "MAHABANK.NS",
+   "kotak_trading_symbol": "MAHABANK-EQ",
+   "leg": "sl",
+   "event": "moved",
+   "order_id": "261222000153995",
+   "prev_state": "Rs86.22",
+   "new_state": "Rs86.13 (modified in place)",
+   "detail": "reason: trailing stop-loss tightened; same order modified, no gap without a stop (B-1737)"
   }
  ],
- "synced_at_utc": "2026-12-22T05:48:37Z"
+ "synced_at_utc": "2026-12-22T06:55:17Z"
 }
