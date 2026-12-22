@@ -180023,7 +180023,19 @@
    "prev_state": "resting",
    "new_state": "filled @ Rs2814.30",
    "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=B qty=5"
+  },
+  {
+   "id": 29301,
+   "ts": 1797916431.5151446,
+   "symbol": "BANKINDIA.NS",
+   "kotak_trading_symbol": "BANKINDIA-EQ",
+   "leg": "short_entry",
+   "event": "confirmed",
+   "order_id": "261222000255917",
+   "prev_state": "no position",
+   "new_state": "short 1 @ Rs160.30",
+   "detail": "reason: paper short entry signal from strategy news_event__confirmed__short__1d__v1 passed the PFnet gate"
   }
  ],
- "synced_at_utc": "2026-12-22T04:59:38Z"
+ "synced_at_utc": "2026-12-22T05:14:04Z"
 }
