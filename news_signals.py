@@ -318,6 +318,16 @@ def market_items() -> list:
 
 _names_cache = None
 _NAME_NOISE = re.compile(r"\b(limited|ltd\.?|the|company|co\.?|corporation|corp\.?|\(india\)|india|industries|enterprises|holdings)\b", re.I)
+# B-2112: a one-word short name (or ticker) that is also a plain English word says nothing about the company ("Oil prices
+# jump" is not Oil India): the short name keeps its second word, and such a ticker counts only in capitals.
+_PLAIN_WORDS = frozenset((
+    "oil coal solar future standard engineers cements deep man urban premier supreme global delta max empire excel coastal "
+    "pacific amber page wheels graphite pesticides insecticides platinum dollar rain sail odyssey singer responsive").split())
+
+
+def _full_name(raw: str) -> str:
+    """The listed name without a leading "The" and a trailing "Limited" / "Ltd"."""
+    return re.sub(r"\s+", " ", re.sub(r"\s*\b(limited|ltd\.?)\s*$", "", re.sub(r"^the\s+", "", raw.strip(), flags=re.I), flags=re.I)).strip()
 
 
 def company_name(symbol: str):
@@ -334,6 +344,11 @@ def company_name(symbol: str):
     if not raw:
         return None
     short = re.sub(r"\s+", " ", re.sub(r"\(\s*\)", " ", _NAME_NOISE.sub(" ", raw))).strip(" .,&-")  # B-1928: "( )" left by "(India)"
+    full = _full_name(raw)
+    if short.lower().endswith(" of"):  # B-2112: "Bank of" (Bank of India) matched every "Bank of ..." headline
+        return full
+    if short.lower() in _PLAIN_WORDS and " " in full:  # B-2112: "Oil" -> "Oil India"
+        return " ".join(full.split()[:2])
     return short or raw
 
 
@@ -362,17 +377,80 @@ def _other_names_with_word(symbol: str, word: str) -> list:
     return _other_names_cache[(symbol, word)]
 
 
-def is_relevant(title: str, symbol: str, name: str = None) -> bool:
-    """A stock headline counts only if it names the stock: the ticker as a whole word, or the short company name.
-    B-1828 (2026-12-02, INDIGO.NS opened on "Indigo Paints" buyback news): a ticker-only match does not count when the
-    headline names another listed company whose name contains that ticker word."""
-    t = " " + (title or "").lower() + " "
-    if name and len(name) >= 3 and re.search(_WORD.format(re.escape(name.lower())), t):
-        return True
+# B-2112: well-known bodies that are not listed but hold a listed company's name ("Reserve Bank of India" is not Bank of India).
+_UNLISTED_LOOKALIKES = ("reserve bank of india", "development bank of india", "import bank of india", "exim bank of india")
+_longer_names_cache: dict = {}
+_name_forms = None  # [(symbol, {short name, full name})], lower case, built once
+
+
+def _all_name_forms() -> list:
+    global _name_forms
+    if _name_forms is None:
+        company_name("_")  # loads _names_cache
+        _name_forms = [(sym, {(company_name(sym) or "").lower(), _full_name(raw).lower()})
+                       for sym, raw in (_names_cache or {}).items()]
+    return _name_forms
+
+
+def _longer_names(symbol: str, word: str) -> list:
+    """B-2112 (2026-12-22, BANKINDIA shorted on Bank of Maharashtra's fraud news): phrases that hold `word` but name ANOTHER
+    company: `word` plus the next word of that company's name ("adani energy", so the usual shortened form is caught too), or
+    the word before it ("aditya birla"). A phrase that is also part of this stock's own full name is replaced by the other
+    company's whole name."""
+    if (symbol, word) not in _longer_names_cache:
+        company_name(symbol)  # loads _names_cache
+        own = _full_name((_names_cache or {}).get(symbol) or "").lower()
+        rx = re.compile(_WORD.format(re.escape(word)))
+        out = {x for x in _UNLISTED_LOOKALIKES if x != word and rx.search(x)}
+        for sym, forms in _all_name_forms():
+            if sym == symbol:
+                continue
+            for full in forms:
+                m = rx.search(full) if word in full else None
+                if not m or full in (word, own):
+                    continue
+                near = (re.search(r"([a-z0-9][a-z0-9.\-]*)\s+$", full[:m.start()]) if m.start() else
+                        re.match(r"\s+([a-z0-9][a-z0-9.\-]*)", full[m.end():]))
+                phrase = full
+                if near and near.group(1) not in ("and", "of", "the"):
+                    phrase = f"{near.group(1)} {word}" if m.start() else f"{word} {near.group(1)}"
+                    if re.search(_WORD.format(re.escape(phrase)), own):
+                        phrase = full
+                out.add(phrase)
+        _longer_names_cache[(symbol, word)] = sorted(out, key=len, reverse=True)
+    return _longer_names_cache[(symbol, word)]
+
+
+def _own_mentions(title: str, symbol: str, name: str = None):
+    """B-2112: (own, other). own = (start, end) of every place where `title` names THIS stock by short name or ticker;
+    other = the places where the same words are part of another company's name."""
+    title = title or ""
+    low = title.lower()
     tick = symbol.split(".")[0].lower()
-    if len(tick) < 3 or not re.search(_WORD.format(re.escape(tick)), t):
-        return False
-    return not any(re.search(_WORD.format(re.escape(o)), t) for o in _other_names_with_word(symbol, tick))
+    own, other = [], []
+    for word in dict.fromkeys(((name or "").lower(), tick)):
+        if len(word) < 3:
+            continue
+        spans = [(m.start(), m.end()) for m in re.finditer(_WORD.format(re.escape(word)), low)]
+        if word == tick and word != (name or "").lower() and word in _PLAIN_WORDS:
+            spans = [(x, y) for x, y in spans if title[x:y].isupper()]
+        if not spans:
+            continue
+        longer = [(m.start(), m.end()) for ph in _longer_names(symbol, word)
+                  for m in re.finditer(_WORD.format(re.escape(ph)), low)]
+        other += longer
+        spans = [(x, y) for x, y in spans if not any(lx <= x and y <= ly for lx, ly in longer)]
+        # B-1828: a ticker-only match never counts when the headline also names another company that contains the ticker word.
+        if word == tick and not own and any(re.search(_WORD.format(re.escape(o)), low) for o in _other_names_with_word(symbol, tick)):
+            continue
+        own += spans
+    return own, other
+
+
+def is_relevant(title: str, symbol: str, name: str = None) -> bool:
+    """A stock headline counts only if it names the stock: the ticker as a whole word, or the short company name, and not
+    as part of another company's name (B-1828 for the ticker, B-2112 for both)."""
+    return bool(_own_mentions(title, symbol, name)[0])
 
 
 _all_names_rx = None
@@ -409,14 +487,11 @@ def subject_text(title: str, symbol: str, name: str = None) -> str:
     so an event of another company in the same headline never opens or exits this stock."""
     title = title or ""
     name = (name or company_name(symbol) or "").lower()
-    tick = symbol.split(".")[0].lower()
     low = title.lower()
-    own = []
-    for w in {x for x in (name, tick) if len(x) >= 3}:
-        own += [(m.start(), m.end()) for m in re.finditer(_WORD.format(re.escape(w)), low)]
+    own, other = _own_mentions(title, symbol, name)  # B-2112: "Adani Energy" is not Adani Enterprises' own mention
     if not own:
         return title
-    ments = [(a, b, True) for a, b in own]
+    ments = [(a, b, True) for a, b in own] + [(a, b, False) for a, b in other]
     for a, b, nm in _company_mentions(title):
         if not any(a < ob and oa < b for oa, ob in own) and not (name and nm in name):
             ments.append((a, b, False))
