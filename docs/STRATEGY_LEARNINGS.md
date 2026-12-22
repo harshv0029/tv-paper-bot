@@ -3350,3 +3350,11 @@ Profit-booking / exit takeaway: a trail only limits a loss once the broker holds
 - A short name that begins another company's name ("Bank of", "Oil India") trades the wrong stock. A match now counts only outside every other listed company's name.
 - Lesson: test a news matcher on headlines about the neighbours of a name, not only on its own.
 - Profit-booking / exit takeaway: the same matcher feeds the news exit, so a wrong match could also have closed a good position early.
+
+## 2026-12-22 B-2022 daily discovery run 4: open interest, put/call ratio, futures premium (F&O store 2021-2026), 50,050 cells
+- Daily signals known after the close, entry next open, 11 exits x 5 stop widths x 5 holds, both directions. Price path = adjusted cash bars, so futures basis and roll cost are not included.
+- HOLDS: stock futures OI down 10% in 5 days while the price falls, long (oi_washout_fut). PFnet 1.75 (stop 4 ATR, breakeven 0.5R, 10 days), n 3,865. The same fall without the OI drop scores 1.16, an OI drop at any price 1.26, so both parts are needed. Without its 10 best days 1.37; month-bootstrap 5% level 1.37. By year 4.14, 1.04, 2.76, 1.70, 1.50, 1.25: weakening, near flat in 2022.
+- FAILS its control: high put/call open interest, long, 1.93 against 1.96 for plain 5-day momentum.
+- Not usable: index futures premium sign (both signs win long), low put/call volume short (54 trades).
+- Lesson: compare every open-interest or option signal with a price-only signal of the same kind before calling it an edge.
+- Profit-booking / exit takeaway: the washout pays with a wide stop (4 ATR) and time; a tight stop or early trail gives part of it back (2.5 ATR with a 1R trail: 1.64).
