@@ -3310,3 +3310,14 @@ a few spreads; a stop inside the bid/ask band turns a 15-hour setup into a 2-min
   on prior-day bars; 306 symbols, 47 days of stored 5m data, 1% stop, exit 15:10. Trading with the trend helped breakout shorts only (gross PF 1.40 vs 1.10);
   breakout longs (1.13 vs 1.27) and VWAP pullback shorts (0.81 vs 0.94) did better against it, and results changed between the two halves. No cell clears the 0.8% cost.
   Profit-booking / exit takeaway: none proven; these simple entries need a bigger move per trade than a same-day 1% stop setup gives.
+
+## 2026-12-22 B-2101: GTT-style bought index options (buy trigger, stop and target all fixed when the order is written)
+- Question (user): can View 6 option buys be placed by hand as a Kotak GTT? The one viable View 6 variant (32 trades, PF 1.70) cannot: half its trades
+  end within 4 minutes, it buys at market and exits on a trail; without its best 2 trades it is flat.
+- Tests: modelled premiums (VIX as IV) on 5m (62 days) and 1h bars (238 days), 63,025 cells; real NSE daily option prices 2021-2026, 9,000 cells.
+  Median PF is below 1 for every trigger distance in both modelled samples. Real prices, buy at the open + stop + sell at the close (exact): median PF 0.80, best 1.03.
+- Of 4,385 cells that passed on 5m only 78 also passed on the 1h days before that window, nearly all PUTS on days with prior VIX < 15; the calls never did.
+  1.8% passing against a 0.9% base rate is weak evidence, and most of the 78 lose in the newest 30% of days.
+- Three of them run on paper (rolls 186-188) to collect real quotes. No GTT suggestion comes from them before 30 paper trades and the View 6 viability rule.
+- Profit-booking / exit takeaway: fixed targets did not rescue a random-direction option buy; wide stops (30-40%) with a 2R target did least badly, tight stops
+  only added costs. The edge has to come from the direction signal, not from the order type.

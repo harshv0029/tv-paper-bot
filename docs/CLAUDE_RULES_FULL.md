@@ -805,3 +805,7 @@ User 2026-12-18: "Make it a thumb rule. Not to assume. But always pull or fetch 
 - **2026-12-22 user (deploy timing + paper wiring):** "deploy today after 09:35 IST or tomorrow at 08:30; / Mostly 8:30am / Until I mention" = every deploy waits for the 08:30 IST run unless the user names another time in that message. "which families, if any, to wire as paper variants; / Can code as paper variant to anything u want / Real real money transaction need pfnet >1" = standing yes to wire any researched family as a PAPER variant; a real-money entry needs that strategy's PFnet > 1 (a floor on top of the existing viability, risk and money gates, which all stay).
 
 **Trading list = 250 names (user 2026-12-22, B-2098):** the Nifty 200 plus the next 50 Nifty 500 names by 6-month average market cap (`docs/nifty_next_ranked.json`, `TRADING_UNIVERSE_SIZE`). This replaces the 2026-09-14 "trade only in NIFTY 200" instruction. Cells validated on ranks inside the Nifty 200 keep that population.
+
+- **GTT suggestions (user 2026-12-22 12:43 IST: "I do not want backup if there is already a SL for any holding"):** never suggest or place a
+  backup GTT stop for a holding that already has a stop on Kotak (two stops on the same shares can both sell). GTT is suggested only for buying a
+  missed swing stock at a set price; no index/option GTT. The bot itself has no GTT orders (Kotak app only).

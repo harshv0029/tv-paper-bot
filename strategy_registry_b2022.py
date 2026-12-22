@@ -6,15 +6,18 @@ archive, not the full NSE file. Viability derived at read time."""
 import json
 import os
 
+import fno_gtt_paper
 import fno_iv_families
 import strategy_registry as sr
 
 _PAPER_TAGS = {v["tag"]: v["view"] for v in
                fno_iv_families.V6 + fno_iv_families.V7_DEBIT + fno_iv_families.V7_CONDOR + fno_iv_families.V8 + fno_iv_families.V9}
+_PAPER_TAGS.update({v["tag"]: 6 for v in fno_gtt_paper.VARIANTS})  # B-2101
 _DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "backtest_data")
 _FNS = ("b2022_secshock_5m_20261216.json",  # run 1: sector-shock proxy
         "b2022_ortrap_5m15m_20261217.json",  # run 2 (2026-12-17): failed opening-range breakout
         "b2022_idxgap_opt_20261221.json",  # run 3 (2026-12-21): index gap -> bought option (premium proxy), not wired
+        "b2101_gtt_options_20261222.json",  # B-2101 (user 2026-12-22): GTT-style bought index options, View 6
         "b2075_iv_families_20261221.json")  # B-2075..B-2081 (user 2026-12-21): IV / VIX / Greeks families, Views 5-9, not wired
 
 
@@ -38,6 +41,9 @@ def _build_one(fn, seen):
             if name in seen:
                 continue
             seen.add(name)
+            if r.get("family") == "gtt_opt":
+                out.append(_b2101_def(r, ref))
+                continue
             if "family" in r:
                 out.append(_b2075_def(r, ref))
                 continue
@@ -76,6 +82,23 @@ _B2075 = {
     "fut_vixdiv": (sr.TradeCategory.FUTURES, sr.AssetClass.FUTURES, "B-2080", 8),
     "fut_hedge_iv": (sr.TradeCategory.FUTURES, sr.AssetClass.FUTURES, "B-2081", 9),
 }
+
+
+def _b2101_def(r, ref):
+    use = ("ACTIVE paper plan in View 6 (user 2026-12-22), PAPER ONLY, never a real entry." if r["tag"] in _PAPER_TAGS
+           else "paper research only, not wired.")
+    p = r["pre_1h"]
+    return sr.StrategyDef(
+        name=r["tag"], asset_class=sr.AssetClass.OPTIONS, categories=(sr.TradeCategory.OPTIONS,), timeframe=r["tf"],
+        status=sr.StrategyStatus.RESEARCH, entry_fn=None,
+        metrics=sr.Metrics(pfnet=float(r["pfnet"]), pfgross=None, win_rate_pct=float(r["win_pct"]), n_trades=int(r["n"]),
+                           avg_held_hrs=None, avg_held_bars=None, avg_held_raw_unit="",
+                           universe="NIFTY+SENSEX premium proxy (session-clock BS, IV = prior-day India VIX)", run_ref=ref),
+        source="scripts/b2101_gtt_options.py (B-2101)",
+        evidence=(f"{ref}: 5m Sep-Dec 2026 PFnet {r['pfnet']}, newest 30% {r['pfnet_oos']}, n={r['n']}; 1h before 21-Sep-2026 PFnet "
+                  f"{p['pfnet']}, without its best 2 trades {p['pf_ex_top2']}, n={p['n']}"),
+        notes=("GTT-style: buy trigger, stop and target fixed when the order is written, no trailing, sold by 15:10 IST; "
+               f"premium PROXY, {use}"))
 
 
 def _b2075_def(r, ref):

@@ -27400,17 +27400,19 @@ def _news_variant_stats(rows: list) -> list:
     by = {}
     for r in rows:
         b = by.setdefault(r["tag"], {"tag": r["tag"], "direction": r["direction"], "n": 0, "wins": 0, "sum": 0.0,
-                                     "open": 0})
+                                     "open": 0, "gw": 0.0, "gl": 0.0})
         if r["status"] == "closed" and r.get("pnl_pct") is not None:
             b["n"] += 1
             b["wins"] += 1 if float(r["pnl_pct"]) > 0 else 0
             b["sum"] += float(r["pnl_pct"])
+            b["gw" if float(r["pnl_pct"]) > 0 else "gl"] += abs(float(r["pnl_pct"]))
         elif r["status"] == "open":
             b["open"] += 1
     out = []
     for b in by.values():
         out.append({"tag": b["tag"], "direction": b["direction"], "closed": b["n"], "open": b["open"],
                     "win_pct": round(100.0 * b["wins"] / b["n"], 1) if b["n"] else None,
+                    "pf_net": round(b["gw"] / b["gl"], 3) if b["gl"] > 0 else None,  # B-2103: overall, all closed trades
                     "avg_net_pct": round(b["sum"] / b["n"], 3) if b["n"] else None, "total_net_pct": round(b["sum"], 3)})
     return sorted(out, key=lambda x: -x["total_net_pct"])
 
@@ -27969,9 +27971,11 @@ def news_monitor_view(days: int = 30):
             trades = [dict(r) for r in conn.execute("SELECT * FROM news_trades ORDER BY opened_ts DESC LIMIT 300").fetchall()]
             try:  # B-1867 paper variants (a missing table never breaks View 5)
                 vtrades = [dict(r) for r in conn.execute(
-                    "SELECT * FROM news_paper_variants ORDER BY opened_ts DESC LIMIT 2000").fetchall()]
+                    "SELECT * FROM news_paper_variants ORDER BY opened_ts DESC LIMIT 300").fetchall()]
+                vstats = _news_variant_stats([dict(r) for r in conn.execute(  # B-2103: every row = overall PFnet
+                    "SELECT tag, direction, status, pnl_pct FROM news_paper_variants").fetchall()])
             except Exception:
-                vtrades = []
+                vtrades, vstats = [], []
             for t in trades:  # B-1656: what happened to the real 1-share attempt, so View 5 never reads as a real holding
                 t.update(_news_real_attempt_for(conn, t))
         _ist = lambda t: (dt.datetime.utcfromtimestamp(float(t)) + dt.timedelta(hours=5, minutes=30)).strftime("%d-%b %H:%M") if t else None
@@ -27991,7 +27995,7 @@ def news_monitor_view(days: int = 30):
         for r in rows:
             r["ts_ist"] = (dt.datetime.utcfromtimestamp(float(r["ts"])) + dt.timedelta(hours=5, minutes=30)).strftime("%d-%b %H:%M")
         out = {"as_of_ist": ist_now().strftime("%Y-%m-%d %H:%M:%S IST"), "days": days, "stats": _news_monitor_stats(rows),
-               "news_variant_stats": _news_variant_stats(vtrades), "news_variant_trades": vtrades[:300],  # B-1867
+               "news_variant_stats": vstats, "news_variant_trades": vtrades[:300],  # B-1867
                "news_trades": trades, "news_trade_stats": {d: _news_trade_stats([t for t in trades if t["direction"] == d]) for d in ("long", "short")},
                "live_rules": ["exit: a real holding is closed by its own engine when news against it is confirmed by 2+ trusted "
                               "publishers, the stock score agrees, and a live tick exists",
@@ -51354,9 +51358,15 @@ import fno_iv_families as _ivf
 FNO_C7_GATE = "ivrv_c7"
 FNO_MOMO_B2076_GRID = tuple({"tag": v["tag"], "gate": FNO_C7_GATE, "iv": v, "trail": _ivf.V6_TRAIL, "trail_arm_r": 1.0}
                             for v in _ivf.V6)
-FNO_MOMO_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_B2076_GRID
+# B-2101 (user 2026-12-22 "Try that"): GTT-style bought index puts, trigger / stop / target fixed at a :20 mark, PAPER ONLY
+#   (parked marker gtt_opt__), own step in fno_gtt_paper.py. `trail` only carries the stop width for the table; it never trails.
+import fno_gtt_paper as _gtt
+FNO_C8_GATE = "gtt_c8"
+FNO_MOMO_B2101_GRID = tuple({"tag": v["tag"], "gate": FNO_C8_GATE, "gtt": v, "trail": v["sl"], "target": v["sl"] * v["r"]}
+                            for v in _gtt.VARIANTS)
+FNO_MOMO_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_B2076_GRID + FNO_MOMO_B2101_GRID
 FNO_MOMO_ALL_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_RETIRED_VARIANTS
-FNO_V6_PARKED_MARKERS = FNO_V6_PARKED_MARKERS + ("ivrv_gamma__",)
+FNO_V6_PARKED_MARKERS = FNO_V6_PARKED_MARKERS + ("ivrv_gamma__", "gtt_opt__")
 
 
 def _fno_c4_skip(variant, metrics, index_pct, underlying):
@@ -52668,6 +52678,8 @@ def _fno_momo_step(conn, now=None, snapshot=None, now_ts=None, variant=None, quo
     variant = variant or FNO_MOMO_VARIANTS[0]
     if variant["gate"] == FNO_C7_GATE:  # B-2076: own paper step, never offered to the real mirror
         return _ivp.view6_step(sys.modules[__name__], conn, variant, snapshot, now, now_ts)
+    if variant["gate"] == FNO_C8_GATE:  # B-2101: own paper step, never offered to the real mirror
+        return _gtt.step(sys.modules[__name__], conn, variant, snapshot, now, now_ts)
     tag, state = variant["tag"], _FNO_MOMO_STATES[variant["tag"]]
     mins = now.hour * 60 + now.minute
     day = now.strftime("%Y-%m-%d")
