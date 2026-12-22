@@ -180107,7 +180107,19 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": null, \"opened_at\": 1797911621.9180455, \"day\": \"2026-12-22\", \"entry_price\": 2786.46, \"stop_loss\": null, \"qty\": 5}}"
+  },
+  {
+   "id": 29308,
+   "ts": 1797918458.0178137,
+   "symbol": "LAURUSLABS.NS",
+   "kotak_trading_symbol": null,
+   "leg": "short_cover",
+   "event": "skipped_no_real_row",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "no real short row in this app; no order sent",
+   "detail": "reason: short paper exit: exited_short_stale_timeout"
   }
  ],
- "synced_at_utc": "2026-12-22T05:16:20Z"
+ "synced_at_utc": "2026-12-22T05:48:37Z"
 }
