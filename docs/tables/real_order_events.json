@@ -180131,7 +180131,19 @@
    "prev_state": "Rs86.22",
    "new_state": "Rs86.13 (modified in place)",
    "detail": "reason: trailing stop-loss tightened; same order modified, no gap without a stop (B-1737)"
+  },
+  {
+   "id": 29310,
+   "ts": 1797923670.640191,
+   "symbol": "MAHABANK.NS",
+   "kotak_trading_symbol": "MAHABANK-EQ",
+   "leg": "sl",
+   "event": "moved",
+   "order_id": "261222000153995",
+   "prev_state": "Rs86.13",
+   "new_state": "Rs85.31 (modified in place)",
+   "detail": "reason: trailing stop-loss tightened; same order modified, no gap without a stop (B-1737)"
   }
  ],
- "synced_at_utc": "2026-12-22T06:55:17Z"
+ "synced_at_utc": "2026-12-22T07:15:18Z"
 }
