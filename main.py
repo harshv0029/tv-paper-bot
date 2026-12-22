@@ -18029,6 +18029,12 @@ def _viability_verdict_for_registry_name(registry_name: str, strategy_tag: str |
     # replayed through the real main.py functions stays closed.
     if strat.metrics is None:
         return False, "no_metrics"
+    # B-2175 (user 2026-12-22, replaces B-1398 "Keep B"): a tag whose own replay through main.py failed stays closed even when
+    # the View 1 definition admits it: that definition reads the older research PFnet, which the replay disproved. An exit
+    # variant is judged on its OWN registry row, so a failed base tag does not close a variant that passed.
+    if registry_name in REPLAY_FAILED_TAGS or (
+            strategy_tag in REPLAY_FAILED_TAGS and registry_name == _STRATEGY_TAG_TO_REGISTRY_NAME.get(strategy_tag)):
+        return False, "replay_below_floor"
     _load_viable_overrides()
     if registry_name in sr.VIABLE_OVERRIDES:
         # 2026-10-13 user: "make this set viable category and live wiring ... without any restriction" (trade-view
@@ -41120,7 +41126,7 @@ def strategy_explorer(categories: str = "", pf_min: float = None, pf_max: float 
     import strategy_registry as sr
     ov = set(_load_viable_overrides())
     cats = {c.strip() for c in categories.split(",") if c.strip()}
-    # B-1398 (user 2026-10-28 "Keep B"): View 1 keeps the final say over a failed replay; the row only shows the replay.
+    # B-1398 shows the replay beside the row; since B-2175 a failed replay is also closed to real money whatever View 1 says.
     rp = {}
     for t, n, pf in _replay_rows():
         if n >= 1:
@@ -41795,6 +41801,11 @@ def _viability_unlock_hint(conn, rejected: dict) -> dict:
             per.append(e)
             continue
         e.update(registry=reg, pfnet=_sr_effective_pfnet(strat), n_trades=m.n_trades or 0, hold_hrs=m.avg_held_hrs)  # B-1700
+        if tag in REPLAY_FAILED_TAGS:  # B-2175: no View 1 definition can open it; only a newer passing replay does
+            e.update(replay_below_floor=True, fixable=False, needs={}, changes=[], reason="replay_below_floor",
+                     note="its own replay through main.py ended at PFnet 1.00 or lower: closed until a newer replay passes")
+            per.append(e)
+            continue
         if crit is None:
             # Legacy name-list definition: adding the name admits it (the list bypasses the replay-owed hold).
             e["fixable"], e["needs"], e["changes"] = True, {}, []
@@ -41806,8 +41817,6 @@ def _viability_unlock_hint(conn, rejected: dict) -> dict:
         e["fixable"] = True
         if tag in REPLAY_OWED_TAGS:
             e["replay_owed"] = True
-        if tag in REPLAY_FAILED_TAGS:
-            e["replay_below_floor"] = True
         def _needs(cr):
             return {"pf_min": min(cr["pf_min"], m.pfnet), "pf_max": max(cr["pf_max"], m.pfnet),
                     "min_trades": min(cr["min_trades"], e["n_trades"]),
@@ -55430,6 +55439,19 @@ def trade_view8_page():
 def trade_view9_page():
     """B-1930: View 9 stock futures + protective option leg (PAPER)."""
     return FileResponse("static/trade-view9.html", headers={"Cache-Control": "no-store, max-age=0"})
+
+
+@app.get("/trade-view10")
+def trade_view10_page():
+    """B-2170: View 10 company fundamentals (read only, no trade effect)."""
+    return FileResponse("static/trade-view10.html", headers={"Cache-Control": "no-store, max-age=0"})
+
+
+@app.get("/fundamentals")
+def fundamentals_view():
+    """B-2170: the weekly Nifty 200 fundamentals file (GitHub release asset, kept in memory; no DB, no Upstash)."""
+    import fundamentals
+    return fundamentals.payload()
 
 
 @app.get("/fno-fut-paper")

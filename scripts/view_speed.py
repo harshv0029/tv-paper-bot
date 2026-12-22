@@ -27,6 +27,7 @@ VIEWS = {
                                 "/fno-v6-real-today"]),
     "View 8": ("/trade-view8", ["/fno-fut-paper?view=8"]),  # B-1930
     "View 9": ("/trade-view9", ["/fno-fut-paper?view=9"]),  # B-1930
+    "View 10": ("/trade-view10", ["/fundamentals", "/real-open-positions"]),  # B-2170
 }
 
 

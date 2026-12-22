@@ -1,0 +1,33 @@
+name: Company fundamentals (weekly, View 10)
+# B-2170: Nifty 200 results and ratios from Yahoo -> two release assets of market-data-v1. No commit, so it never restarts the bot.
+on:
+  push:  # a new workflow cannot be dispatched until it is on main; a change of the collector runs it from the branch
+    branches: [claude/confident-fermi-mlqbka]
+    paths: [scripts/fundamentals_collect.py, fundamentals.py, .github/workflows/fundamentals.yml]
+  schedule:
+    - cron: "37 2 * * 6"  # Saturday 08:07 IST, market closed
+  workflow_dispatch:
+permissions:
+  contents: write  # release assets only
+concurrency:
+  group: fundamentals
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /fundamentals.py
+            /scripts/fundamentals_collect.py
+            /docs/nifty200_universe.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q pandas numpy yfinance requests
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          MARKET_DATA_REPO: ${{ github.repository }}
+        run: python scripts/fundamentals_collect.py --publish
