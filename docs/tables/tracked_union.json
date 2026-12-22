@@ -17,20 +17,20 @@
       "first_seen_day": "2026-11-28"
     },
     {
-      "kotak_trading_symbol": "ADANIPORTS-EQ",
-      "symbol": "ADANIPORTS.NS",
-      "qty": 5,
+      "kotak_trading_symbol": "ICICIGI-EQ",
+      "symbol": "ICICIGI.NS",
+      "qty": 3,
       "is_short": 0,
       "owner": "swing",
-      "source": "holding",
-      "entry_price": 1831.5,
-      "stop_loss": 1801.52,
-      "sl_trigger_price": 1805.2,
+      "source": "position",
+      "entry_price": 1644.2,
+      "stop_loss": 1612.03,
+      "sl_trigger_price": 1614.3,
       "strategy": "macddiv__hist_any__long__1h__atr3_w5__nonovl__v2",
-      "entry_order_id": "261217000018193",
-      "opened_at": 1797479178.8326008,
-      "day": "2026-12-17",
-      "first_seen_day": "2026-12-17"
+      "entry_order_id": "261222000014047",
+      "opened_at": 1797911125.221264,
+      "day": "2026-12-22",
+      "first_seen_day": "2026-12-22"
     },
     {
       "kotak_trading_symbol": "ZYDUSLIFE-EQ",
@@ -49,5 +49,5 @@
       "first_seen_day": "2026-11-09"
     }
   ],
-  "synced_at_utc": "2026-12-21T09:53:14Z"
+  "synced_at_utc": "2026-12-22T09:41:32Z"
 }
