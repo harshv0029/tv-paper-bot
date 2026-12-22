@@ -39941,7 +39941,8 @@ async def _scheduler_tick():
         if _no_entry_day_check(conn):  # B-1509: durable record of a trading day with zero real entries
             _git_tier_push_wake.set()
         try:  # B-1765: bonus/split re-base of held positions BEFORE anything reads a stop (08:30 IST on)
-            await _real_off_loop(_corporate_actions_daily)
+            # B-2173: takes no conn (opens its own); _real_off_loop passed one as `now` and the pass crashed every tick
+            await _timed_aw(asyncio.to_thread(_corporate_actions_daily), "_corporate_actions_daily")
         except Exception as e:  # noqa: BLE001
             print(f"[B-1765] corporate-action pass failed (non-fatal; the gap guard still holds): {e}")
         try:  # B-1512: market-open event (protect every holding first, then replay market_closed triggers)
