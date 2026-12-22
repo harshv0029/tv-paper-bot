@@ -21,6 +21,8 @@ _FNS = ("b2022_secshock_5m_20261216.json",  # run 1: sector-shock proxy
         "b2022_idxgap_opt_20261221.json",  # run 3 (2026-12-21): index gap -> bought option (premium proxy), not wired
         "b2101_gtt_options_20261222.json",  # B-2101 (user 2026-12-22): GTT-style bought index options, View 6
         "b2123_fno_oi_20261222.json",  # run 4 (2026-12-22): futures OI, put/call ratio, futures premium; one cell in View 8
+        "b2128_b2130_fno_20261222.json",  # book ideas (user 2026-12-22): OI at breakouts, futures premium; not wired
+        "b2136_industry_20261222.json",  # book idea B-2136: industry groups; not wired
         "b2075_iv_families_20261221.json")  # B-2075..B-2081 (user 2026-12-21): IV / VIX / Greeks families, Views 5-9, not wired
 
 
@@ -49,6 +51,9 @@ def _build_one(fn, seen):
                 continue
             if r.get("family") == "fno_oi":
                 out.append(_b2123_def(r, ref))
+                continue
+            if r.get("family") == "industry_rs":
+                out.append(_b2136_def(r, ref))
                 continue
             if "family" in r:
                 out.append(_b2075_def(r, ref))
@@ -101,11 +106,27 @@ def _b2123_def(r, ref):
                            avg_held_raw_unit="1d bars",
                            universe=("F&O stocks" if r["grp"] == "stk" else "NIFTY+BANKNIFTY") + ", cash bars as futures proxy",
                            run_ref=ref),
-        source="docs/research/fno_oi_20261222.py (B-2123)",
+        source=r.get("src", "docs/research/fno_oi_20261222.py (B-2123)"),
         evidence=(f"{ref}: PFnet {r['pfnet']} at 0.10% futures cost ({r['pf35']} at 0.35%), 2021-23 {r.get('pf_2123')}, 2024-26 "
                   f"{r.get('pf_2426')} (n {r['n_2426']}), avg net {r['avg_net_pct']}%/trade, win {r['win_pct']}%, n={r['n']}"),
         notes=(f"signal {r['sig']}, stop {r['k']} ATR, exit {r['exit']}, hold up to {r['hold']} days; best cell of its signal, so "
                f"PFnet is optimistic; {use}"))
+
+
+def _b2136_def(r, ref):
+    lng = r["dir"] == "long"
+    return sr.StrategyDef(
+        name=r["tag"], asset_class=sr.AssetClass.EQUITY_SWING,
+        categories=(sr.TradeCategory.SWING if lng else sr.TradeCategory.SHORT_SELL,), timeframe="1d",
+        status=sr.StrategyStatus.RESEARCH, entry_fn=None,
+        metrics=sr.Metrics(pfnet=float(r["pfnet"]), pfgross=None, win_rate_pct=float(r["win_pct"]), n_trades=int(r["n"]),
+                           avg_held_hrs=r["avg_hold_days"] * sr.TRADING_HOURS_PER_DAY, avg_held_bars=r["avg_hold_days"],
+                           avg_held_raw_unit="1d bars", universe="2,253 NSE stocks with an industry, 20-day turnover above Rs 5 crore",
+                           run_ref=ref),
+        source=r["src"],
+        evidence=(f"{ref}: PFnet {r['pfnet']} at 0.8% cost, 2016-21 {r['pf_1621']}, 2022-26 {r['pf_2226']}, 2024-26 {r['pf_2426']}, "
+                  f"avg net {r['avg_net_pct']}%/trade, win {r['win_pct']}%, n={r['n']}"),
+        notes=f"signal {r['sig']}, stop {r['k']} ATR, exit {r['exit']}, hold up to {r['hold']} days; best cell, paper research only, not wired.")
 
 
 def _b2101_def(r, ref):

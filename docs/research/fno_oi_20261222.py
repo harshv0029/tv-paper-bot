@@ -25,6 +25,9 @@ for s,x in P.groupby("s"):
     r=(m.adj/m.c).values if m.adj.notna().all() else np.ones(len(m))
     for k in "ohlc": m["A"+k]=m[k]*r
     pc=m.Ac.shift(); tr=np.maximum(m.Ah-m.Al,np.maximum((m.Ah-pc).abs(),(m.Al-pc).abs())); m["atr"]=tr.rolling(14).mean()
+    sp=m["split"].where(m["split"]>0,1).fillna(1).values if "split" in m else np.ones(len(m))
+    m["craw"]=m.c.values*np.r_[np.cumprod(sp[::-1])[::-1][1:],1.0]  # store closes are split-adjusted, futures prices are not
+    k=(m.s1/m.craw).rolling(5,center=True,min_periods=1).median(); m.loc[(k-1).abs()>.08,"craw"]=np.nan  # unlisted demerger / bonus: skip
     SP[s]=m
 H=20
 def paths(sig,dr):
@@ -88,7 +91,7 @@ for nm,c in(("pcroi",("oiPE","oiCE")),("pcrvol",("volPE","volCE"))):
   sl=lambda m:(m[c[0]]/m[c[1]]).rolling(5).mean()-(m[c[0]]/m[c[1]]).rolling(20).mean()
   run(f"{nm}_trendup",mk(lambda m:(sl(m)>0)&(sl(m).shift()<=0),idx),"idx");run(f"{nm}_trenddn",mk(lambda m:(sl(m)<0)&(sl(m).shift()>=0),idx),"idx")
 def bas(m):
-    dte=(m.e1-m.ts).dt.days; return ((m.s1/m.c-1)*365/dte).where(dte>4)
+    dte=(m.e1-m.ts).dt.days; return ((m.s1/m.craw-1)*365/dte).where(dte>4)
 for ss,grp in((stk,"stk"),(idx,"idx")):
   for q in(.05,.95):
     run(f"basis_{'hi' if q>.5 else 'lo'}",mk(lambda m:(bas(m).rolling(120,min_periods=60).rank(pct=True)>q) if q>.5 else (bas(m).rolling(120,min_periods=60).rank(pct=True)<q),ss),grp)

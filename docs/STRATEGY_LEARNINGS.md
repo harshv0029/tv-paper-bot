@@ -3371,3 +3371,11 @@ Profit-booking / exit takeaway: a trail only limits a loss once the broker holds
 - Median 2 signals on a signal day, but up to 49 on one day after a market fall: losses can come together. This must be sized for before any real-money talk.
 - Yahoo can lack a third of the stocks' newest daily bar; the exchange F&O file holds the share close, so the signal can still be made.
 - Profit-booking / exit takeaway: exits are those tested (4 ATR stop, breakeven after a close 0.5R up, out on day 10); a contract roll keeps the profit so far and does not count the later contract's premium as gain.
+
+2026-12-22 Book ideas B-2128, B-2130 and B-2136 tested (daily bars, both directions, 11 exits x 5 stop widths)
+- B-2128 open interest at breakouts (Murphy): all four rules fail. The opposite holds: a first close under the 55-day low while futures OI falls 5% in 5 days is a buy, PFnet 1.99 at 0.10% cost, 650 trades, 0.337% a day, 98% of its cells above 1 in both halves; the same breakdown without the OI fall 1.15. Row B-2165.
+- B-2130 futures premium: buying a stock's discount and shorting its premium both lose. Shorting a 1% discount looks like 1.28 on share prices but the future is already sold about 1% cheap, so it is not a real edge. Index discount bought 3.02 on only 90 trades. Row B-2166.
+- B-2136 industry groups (O'Neil), 0.8% cost: fails. Leaders of the strongest groups 0.90 since 2024; middle groups do better, so the group rank adds nothing. The map is today's snapshot and delisted stocks are missing, which flatters the longs, and they still fail.
+- Lesson: stored share closes are split-adjusted, futures prices are not. Never divide one by the other without undoing the splits. The first B-2117 / B-2130 stock premium numbers were wrong for this reason and were redone (tags v2).
+- Lesson: falling open interest during a price fall is the common part of every open-interest edge found so far (B-2123, B-2165): longs giving up, not new shorts.
+- Profit-booking / exit takeaway: the 55-day breakdown bounce pays fast, 3 days with a 1.5 ATR stop and breakeven at 0.5R; the 20-day version needs 10 days and 4 ATR.
