@@ -17212,6 +17212,46 @@ else:
     print("[nifty200_universe] WARNING: real NIFTY 200 list not yet available - "
           "trading is NOT restricted to NIFTY 200 yet, running the full NSE universe instead")
 
+# Nifty 250 (B-2098, user 2026-12-22 "moving from nifty 200 to 250. Build it and wire it"): the Nifty 200 above plus the
+# highest-ranked Nifty 500 names outside it (docs/nifty_next_ranked.json, 6-month average market cap) until the list holds
+# TRADING_UNIVERSE_SIZE names. The file ranks 100 names, so 300 is this one number. The extras go AFTER the Nifty 200 names:
+# the 5m bar sweep scans in list order and runs out of time, so an extra never takes a Nifty 200 name's scan.
+# Missing / broken ranking, or no real Nifty 200 list = no extras (the list stays exactly as it was).
+TRADING_UNIVERSE_SIZE = 250
+
+
+def _universe_extras(base: list, ranked: list, tradable, size: int) -> list:
+    """Pure: the first ranked names not in `base` and in Kotak's own list, filling `base` up to `size`."""
+    have, tradable, out = set(base), set(tradable), []
+    for s in ranked:
+        if len(base) + len(out) >= size:
+            break
+        if s in tradable and s not in have:
+            have.add(s)
+            out.append(s)
+    return out
+
+
+def _load_ranked_next_from_file() -> list:
+    import json
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "nifty_next_ranked.json")
+    try:
+        with open(path) as f:
+            return [s for s in json.load(f)["symbols"] if isinstance(s, str) and s.endswith(".NS")]
+    except Exception as e:
+        print(f"[nifty250_universe] {path} unusable ({e}) - staying on the NIFTY 200")
+        return []
+
+
+_UNIVERSE_EXTRA_LIST = (_universe_extras(NSE_FULL_UNIVERSE, _load_ranked_next_from_file(),
+                                         _load_nse_universe_from_file(), TRADING_UNIVERSE_SIZE)
+                        if _NIFTY_200_SYMBOLS is not None else [])
+# Cross-section cells (RS rank, sector rotation, opening-gap top-N) were validated on ranks INSIDE the Nifty 200 (tags say
+# n200), so the extras are left out of those ranks until a replay on the wider list; every per-symbol strategy scans them.
+UNIVERSE_EXTRA_SYMBOLS = frozenset(_UNIVERSE_EXTRA_LIST)
+NSE_FULL_UNIVERSE = list(NSE_FULL_UNIVERSE) + _UNIVERSE_EXTRA_LIST
+print(f"[nifty250_universe] added {len(_UNIVERSE_EXTRA_LIST)} ranked names, {len(NSE_FULL_UNIVERSE)} in total")
+
 # ETFs (2026-10-08, explicit user instruction: "Make them part of it for
 # monitoring and real money trade taking... Including gold n silver etf and
 # others too... tradeable today onward"). The NIFTY 200 filter above drops
@@ -33982,7 +34022,8 @@ def _run_swing_scan_pass(conn):
     _SWING_LIVE_OHL.clear()  # B-2063: today's open/high are per pass, never carried over
     _oneil_daily_fetch_index()  # B-1463: ^NSEI once per pass for the O'Neil 1d/1w index cells (None -> fail closed)
     # B-1468: RS ranks for the oneil_rsscreen cells, from the frames this pass already fetched (none -> fail closed)
-    _oneil_rs_set_for_pass({_s: _v[0] for _s, _v in _prefetched.items() if _v and _v[0] is not None})
+    _oneil_rs_set_for_pass({_s: _v[0] for _s, _v in _prefetched.items()
+                            if _v and _v[0] is not None and _s not in UNIVERSE_EXTRA_SYMBOLS})
     dfs = {}
     for symbol in _scan_visit(SWING_WATCHLIST):
         _record_swing_check(symbol)
@@ -36386,7 +36427,7 @@ def _run_chan_gap_short_scan(conn=None):
                              (CHAN_GAP_SHORT_TAG, today_str)).fetchone():
             _chan_gap_short_scan_day = today_str  # restart-safe: today's batch already opened
             return "already_done"
-        syms = sorted(s for s in NSE_FULL_UNIVERSE if s.endswith(".NS"))
+        syms = sorted(s for s in NSE_FULL_UNIVERSE if s.endswith(".NS") and s not in UNIVERSE_EXTRA_SYMBOLS)
         cands, seen = _chan_gap_short_candidates(syms, today_str)
         if seen == 0:
             return "no_open_print_yet"  # retry next tick
@@ -37104,7 +37145,7 @@ def sector_rotation_picks(dfs: dict, L: int = None, N: int = None) -> list:
     N = SECTOR_ROT_N if N is None else int(N)
     by_sec: dict = {}
     for sym, df in dfs.items():
-        sec = smap.get(sym)
+        sec = None if sym in UNIVERSE_EXTRA_SYMBOLS else smap.get(sym)
         if not sec or df is None or len(df) < 20:
             continue
         c = df["Close"].to_numpy(dtype=float)
@@ -37189,7 +37230,7 @@ def sector_rotation_weak_picks(dfs: dict, L: int, N: int) -> list:
     L, N = int(L), int(N)
     by_sec: dict = {}
     for sym, df in dfs.items():
-        sec = smap.get(sym)
+        sec = None if sym in UNIVERSE_EXTRA_SYMBOLS else smap.get(sym)
         if not sec or df is None or len(df) < 20:
             continue
         c = df["Close"].to_numpy(dtype=float)
