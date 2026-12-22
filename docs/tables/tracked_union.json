@@ -49,20 +49,20 @@
    "symbol": "ICICIGI.NS"
   },
   {
-   "day": null,
-   "entry_order_id": null,
+   "day": "2026-12-22",
+   "entry_order_id": "261222000056781",
    "entry_price": 2786.46,
    "first_seen_day": "2026-12-22",
    "is_short": 1,
    "kotak_trading_symbol": "LAURUSLABS-EQ",
-   "opened_at": null,
+   "opened_at": 1797911621.9180455,
    "owner": "short",
    "qty": 5,
    "sl_trigger_price": null,
    "source": "position",
    "stop_loss": null,
    "strategy": null,
-   "symbol": null
+   "symbol": "LAURUSLABS.NS"
   },
   {
    "day": "2026-11-09",
