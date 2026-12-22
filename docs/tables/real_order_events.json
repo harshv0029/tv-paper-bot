@@ -179783,7 +179783,19 @@
    "prev_state": "none",
    "new_state": "resting SELL trigger Rs176.73",
    "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+   "id": 29281,
+   "ts": 1797912830.262339,
+   "symbol": "LAURUSLABS.NS",
+   "kotak_trading_symbol": "LAURUSLABS-EQ",
+   "leg": "sl",
+   "event": "moved",
+   "order_id": "261222000075804",
+   "prev_state": "Rs2836.20",
+   "new_state": "Rs2814.30 (modified in place)",
+   "detail": "reason: trailing stop-loss tightened; same order modified, no gap without a stop (B-1737)"
   }
  ],
- "synced_at_utc": "2026-12-22T04:04:19Z"
+ "synced_at_utc": "2026-12-22T04:14:13Z"
 }
