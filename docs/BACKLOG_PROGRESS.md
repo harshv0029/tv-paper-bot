@@ -11,7 +11,7 @@ Total rows: 1855 | closed: 1528 | not closed: 327
 | DONE | 681 |
 | CLOSED | 573 |
 | CLOSED-AS-EXPLAINED | 215 |
-| OPEN | 123 |
+| OPEN | 122 |
 | PARTIAL | 70 |
 | SUPERSEDED | 36 |
 | BLOCKED | 24 |
@@ -23,9 +23,9 @@ Total rows: 1855 | closed: 1528 | not closed: 327
 | OPEN-PARKED | 6 |
 | IN | 6 |
 | UNKNOWN | 6 |
+| BUILT | 6 |
 | DONE-PENDING-VERIFY | 5 |
 | RESEARCH | 5 |
-| BUILT | 5 |
 | PENDING | 4 |
 | PARKED-REASONED | 4 |
 | BUILT-DISPATCH-OWED | 4 |
@@ -208,7 +208,7 @@ Total rows: 1855 | closed: 1528 | not closed: 327
 | B-2068 | P1 | OPEN | 2026-12-21 13:31 IST render-watch | needs |
 | B-2088 | P1 | OPEN | 2026-12-22 10:12 IST (seen while checking LAURUSLABS) | open: |
 | B-2091 | P1 | OPEN | 2026-12-22 10:25 IST (render-watch) | open: |
-| B-2097 | P1 | OPEN | 2026-12-22 11:38 IST (found while reading live stops) | open:, needs |
+| B-2097 | P1 | BUILT | 2026-12-22 11:38 IST (found while reading live stops) | open:, needs |
 | B-2098 | P1 | BUILT | 2026-12-22 user: "moving from nifty 200 to 250. Build it and wire it"; "Yes" |  |
 | B-2099 | P1 | OPEN | 2026-12-22 11:45 IST /scheduler-status (found for B-2098) | open:, waiting |
 | B-2102 | P1 | OPEN | 2026-12-22 12:20 IST (found for B-2101) | open: |

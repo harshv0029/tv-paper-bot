@@ -16702,8 +16702,9 @@ def _short_signal_core(
             if candidate_stop is not None and candidate_stop < current_stop:
                 current_stop = candidate_stop
             conn.execute(
-                "UPDATE signal_state_short SET stop_loss = ?, peak_ltp = ? WHERE symbol = ?",
-                (current_stop, trough, symbol),
+                # B-2097: tighten-only; the news thread may have written a tighter stop since this row was read
+                "UPDATE signal_state_short SET stop_loss = MIN(COALESCE(stop_loss, ?), ?), peak_ltp = ? WHERE symbol = ?",
+                (current_stop, current_stop, trough, symbol),
             )
             conn.commit()
 
@@ -21450,6 +21451,21 @@ def _try_modify_real_trail_sl(conn, symbol, real_row, current_sl_price, new_stop
         return False
 
 
+def _t1_flagged_trail_in_place(conn, symbol, real_row, current_sl_price, new_stop, table: str) -> bool:
+    """B-2097: the T1/T2T flag means a NEW same-day sell stop is pointless; it says nothing against tightening a stop
+    that already rests (BANKINDIA 22-Dec-2026: a flag from a 12-Oct delivery sell froze an intraday short's stop at the
+    first level for 3 h). Modify in place only: never cancel, because a replacement could be refused and leave the
+    position bare. True = a stop is resting and was handled here; False = no resting stop, the old T1 path applies."""
+    if not real_row["sl_order_id"] or current_sl_price is None:
+        return False
+    if real_row["protection_degraded_since"] is not None:  # a live stop is resting: stop the emergency-exit clock
+        (_clear_protection_degraded_short if table == "real_positions_short" else _clear_protection_degraded)(conn, symbol)
+    if not _try_modify_real_trail_sl(conn, symbol, real_row, current_sl_price, new_stop, table):
+        print(f"[REAL] B-2097 {real_row['kotak_trading_symbol']} is T1/T2T-flagged and the stop modify was refused - "
+              f"keeping the resting stop at Rs{float(current_sl_price):.2f}, retry next tick")
+    return True
+
+
 def _maybe_sync_real_stop_loss(conn, symbol: str):
     """Keeps a real position's RESTING stop-loss order at Kotak in step
     with the paper trailing stop _auto_signal_core just ratcheted (see
@@ -21642,6 +21658,8 @@ def _maybe_sync_real_stop_loss(conn, symbol: str):
     # the system honestly reflect "cannot be protected today" instead of
     # a resetting clock that never escalates.
     if _is_t1_restricted(conn, symbol):
+        if _t1_flagged_trail_in_place(conn, symbol, real_row, current_sl_price, new_stop, "real_positions"):
+            return  # B-2097
         _mark_protection_degraded(conn, symbol)
         print(f"[REAL TRADE] {real_row['kotak_trading_symbol']} is T1/T2T-restricted - "
               f"not attempting another doomed SL placement, letting the degraded-protection "
@@ -21886,6 +21904,8 @@ def _maybe_sync_real_stop_loss_short(conn, symbol: str):
         return
 
     if _is_t1_restricted(conn, symbol):
+        if _t1_flagged_trail_in_place(conn, symbol, real_row, current_sl_price, new_stop, "real_positions_short"):
+            return  # B-2097
         _mark_protection_degraded_short(conn, symbol)
         print(f"[REAL SHORT] {real_row['kotak_trading_symbol']} is T1/T2T-restricted - "
               f"not attempting another doomed SL placement, letting the degraded-protection "
@@ -27167,6 +27187,7 @@ def _news_trades_step(conn, symbol: str, stock: dict, now_ts: float, ltp: float)
     sentiment gets weak). Opens on confirmed + confident news with a live tick, adds a unit when more publishers
     confirm, closes on: stop, sentiment weak, news reversed, or max hold. No tick -> nothing happens. Returns actions."""
     acts = []
+    sync_short_stop = False
     if not (ltp and ltp > 0):
         return acts
     for direction in ("long", "short"):
@@ -27243,6 +27264,7 @@ def _news_trades_step(conn, symbol: str, stock: dict, now_ts: float, ltp: float)
                 if direction == "short" and row["mode"] == "real":  # B-1552: the short engine syncs it to Kotak per tick
                     conn.execute("UPDATE signal_state_short SET stop_loss = MIN(COALESCE(stop_loss, ?), ?) "
                                  "WHERE symbol = ? AND strategy = ?", (new_stop, new_stop, symbol, NEWS_TRADE_TAGS["short"]))
+                    sync_short_stop = True
         if why is not None:
             pass  # stopped out: nothing else is evaluated
         elif against["actionable"]:
@@ -27275,6 +27297,12 @@ def _news_trades_step(conn, symbol: str, stock: dict, now_ts: float, ltp: float)
             conn.execute("UPDATE news_trades SET peak_score = ?, last_score = ?, last_ts = ? WHERE id = ?",
                          (peak, score, now_ts, row["id"]))
     conn.commit()
+    if sync_short_stop and (symbol, "short", "close") not in acts:
+        try:  # B-2097: move the Kotak stop in this pass; the tick (minutes later on 22-Dec) stays the retry
+            with _SCAN_DECISION_LOCK:
+                _maybe_sync_real_stop_loss_short(conn, symbol)
+        except Exception as e:  # noqa: BLE001
+            print(f"[NEWS REAL] B-2097 stop sync for {symbol} failed, the next tick retries: {e}")
     return acts
 
 

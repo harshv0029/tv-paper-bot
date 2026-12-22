@@ -163,7 +163,9 @@ def test_t1_restricted_symbol_does_not_attempt_placement_and_marks_degraded():
     # placement, per the long side's own T1/T2T infinite-retry-loop fix.
     _fresh_db()
     with closing(main.get_db()) as conn:
-        _insert_open_real_short(conn, sl_order_id="SL-OLD", sl_trigger_price=2100.0, stop_loss=2080.0)
+        # B-2097: no stop resting here. A flagged symbol whose stop IS resting is trailed in place, see
+        # tests/test_b2097_short_stop_follows.py.
+        _insert_open_real_short(conn, stop_loss=2080.0)
         main._flag_if_t1_restricted(conn, "TCS.NS", _LIVE_REJECTED_T1T2T["data"][0]["rejLongDesc"])
         with patch("kotak_neo.positions", return_value=_still_open_short()), \
              patch("kotak_neo.order_report", return_value=_LIVE_SL_TRIGGER_PENDING), \

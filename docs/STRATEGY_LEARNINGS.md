@@ -3321,3 +3321,9 @@ a few spreads; a stop inside the bid/ask band turns a 15-hour setup into a 2-min
 - Three of them run on paper (rolls 186-188) to collect real quotes. No GTT suggestion comes from them before 30 paper trades and the View 6 viability rule.
 - Profit-booking / exit takeaway: fixed targets did not rescue a random-direction option buy; wide stops (30-40%) with a 2R target did least badly, tight stops
   only added costs. The edge has to come from the direction signal, not from the order type.
+
+## 2026-12-22 IST: a tightened stop must reach Kotak (B-2097)
+BANKINDIA news short: strategy stop 160.84, Kotak stop stuck at 165.17 for 3 h, because an old T1 delivery flag blocked
+every stop move without a log line. MAHABANK short (85 @84.72) got its tighter stop (84.93) about 9 min after entry and
+closed there: -Rs17.85 before charges; at the first stop (87.27) it would have been about -Rs217.
+Profit-booking / exit takeaway: a trail only limits a loss once the broker holds it; send it in the same pass and only ever tighten.
