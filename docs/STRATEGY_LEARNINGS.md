@@ -3339,3 +3339,9 @@ Profit-booking / exit takeaway: a trail only limits a loss once the broker holds
 - Likely cause, not proven: bid-ask bounce in thin stocks, which bar data shows as profit and a real order cannot collect.
 - Lesson: a full-market PFnet says nothing about the list the bot trades. Check a mean-reversion cell by turnover group before wiring it.
 - Profit-booking / exit takeaway: no stop or exit in the grid rescues an entry with zero gross edge.
+
+## 2026-12-22 View 5 news daily learning (daily review)
+- Three real news shorts lost Rs16.98 before charges; BANKINDIA was shorted on another bank's news because its stored short name is "Bank of" (B-2112).
+- MAHABANK fell 3.95% on the day, yet the 85-share short was stopped at 84.93 nine minutes after the stop was tightened from 87.27; it closed at 84.37.
+- Index paper cells with PFnet 1.01-1.15 lost all 38 trades on one falling day (B-2113). One day proves nothing about the cells, but the clean sweep needs a check.
+- Profit-booking / exit takeaway: a news short can be right on direction and still lose when the stop is pulled to breakeven at once; test a wider first trail in a replay, never from one day.
