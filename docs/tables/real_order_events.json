@@ -180239,7 +180239,43 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"news_event__confirmed__short__1d__v1\", \"opened_at\": 1797913293.1754036, \"day\": \"2026-12-22\", \"entry_price\": 86.21, \"stop_loss\": null, \"qty\": 1}}"
+  },
+  {
+   "id": 29319,
+   "ts": 1797927764.9668102,
+   "symbol": "BANKINDIA.NS",
+   "kotak_trading_symbol": "BANKINDIA-EQ",
+   "leg": "short_cover",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "short 1",
+   "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+   "detail": "reason: short paper exit: exited_short_stop_hit"
+  },
+  {
+   "id": 29320,
+   "ts": 1797927773.1231368,
+   "symbol": "BANKINDIA.NS",
+   "kotak_trading_symbol": "BANKINDIA-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261222000256416",
+   "prev_state": "resting",
+   "new_state": "cancelled (position covering)",
+   "detail": "reason: short paper exit: exited_short_stop_hit"
+  },
+  {
+   "id": 29321,
+   "ts": 1797927779.9711316,
+   "symbol": "BANKINDIA.NS",
+   "kotak_trading_symbol": "BANKINDIA-EQ",
+   "leg": "short_cover",
+   "event": "confirmed",
+   "order_id": "261222000673965",
+   "prev_state": "short 1",
+   "new_state": "no position",
+   "detail": "reason: short paper exit: exited_short_stop_hit"
   }
  ],
- "synced_at_utc": "2026-12-22T08:08:56Z"
+ "synced_at_utc": "2026-12-22T08:23:42Z"
 }
