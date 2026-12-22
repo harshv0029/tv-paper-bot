@@ -180203,7 +180203,19 @@
    "prev_state": "long 2 @ Rs2501.05",
    "new_state": "closed, 2 @ Rs2509.05",
    "detail": "reason: intraday paper exit: exited_state_exit"
+  },
+  {
+   "id": 29316,
+   "ts": 1797925920.380521,
+   "symbol": "MAHABANK.NS",
+   "kotak_trading_symbol": "MAHABANK-EQ",
+   "leg": "sl",
+   "event": "filled",
+   "order_id": "261222000153995",
+   "prev_state": "resting",
+   "new_state": "filled @ Rs85.14",
+   "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=B qty=1"
   }
  ],
- "synced_at_utc": "2026-12-22T07:46:10Z"
+ "synced_at_utc": "2026-12-22T07:52:27Z"
 }
