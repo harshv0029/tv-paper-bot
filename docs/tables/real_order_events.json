@@ -179723,7 +179723,43 @@
    "prev_state": "short 5",
    "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
    "detail": "reason: short paper exit: exited_short_stop_hit"
+  },
+  {
+   "id": 29276,
+   "ts": 1797911858.9488623,
+   "symbol": "LAURUSLABS.NS",
+   "kotak_trading_symbol": "LAURUSLABS-EQ",
+   "leg": "short_cover",
+   "event": "kotak_login_failed",
+   "order_id": null,
+   "prev_state": "sent to Kotak",
+   "new_state": "not sent",
+   "detail": "reason: real market BUY-to-cover short exit; NOT sent to Kotak (Kotak login failed) | login failed: Kotak Neo totp_login failed: too many request received"
+  },
+  {
+   "id": 29277,
+   "ts": 1797911859.0575316,
+   "symbol": "LAURUSLABS.NS",
+   "kotak_trading_symbol": "LAURUSLABS-EQ",
+   "leg": "short_cover",
+   "event": "failed",
+   "order_id": null,
+   "prev_state": "short 5",
+   "new_state": "short 5 (cover failed)",
+   "detail": "reason: short paper exit: exited_short_stop_hit | login failed: Kotak Neo totp_login failed: too many request received"
+  },
+  {
+   "id": 29278,
+   "ts": 1797911870.9406059,
+   "symbol": "LAURUSLABS.NS",
+   "kotak_trading_symbol": "LAURUSLABS-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261222000075804",
+   "prev_state": "none",
+   "new_state": "resting BUY trigger Rs2836.20",
+   "detail": "reason: resting stop-loss placed so the open position is protected | placed synchronously during short governance backfill"
   }
  ],
- "synced_at_utc": "2026-12-22T03:57:47Z"
+ "synced_at_utc": "2026-12-22T03:58:44Z"
 }
