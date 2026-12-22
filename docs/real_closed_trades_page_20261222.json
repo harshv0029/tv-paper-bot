@@ -1,0 +1,57 @@
+{
+"source": "/updated-pfnet recent, saved by hand 2026-12-22 (B-2105 input)",
+"rows": [
+{
+"src_table": "real_positions_short",
+"direction": "short",
+"strategy_tag": "news_event__confirmed__short__1d__v1",
+"registry_name": null,
+"kotak_trading_symbol": "MAHABANK-EQ",
+"qty": 85.0,
+"entry_price": 84.72,
+"exit_day": "2026-12-22",
+"exit_price": 84.9324,
+"net_ret_pct": -1.0508,
+"status": "resolved"
+},
+{
+"src_table": "real_positions_short",
+"direction": "short",
+"strategy_tag": "news_event__confirmed__short__1d__v1",
+"registry_name": null,
+"kotak_trading_symbol": "BANKINDIA-EQ",
+"qty": 1.0,
+"entry_price": 160.3,
+"exit_day": "2026-12-22",
+"exit_price": 160.5,
+"net_ret_pct": -0.9248,
+"status": "resolved"
+},
+{
+"src_table": "real_positions_short",
+"direction": "short",
+"strategy_tag": "news_event__confirmed__short__1d__v1",
+"registry_name": null,
+"kotak_trading_symbol": "MAHABANK-EQ",
+"qty": 1.0,
+"entry_price": 86.21,
+"exit_day": "2026-12-22",
+"exit_price": 85.14,
+"net_ret_pct": 0.4412,
+"status": "resolved"
+},
+{
+"src_table": "real_positions",
+"direction": "long",
+"strategy_tag": "chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve10d0e4_z1d0__v1",
+"registry_name": "chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve10d0e4_z1d0__v1",
+"kotak_trading_symbol": "SRF-EQ",
+"qty": 2.0,
+"entry_price": 2501.05,
+"exit_day": "2026-12-22",
+"exit_price": 2509.05,
+"net_ret_pct": -0.0301,
+"status": "resolved"
+}
+]
+}
