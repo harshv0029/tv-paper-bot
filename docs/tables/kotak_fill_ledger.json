@@ -2678,6 +2678,18 @@
   },
   {
    "day": "2026-12-22",
+   "trdsym": "GAIL-EQ",
+   "prod": "MIS",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 45.0,
+   "buy_amt": 8109.9,
+   "sell_qty": 0.0,
+   "sell_amt": 0.0,
+   "updated_at": 1797912377.8024962
+  },
+  {
+   "day": "2026-12-22",
    "trdsym": "ICICIGI-EQ",
    "prod": "CNC",
    "source": "kotak_positions",
@@ -2686,7 +2698,7 @@
    "buy_amt": 4932.6,
    "sell_qty": 0.0,
    "sell_amt": 0.0,
-   "updated_at": 1797912062.4739661
+   "updated_at": 1797912377.8024962
   },
   {
    "day": "2026-12-22",
@@ -2698,8 +2710,8 @@
    "buy_amt": 0.0,
    "sell_qty": 5.0,
    "sell_amt": 13932.3,
-   "updated_at": 1797912062.4739661
+   "updated_at": 1797912377.8024962
   }
  ],
- "synced_at_utc": "2026-12-22T04:02:49Z"
+ "synced_at_utc": "2026-12-22T04:06:33Z"
 }
