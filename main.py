@@ -46030,7 +46030,13 @@ def _fno_fut_key(r: dict) -> tuple:
 
 def _fno_fut_merge_into_db(conn, rows: list) -> int:
     """B-1947: merge Views 8/9 paper rows on the table's own unique key, never on id; the more advanced copy (closed
-    over open, later close / last tick) wins. Returns rows inserted or updated."""
+    over open, later close / last tick) wins. B-2093: two different opens of the same source trade mean one was
+    re-opened after a restart at a later price, so the FIRST open always wins. Returns rows inserted or updated."""
+    def _better(r, have):
+        a, b = float(r.get("opened_ts") or 0), float(have.get("opened_ts") or 0)
+        if a > 0 and b > 0 and abs(a - b) > 1.0:
+            return a < b
+        return _momo_paper_rank(r) > _momo_paper_rank(have)
     local = {_fno_fut_key(dict(r)): dict(r) for r in conn.execute("SELECT * FROM fno_fut_paper_trades")}
     cols = _generic_mirror_table_columns(conn, "fno_fut_paper_trades")
     n = 0
@@ -46044,7 +46050,9 @@ def _fno_fut_merge_into_db(conn, rows: list) -> int:
             conn.execute(f"INSERT OR IGNORE INTO fno_fut_paper_trades ({','.join(keep)}) "
                          f"VALUES ({','.join('?' for _ in keep)})", tuple(keep.values()))
             local[k] = dict(keep)
-        elif "id" in have and _momo_paper_rank(r) > _momo_paper_rank(have):
+        elif "id" in have and _better(r, have):
+            if have["opened_ts"] != r.get("opened_ts"):  # a different trade: no exit or token of the re-open survives
+                keep = {c: r.get(c) for c in cols if c != "id"}
             conn.execute(f"UPDATE fno_fut_paper_trades SET {','.join(c + ' = ?' for c in keep)} WHERE id = ?",
                          tuple(keep.values()) + (have["id"],))
         else:
@@ -53331,6 +53339,44 @@ def _fno_fut_table_ready() -> bool:
     return _FNO_FUT_TABLE in _generic_mirror_hydrated
 
 
+def _fno_fut_git_ready() -> bool:
+    """B-2093: no new paper open until the git archive was merged (retried every 60 s by _git_tier_push_loop), else a
+    restart re-opens every held trade at the current price. Same live-server test as _fno_fut_table_ready."""
+    return not (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN) or _FNO_FUT_TABLE in _git_tier_hydrated
+
+
+def _fno_fut_oldest_entry_ts(now) -> float:
+    """B-2093: the oldest paper entry that may still open a future now = the previous NSE trading day's open cut-off
+    (15:00 IST): anything older already had a full window, so opening it at today's price would be a false trade."""
+    d = now.date() - dt.timedelta(days=1)
+    for _ in range(15):
+        if _nse_regular_trading_day(d):
+            break
+        d -= dt.timedelta(days=1)
+    cut = dt.datetime(d.year, d.month, d.day) + dt.timedelta(minutes=FNO_FUT_OPEN_END_MIN - IST_OFFSET_MIN)
+    return cut.replace(tzinfo=dt.timezone.utc).timestamp()
+
+
+def _fno_fut_fill_tokens(conn) -> int:
+    """B-2093: an open row restored without its feed tokens (saved from /fno-fut-paper) gets them back by symbol."""
+    rows = conn.execute(f"SELECT id, fut_symbol, fut_token, opt_symbol, opt_token FROM {_FNO_FUT_TABLE} WHERE "
+                        "status = 'open' AND (fut_token IS NULL OR (opt_symbol IS NOT NULL AND opt_token IS NULL))").fetchall()
+    if not rows:
+        return 0
+    tok = {}
+    for e in _fno_fut_legs().values():
+        for x in [e["future"], *e["call"].values(), *e["put"].values()]:
+            if x and x.get("kotak_trading_symbol"):
+                tok[x["kotak_trading_symbol"]] = x["token"]
+    n = 0
+    for r in rows:
+        ft, ot = r["fut_token"] or tok.get(r["fut_symbol"]), r["opt_token"] or tok.get(r["opt_symbol"])
+        if ft != r["fut_token"] or ot != r["opt_token"]:
+            conn.execute(f"UPDATE {_FNO_FUT_TABLE} SET fut_token = ?, opt_token = ? WHERE id = ?", (ft, ot, r["id"]))
+            n += 1
+    return n
+
+
 def _fno_fut_legs() -> dict:
     """underlying -> {"future": desc+token, "call": {strike: desc}, "put": {strike: desc}} from the live F&O feed."""
     import kotak_fo_candle_feed as _kfc
@@ -53387,6 +53433,9 @@ def _fno_fut_open(conn, key, src: dict, legs_by_u: dict, now, now_ts: float) -> 
     engine, symbol, src_ts = key
     if src_ts < FNO_FUT_SINCE_TS:
         _fno_fut_skip(key, "skipped_before_view89_start")
+        return 0
+    if src_ts < _fno_fut_oldest_entry_ts(now):
+        _fno_fut_skip(key, "skipped_stale_paper_entry", "paper entry is older than the last trading day's 15:00 IST cut-off")
         return 0
     u = symbol.split(".")[0]
     if u not in nse_fo_chain.STOCK_FO_UNDERLYINGS:
@@ -53481,6 +53530,7 @@ def _fno_fut_step(conn, now=None, now_ts=None, allow_open: bool = True, snap=Non
     srcs = _fno_fut_sources(conn)
     _fno_fut_prune_decided(srcs, now.strftime("%Y-%m-%d"))
     out = {"opened": 0, "closed": 0, "marked": 0}
+    _fno_fut_fill_tokens(conn)
     for row in conn.execute(f"SELECT * FROM {_FNO_FUT_TABLE} WHERE status = 'open'").fetchall():
         fpx = _fno_fut_price(row["fut_token"], now_ts)
         opx = _fno_fut_price(row["opt_token"], now_ts) if row["opt_token"] else None
@@ -53507,7 +53557,10 @@ def _fno_fut_step(conn, now=None, now_ts=None, allow_open: bool = True, snap=Non
             _fno_fut_close(conn, row, reason + "_last_mark", now_ts, fpx or float(row["fut_last"]),
                            opx or (float(row["opt_last"]) if row["opt_last"] is not None else None))
             out["closed"] += 1
-    if allow_open and FNO_FUT_OPEN_START_MIN <= mins <= FNO_FUT_OPEN_END_MIN:
+    in_window = allow_open and FNO_FUT_OPEN_START_MIN <= mins <= FNO_FUT_OPEN_END_MIN
+    if in_window and not _fno_fut_git_ready():
+        _FNO_FUT_HEALTH["waiting_git_restore"] = _FNO_FUT_HEALTH.get("waiting_git_restore", 0) + 1
+    elif in_window:
         legs = None
         for key, src in srcs.items():
             if key in _FNO_FUT_DECIDED:

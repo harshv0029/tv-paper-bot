@@ -22,7 +22,12 @@ def merge(git_rows, server_rows, fields):
     for r in git_rows:
         out.setdefault(_key(r, fields), r)
     for r in server_rows:
-        out[_key(r, fields)] = r
+        k = _key(r, fields)
+        old = out.get(k)
+        # B-2093: the same source trade re-opened after a restart (later opened_ts, later price) never replaces the first
+        if old and float(old.get("opened_ts") or 0) > 0 and float(r.get("opened_ts") or 0) - float(old["opened_ts"]) > 1:
+            continue
+        out[k] = r
     return sorted(out.values(), key=lambda r: (float(r.get("opened_ts") or 0), str(r.get("tag"))))
 
 
