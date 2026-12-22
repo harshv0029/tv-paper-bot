@@ -179915,7 +179915,103 @@
    "prev_state": "none",
    "new_state": "resting SELL limit Rs185.62",
    "detail": "reason: resting profit target placed for the current ladder leg | placed synchronously during governance backfill"
+  },
+  {
+   "id": 29292,
+   "ts": 1797915158.6072357,
+   "symbol": "GAIL.NS",
+   "kotak_trading_symbol": null,
+   "leg": "sl",
+   "event": "cleared_sl_terminal_at_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "none",
+   "detail": "reason: Kotak order book is ground truth; this app's intraday SL record was rewritten to match it"
+  },
+  {
+   "id": 29293,
+   "ts": 1797915166.0537643,
+   "symbol": "NLCINDIA.NS",
+   "kotak_trading_symbol": "NLCINDIA-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 25 @ Rs215.51",
+   "new_state": "cancel resting SL/target, then market SELL to be sent to Kotak",
+   "detail": "reason: intraday paper exit: exited_state_exit"
+  },
+  {
+   "id": 29294,
+   "ts": 1797915170.6650293,
+   "symbol": "NLCINDIA.NS",
+   "kotak_trading_symbol": "NLCINDIA-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261222000137334",
+   "prev_state": "resting",
+   "new_state": "cancelled (position exiting)",
+   "detail": "reason: intraday paper exit: exited_state_exit"
+  },
+  {
+   "id": 29295,
+   "ts": 1797915175.0177715,
+   "symbol": "NLCINDIA.NS",
+   "kotak_trading_symbol": "NLCINDIA-EQ",
+   "leg": "exit",
+   "event": "confirmed",
+   "order_id": "261222000214588",
+   "prev_state": "long 25 @ Rs215.51",
+   "new_state": "closed, 25 @ Rs215.23",
+   "detail": "reason: intraday paper exit: exited_state_exit"
+  },
+  {
+   "id": 29296,
+   "ts": 1797915175.6471941,
+   "symbol": "GAIL.NS",
+   "kotak_trading_symbol": "GAIL-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 45 @ Rs180.22",
+   "new_state": "cancel resting SL/target, then market SELL to be sent to Kotak",
+   "detail": "reason: intraday paper exit: exited_trend_weakened"
+  },
+  {
+   "id": 29297,
+   "ts": 1797915179.3528597,
+   "symbol": "GAIL.NS",
+   "kotak_trading_symbol": "GAIL-EQ",
+   "leg": "target",
+   "event": "cancelled",
+   "order_id": "261222000213904",
+   "prev_state": "resting",
+   "new_state": "cancelled (position exiting)",
+   "detail": "reason: intraday paper exit: exited_trend_weakened"
+  },
+  {
+   "id": 29298,
+   "ts": 1797915184.9488418,
+   "symbol": "GAIL.NS",
+   "kotak_trading_symbol": "GAIL-EQ",
+   "leg": "exit",
+   "event": "confirmed",
+   "order_id": "261222000214886",
+   "prev_state": "long 45 @ Rs180.22",
+   "new_state": "closed, 45 @ Rs180.54",
+   "detail": "reason: intraday paper exit: exited_trend_weakened"
+  },
+  {
+   "id": 29299,
+   "ts": 1797915195.5383744,
+   "symbol": "LAURUSLABS.NS",
+   "kotak_trading_symbol": "LAURUSLABS-EQ",
+   "leg": "sl",
+   "event": "found_dead_on_reconcile",
+   "order_id": "261222000075804",
+   "prev_state": "assumed resting",
+   "new_state": "dead at Kotak (rejected/cancelled, no fill)",
+   "detail": "reason: resting stop-loss was no longer live at Kotak; re-protecting the position | --"
   }
  ],
- "synced_at_utc": "2026-12-22T04:53:05Z"
+ "synced_at_utc": "2026-12-22T04:54:03Z"
 }
