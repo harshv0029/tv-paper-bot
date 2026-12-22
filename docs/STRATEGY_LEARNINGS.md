@@ -3331,4 +3331,4 @@ Profit-booking / exit takeaway: a trail only limits a loss once the broker holds
 ### 2026-12-22 IST: books 1-12 re-check, what is left to wire (B-2106)
 - Books 7-12 intraday cells (1m/5m/15m) with both halves n >= 50 and PFnet > 1 pooled, in-sample and out-of-sample: 1,178 at 0.10% cost, 302 at 0.20%, 0 at 0.35%. The whole intraday edge is a cost assumption, so slippage decides it.
 - Only 15m shorts keep a margin at 0.20%: chan2_vr_regime vr 1.34, afml_ffd revert 1.20, ltcm_relval converge 1.17. Long swing cells (1h/4h/1d) hold at 0.8% too and are already wired.
-- Profit-booking / exit takeaway: on these shorts the 4-ATR stop with a 1R target (or ATR trail) earns the most per trade (0.34-0.40% gross); tight 0.5-ATR stops look better at 0.10% cost and fail at 0.20%.
+- Profit-booking / exit takeaway: on these shorts the 4-ATR stop with a 1R target (or ATR trail) earns the most per trade (0.34-0.40% gross). Slippage above about 0.35% round trip wipes out the edge at any stop width.
