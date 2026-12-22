@@ -179567,7 +179567,19 @@
    "prev_state": "queued at open",
    "new_state": "expired",
    "detail": "reason: queued trigger was not placed before its session ended | swing sector_rotation__momentum_n200__long__1d__atr6d0_h20_l1_n5__v1: skipped_session_ended: session 2026-12-21 ended unplaced; last: never replayed"
+  },
+  {
+   "id": 29263,
+   "ts": 1797910212.9003415,
+   "symbol": "MARKET:MCX",
+   "kotak_trading_symbol": null,
+   "leg": "market",
+   "event": "market_open_event",
+   "order_id": null,
+   "prev_state": "closed",
+   "new_state": "open",
+   "detail": "reason: MCX market opened (live ticks: 3 mcx symbols printed new trades today within 120s): protection pass, then queued-entry replay | {\"segment\": \"mcx\", \"calendar_open\": false, \"ticks\": {\"open\": true, \"reason\": \"3 mcx symbols printed new trades today within 120s\", \"symbols\": [\"CL=F\", \"GC=F\", \"SI=F\"], \"count\": 3, \"segment\": \"mcx\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 5.9}, \"replay\": {\"note\": \"no queued-entry engine for mcx\"}}"
   }
  ],
- "synced_at_utc": "2026-12-21T10:25:11Z"
+ "synced_at_utc": "2026-12-22T03:30:19Z"
 }
