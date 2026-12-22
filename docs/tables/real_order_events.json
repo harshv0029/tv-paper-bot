@@ -351815,7 +351815,151 @@
       "prev_state": null,
       "new_state": null,
       "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"news_event__confirmed__short__1d__v1\", \"opened_at\": 1797913293.1754036, \"day\": \"2026-12-22\", \"entry_price\": 86.21, \"stop_loss\": null, \"qty\": 1}}"
+    },
+    {
+      "id": 29319,
+      "ts": 1797927764.9668102,
+      "symbol": "BANKINDIA.NS",
+      "kotak_trading_symbol": "BANKINDIA-EQ",
+      "leg": "short_cover",
+      "event": "intent",
+      "order_id": null,
+      "prev_state": "short 1",
+      "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+      "detail": "reason: short paper exit: exited_short_stop_hit"
+    },
+    {
+      "id": 29320,
+      "ts": 1797927773.1231368,
+      "symbol": "BANKINDIA.NS",
+      "kotak_trading_symbol": "BANKINDIA-EQ",
+      "leg": "sl",
+      "event": "cancelled",
+      "order_id": "261222000256416",
+      "prev_state": "resting",
+      "new_state": "cancelled (position covering)",
+      "detail": "reason: short paper exit: exited_short_stop_hit"
+    },
+    {
+      "id": 29321,
+      "ts": 1797927779.9711316,
+      "symbol": "BANKINDIA.NS",
+      "kotak_trading_symbol": "BANKINDIA-EQ",
+      "leg": "short_cover",
+      "event": "confirmed",
+      "order_id": "261222000673965",
+      "prev_state": "short 1",
+      "new_state": "no position",
+      "detail": "reason: short paper exit: exited_short_stop_hit"
+    },
+    {
+      "id": 29322,
+      "ts": 1797928724.2178159,
+      "symbol": "BANKINDIA.NS",
+      "kotak_trading_symbol": "BANKINDIA-EQ",
+      "leg": "tracking",
+      "event": "ghost_removed",
+      "order_id": null,
+      "prev_state": null,
+      "new_state": null,
+      "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"news_event__confirmed__short__1d__v1\", \"opened_at\": 1797916430.4542134, \"day\": \"2026-12-22\", \"entry_price\": 160.3, \"stop_loss\": null, \"qty\": 1}}"
+    },
+    {
+      "id": 29323,
+      "ts": 1797928994.230064,
+      "symbol": "MAHABANK.NS",
+      "kotak_trading_symbol": "MAHABANK-EQ",
+      "leg": "short_entry",
+      "event": "confirmed",
+      "order_id": "261222000721020",
+      "prev_state": "no position",
+      "new_state": "short 85 @ Rs84.72",
+      "detail": "reason: paper short entry signal from strategy news_event__confirmed__short__1d__v1 passed the PFnet gate"
+    },
+    {
+      "id": 29324,
+      "ts": 1797929006.7823267,
+      "symbol": "MAHABANK.NS",
+      "kotak_trading_symbol": "MAHABANK-EQ",
+      "leg": "short_sl",
+      "event": "placed",
+      "order_id": "261222000721357",
+      "prev_state": "none",
+      "new_state": "resting BUY trigger Rs87.27",
+      "detail": "reason: resting buy-stop placed so the open short is protected"
+    },
+    {
+      "id": 29325,
+      "ts": 1797929527.2716537,
+      "symbol": "MAHABANK.NS",
+      "kotak_trading_symbol": "MAHABANK-EQ",
+      "leg": "sl",
+      "event": "moved",
+      "order_id": "261222000721357",
+      "prev_state": "Rs87.27",
+      "new_state": "Rs84.93 (modified in place)",
+      "detail": "reason: trailing stop-loss tightened; same order modified, no gap without a stop (B-1737)"
+    },
+    {
+      "id": 29326,
+      "ts": 1797930267.6844835,
+      "symbol": "MAHABANK.NS",
+      "kotak_trading_symbol": "MAHABANK-EQ",
+      "leg": "sl",
+      "event": "filled",
+      "order_id": "261222000721357",
+      "prev_state": "resting",
+      "new_state": "filled @ Rs84.93",
+      "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=B qty=85"
+    },
+    {
+      "id": 29327,
+      "ts": 1797931210.595274,
+      "symbol": "MAHABANK.NS",
+      "kotak_trading_symbol": "MAHABANK-EQ",
+      "leg": "tracking",
+      "event": "ghost_removed",
+      "order_id": null,
+      "prev_state": null,
+      "new_state": null,
+      "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"news_event__confirmed__short__1d__v1\", \"opened_at\": 1797928992.8864481, \"day\": \"2026-12-22\", \"entry_price\": 84.72, \"stop_loss\": null, \"qty\": 85}}"
+    },
+    {
+      "id": 29328,
+      "ts": 1797933697.3025234,
+      "symbol": "ABCAPITAL.NS",
+      "kotak_trading_symbol": null,
+      "leg": "sl",
+      "event": "cleared_no_live_sl_at_kotak",
+      "order_id": null,
+      "prev_state": null,
+      "new_state": "none",
+      "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
+    },
+    {
+      "id": 29329,
+      "ts": 1797933697.3074448,
+      "symbol": "ZYDUSLIFE.NS",
+      "kotak_trading_symbol": null,
+      "leg": "sl",
+      "event": "cleared_no_live_sl_at_kotak",
+      "order_id": null,
+      "prev_state": null,
+      "new_state": "none",
+      "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
+    },
+    {
+      "id": 29330,
+      "ts": 1797933697.3093715,
+      "symbol": "ICICIGI.NS",
+      "kotak_trading_symbol": null,
+      "leg": "sl",
+      "event": "cleared_no_live_sl_at_kotak",
+      "order_id": null,
+      "prev_state": null,
+      "new_state": "none",
+      "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
     }
   ],
-  "synced_at_utc": "2026-12-22T08:08:28Z"
+  "synced_at_utc": "2026-12-22T10:07:28Z"
 }
