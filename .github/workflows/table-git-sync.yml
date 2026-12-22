@@ -67,6 +67,22 @@ jobs:
              && jq -e '.rows' /tmp/ffp.json > /dev/null; then
             python3 scripts/merge_paper_archive.py $f /tmp/ffp.json tag,src_engine,symbol,src_entry_ts
           else echo "skip Views 8/9 trades (fetch failed)"; fi
+      - name: Archive news, MCX, index paper trades and closed real trades (B-2104)
+        run: |
+          while read t keys; do
+            f=docs/tables/$t.json
+            if curl --compressed -sS --retry 4 --retry-delay 5 --retry-connrefused -m 45 \
+                 "https://tv-paper-bot-gdan.onrender.com/paper-archive-export/$t" -o /tmp/$t.json \
+               && jq -e '.rows' /tmp/$t.json > /dev/null; then
+              python3 scripts/merge_paper_archive.py $f /tmp/$t.json $keys
+            else echo "skip $t (fetch failed)"; fi
+          done <<'EOF'
+          news_trades tag,opened_ts,symbol
+          news_paper_variants tag,opened_ts,symbol
+          mcx_intraday_paper_trades tag,sig_bar_ts
+          index_intraday_paper_trades tag,sig_bar_ts
+          real_closed_trades src_table,opened_at,kotak_trading_symbol
+          EOF
       - name: Commit if changed
         run: |
           git config user.name "tv-paper-bot journal sync"

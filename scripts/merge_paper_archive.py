@@ -14,7 +14,9 @@ import time
 
 
 def _key(r, fields):
-    return tuple(round(float(r.get(f)), 3) if f.endswith("_ts") and r.get(f) is not None else r.get(f) for f in fields)
+    # B-2104: sig_bar_ts is text, so only numbers are rounded
+    return tuple(round(float(r[f]), 3) if f.endswith("_ts") and isinstance(r.get(f), (int, float)) else r.get(f)
+                 for f in fields)
 
 
 def merge(git_rows, server_rows, fields):

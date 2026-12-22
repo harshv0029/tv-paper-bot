@@ -690,6 +690,7 @@ User: "Only one movement to production during outside market hours per day / At 
   changes real entry/sizing/exit/SL/order/kill-switch code, the 08:30 task does not deploy; it reports to the user.
   Paper-only or docs-only unapproved commits may ride along and are listed in the report.
 - Weekends/NSE holidays: the task still runs at 08:30 IST if the queue has items (market closed all day).
+- Before every deploy, outage deploys included (B-2104, 2026-12-22): run table-git-sync.yml (ref main) and wait for success, so every paper table is in git before the restart wipes the disk.
 - Outage auto-deploy (below) is the only other deploy; it counts as that day's deploy (open question to the user).
 - AMENDED (user 2026-12-03 11:18 IST, B-1851): "8:30 was for outside market open hours / During market hours / Take as
   much movement to production as much I say deploy". During market hours (09:15-15:30 IST, NSE trading day) a user

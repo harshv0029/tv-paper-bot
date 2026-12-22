@@ -26,7 +26,7 @@ def test_over_budget_pauses_noncritical(usage):
     assert main._UPSTASH_PAUSE["paused"] is True
     assert main._UPSTASH_PAUSE["skipped"]["tv_paper_bot:tbl:swing_ltp_peak:v1"] == 1
     with pytest.raises(main.UpstashPausedForDay):  # direct SET sites go through _upstash_set_url too
-        main._upstash_set_url("tv_paper_bot:tbl:news_trades:v1:c0")
+        main._upstash_set_url("tv_paper_bot:tbl:news_paper_variants:v1:c0")
 
 
 def test_real_money_state_exempt_until_hard_stop(usage, monkeypatch):

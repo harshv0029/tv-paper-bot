@@ -29622,7 +29622,10 @@ _UPSTASH_HARD_STOP_FRAC = 1.25
 _UPSTASH_PAUSE_EXEMPT_TABLES = frozenset({
     "real_trades", "real_trading_control", "trading_control", "real_fo_positions", "real_fo_trades",
     "real_positions_swing_short", "signal_state_swing_short", "swing_entry_stop", "swing_trail_peak",
-    "signal_state", "signal_state_short"})
+    "signal_state", "signal_state_short",
+    # B-2104 (2026-12-22): small state tables the pause had frozen at their 02-Dec copy, so every restart brought back
+    # old paper positions, news trades and queued triggers. A few KB per change, ~10 MB a day together.
+    "positions", "trades", "news_trades", "real_closed_trades", "pending_open_triggers", "pending_limit_entries"})
 _UPSTASH_EXEMPT_MONTH_FLOOR = 0.9  # B-1844 (was 0.2, B-1821): exempt real-money writes run until 90% of the month
 _UPSTASH_PAUSE: dict = {"day": "", "paused": False, "since": None, "skipped": {}}
 
@@ -29854,7 +29857,7 @@ def _generic_hydrate_table(conn, table: str) -> bool:
     meta = json.loads(meta_raw)
     local_n = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
     merge = local_n > 0 and table in _GENERIC_MIRROR_MERGE_LOG_TABLES
-    if local_n > 0 and table not in _GENERIC_MIRROR_ALWAYS_RESTORE and not merge:
+    if local_n > 0 and table not in _GENERIC_MIRROR_ALWAYS_RESTORE and not merge and table not in _PAPER_ARCHIVE_KEYS:
         return True
     parts = []
     pfx = "r" if meta.get("format") == "rowchunks" else "c"  # B-1568 row-chunks live under r<i>
@@ -29870,6 +29873,14 @@ def _generic_hydrate_table(conn, table: str) -> bool:
     else:
         _generic_mirror_last_hash[(table, "legacy")] = int(meta.get("chunks", 0))  # B-1572: old c<i> keys to delete
     cols = _generic_mirror_table_columns(conn, table)
+    # B-2104: a git restore may already have filled these; an older Upstash row (still open) never replaces a newer one
+    _adv = {"fno_ml_paper_trades": _fno_ml_merge_into_db, "fno_fut_paper_trades": _fno_fut_merge_into_db}.get(table)
+    if table in _PAPER_ARCHIVE_KEYS:
+        _paper_archive_merge(conn, table, rows)
+        return True
+    if merge and _adv:
+        _adv(conn, rows)
+        return True
     if merge:
         ok = _generic_merge_log_table(conn, table, rows, cols)
         if table == "fno_momo_paper_trades":
@@ -46124,6 +46135,85 @@ def _fno_fut_git_restore(repo: str) -> bool:
     return True
 
 
+# B-2104 (user 2026-12-22 "Yes"): Upstash refuses non-real-money writes once the month is ahead of its budget, so these
+# tables came back ~3 weeks old after every restart. table-git-sync.yml keeps them on main; key columns per table.
+_PAPER_ARCHIVE_KEYS = {
+    "news_trades": ("tag", "opened_ts", "symbol"),
+    "news_paper_variants": ("tag", "opened_ts", "symbol"),
+    "mcx_intraday_paper_trades": ("tag", "sig_bar_ts"),
+    "index_intraday_paper_trades": ("tag", "sig_bar_ts"),
+    "real_closed_trades": ("src_table", "opened_at", "kotak_trading_symbol"),
+}
+
+
+def _paper_archive_key(table: str, r: dict) -> tuple:
+    return tuple(round(float(r.get(c) or 0), 3) if c in ("opened_ts", "opened_at") else str(r.get(c) or "")
+                 for c in _PAPER_ARCHIVE_KEYS[table])
+
+
+def _paper_archive_rank(r: dict) -> tuple:
+    """A row only moves forward (open -> closed, pending -> unpriced / resolved, later tick): the further one wins."""
+    return ({"closed": 2, "resolved": 2, "unpriced": 1}.get(str(r.get("status") or ""), 0),
+            float(r.get("close_ts") or r.get("resolved_ts") or 0), float(r.get("last_ts") or 0),
+            str(r.get("last_bar_ts") or ""))
+
+
+def _paper_archive_better(r: dict, have: dict) -> bool:
+    """One signal opened twice (again after a restart, at a later price): the first open wins, as in B-2093."""
+    a, b = float(r.get("opened_ts") or 0), float(have.get("opened_ts") or 0)
+    if a > 0 and b > 0 and abs(a - b) > 1.0:
+        return a < b
+    return _paper_archive_rank(r) > _paper_archive_rank(have)
+
+
+def _paper_archive_merge(conn, table: str, rows: list) -> int:
+    """Merge archive rows on the trade key, never on id. Returns rows inserted or updated."""
+    cols = _generic_mirror_table_columns(conn, table)
+    local = {_paper_archive_key(table, dict(r)): dict(r) for r in conn.execute(f"SELECT * FROM {table}")}
+    n = 0
+    for r in rows or []:
+        k = _paper_archive_key(table, r)
+        if not all(k):
+            continue
+        keep = {c: v for c, v in r.items() if c in cols and c != "id"}
+        have = local.get(k)
+        if have is None:
+            cur = conn.execute(f"INSERT OR IGNORE INTO {table} ({','.join(keep)}) VALUES "
+                               f"({','.join('?' for _ in keep)})", tuple(keep.values()))
+            local[k] = dict(keep, id=cur.lastrowid)
+        elif _paper_archive_better(r, have):
+            conn.execute(f"UPDATE {table} SET {','.join(c + ' = ?' for c in keep)} WHERE id = ?",
+                         tuple(keep.values()) + (have["id"],))
+            local[k] = dict(have, **keep)
+        else:
+            continue
+        n += 1
+    conn.commit()
+    return n
+
+
+def _paper_archive_restore(repo: str) -> int:
+    """Merge every not-yet-restored archive from main (public raw read, no token). 404 counts as reached. One table's
+    failure never stops the others; it is retried on the next loop. Returns tables still missing."""
+    for table in _PAPER_ARCHIVE_KEYS:
+        if table in _git_tier_hydrated:
+            continue
+        try:
+            resp = requests.get(f"https://raw.githubusercontent.com/{repo}/main/docs/tables/{table}.json", timeout=6)
+            rows = []
+            if resp.status_code != 404:
+                resp.raise_for_status()
+                rows = (resp.json() or {}).get("rows") or []
+            with closing(get_db()) as conn:
+                n = _paper_archive_merge(conn, table, rows)
+            _git_tier_hydrated.add(table)
+            if n:
+                print(f"[table_mirror] B-2104: merged {n} {table} row(s) from the git archive")
+        except Exception as e:  # noqa: BLE001
+            print(f"[table_mirror] B-2104 {table} git restore failed (non-fatal, will retry): {e}")
+    return sum(t not in _git_tier_hydrated for t in _PAPER_ARCHIVE_KEYS)
+
+
 def _git_tier_push_side_branch(name: str) -> bool:
     """B-1327: GitHub's */5 schedule for table-git-sync.yml fired once on 2026-10-21, so the order log reached git only on
     manual runs. Render now writes docs/tables/<name>.json to the `state-sync` branch itself (never main: a push to main
@@ -47483,6 +47573,10 @@ def _git_tier_push_loop(sleep=_git_tier_push_wait, rounds=None):
                 _fno_fut_git_restore(os.environ.get("GITHUB_SYNC_REPO", "harshv0029/tv-paper-bot"))
             except Exception as e:  # noqa: BLE001
                 print(f"[table_mirror] B-1947 Views 8/9 git restore failed (non-fatal, will retry): {e}")
+        try:  # B-2104: news, MCX, index paper trades and closed real trades from the main archive
+            _paper_archive_restore(os.environ.get("GITHUB_SYNC_REPO", "harshv0029/tv-paper-bot"))
+        except Exception as e:  # noqa: BLE001
+            print(f"[table_mirror] B-2104 archive restore failed (non-fatal, will retry): {e}")
         for name in _GIT_TIER_PUSH_TABLES:
             try:
                 if name == "strategy_scan_counts" and name in _git_tier_hydrated:
@@ -55299,6 +55393,22 @@ def fno_fut_paper(view: int = 8, limit: int = 200):
             "skips": [dict(x, ist=_ist(x["ts"])) for x in _FNO_FUT_SKIPS[-50:]][::-1],
             "health": {k: (_ist(v) if k.endswith("_ts") else v) for k, v in _FNO_FUT_HEALTH.items()}}
 
+
+
+@app.get("/paper-archive-export/{name}")
+def paper_archive_export(name: str):
+    """B-2104: every row of one archived table for table-git-sync.yml. 503 until both restores reached it, so a partial
+    table never reaches git. No order ids; a still 'pending' closed trade waits (it may be deleted as a rewrite)."""
+    if name not in _PAPER_ARCHIVE_KEYS:
+        raise HTTPException(status_code=404, detail="not an archived table")
+    if name not in _git_tier_hydrated or (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN
+                                          and name not in _generic_mirror_hydrated):
+        raise HTTPException(status_code=503, detail="table not yet restored")
+    with closing(get_db()) as conn:
+        rows = [dict(r) for r in conn.execute(f"SELECT * FROM {name} ORDER BY id").fetchall()]
+    if name == "real_closed_trades":
+        rows = [{k: v for k, v in r.items() if k != "entry_order_id"} for r in rows if r["status"] != "pending"]
+    return {"count": len(rows), "rows": _redact_account_ids(rows)}
 
 
 @app.get("/fno-fut-paper-export")
