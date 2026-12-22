@@ -180167,7 +180167,43 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"macddiv__hist_any__long__1h__atr3_w5__nonovl__v2\", \"opened_at\": 1797479178.8326008, \"day\": \"2026-12-17\", \"entry_price\": 1831.5, \"stop_loss\": 1801.52, \"qty\": 5}}"
+  },
+  {
+   "id": 29313,
+   "ts": 1797925458.1801412,
+   "symbol": "SRF.NS",
+   "kotak_trading_symbol": "SRF-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 2 @ Rs2501.05",
+   "new_state": "cancel resting SL/target, then market SELL to be sent to Kotak",
+   "detail": "reason: intraday paper exit: exited_state_exit"
+  },
+  {
+   "id": 29314,
+   "ts": 1797925464.988657,
+   "symbol": "SRF.NS",
+   "kotak_trading_symbol": "SRF-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261222000258118",
+   "prev_state": "resting",
+   "new_state": "cancelled (position exiting)",
+   "detail": "reason: intraday paper exit: exited_state_exit"
+  },
+  {
+   "id": 29315,
+   "ts": 1797925472.0029519,
+   "symbol": "SRF.NS",
+   "kotak_trading_symbol": "SRF-EQ",
+   "leg": "exit",
+   "event": "confirmed",
+   "order_id": "261222000578552",
+   "prev_state": "long 2 @ Rs2501.05",
+   "new_state": "closed, 2 @ Rs2509.05",
+   "detail": "reason: intraday paper exit: exited_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-22T07:44:45Z"
+ "synced_at_utc": "2026-12-22T07:46:10Z"
 }
