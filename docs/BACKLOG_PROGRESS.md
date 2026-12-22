@@ -251,7 +251,7 @@ Total rows: 1921 | closed: 1543 | not closed: 378
 | B-1689 | P2 | OPEN | options |  |
 | B-1704 | P2 | OPEN | The intraday target-vs-cost gates in _auto_signal_core / _short_signal_core still use ROUND_TRIP_COST_PCT (... | owner |
 | B-1733 | P2 | RESEARCH | 2026-11-25 19:40 IST |  |
-| B-1738 | P2 | BUILT | 2026-11-26 15:55 IST | waiting |
+| B-1738 | P2 | BUILT | 2026-11-26 15:55 IST |  |
 | B-1740 | P2 | OPEN | 2026-11-26 15:55 IST | needs, owner |
 | B-1741 | P2 | RESEARCH | 2026-11-26 15:55 IST |  |
 | B-1742 | P2 | OPEN | 2026-11-26 15:55 IST |  |
@@ -271,7 +271,7 @@ Total rows: 1921 | closed: 1543 | not closed: 378
 | B-2086 | P2 | OPEN | 2026-12-22 IST (full suite of the B-2076..B-2084 round) | open: |
 | B-2089 | P2 | BUILT | 2026-12-22 10:24 IST user ("keep storing this uptrend downtrend flag for now for each executed trade | needs |
 | B-2095 | P2 | OPEN | 2026-12-22 user: explore GTT on Kotak first, Zerodha only if not feasible | open: |
-| B-2100 | P2 | BUILT | 2026-12-22 (found for B-2098) | open:, verify, waiting |
+| B-2100 | P2 | BUILT | 2026-12-22 (found for B-2098) | open:, verify |
 | B-2110 | P2 | OPEN | 2026-12-22 from B-2109, Elder book page 101 (PDF 116): Force Index sorts gaps | open: |
 | B-2113 | P2 | OPEN | 2026-12-22 daily review: index paper trades 38 of 38 closed at a loss (sum -38.9% net, about -1% each); las... | open: |
 | B-2117 | P2 | OPEN | 2026-12-22 from B-2109, Elder book pages 181-182 (PDF 196-197); reopens B-672, closed as "no data source" | owed, open: |
@@ -290,8 +290,8 @@ Total rows: 1921 | closed: 1543 | not closed: 378
 | B-2160 | P2 | OPEN | Lowenstein, When Genius Failed (B-2109 page-by-page read 2026-12-22) | open:, needs |
 | B-2163 | P2 | OPEN | Douglas, Trading in the Zone, chapter 11 (B-2109 page-by-page read 2026-12-22); revisits B-146, closed as c... | open: |
 | B-2166 | P2 | OPEN | 2026-12-22 from the B-2130 test | open: |
-| B-2167 | P2 | BUILT | 2026-12-22 full suite run | open:, waiting |
-| B-2169 | P2 | BUILT | 2026-12-22 B-2165 share test | open:, waiting |
+| B-2167 | P2 | BUILT | 2026-12-22 full suite run | open: |
+| B-2169 | P2 | BUILT | 2026-12-22 B-2165 share test | open: |
 | B-2171 | P2 | OPEN | 2026-12-22 B-2168 list | open: |
 | B-1503 | P3 | OPEN | 2026-11-06 | owed, follow-up |
 | B-1531 | P3 | OPEN | 2026-11-09 | needs, follow-up |
@@ -313,15 +313,15 @@ Total rows: 1921 | closed: 1543 | not closed: 378
 | B-1792 | P3 | OPEN | 2026-12-01 IST |  |
 | B-1793 | P3 | OPEN | 2026-12-01 IST |  |
 | B-1832 | P3 | OPEN | 2026-12-02 View 5: /news-monitor returned empty at 16:13 IST (Render boot 16:09, news tables not yet restor... |  |
-| B-1841 | P3 | BUILT | 2026-12-02: /fno-momo-paper returns trade rows for one tag only; need an all-tags dump (with spread%, VIX a... | waiting |
+| B-1841 | P3 | BUILT | 2026-12-02: /fno-momo-paper returns trade rows for one tag only; need an all-tags dump (with spread%, VIX a... |  |
 | B-1894 | P3 | PARKED | 2026-12-07 from B-1893: book 10/11/12 ideas that are NOT testable on OHLCV, parked with the data each needs... | needs |
 | B-1963 | P3 | OPEN | 2026-12-10 user asked "Explain 12472". F&O daily cap = day-open capital - confirmed F&O buy notional today | remaining |
-| B-2008 | P3 | BUILT | 2026-12-14 daily review order-log truth: short_cover 'confirmed' rows (TATACOMM, IREDA, EXIDEIND) carry no ... | needs, waiting |
+| B-2008 | P3 | BUILT | 2026-12-14 daily review order-log truth: short_cover 'confirmed' rows (TATACOMM, IREDA, EXIDEIND) carry no ... | needs |
 | B-2009 | P3 | OPEN | 2026-12-14 daily review execution checker: /entry-funnel counts the three 1h macddiv entries (run by the sw... |  |
-| B-2017 | P3 | BUILT | 2026-12-15 13:16 IST render-watch: fno-tape-journal run failed: all 4 git push attempts to main returned HT... | waiting |
+| B-2017 | P3 | BUILT | 2026-12-15 13:16 IST render-watch: fno-tape-journal run failed: all 4 git push attempts to main returned HT... |  |
 | B-2019 | P3 | OPEN | 2026-12-15 daily review: /scan-sla upstash_mirror_push max 247.0 s vs 300 s budget (headroom 17.7%, under t... |  |
 | B-2035 | P3 | OPEN | 2026-12-17 B-2023 carried MCX legs: _mcx_session_live is weekday 09:00 to close; MCX trading holidays are n... |  |
-| B-2070 | P3 | BUILT | 2026-12-21 15:22 IST render-watch | waiting |
+| B-2070 | P3 | BUILT | 2026-12-21 15:22 IST render-watch |  |
 | B-2075 | P3 | PARKED | 2026-12-21 23:30 IST user (Views 5-9 IV/Greeks ask) |  |
 | B-2096 | P3 | OPEN | 2026-12-22 user: "I can't see the Sensex and nifty trades" | open: |
 | B-2111 | P3 | OPEN | 2026-12-22 from B-2109, Elder book pages 107, 111, 113 (PDF 122, 126, 128): (a) volume rising as price near... | open: |
@@ -456,6 +456,6 @@ Total rows: 1921 | closed: 1543 | not closed: 378
 | B-1247 | P3 | OPEN | O'Neil flatbase SHORT 1w (1.399, n=10, ex-top5 PFnet 0.0, top5 share 1.0) and flatbase trl1 long (3.407): w... |  |
 | B-1295 | P3 | OPEN | [2026-10-20 IST: sweep workflow pl1d-short-atr-hold-sweep.yml built, not yet run] ATR-multiple and candle-s... | needs |
 | B-1888 | P3 | PARKED | 2026-12-07 from B-1886: book strategies NOT testable on the bot's OHLCV data, parked with reason (never dro... | needs |
-| B-2033 | P3 | BUILT | 2026-12-16 suite flake: tests/test_chan_gap_long_wiring.py::test_replay_script_smoke_synthetic failed once ... | waiting |
+| B-2033 | P3 | BUILT | 2026-12-16 suite flake: tests/test_chan_gap_long_wiring.py::test_replay_script_smoke_synthetic failed once ... |  |
 | B-726 | P? | P2 | RUN-REGISTERED-1TF, CANDLE-SWEEP OWED (B-1479 2026-11-09) | owed, needs |
 | B-1262 | P? | UNKNOWN | 2026-10-14 (agent-kalman): chan_kalman short main.py-replay coverage audit | owed |

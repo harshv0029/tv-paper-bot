@@ -108,8 +108,9 @@ def run():
            "n_symbols": len(frames), "cost_round_trip_pct": m.ROUND_TRIP_COST_PCT,
            "synthetic": os.environ.get("SYNTHETIC") == "1", "direction": "long",
            "short_mirror": "owed: registered as its own tag family, not run here", "candidates": cands}
-    os.makedirs("out", exist_ok=True)
-    path = f"out/chan_gap_s{shard}.json"
+    out_dir = os.environ.get("CHAN_GAP_OUT_DIR") or "out"  # B-2033: a test writes to its own folder
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, f"chan_gap_s{shard}.json")
     json.dump(out, open(path, "w"))
     print("wrote", path, "symbols", len(frames), "candidate-days", len(cands))
 

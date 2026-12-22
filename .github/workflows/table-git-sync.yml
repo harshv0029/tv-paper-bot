@@ -98,5 +98,10 @@ jobs:
           git add docs/tables
           if git diff --cached --quiet; then echo "nothing to commit"; else
             git commit -m "Sync git-tier tables ($(date -u +%Y-%m-%dT%H:%M:%SZ)) [skip render]"
-            git pull --rebase origin "${GITHUB_REF_NAME}" && git push
+            for i in 1 2 3 4 5; do  # B-2070: another journal job can push between our pull and our push
+              git pull --rebase origin "${GITHUB_REF_NAME}" && git push && exit 0
+              git rebase --abort 2>/dev/null || true
+              sleep $((i * 5))
+            done
+            exit 1
           fi

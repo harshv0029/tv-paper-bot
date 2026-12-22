@@ -43,5 +43,10 @@ jobs:
           git add docs/sl_snapshots
           if git diff --cached --quiet; then echo "nothing to commit"; else
             git commit -m "SL snapshot $(TZ=Asia/Kolkata date +%Y-%m-%d) [skip render]"
-            git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && git push
+            for i in 1 2 3 4 5; do  # B-2070: another journal job can push between our pull and our push
+              git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && git push && exit 0
+              git rebase --abort 2>/dev/null || true
+              sleep $((i * 5))
+            done
+            exit 1
           fi

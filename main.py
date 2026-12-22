@@ -17110,7 +17110,7 @@ NSE_STOCK_UNIVERSE = [
     "ADANIGREEN.NS", "ADANIPOWER.NS", "AMBUJACEM.NS", "DMART.NS", "BANKBARODA.NS",
     "BOSCHLTD.NS", "CANBK.NS", "CHOLAFIN.NS", "DABUR.NS", "DLF.NS",
     "GODREJCP.NS", "HAVELLS.NS", "HAL.NS", "HINDPETRO.NS", "ICICIGI.NS",
-    "ICICIPRULI.NS", "INDIGO.NS", "IOC.NS", "IRFC.NS", "JINDALSTEL.NS",
+    "ICICILIFE.NS", "INDIGO.NS", "IOC.NS", "IRFC.NS", "JINDALSTEL.NS",
     "JIOFIN.NS", "LICI.NS", "MARICO.NS", "MOTHERSON.NS", "MUTHOOTFIN.NS",
     "NHPC.NS", "ONGC.NS", "PIDILITIND.NS", "PNB.NS", "PFC.NS",
     "RECLTD.NS", "SIEMENS.NS", "SRF.NS", "TATAPOWER.NS", "TORNTPHARM.NS",
@@ -17405,7 +17405,7 @@ NSE_STOCK_PARAM_OVERRIDES = {
 _SWING_UNEVIDENCED_SAMPLE = [
     "ADANIPOWER.NS", "ASIANPAINT.NS", "BAJAJ-AUTO.NS", "BEL.NS", "BHARTIARTL.NS", "BPCL.NS",
     "BRITANNIA.NS", "COALINDIA.NS", "DABUR.NS", "DRREDDY.NS", "EICHERMOT.NS", "HAL.NS",
-    "HCLTECH.NS", "HDFCBANK.NS", "HDFCLIFE.NS", "ICICIGI.NS", "ICICIPRULI.NS", "IOC.NS",
+    "HCLTECH.NS", "HDFCBANK.NS", "HDFCLIFE.NS", "ICICIGI.NS", "ICICILIFE.NS", "IOC.NS",
     "IRFC.NS", "JINDALSTEL.NS", "KOTAKBANK.NS", "LT.NS", "LUPIN.NS", "MARICO.NS",
     "MOTHERSON.NS", "NESTLEIND.NS", "PNB.NS", "POLYCAB.NS", "SBIN.NS", "SRF.NS",
     "SUNPHARMA.NS", "TATACONSUM.NS", "TATAPOWER.NS", "TATASTEEL.NS", "TORNTPHARM.NS",
@@ -19084,6 +19084,18 @@ _PENDING_KOTAK_SENDS_LOCK = threading.Lock()
 _PENDING_KOTAK_SEND_MAX_AGE_S = 30.0
 
 
+def _fill_note(res) -> str:
+    """B-2008 / B-1738: ", 12 @ Rs101.50" for an exit or cover row; says so when Kotak has not confirmed the price.
+    Text for the order log only."""
+    try:
+        px, qty = float((res or {}).get("fill_price") or 0), int((res or {}).get("qty") or 0)
+    except (TypeError, ValueError):
+        return ""
+    if px <= 0:
+        return ", fill price not confirmed by Kotak yet"
+    return f", {str(qty) + ' ' if qty else ''}@ Rs{px:.2f}"
+
+
 def _write_kotak_send_row(conn, ev) -> None:
     reason = ev.get("reason") or _default_order_reason(ev.get("leg"), ev.get("event"))
     detail = f"reason: {reason}" + (f" | {ev['detail']}" if ev.get("detail") else "")
@@ -19714,7 +19726,8 @@ def _maybe_place_real_short_exit(conn, symbol: str, reason: str = None):
           f"(order {result['order_id']})")
     _why_log(
         conn, symbol, "short_cover", "confirmed", kotak_trading_symbol=real_row["kotak_trading_symbol"],
-        order_id=result["order_id"], prev_state=f"short {real_row['qty']}", new_state="no position",
+        order_id=result["order_id"], prev_state=f"short {real_row['qty']}",
+        new_state="no position" + _fill_note(result),  # B-2008
     )
 
 
@@ -25604,7 +25617,7 @@ def _force_close_all_positions(conn, reason: str) -> dict:
             _log_real_order_event(
                 conn, row["symbol"], "exit", "confirmed", kotak_trading_symbol=row["kotak_trading_symbol"],
                 order_id=result["order_id"], prev_state=f"long {row['qty']} @ Rs{row['entry_price']:.2f}",
-                new_state="closed (kill switch)", detail=reason,
+                new_state="closed (kill switch)" + _fill_note(result), detail=reason,
             )
             _sync_real_positions_external(conn)
         else:
@@ -32749,7 +32762,7 @@ def _maybe_place_real_swing_exit(conn, symbol, reason: str = None):
             conn, symbol, "exit", "confirmed", kotak_trading_symbol=row["kotak_trading_symbol"],
             order_id=result["order_id"],
             prev_state=f"long {row['qty']} @ Rs{row['entry_price']:.2f}",
-            new_state="closed",
+            new_state="closed" + _fill_note(result),  # B-1738
             detail=None if result["fill_price_confirmed"] else "fill not yet confirmed by Kotak",
         )
     else:
@@ -33002,6 +33015,10 @@ def _sector_cap_blocks(conn, symbol, qty, price):
     return None
 
 
+REAL_RISK_PCT_MAX = 1.0  # B-2169: real money never risks more than 1% of usable per trade (B-2018), whatever risk_pct a
+# symbol carries. 12 stocks (RELIANCE, TCS, ...) kept the paper engine's 2% and passed it on to the real size.
+
+
 def _real_qty_by_risk(ltp: float, stop_loss, risk_pct: float, short: bool = False) -> int:
     """B-1430: the 1%-of-usable risk formula applied to REAL capital only. Kotak's fresh limits Net already
     excludes the margin of every open real position, so it is the whole available pool: usable =
@@ -33019,7 +33036,8 @@ def _real_qty_by_risk(ltp: float, stop_loss, risk_pct: float, short: bool = Fals
     _refresh_real_capital_cache()  # Kotak-first: fresh Net immediately before the order decision
     _net = max(0.0, get_scheduler_capital_inr())
     usable = _net / CAPITAL_TRANCHES
-    return _real_one_share_floor(int(math.floor(min(usable * float(risk_pct) / 100 / dist, usable / ltp))),
+    risk_pct = min(float(risk_pct), REAL_RISK_PCT_MAX)  # B-2169
+    return _real_one_share_floor(int(math.floor(min(usable * risk_pct / 100 / dist, usable / ltp))),
                                  _net, ltp, dist, usable)  # B-1509
 
 
@@ -33036,10 +33054,15 @@ def _real_intraday_qty_basis(symbol, strategy_tag, paper_qty, ltp: float, paper_
     not exist at Kotak (DABUR short 2026-10-30 IST: Net Rs9,621, stop Rs17.53 away -> 2 shares by the formula,
     1 sold). Real size now depends on real exposure only; paper sizing (and its deployed_notional guard against
     overspending paper) is unchanged. Returns (qty, why)."""
-    if strategy_tag in _REAL_QTY_FROM_PAPER_TAGS or not paper_stop:
+    if not paper_stop:
         return paper_qty, "paper qty"
     cfg = next((c for c in WATCHLIST if c.get("symbol") == symbol), None) or \
         NSE_STOCK_PARAM_OVERRIDES.get(symbol, NSE_STOCK_DEFAULT_PARAMS)
+    if strategy_tag in _REAL_QTY_FROM_PAPER_TAGS:
+        if float(cfg.get("risk_pct", 1.0)) > REAL_RISK_PCT_MAX:  # B-2169: this paper qty was sized above the real limit
+            capped = min(paper_qty, _real_qty_by_risk(ltp, paper_stop, REAL_RISK_PCT_MAX, short=short))
+            return capped, f"paper qty {paper_qty}, at most {capped} at {REAL_RISK_PCT_MAX:g}% risk"
+        return paper_qty, "paper qty"
     risk_qty = _real_qty_by_risk(ltp, paper_stop, float(cfg.get("risk_pct", 1.0)), short=short)
     return risk_qty, f"real-capital risk qty {risk_qty} (paper qty {paper_qty})"
 
@@ -33061,7 +33084,7 @@ def _real_swing_qty_by_risk(conn, symbol, ltp: float, stop_loss, short: bool = F
     _refresh_real_capital_cache()  # Kotak-first: fresh Net immediately before the order decision
     capital = get_scheduler_capital_inr()
     usable = max(0.0, capital) / CAPITAL_TRANCHES
-    risk_pct = NSE_STOCK_PARAM_OVERRIDES.get(symbol, NSE_STOCK_DEFAULT_PARAMS)["risk_pct"]
+    risk_pct = min(NSE_STOCK_PARAM_OVERRIDES.get(symbol, NSE_STOCK_DEFAULT_PARAMS)["risk_pct"], REAL_RISK_PCT_MAX)  # B-2169
     qty = min(usable * risk_pct / 100 / dist, usable / ltp)
     if _swing_stopout_cluster(conn):
         qty *= SWING_CLUSTER_SIZE_FACTOR
@@ -37062,7 +37085,7 @@ def _maybe_place_real_swing_short_exit(conn, symbol, reason: str = None):
                           raw_response=res.get("raw_response"), strategy=row["strategy"], leg="exit")
         conn.commit()
         _why(conn, symbol, "short_cover", "confirmed", kotak_trading_symbol=row["kotak_trading_symbol"],
-             order_id=res["order_id"], prev_state=f"short {row['qty']}", new_state="closed")
+             order_id=res["order_id"], prev_state=f"short {row['qty']}", new_state="closed" + _fill_note(res))  # B-2008
     else:
         _log_real_attempt(conn, symbol, "B", "failed", kotak_trading_symbol=row["kotak_trading_symbol"],
                           qty=row["qty"], detail=res.get("detail"), raw_response=res.get("raw_response"),
@@ -54366,12 +54389,31 @@ def fno_v6_real_today(view: int = 6):
 
 
 
+def _fno_momo_all_rows(limit: int = 100, before_id: int = 0) -> dict:
+    """B-1841: newest trades of all View 6 variants (at most 500 a call; page with before_id = the last
+    answer's next_before_id), without the per-variant totals."""
+    n = max(1, min(int(limit), 500))
+    with closing(get_db()) as conn:
+        rows = [dict(r) for r in conn.execute("SELECT * FROM fno_momo_paper_trades WHERE (? <= 0 OR id < ?) ORDER BY id DESC LIMIT ?",
+                                              (int(before_id), int(before_id), n)).fetchall()]
+    for r in rows:
+        r.pop("price_path", None)
+        try:
+            r["entry_meta"] = json.loads(r["entry_meta"]) if r.get("entry_meta") else None
+        except (TypeError, ValueError):
+            r["entry_meta"] = None
+    return {"tag": "all", "mode": "paper", "n": len(rows), "next_before_id": None if not rows else rows[-1].get("id"),
+            "trades": rows}
+
+
 @app.get("/fno-momo-paper")
-def fno_momo_paper(limit: int = 100, tag: str = ""):
+def fno_momo_paper(limit: int = 100, tag: str = "", before_id: int = 0):
     """B-1676 PAPER strategy state: open position, recent trades (IST times), totals net of the 0.8% cost model."""
     def _ist(ts):
         return (dt.datetime.utcfromtimestamp(ts) + dt.timedelta(minutes=IST_OFFSET_MIN)).strftime(
             "%Y-%m-%d %H:%M:%S IST") if ts else None
+    if tag == "all":  # B-1841: every variant's rows, for splits by index / expiry / spread across View 6
+        return _fno_momo_all_rows(limit, before_id)
     tag = tag if tag in _FNO_MOMO_STATES else FNO_MOMO_VARIANTS[0]["tag"]  # B-1686: default = the active strategy
     with closing(get_db()) as conn:
         rows = [dict(r) for r in conn.execute("SELECT * FROM fno_momo_paper_trades WHERE tag = ? ORDER BY id DESC LIMIT ?",

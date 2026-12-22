@@ -101,21 +101,20 @@ def test_wiring_sources_present():
     assert "stop_loss" in inspect.getsource(main._chan_gap_long_try_entry)  # every entry carries its ATR stop
 
 
-def test_replay_script_smoke_synthetic(tmp_path):
-    env = {**os.environ, "SYNTHETIC": "1", "SYMBOL_LIMIT": "3", "SHARD": "0", "NSHARDS": "1"}
+def test_replay_script_smoke_synthetic(tmp_path):  # B-2033: writes to its own folder; a shared out/ let parallel tests read each other's shards
+    env = {**os.environ, "SYNTHETIC": "1", "SYMBOL_LIMIT": "3", "SHARD": "0", "NSHARDS": "1",
+           "CHAN_GAP_OUT_DIR": str(tmp_path / "shards")}
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     r = subprocess.run([sys.executable, os.path.join(root, "scripts", "chan_gap_long_main_replay.py"), "run"], cwd=root, env={**env, "PYTHONPATH": root},
                        capture_output=True, text=True, timeout=300)
     assert r.returncode == 0, r.stderr[-800:]
-    r2 = subprocess.run([sys.executable, os.path.join(root, "scripts", "chan_gap_long_main_replay.py"), "merge", "out", str(tmp_path / "all.json")],
+    r2 = subprocess.run([sys.executable, os.path.join(root, "scripts", "chan_gap_long_main_replay.py"), "merge", str(tmp_path / "shards"), str(tmp_path / "all.json")],
                         cwd=root, env={**env, "PYTHONPATH": root}, capture_output=True, text=True, timeout=300)
     assert r2.returncode == 0, r2.stderr[-800:]
     rows = json.load(open(tmp_path / "all.json"))["rows"]
     extra = {"chan_gap__buy_on_gap__long__1d__atr4d0cap5_top10__v1", "chan_gap__buy_on_gap__long__1d__fit5_top10__v1"}
     assert [x["tag"] for x in rows] == sorted({*TAGS, *extra})  # B-1331 rows: live capped stop + fit-in-5% rule
     assert all("metrics" in x and "n" in x["metrics"] for x in rows)
-    import shutil
-    shutil.rmtree(os.path.join(root, "out"), ignore_errors=True)
 
 
 def test_chan_gap_short_gate_open_and_has_mr_row():

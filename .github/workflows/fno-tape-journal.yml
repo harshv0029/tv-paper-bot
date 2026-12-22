@@ -23,6 +23,9 @@ concurrency:
   group: fno-tape-journal
   cancel-in-progress: false
 
+permissions:
+  contents: write  # B-2017: without it every push to main got HTTP 403
+
 jobs:
   tape:
     runs-on: ubuntu-latest
