@@ -310606,7 +310606,73 @@
       "taken": 0,
       "reason": "option entry: strategy below PFnet floor",
       "hard_gate": 1
+    },
+    {
+      "id": 28238,
+      "ts": 1797943223.350297,
+      "day": "2026-12-22",
+      "strategy_tag": "donchian_breakout__rule_cl__long__4h__atr4d0_t1r__v1",
+      "symbol": "CL=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28239,
+      "ts": 1797943228.382638,
+      "day": "2026-12-22",
+      "strategy_tag": "book_dp_sweep_reclaim__swp_10_gc__long__4h__atr4d0_be0d5r__v1",
+      "symbol": "GC=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28240,
+      "ts": 1797943228.6321328,
+      "day": "2026-12-22",
+      "strategy_tag": "gapfade__common_fade_nb5_ng__long__4h__atr4d0_trailatr__v1",
+      "symbol": "NG=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28241,
+      "ts": 1797957198.2682137,
+      "day": "2026-12-22",
+      "strategy_tag": "vsa_climax_reversal__rule_gc__long__4h__atr2d5_be1r__v1",
+      "symbol": "GC=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28242,
+      "ts": 1797957198.5508375,
+      "day": "2026-12-22",
+      "strategy_tag": "vsa_climax_reversal__rule_si__long__4h__atr2d5_be1r__v1",
+      "symbol": "SI=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28243,
+      "ts": 1797957230.1488156,
+      "day": "2026-12-22",
+      "strategy_tag": "book_dp_sweep_reclaim__swp_10_si__long__4h__atr4d0_be0d5r__v1",
+      "symbol": "SI=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
     }
   ],
-  "synced_at_utc": "2026-12-22T10:07:15Z"
+  "synced_at_utc": "2026-12-22T17:14:02Z"
 }
