@@ -51126,6 +51126,15 @@ FNO_MOMO_B2053_GRID = tuple(
 FNO_MOMO_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_B2052_GRID + FNO_MOMO_B2053_GRID
 FNO_MOMO_ALL_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_RETIRED_VARIANTS
 FNO_V6_PARKED_MARKERS = FNO_V6_PARKED_MARKERS + ("_c5_", "_c6_")
+# B-2076 (user 2026-12-22 "Can code as paper variant to anything u want"): the IV-gated index triggers of
+#   scripts/b2075_iv_families.py as bought ATM options, PAPER ONLY (parked marker ivrv_gamma__), own step in fno_iv_paper.py.
+import fno_iv_families as _ivf
+FNO_C7_GATE = "ivrv_c7"
+FNO_MOMO_B2076_GRID = tuple({"tag": v["tag"], "gate": FNO_C7_GATE, "iv": v, "trail": _ivf.V6_TRAIL, "trail_arm_r": 1.0}
+                            for v in _ivf.V6)
+FNO_MOMO_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_B2076_GRID
+FNO_MOMO_ALL_VARIANTS = FNO_MOMO_VARIANTS + FNO_MOMO_RETIRED_VARIANTS
+FNO_V6_PARKED_MARKERS = FNO_V6_PARKED_MARKERS + ("ivrv_gamma__",)
 
 
 def _fno_c4_skip(variant, metrics, index_pct, underlying):
@@ -52435,6 +52444,8 @@ def _fno_momo_step(conn, now=None, snapshot=None, now_ts=None, variant=None, quo
     if not _nse_regular_trading_day(now):
         return []
     variant = variant or FNO_MOMO_VARIANTS[0]
+    if variant["gate"] == FNO_C7_GATE:  # B-2076: own paper step, never offered to the real mirror
+        return _ivp.view6_step(sys.modules[__name__], conn, variant, snapshot, now, now_ts)
     tag, state = variant["tag"], _FNO_MOMO_STATES[variant["tag"]]
     mins = now.hour * 60 + now.minute
     day = now.strftime("%Y-%m-%d")
@@ -52816,7 +52827,7 @@ def _fno_momo_tick_hook() -> None:
             _lap("idxopt")
             _fno_ml_tick(conn, snap=snap)  # B-1801 View 7 multi-leg paper (never raises)
             _lap("view7_multileg")
-            _fno_fut_tick(conn)  # B-1930 Views 8/9 futures (+ option hedge) paper (never raises)
+            _fno_fut_tick(conn, snap=snap)  # B-1930 Views 8/9 futures (+ option hedge) paper (never raises)
             _lap("view8_9_fut")
         _FNO_MOMO_HEALTH["last_steps_s"] = {k: round(v, 1) for k, v in _steps.items()}  # B-2030
         _scan_sla_record("view6_view7_fno_pass", time.time() - _FNO_MOMO_HEALTH["pass_started_ts"],  # B-1875
@@ -52835,6 +52846,7 @@ def _fno_momo_tick_hook() -> None:
 # option PAPER engine. Pure logic in fno_multileg.py; legs priced from View 6's cached ATM +-10 chain window (no new
 # fetch). PAPER ONLY: there is no Kotak order call anywhere in this block or in fno_multileg.py.
 import fno_multileg as _fml
+import fno_iv_paper as _ivp  # B-2076..B-2081: IV / VIX family cells for Views 7-9, PAPER ONLY
 
 FNO_ML_CATEGORY = "options_multi"   # TradeCategory.OPTIONS_MULTI, "Multi leg option"
 _FNO_ML_TABLE = "fno_ml_paper_trades"
@@ -52932,7 +52944,8 @@ def _fno_ml_manage(conn, row, now, now_ts: float, chains: dict) -> list:
     legs = _fno_ml_reprice(legs, ((chains.get(row["underlying"]) or ([], None))[0]))
     m = _fml.mark(legs)
     peak, trough = max(row["peak_value"], m), min(row["trough_value"], m)
-    why = _fml.exit_reason(var, row["entry_value"], m, peak, row["opened_ts"], now_ts, mins)
+    why = (_fml.exit_reason(var, row["entry_value"], m, peak, row["opened_ts"], now_ts, mins)
+           or _ivp.view7_exit(sys.modules[__name__], var, row, now, now_ts))  # B-2079 index rule
     if why:
         return [_fno_ml_close(conn, row, var, legs, m, why, now_ts)]
     conn.execute("UPDATE fno_ml_paper_trades SET legs = ?, last_value = ?, last_ts = ?, peak_value = ?, trough_value = ?, "
@@ -52991,7 +53004,7 @@ def _fno_ml_step(conn, now=None, now_ts=None, chains=None, pct=None) -> list:
             straddle[u] = (v, hi, span, rows, atm)
             _fml.hist_add(_FNO_ML_PREM_HIST.setdefault(u, []), now_ts, v)
     for var in _fml.VARIANTS:
-        if var["structure"] == "dspread" or _fno_ml_open_row(conn, var["tag"]) is not None:
+        if var["structure"] == "dspread" or var.get("iv") or _fno_ml_open_row(conn, var["tag"]) is not None:
             continue
         tag = var["tag"]
         if var["structure"] == "ifly":
@@ -53108,6 +53121,7 @@ def _fno_ml_tick(conn, snap=None, due=True) -> None:
             _fno_ml_eod_sweep(conn)
             return
         _fno_ml_step(conn, pct=(snap or {}).get("index_pct") or {})
+        _ivp.view7_enter(sys.modules[__name__], conn, snap)  # B-2078 / B-2079 (never raises)
     except Exception as e:  # noqa: BLE001
         _FNO_ML_HEALTH["last_error"] = str(e)[:200]
         print(f"[FNO_ML] paper pass failed (non-fatal): {str(e)[:200]}")
@@ -53286,7 +53300,7 @@ def _fno_fut_prune_decided(srcs: dict, today: str) -> None:
     _FNO_FUT_DECIDED_DAY["day"] = today
 
 
-def _fno_fut_step(conn, now=None, now_ts=None, allow_open: bool = True) -> dict:
+def _fno_fut_step(conn, now=None, now_ts=None, allow_open: bool = True, snap=None) -> dict:
     """One pass: mark open rows, close those whose paper source closed (or intraday EOD / expiry day), open new ones."""
     now = now or ist_now()
     now_ts = now_ts or time.time()
@@ -53303,7 +53317,9 @@ def _fno_fut_step(conn, now=None, now_ts=None, allow_open: bool = True) -> dict:
             out["marked"] += 1
         key = (row["src_engine"], row["symbol"], int(float(row["src_entry_ts"])))
         reason = None
-        if key not in srcs:
+        if row["src_engine"] == _ivp.ENGINE:  # B-2080 / B-2081: index future on its own index rule, same day
+            reason = _ivp.view8_exit(sys.modules[__name__], row, now, now_ts)
+        elif key not in srcs:
             reason = "source_paper_exit"
         elif row["src_engine"] in _ffh.INTRADAY_ENGINES and mins >= FNO_FUT_INTRADAY_EOD_MIN:
             reason = "intraday_eod"
@@ -53330,12 +53346,13 @@ def _fno_fut_step(conn, now=None, now_ts=None, allow_open: bool = True) -> dict:
             if legs is None:
                 legs = _fno_fut_legs()
             out["opened"] += _fno_fut_open(conn, key, src, legs, now, now_ts)
+        out["opened"] += _ivp.view8_enter(sys.modules[__name__], conn, snap, now, now_ts)  # B-2080 / B-2081
     conn.commit()
     _FNO_FUT_HEALTH["opened"] += out["opened"]
     return out
 
 
-def _fno_fut_tick(conn, due: bool = True) -> None:
+def _fno_fut_tick(conn, due: bool = True, snap=None) -> None:
     """B-1930 scheduler hook (inside _fno_momo_tick_hook). Never raises. Outside 09:30-15:20 it still closes and
     marks during the NSE session (opens need the window)."""
     _FNO_FUT_HEALTH["pass_started_ts"] = time.time()
@@ -53347,7 +53364,7 @@ def _fno_fut_tick(conn, due: bool = True) -> None:
         mins = now.hour * 60 + now.minute
         if not (_nse_regular_trading_day(now) and 9 * 60 + 15 <= mins <= 15 * 60 + 30):
             return
-        _fno_fut_step(conn, now=now, allow_open=due)
+        _fno_fut_step(conn, now=now, allow_open=due, snap=snap)
     except Exception as e:  # noqa: BLE001
         _FNO_FUT_HEALTH["last_error"] = str(e)[:200]
         print(f"[FNO_FUT] paper pass failed (non-fatal): {str(e)[:200]}")
@@ -54982,12 +54999,13 @@ def fno_fut_paper(view: int = 8, limit: int = 200):
                                               r["opt_last"] if r["opt_entry"] is not None else None)
         for k in ("fut_token", "opt_token"):
             r.pop(k, None)
-    tags = [v["tag"] for v in _ffh.VARIANTS if v["view"] == view]
+    tags = [v["tag"] for v in _ffh.VARIANTS + _ivp.F.V8 + _ivp.F.V9 if v["view"] == view]
     summ = _ffh.summarize(allc)
     return {"view": view, "paper_only": True, "since_ist": _ist(FNO_FUT_SINCE_TS),
             "rule": "opens when a buy / short / swing / swing-short PAPER entry passes the View 1 viability rule on a "
                     "symbol with stock futures + options; closes when that paper trade closes"
-                    + ("; View 9 adds a bought put (long) or call (short) hedge" if view == 9 else ""),
+                    + ("; View 9 adds a bought put (long) or call (short) hedge" if view == 9 else "")
+                    + "; fut_* tags: NIFTY / SENSEX future on an index trigger, prior-day VIX gate, out by 15:10 IST",
             "variants": [dict(tag=t, **summ.get(t, {"trades": 0})) for t in tags],
             "open": [r for r in rows if r["status"] == "open"],
             "closed": [r for r in rows if r["status"] == "closed"][:100],

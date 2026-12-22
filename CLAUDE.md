@@ -109,6 +109,11 @@ full file wins.
 - Stop/exit thumb rule (user 2026-12-08, B-1907, "Always"): every backtest also sweeps the stop width from
   tight to wide (ATR k 0.5/1.0/1.5/2.5/4.0), R-based exits (1R/1.5R/2R/3R targets, breakeven at 0.5R/1R)
   and the trailing SL (ATR from entry, armed at 1R, and 2% / 5% of the best close, B-1908), on every candle size. Template: B-1905 `EXIT_SPEC`.
+- **Thumb rule (user 2026-12-22, B-2084): store market data once, then reuse it; never curtail a test for lack of data.** Any history
+  fetched or missing goes into the shared store (GitHub Release `market-data-v1`, read with `market_history.load`), never bulk in git.
+  Check the store first; a gap = add it to the collector, say what is missing, and re-run once it has filled. Do not buy data.
+- Paper wiring (user 2026-12-22): any researched family may be wired as a PAPER variant without asking which; a real-money entry needs
+  PFnet > 1 on top of every existing gate. Deploys wait for 08:30 IST unless the user names another time.
 - Never tune blind off one result. Use structured sweeps instead.
 - Name every variant with the grammar `<family>__<variant>__<dir>__<tf>__<params>__v<N>`.
   Tags are immutable and never merged with another name. Register every result, pass or

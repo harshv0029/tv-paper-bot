@@ -135,7 +135,7 @@ def test_endpoint_pages_tabs_and_speed_check(tmp_path, monkeypatch):
         _swing(c)
         main._fno_fut_step(c, now=NOW, now_ts=NOW_TS)
     d8, d9 = main.fno_fut_paper(view=8), main.fno_fut_paper(view=9)
-    assert d8["paper_only"] and len(d8["open"]) == 1 and len(d9["open"]) == 2 and len(d9["variants"]) == 2
+    assert d8["paper_only"] and len(d8["open"]) == 1 and len(d9["open"]) == 2 and len(d9["variants"]) == 4  # B-2081: +2 fut_hedge_iv
     assert "fut_token" not in d8["open"][0] and d8["open"][0]["open_mtm"]["gross_inr"] == 0.0
     root = os.path.dirname(main.__file__)
     for v in (8, 9):

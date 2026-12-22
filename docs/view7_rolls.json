@@ -37,6 +37,16 @@
   "fno_multileg__dspread4_mom5m15m_idxdir_delta_ivatm_lev40_c4_idxstrong__debit_long__5m__tgt20_hold30__v1": 34,
   "fno_multileg__dspread4_mom5m15m_idxdir_delta_ivatm_lev40_c4_idxstrong__debit_long__5m__trail8_hold90__v1": 35,
   "fno_multileg__dspread4_mom5m15m_idxdir_delta_ivatm_c4_niftypost__debit_long__5m__tgt20_hold30__v1": 36,
-  "fno_multileg__dspread4_mom5m15m_idxdir_delta_ivatm_c4_niftypost__debit_long__5m__trail8_hold90__v1": 37
+  "fno_multileg__dspread4_mom5m15m_idxdir_delta_ivatm_c4_niftypost__debit_long__5m__trail8_hold90__v1": 37,
+  "trend_debit__orb_none_w2__long_opt__5m__atr2d5_r2__v1": 38,
+  "trend_debit__orb_none_w2__long_opt__15m__atr1d5_atrtrail__v1": 39,
+  "trend_debit__orb_vixlt15_w4__long_opt__5m__atr2d5_atrtrail__v1": 40,
+  "trend_debit__orb_none_w4__long_opt__15m__atr4d0_r1__v1": 41,
+  "trend_debit__ema_vixlt15_w2__long_opt__5m__atr4d0_r2__v1": 42,
+  "trend_debit__ema_vixlt15_w4__long_opt__5m__atr4d0_r2__v1": 43,
+  "expiry_condor__c0d5_dte0_none__short_opt__1h__w4_tp50_sl1x__v1": 44,
+  "expiry_condor__fly_dte0_none__short_opt__1h__w4_hold__v1": 45,
+  "expiry_condor__c1d0_dte0_none__short_opt__1h__w4_sl1x__v1": 46,
+  "expiry_condor__c1d0_dte1_none__short_opt__1h__w4_sl1x__v1": 47
  }
 }

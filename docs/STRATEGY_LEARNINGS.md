@@ -3301,3 +3301,12 @@ a few spreads; a stop inside the bid/ask band turns a 15-hour setup into a 2-min
   steps out; R-based exits (r1-r2) on the underlying beat tight premium trails; short premium on expiry day takes 50% of
   the credit and leaves, and its proxy result needs a real paper record before anyone trusts it.
 - 2026-12-22 05:05 IST weekly context review (B-2082): save any large MCP fetch (e.g. 12-month index history, ~25k tokens) to a repo CSV on first use and read the file afterwards; keep CLAUDE.md lines one-liners that point to the full rules file. Profit-booking / exit takeaway: none (process entry).
+- 2026-12-22 IST IV-family paper wiring (B-2076, B-2078..B-2081) and startup fix (B-2083): 4 View 6 (parked), 10 View 7, 4 View 8 and 2 View 9
+  paper cells picked from research cells with n >= 30 and PFnet > 1 overall and out of sample. Paper will trade less than research: the 5% cost gate
+  blocks some 2-strike spreads and SENSEX 1% condor wings often fall outside the ATM +-10 window. A test that fails only sometimes at a time limit
+  was real work growing (startup), not a flake: time the start before blaming data. Research option prices are estimates; judge by the paper record.
+  Profit-booking / exit takeaway: View 6 cells carry a 40% premium SL that trails once +40%; the rest leave on the index stop / R target or 15:10 IST.
+- 2026-12-22 IST daily trend gate (B-2087, studied, not wired, user keeps counter-trend pullback trades): up/down/sideways from EMA20/50, slope and ADX 20
+  on prior-day bars; 306 symbols, 47 days of stored 5m data, 1% stop, exit 15:10. Trading with the trend helped breakout shorts only (gross PF 1.40 vs 1.10);
+  breakout longs (1.13 vs 1.27) and VWAP pullback shorts (0.81 vs 0.94) did better against it, and results changed between the two halves. No cell clears the 0.8% cost.
+  Profit-booking / exit takeaway: none proven; these simple entries need a bigger move per trade than a same-day 1% stop setup gives.

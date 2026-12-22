@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import datetime as dt
 
+import fno_iv_families
+
 ROUND_TRIP_COST_PCT = 0.8          # same 0.8% cost model as View 6, charged on every leg's own entry premium
 # B-1840 cost gate (2026-12-02): the 0.8% is charged on every leg's premium, so a narrow debit spread paid ~22% of its
 # debit (dspread2) or ~9.6% (dspread4) in cost before it could earn. A structure may open only when its round-trip
@@ -92,7 +94,8 @@ def _grid() -> tuple:
     return tuple(out)
 
 
-VARIANTS = _grid()
+VARIANTS = _grid() + fno_iv_families.v7_variants()  # B-2078 / B-2079: expiry_condor (condor), trend_debit (tdebit)
+CREDIT = ("ifly", "condor")  # structures opened for a net credit
 BY_TAG = {v["tag"]: v for v in VARIANTS}
 
 
@@ -135,10 +138,10 @@ def _offset(strikes: list, strike: float, n: int):
 
 
 def build(var: dict, rows, atm, cand_row=None):
-    """(legs, None) or (None, skip reason). cand_row: the View 6 leg (debit spreads only)."""
+    """(legs, None) or (None, skip reason). cand_row: the bought leg (debit spreads only). atm: spot for a condor."""
     strikes = ladder(rows)
     st, k = var["structure"], var["k"]
-    if st == "dspread":
+    if st in ("dspread", "tdebit"):
         if not cand_row:
             return None, "no_v6_leg"
         ot, ks = opt_type(cand_row), _num(cand_row.get("strikePrice"))
@@ -149,7 +152,7 @@ def build(var: dict, rows, atm, cand_row=None):
             return None, "far_leg_outside_window"
         legs = [leg(near_r, 1), leg(far_r, -1)]
     else:
-        a = _num(atm)
+        a = _num(atm) if st != "condor" else fno_iv_families.nearest(strikes, _num(atm))
         if a not in strikes:
             return None, "no_atm"
         if st == "lstrad":
@@ -158,6 +161,8 @@ def build(var: dict, rows, atm, cand_row=None):
             pairs = [(_offset(strikes, a, k), "CE", 1), (_offset(strikes, a, -k), "PE", 1)]
         elif st == "ifly":
             pairs = [(a, "CE", -1), (a, "PE", -1), (_offset(strikes, a, k), "CE", 1), (_offset(strikes, a, -k), "PE", 1)]
+        elif st == "condor":
+            pairs = fno_iv_families.condor_pairs(strikes, _num(atm), var["iv"]["off"], k)
         else:
             return None, "unknown_structure"
         legs = []
@@ -167,8 +172,8 @@ def build(var: dict, rows, atm, cand_row=None):
                 return None, "leg_outside_window"
             legs.append(leg(r, side))
     m0 = mark(legs, "entry")
-    if (st == "ifly" and m0 >= 0) or (st != "ifly" and m0 <= 0):
-        return None, "no_net_debit" if st != "ifly" else "no_net_credit"
+    if (st in CREDIT and m0 >= 0) or (st not in CREDIT and m0 <= 0):
+        return None, "no_net_debit" if st not in CREDIT else "no_net_credit"
     if cost_share(var, legs) > MAX_COST_SHARE:  # B-1840: build() is the one open path for both entry hooks
         return None, "skipped_cost_share"
     return legs, None
@@ -181,10 +186,10 @@ def mark(legs, key: str = "last") -> float:
 def capital_pts(var: dict, legs) -> float:
     """Most the position can lose per unit, in premium points: the net debit, or for the iron fly wing - credit."""
     m0 = mark(legs, "entry")
-    if var["structure"] != "ifly":
+    if var["structure"] not in CREDIT:
         return round(m0, 4)
-    atm = next(lg["strike"] for lg in legs if lg["side"] < 0)
-    wing = max(abs(lg["strike"] - atm) for lg in legs if lg["side"] > 0)
+    short = {lg["option_type"]: lg["strike"] for lg in legs if lg["side"] < 0}
+    wing = max(abs(lg["strike"] - short[lg["option_type"]]) for lg in legs if lg["side"] > 0)
     return round(wing + m0, 4)  # m0 = -credit
 
 
@@ -210,12 +215,15 @@ def exit_reason(var: dict, m0: float, m_now: float, peak: float, opened_ts: floa
     """First exit that applies, else None. peak = best mark seen (debit structures)."""
     if mins >= FORCE_EXIT_MIN:
         return "eod_1510"
-    if var["structure"] == "ifly":
+    if var["structure"] in CREDIT:
         credit = -m0
         pnl = m_now - m0
-        if pnl >= var["profit_frac"] * credit:
-            return "profit_30pct_credit"
-        if -pnl >= var["loss_frac"] * credit:
+        pf_, lf_ = var.get("profit_frac"), var.get("loss_frac")  # None (condor cells only) = no such exit
+        # condor: the research took profit only on an hourly bar close, so it is checked in the 4 min after one
+        due = var["structure"] == "ifly" or ((mins - 555) % 60 < 4 and now_ts - opened_ts > 900)
+        if pf_ and due and pnl >= pf_ * credit:
+            return f"profit_{round(pf_ * 100)}pct_credit"
+        if lf_ and -pnl >= lf_ * credit:
             return "loss_1x_credit"
     else:
         if var.get("target") and m_now >= m0 * (1.0 + var["target"]) - 1e-9:
@@ -228,8 +236,8 @@ def exit_reason(var: dict, m0: float, m_now: float, peak: float, opened_ts: floa
 
 
 def stop_value(var: dict, m0: float, peak: float):
-    if var["structure"] == "ifly":
-        return round(m0 - var["loss_frac"] * (-m0), 4)
+    if var["structure"] in CREDIT:
+        return round(m0 - var["loss_frac"] * (-m0), 4) if var.get("loss_frac") else None
     return round(max(peak, m0) * (1.0 - var["trail"]), 4) if var.get("trail") else None
 
 

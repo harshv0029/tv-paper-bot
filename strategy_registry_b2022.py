@@ -6,8 +6,11 @@ archive, not the full NSE file. Viability derived at read time."""
 import json
 import os
 
+import fno_iv_families
 import strategy_registry as sr
 
+_PAPER_TAGS = {v["tag"]: v["view"] for v in
+               fno_iv_families.V6 + fno_iv_families.V7_DEBIT + fno_iv_families.V7_CONDOR + fno_iv_families.V8 + fno_iv_families.V9}
 _DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "backtest_data")
 _FNS = ("b2022_secshock_5m_20261216.json",  # run 1: sector-shock proxy
         "b2022_ortrap_5m15m_20261217.json",  # run 2 (2026-12-17): failed opening-range breakout
@@ -77,6 +80,8 @@ _B2075 = {
 
 def _b2075_def(r, ref):
     cat, asset, row, view = _B2075[r["family"]]
+    use = (f"ACTIVE paper plan in View {_PAPER_TAGS[r['tag']]} (user 2026-12-22), PAPER ONLY, never a real entry."
+           if r["tag"] in _PAPER_TAGS else "paper research only, not wired (wiring needs the user's yes).")
     uni = ("372-symbol 5m archive, stock open gap as the news proxy" if view == 5 else
            "NIFTY+SENSEX premium proxy (session-clock BS, IV = prior-day India VIX)")
     return sr.StrategyDef(
@@ -89,5 +94,5 @@ def _b2075_def(r, ref):
         evidence=f"{ref}: PFnet {r['pfnet']}, OOS {r.get('pfnet_oos')} (n_oos {r.get('n_oos')}), "
                  f"avg net {r['avg_net_pct']}%/trade, win {r['win_pct']}%, n={r['n']}",
         notes=(f"View {view} research ({row}): gate {r.get('gate', r.get('mode'))}, stop {r['stop']}, exit {r['exit']}; "
-               f"premium/price PROXY, paper research only, not wired (wiring needs the user's yes)."))
+               f"premium/price PROXY, {use}"))
 

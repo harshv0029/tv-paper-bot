@@ -4,3 +4,6 @@ __pycache__/
 .venv/
 venv/
 .claude/worktrees/
+# research market-data store cache (release market-data-v1), never committed
+.market_data_cache/
+market_data_work/
