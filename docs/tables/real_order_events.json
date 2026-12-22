@@ -179903,7 +179903,19 @@
    "prev_state": "long 45 @ Rs180.22",
    "new_state": "cancel resting SL/target, then market SELL to be sent to Kotak",
    "detail": "reason: intraday paper exit: exited_state_exit"
+  },
+  {
+   "id": 29291,
+   "ts": 1797915155.9469855,
+   "symbol": "GAIL.NS",
+   "kotak_trading_symbol": "GAIL-EQ",
+   "leg": "target",
+   "event": "placed",
+   "order_id": "261222000213904",
+   "prev_state": "none",
+   "new_state": "resting SELL limit Rs185.62",
+   "detail": "reason: resting profit target placed for the current ladder leg | placed synchronously during governance backfill"
   }
  ],
- "synced_at_utc": "2026-12-22T04:50:50Z"
+ "synced_at_utc": "2026-12-22T04:53:05Z"
 }
