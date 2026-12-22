@@ -3358,3 +3358,10 @@ Profit-booking / exit takeaway: a trail only limits a loss once the broker holds
 - Not usable: index futures premium sign (both signs win long), low put/call volume short (54 trades).
 - Lesson: compare every open-interest or option signal with a price-only signal of the same kind before calling it an edge.
 - Profit-booking / exit takeaway: the washout pays with a wide stop (4 ATR) and time; a tight stop or early trail gives part of it back (2.5 ATR with a 1R trail: 1.64).
+
+2026-12-22 B-2123 expiry check on the open-interest washout (docs/research/fno_oi_20261222_expiry.py)
+- Total futures OI falls when a monthly contract expires, so two thirds of the signals (2,569 of 3,865) have an expiry inside the 5-day window.
+- With an expiry in the window PFnet 1.90 (price-only control 1.60); without one 1.50 (control 1.14; 1.36 at 0.35% cost). The edge is not only expiry, but the headline 1.75 is helped by it.
+- Weak spots: no-expiry signals lost in 2025 (0.81); signals 6-10 trading days after expiry are flat (1.05, 267 trades).
+- Lesson: split every futures OI signal by days since the monthly expiry before trusting it.
+- Profit-booking / exit takeaway: exit unchanged (4 ATR stop, breakeven at 0.5R, 10 days); no separate exit was tuned for the two groups.
