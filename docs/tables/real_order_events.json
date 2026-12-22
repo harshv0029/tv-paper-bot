@@ -179879,7 +179879,19 @@
    "prev_state": "none",
    "new_state": "resting BUY trigger Rs88.81",
    "detail": "reason: resting buy-stop placed so the open short is protected"
+  },
+  {
+   "id": 29289,
+   "ts": 1797913757.4272418,
+   "symbol": "MAHABANK.NS",
+   "kotak_trading_symbol": "MAHABANK-EQ",
+   "leg": "sl",
+   "event": "moved",
+   "order_id": "261222000153995",
+   "prev_state": "Rs88.81",
+   "new_state": "Rs86.22 (modified in place)",
+   "detail": "reason: trailing stop-loss tightened; same order modified, no gap without a stop (B-1737)"
   }
  ],
- "synced_at_utc": "2026-12-22T04:22:27Z"
+ "synced_at_utc": "2026-12-22T04:30:09Z"
 }
