@@ -277735,5 +277735,53 @@
     "detail": "no new real swing entries from 15:14 IST (user: allowed through 15:13)",
     "raw_response": null,
     "strategy": "chan_kalman__band_srcmain__long__1d__atr4d0_hold40_ve10d0e4_z2d0__v1"
+  },
+  {
+    "id": 5702,
+    "ts": 1797933521.998209,
+    "day": "2026-12-22",
+    "symbol": "ADANIPORTS.NS",
+    "kotak_trading_symbol": null,
+    "side": "B",
+    "qty": null,
+    "price_est": null,
+    "notional_inr": null,
+    "status": "skipped_after_entry_cutoff",
+    "order_id": null,
+    "detail": "no new real swing entries from 15:14 IST (user: allowed through 15:13) paper_qty_forced_1",
+    "raw_response": null,
+    "strategy": "macddiv__line_any__long__1h__atr3_w5__nonovl__v2"
+  },
+  {
+    "id": 5703,
+    "ts": 1797933780.3316863,
+    "day": "2026-12-22",
+    "symbol": "JKCEMENT.NS",
+    "kotak_trading_symbol": null,
+    "side": "B",
+    "qty": null,
+    "price_est": null,
+    "notional_inr": null,
+    "status": "skipped_market_closed",
+    "order_id": null,
+    "detail": "paper_qty_forced_1",
+    "raw_response": null,
+    "strategy": "macddiv__line_any__long__1h__atr3_w5__nonovl__v2"
+  },
+  {
+    "id": 5704,
+    "ts": 1797933809.3134754,
+    "day": "2026-12-22",
+    "symbol": "LINDEINDIA.NS",
+    "kotak_trading_symbol": null,
+    "side": "B",
+    "qty": null,
+    "price_est": null,
+    "notional_inr": null,
+    "status": "skipped_market_closed",
+    "order_id": null,
+    "detail": "paper_qty_forced_1",
+    "raw_response": null,
+    "strategy": "macddiv__line_any__long__1h__atr3_w5__nonovl__v2"
   }
 ]
