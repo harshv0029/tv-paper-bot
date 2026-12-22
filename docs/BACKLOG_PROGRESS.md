@@ -11,10 +11,10 @@ Total rows: 1843 | closed: 1263 | not closed: 580
 | DONE | 681 |
 | CLOSED | 369 |
 | CLOSED-AS-EXPLAINED | 170 |
-| OPEN | 143 |
+| OPEN | 141 |
 | PARTIAL | 78 |
+| BUILT | 58 |
 | BLOCKED | 57 |
-| BUILT | 56 |
 | P1 | 39 |
 | P2 | 38 |
 | DONE-MERGED | 22 |
@@ -435,7 +435,7 @@ Total rows: 1843 | closed: 1263 | not closed: 580
 | B-2085 | P2 | OPEN | 2026-12-22 IST (B-2083 follow-up) | open:, follow-up |
 | B-2086 | P2 | OPEN | 2026-12-22 IST (full suite of the B-2076..B-2084 round) | open: |
 | B-2089 | P2 | BUILT | 2026-12-22 10:24 IST user ("keep storing this uptrend downtrend flag for now for each executed trade | needs |
-| B-2092 | P2 | OPEN | 2026-12-22 10:48 IST user: "In view 8,9 create daily net pnl by variant table and populate with data u have... | awaiting, waiting |
+| B-2092 | P2 | BUILT | 2026-12-22 10:48 IST user: "In view 8,9 create daily net pnl by variant table and populate with data u have... |  |
 | B-2093 | P2 | OPEN | 2026-12-22 found while preparing B-2092 | open: |
 | B-1456 | P3 | PARKED | 2026-11-03 00:35 IST |  |
 | B-1457 | P3 | FROM | 2026-11-03 00:35 IST | owed, needs |
@@ -466,7 +466,7 @@ Total rows: 1843 | closed: 1263 | not closed: 580
 | B-1841 | P3 | OPEN | 2026-12-02: /fno-momo-paper returns trade rows for one tag only; need an all-tags dump (with spread%, VIX a... |  |
 | B-1877 | P3 | PARKED | 2026-12-04 Kotak margin cross-check of a View 7 NIFTY 08-Dec 25950/26150 CE debit spread (1 lot of 65): our... |  |
 | B-1894 | P3 | PARKED | 2026-12-07 from B-1893: book 10/11/12 ideas that are NOT testable on OHLCV, parked with the data each needs... | needs |
-| B-1947 | P3 | OPEN | 2026-12-09: Views 8/9 (fno_fut_paper_trades, B-1930) have no git archive in table-git-sync.yml and no git r... |  |
+| B-1947 | P3 | BUILT | 2026-12-09: Views 8/9 (fno_fut_paper_trades, B-1930) have no git archive in table-git-sync.yml and no git r... |  |
 | B-1963 | P3 | OPEN | 2026-12-10 user asked "Explain 12472". F&O daily cap = day-open capital - confirmed F&O buy notional today | remaining |
 | B-2008 | P3 | OPEN | 2026-12-14 daily review order-log truth: short_cover 'confirmed' rows (TATACOMM, IREDA, EXIDEIND) carry no ... | needs |
 | B-2009 | P3 | OPEN | 2026-12-14 daily review execution checker: /entry-funnel counts the three 1h macddiv entries (run by the sw... |  |

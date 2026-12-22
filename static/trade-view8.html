@@ -18,6 +18,9 @@
   th{background:var(--panel-2);color:var(--muted);text-align:left;font-weight:600;padding:6px 8px;white-space:nowrap;}
   td{padding:5px 8px;border-top:1px solid var(--border);white-space:nowrap;}
   .up{color:var(--up);} .down{color:var(--down);} .muted{color:var(--muted);}
+  /* B-2092: daily table, first column frozen on horizontal scroll */
+  #daily th:first-child,#daily td:first-child{position:sticky;left:0;z-index:2;background:var(--panel);box-shadow:1px 0 0 var(--border);}
+  #daily th{cursor:pointer;} #daily .n{text-align:right;} #daily small{color:var(--muted);font-size:10px;} #daily .tot td{font-weight:700;border-top:2px solid var(--border);}
 </style>
 </head>
 <body>
@@ -25,6 +28,9 @@
 <div class="sub" id="rule">loading…</div>
 <h2>Strategies (closed trades, net of F&amp;O costs)</h2>
 <div class="wrap"><table id="var"><thead><tr><th>Strategy</th><th>Trades</th><th>Win %</th><th>PF net</th><th>Net Rs</th><th>Avg % on capital</th></tr></thead><tbody></tbody></table></div>
+<h2>Daily net P&amp;L by variant</h2>
+<div class="sub">Net Rs after F&amp;O costs on the day each trade closed (IST), with average net %, trades and wins. Open P&amp;L is the live mark, not yet booked. Click a header to sort.</div>
+<div class="wrap"><table id="daily"><thead></thead><tbody></tbody></table></div>
 <h2>Open</h2>
 <div class="wrap"><table id="open"><thead><tr><th>Opened</th><th>Symbol</th><th>Dir</th><th>Source</th><th>Future</th><th>Entry</th><th>Last</th><th>MTM Rs</th></tr></thead><tbody></tbody></table></div>
 <h2>Closed</h2>
@@ -37,11 +43,37 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const num=(x,d=2)=>x==null?'–':Number(x).toFixed(d);
 const pc=x=>x==null?'':(x>0?'up':(x<0?'down':''));
 function rowsTo(id,html){document.querySelector('#'+id+' tbody').innerHTML=html||'<tr><td class="muted" colspan="12">none yet</td></tr>';}
+let SORT={k:'net',d:-1}, LAST=null;
+function dayList(first,today,vs){  // every weekday from day 1 to today, plus any day that has a trade, newest first
+  const s=new Set([today]); vs.forEach(v=>Object.keys(v.daily||{}).forEach(d=>s.add(d)));
+  for(let t=new Date(first+'T00:00:00Z');t.toISOString().slice(0,10)<=today;t.setUTCDate(t.getUTCDate()+1))
+    if(t.getUTCDay()%6) s.add(t.toISOString().slice(0,10));
+  return [...s].sort().reverse();
+}
+function daily(d){
+  const vs=d.variants||[], days=dayList(d.first_day,d.today,vs);
+  const rs=x=>`<span class="${pc(x)}">${Math.round(x||0).toLocaleString('en-IN')}</span>`;
+  const cell=x=>x?`<td class="n mono">${rs(x.net_inr)}<br><small>${num(x.net_pct)}% · ${x.n}t ${x.wins}w</small></td>`:'<td class="n muted">0</td>';
+  const rows=vs.map(v=>({tag:v.tag,n:v.trades||0,net:v.net_inr||0,open:v.open_inr||0,on:v.open_n||0,avg:v.avg_pct,daily:v.daily||{}}));
+  const val=(r,k)=>k.startsWith('d:')?((r.daily[k.slice(2)]||{}).net_inr||0):r[k];
+  rows.sort((a,b)=>{const x=val(a,SORT.k),y=val(b,SORT.k);return (x==null)-(y==null)||(x>y?1:x<y?-1:0)*SORT.d;});
+  const th=(k,l)=>`<th data-k="${k}">${l}${SORT.k===k?(SORT.d>0?' ▲':' ▼'):''}</th>`;
+  const el=document.getElementById('daily');
+  el.tHead.innerHTML='<tr>'+th('tag','Variant')+th('n','Closed')+th('net','Net Rs')+th('avg','Avg %')+th('open','Open P&amp;L Rs')+days.map(x=>th('d:'+x,x+(x===d.today?' (today)':''))).join('')+'</tr>';
+  const sum=f=>rows.reduce((a,r)=>a+f(r),0);
+  const tot=x=>{const c=rows.map(r=>r.daily[x]).filter(Boolean);if(!c.length)return null;const n=c.reduce((a,q)=>a+q.n,0);
+    return {n,wins:c.reduce((a,q)=>a+q.wins,0),net_inr:c.reduce((a,q)=>a+q.net_inr,0),net_pct:c.reduce((a,q)=>a+q.net_pct*q.n,0)/n};};
+  const N=sum(r=>r.n);
+  el.tBodies[0].innerHTML=rows.map(r=>`<tr><td class="mono">${esc(r.tag)}</td><td class="n">${r.n}</td><td class="n mono">${rs(r.net)}</td><td class="n mono">${num(r.avg)}</td><td class="n mono">${rs(r.open)}<br><small>${r.on} open</small></td>${days.map(x=>cell(r.daily[x])).join('')}</tr>`).join('')
+    +`<tr class="tot"><td>Total</td><td class="n">${N}</td><td class="n mono">${rs(sum(r=>r.net))}</td><td class="n mono">${N?num(sum(r=>(r.avg||0)*r.n)/N):'–'}</td><td class="n mono">${rs(sum(r=>r.open))}<br><small>${sum(r=>r.on)} open</small></td>${days.map(x=>cell(tot(x))).join('')}</tr>`;
+  el.tHead.querySelectorAll('th').forEach(h=>h.onclick=()=>{SORT={k:h.dataset.k,d:SORT.k===h.dataset.k?-SORT.d:-1};daily(LAST);});
+}
 async function load(){
   try{
     const r=await fetch('/fno-fut-paper?view='+V,{cache:'no-store'}); const d=await r.json();
     document.getElementById('rule').textContent='Rule: '+d.rule+'. Mirrors paper entries since '+(d.since_ist||'')+'. No real orders.';
     rowsTo('var',d.variants.map(v=>`<tr><td class="mono">${esc(v.tag)}</td><td>${v.trades||0}</td><td>${num(v.win_pct,1)}</td><td>${num(v.pf_net)}</td><td class="${pc(v.net_inr)}">${num(v.net_inr)}</td><td class="${pc(v.avg_pct)}">${num(v.avg_pct,3)}</td></tr>`).join(''));
+    LAST=d; daily(d);
     rowsTo('open',d.open.map(o=>{const m=o.open_mtm||{};return `<tr><td>${esc(o.opened_ist)}</td><td>${esc(o.symbol)}</td><td>${esc(o.direction)}</td><td>${esc(o.src_engine)} · ${esc(o.src_strategy)}</td><td class="mono">${esc(o.fut_symbol)} ×${o.lot_size}</td><td>${num(o.fut_entry)}</td><td>${num(o.fut_last)}</td>${HEDGE?`<td class="mono">${esc(o.opt_symbol)}</td><td>${num(o.opt_entry)} → ${num(o.opt_last)}</td>`:''}<td class="${pc(m.net_inr)}">${num(m.net_inr)}</td></tr>`}).join(''));
     rowsTo('closed',d.closed.map(o=>`<tr><td>${esc(o.opened_ist)}</td><td>${esc(o.closed_ist)}</td><td>${esc(o.symbol)}</td><td>${esc(o.direction)}</td><td>${esc(o.src_engine)} · ${esc(o.src_strategy)}</td><td>${num(o.fut_entry)} → ${num(o.fut_exit)}</td>${HEDGE?`<td>${esc(o.opt_symbol)} ${num(o.opt_entry)} → ${num(o.opt_exit)}</td>`:''}<td class="${pc(o.net_inr)}">${num(o.net_inr)}</td><td class="${pc(o.net_pct)}">${num(o.net_pct,3)}</td><td>${esc(o.close_reason)}</td></tr>`).join(''));
     rowsTo('skips',d.skips.map(s=>`<tr><td>${esc(s.ist)}</td><td>${esc(s.engine)}</td><td>${esc(s.symbol)}</td><td>${esc(s.reason)}</td><td>${esc(s.detail)}</td></tr>`).join(''));

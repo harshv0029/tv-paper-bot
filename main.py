@@ -29768,6 +29768,8 @@ _GENERIC_MIRROR_MERGE_LOG_TABLES = {
     "fno_option_viability": ("saved_at", "slots"),
     "fno_ml_paper_trades": ("tag", "opened_ts", "underlying"),  # B-1801
     "news_paper_variants": ("tag", "opened_ts", "symbol"),  # B-1867
+    # B-2092: the git restore can fill this table before Upstash wakes; merge, or the newer Upstash copy is skipped
+    "fno_fut_paper_trades": ("tag", "src_engine", "symbol", "src_entry_ts"),
     "fno_ml_viability": ("saved_at", "slots"),  # B-1801
 }
 # Local rows that are only valid when the remote copy is empty: the ledger's one-time 'opening' rows are seeded on the
@@ -46015,6 +46017,60 @@ def _fno_ml_git_restore(repo: str) -> bool:
     return True
 
 
+_FNO_FUT_GIT_PATH = "docs/tables/fno_fut_paper_trades.json"  # B-1947: table-git-sync.yml Views 8/9 archive on main
+
+
+def _fno_fut_key(r: dict) -> tuple:
+    try:
+        ts = round(float(r.get("src_entry_ts") or 0), 3)
+    except (TypeError, ValueError):
+        ts = 0.0
+    return (str(r.get("tag") or ""), str(r.get("src_engine") or ""), str(r.get("symbol") or ""), ts)
+
+
+def _fno_fut_merge_into_db(conn, rows: list) -> int:
+    """B-1947: merge Views 8/9 paper rows on the table's own unique key, never on id; the more advanced copy (closed
+    over open, later close / last tick) wins. Returns rows inserted or updated."""
+    local = {_fno_fut_key(dict(r)): dict(r) for r in conn.execute("SELECT * FROM fno_fut_paper_trades")}
+    cols = _generic_mirror_table_columns(conn, "fno_fut_paper_trades")
+    n = 0
+    for r in rows or []:
+        k = _fno_fut_key(r)
+        if not all(k):
+            continue
+        keep = {c: v for c, v in r.items() if c in cols and c != "id"}
+        have = local.get(k)
+        if have is None:
+            conn.execute(f"INSERT OR IGNORE INTO fno_fut_paper_trades ({','.join(keep)}) "
+                         f"VALUES ({','.join('?' for _ in keep)})", tuple(keep.values()))
+            local[k] = dict(keep)
+        elif "id" in have and _momo_paper_rank(r) > _momo_paper_rank(have):
+            conn.execute(f"UPDATE fno_fut_paper_trades SET {','.join(c + ' = ?' for c in keep)} WHERE id = ?",
+                         tuple(keep.values()) + (have["id"],))
+        else:
+            continue
+        n += 1
+    conn.commit()
+    return n
+
+
+def _fno_fut_git_restore(repo: str) -> bool:
+    """B-1947: Views 8/9 paper trades were restored only from Upstash, which sleeps outside 09:00-15:45 IST, so an
+    evening restart left both pages empty. Merges the main archive in (public raw read, no token). 404 counts as
+    reached."""
+    resp = requests.get(f"https://raw.githubusercontent.com/{repo}/main/{_FNO_FUT_GIT_PATH}", timeout=6)
+    if resp.status_code != 404:
+        resp.raise_for_status()
+        rows = (resp.json() or {}).get("rows") or []
+        if rows:
+            with closing(get_db()) as conn:
+                n = _fno_fut_merge_into_db(conn, rows)
+            if n:
+                print(f"[table_mirror] B-1947: merged {n} fno_fut_paper_trades row(s) from the git archive")
+    _git_tier_hydrated.add("fno_fut_paper_trades")
+    return True
+
+
 def _git_tier_push_side_branch(name: str) -> bool:
     """B-1327: GitHub's */5 schedule for table-git-sync.yml fired once on 2026-10-21, so the order log reached git only on
     manual runs. Render now writes docs/tables/<name>.json to the `state-sync` branch itself (never main: a push to main
@@ -47369,6 +47425,11 @@ def _git_tier_push_loop(sleep=_git_tier_push_wait, rounds=None):
                 _fno_ml_git_restore(os.environ.get("GITHUB_SYNC_REPO", "harshv0029/tv-paper-bot"))
             except Exception as e:  # noqa: BLE001
                 print(f"[table_mirror] B-1944 View 7 git restore failed (non-fatal, will retry): {e}")
+        if "fno_fut_paper_trades" not in _git_tier_hydrated:
+            try:  # B-1947: Views 8/9 paper trades from the main archive
+                _fno_fut_git_restore(os.environ.get("GITHUB_SYNC_REPO", "harshv0029/tv-paper-bot"))
+            except Exception as e:  # noqa: BLE001
+                print(f"[table_mirror] B-1947 Views 8/9 git restore failed (non-fatal, will retry): {e}")
         for name in _GIT_TIER_PUSH_TABLES:
             try:
                 if name == "strategy_scan_counts" and name in _git_tier_hydrated:
@@ -55096,10 +55157,13 @@ def fno_fut_paper(view: int = 8, limit: int = 200):
             rows = [dict(r) for r in conn.execute(
                 "SELECT * FROM fno_fut_paper_trades WHERE view = ? ORDER BY opened_ts DESC LIMIT ?", (view, limit))]
             allc = [dict(r) for r in conn.execute(
-                "SELECT tag, status, net_inr, net_pct FROM fno_fut_paper_trades WHERE view = ? AND status = 'closed'",
+                "SELECT tag, status, net_inr, net_pct, close_ts FROM fno_fut_paper_trades WHERE view = ? AND status = 'closed'",
                 (view,))]
+            allo = [dict(r) for r in conn.execute(  # B-2092: every open row, not only the `limit` newest
+                "SELECT tag, direction, lot_size, fut_entry, fut_last, opt_entry, opt_last FROM fno_fut_paper_trades "
+                "WHERE view = ? AND status = 'open'", (view,))]
         except Exception:
-            rows, allc = [], []
+            rows, allc, allo = [], [], []
     def _ist(ts):
         return (dt.datetime.utcfromtimestamp(float(ts)) + dt.timedelta(minutes=IST_OFFSET_MIN)).strftime(
             "%d-%b %H:%M:%S IST") if ts else None
@@ -55113,17 +55177,33 @@ def fno_fut_paper(view: int = 8, limit: int = 200):
             r.pop(k, None)
     tags = [v["tag"] for v in _ffh.VARIANTS + _ivp.F.V8 + _ivp.F.V9 if v["view"] == view]
     summ = _ffh.summarize(allc)
+    _day = lambda ts: (dt.datetime.utcfromtimestamp(ts) + dt.timedelta(minutes=IST_OFFSET_MIN)).strftime("%Y-%m-%d")
+    daily, opn = _ffh.daily_by_tag(allc, _day), _ffh.open_by_tag(allo)
+    tags += sorted((set(daily) | set(opn)) - set(tags))  # a retired tag keeps its row in the daily table
     return {"view": view, "paper_only": True, "since_ist": _ist(FNO_FUT_SINCE_TS),
+            "first_day": _day(FNO_FUT_SINCE_TS), "today": _day(time.time()),  # B-2092 daily table bounds
             "rule": "opens when a buy / short / swing / swing-short PAPER entry passes the View 1 viability rule on a "
                     "symbol with stock futures + options; closes when that paper trade closes"
                     + ("; View 9 adds a bought put (long) or call (short) hedge" if view == 9 else "")
                     + "; fut_* tags: NIFTY / SENSEX future on an index trigger, prior-day VIX gate, out by 15:10 IST",
-            "variants": [dict(tag=t, **summ.get(t, {"trades": 0})) for t in tags],
+            "variants": [dict(tag=t, daily=daily.get(t, {}), **opn.get(t, {"open_n": 0, "open_inr": 0.0}),
+                              **summ.get(t, {"trades": 0})) for t in tags],
             "open": [r for r in rows if r["status"] == "open"],
             "closed": [r for r in rows if r["status"] == "closed"][:100],
             "skips": [dict(x, ist=_ist(x["ts"])) for x in _FNO_FUT_SKIPS[-50:]][::-1],
             "health": {k: (_ist(v) if k.endswith("_ts") else v) for k, v in _FNO_FUT_HEALTH.items()}}
 
+
+
+@app.get("/fno-fut-paper-export")
+def fno_fut_paper_export():
+    """B-2092 / B-1947: every Views 8/9 paper row for the git archive (table-git-sync.yml). 503 until the boot restore
+    reached the table, so a partial table never reaches git."""
+    if UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN and _FNO_FUT_TABLE not in _generic_mirror_hydrated:
+        raise HTTPException(status_code=503, detail="table not yet restored")
+    with closing(get_db()) as conn:
+        rows = [dict(r) for r in conn.execute(f"SELECT * FROM {_FNO_FUT_TABLE} ORDER BY id").fetchall()]
+    return {"count": len(rows), "rows": rows}
 
 
 # ---------------------------------------------------------------------------------------------------------------
