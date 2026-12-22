@@ -2,7 +2,8 @@
 5 min"): one ASGI middleware in front of every route. A browser without a session gets a page that asks only for the
 6-digit Authenticator (TOTP) code; anything else gets a 401 JSON.
 
-- Off until DASHBOARD_TOTP_SECRET is set on the server. A set but unusable key keeps the dashboard CLOSED.
+- Off until DASHBOARD_TOTP_SECRET is set on the server; until then a browser gets the first-time setup page (QR code,
+  test code, Render steps, "Later"). The page cannot save the key: the first stranger to open it could. A set but unusable key keeps the dashboard CLOSED.
 - /health (Render's uptime check) and /webhook (own secret) stay open.
 - GitHub workflows pass with KOTAK_NEO_API_TOKEN (Bearer, Basic password from ~/.netrc, or the existing ?token=).
 - 5 wrong codes from one address = 5 min lock. Addresses can be faked, so GLOBAL_MAX wrong codes from everyone
@@ -24,6 +25,7 @@ import pyotp
 
 OPEN_PATHS = {"/health", "/webhook"}
 COOKIE = "dash_session"
+LATER_COOKIE = "dash_setup_later"  # "Later" on the first-time setup page: no pop-up for a day
 SESSION_SEC = 12 * 3600
 MAX_WRONG = 5
 LOCK_SEC = 300
@@ -134,7 +136,7 @@ main{width:min(340px,calc(100vw - 32px));padding:28px;border-radius:14px;backgro
 h1{font-size:19px;margin:0 0 6px}p{margin:8px 0;color:#5b6270;font-size:14px}
 input{width:100%;padding:12px 0;font:600 30px ui-monospace,monospace;letter-spacing:.3em;text-indent:.3em;text-align:center;border:1px solid #b9bfca;border-radius:10px;background:transparent;color:inherit;margin:12px 0}
 button,a.b{display:block;width:100%;padding:12px;margin-top:10px;border:0;border-radius:10px;background:#1f5eff;color:#fff;font:600 16px system-ui;text-decoration:none;cursor:pointer}
-button:disabled,input:disabled{opacity:.5}#m{min-height:20px;color:#c0262d}code{display:block;word-break:break-all;font-size:18px;margin:14px 0}
+button:disabled,input:disabled{opacity:.5}#m{min-height:20px;color:#c0262d}#m.ok{color:#16803c}h2{font-size:15px;margin:22px 0 6px}#q svg{width:200px;height:200px;border-radius:10px}#s{margin:24px 0}.g{background:#8883;color:inherit}[hidden]{display:none!important}code{display:block;word-break:break-all;font-size:18px;margin:14px 0}
 @media(prefers-color-scheme:dark){body{background:#101216;color:#eceef2}main{background:#1a1d23}p{color:#a2a9b7}#m{color:#ff8087}}
 </style>"""
 
@@ -149,20 +151,42 @@ Math.floor(s/60)+':'+String(s%60).padStart(2,'0');setTimeout(tick,500)}else{off(
 function lock(s){end=Date.now()+s*1000;tick()}
 async function go(){if(busy||c.value.length!=6)return;busy=1;off(1);let t='';try{
 const r=await fetch('/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:c.value})});
-const d=await r.json();if(d.ok){location.reload();return}c.value='';if(d.wait){busy=0;lock(d.wait);return}
+const d=await r.json();if(d.ok){try{sessionStorage.removeItem('dash_new_key')}catch(_){}location.reload();return}c.value='';if(d.wait){busy=0;lock(d.wait);return}
 t=d.error||('Wrong code. '+d.left+(d.left==1?' try':' tries')+' left.')}catch(e){t='Could not reach the server. Try again.'}
 busy=0;off(0);m.textContent=t;c.focus()}
 c.oninput=()=>{c.value=c.value.replace(/\\D/g,'');go()};document.getElementById('f').onsubmit=e=>{e.preventDefault();go()};
 const w=__WAIT__;if(w)lock(w);</script></html>"""
 
-SETUP_PAGE = "<!doctype html><html lang=en>" + _STYLE + """<main><h1>New Authenticator key</h1>
-<p>Made in this browser only. It is not sent to the server.</p><code id=k></code>
-<button id=y>Copy key</button><a class=b id=o>Add to Authenticator app</a>
-<p>Then save the same key in Render as <b>DASHBOARD_TOTP_SECRET</b>. Never share it. Reloading this page makes a different key.</p></main><script>
-const A='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567',k=[...crypto.getRandomValues(new Uint8Array(32))].map(x=>A[x&31]).join('');
-document.getElementById('k').textContent=k.match(/.{4}/g).join(' ');
-document.getElementById('o').href='otpauth://totp/TradingBot?issuer=TradingBot&secret='+k;
-document.getElementById('y').onclick=async e=>{try{await navigator.clipboard.writeText(k);e.target.textContent='Copied'}catch(_){e.target.textContent='Select the key above and copy it'}};
+SETUP_PAGE = "<!doctype html><html lang=en>" + _STYLE + """<main id=s><h1>Set up dashboard login</h1>
+<p>First time only. The key is made in this browser and is not sent to the server.</p>
+<h2>1. Add the key to your Authenticator app</h2><div id=q></div><a class=b id=o>On this phone: open Authenticator</a>
+<p>Or type it in by hand:</p><code id=k></code>
+<h2>2. Test it</h2><p>Enter the 6-digit code the app shows now.</p>
+<input id=c aria-label="6-digit code" inputmode=numeric autocomplete=one-time-code maxlength=6><p id=m role=alert></p>
+<div id=n hidden><h2>3. Save the key in Render</h2>
+<p>Render &rarr; this service &rarr; Environment &rarr; add <b>DASHBOARD_TOTP_SECRET</b> with this key as the value, then save.
+Render restarts, so do this outside market hours. Never share the key.</p>
+<button id=y>Copy key</button><p>After the restart, reload this page: it asks for the 6-digit code.</p></div>
+<button id=l class=g>Later</button></main><script src="/static/qrcode.js"></script><script>
+const $=x=>document.getElementById(x),A='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';let k='';
+// kept for this tab only, so switching to the Authenticator app and back never swaps the key
+try{k=sessionStorage.getItem('dash_new_key')||''}catch(_){}
+if(!/^[A-Z2-7]{32}$/.test(k)){k=[...crypto.getRandomValues(new Uint8Array(32))].map(x=>A[x&31]).join('');try{sessionStorage.setItem('dash_new_key',k)}catch(_){}}
+const uri='otpauth://totp/TradingBot?secret='+k+'&issuer=TradingBot';
+$('k').textContent=k.match(/.{4}/g).join(' ');$('o').href=uri;
+try{const q=qrcode(0,'M');q.addData(uri);q.make();$('q').innerHTML=q.createSvgTag({cellSize:4,margin:16,scalable:true})}catch(_){$('q').hidden=true}
+async function otp(step){const b=new Uint8Array(20);let v=0,n=0,i=0;for(const ch of k){v=v<<5|A.indexOf(ch);n+=5;if(n>=8){n-=8;b[i++]=v>>n&255}v&=(1<<n)-1}
+const d=new DataView(new ArrayBuffer(8));d.setUint32(4,step);
+const key=await crypto.subtle.importKey('raw',b,{name:'HMAC',hash:'SHA-1'},false,['sign']);
+const h=new DataView(await crypto.subtle.sign('HMAC',key,d.buffer)),o=h.getUint8(19)&15;
+return String((h.getUint32(o)&0x7fffffff)%1e6).padStart(6,'0')}
+$('c').oninput=async()=>{const c=$('c');c.value=c.value.replace(/\\D/g,'');$('m').textContent='';if(c.value.length!=6)return;
+const s=Math.floor(Date.now()/30000);let ok=false;for(const x of [s,s-1,s+1])if(await otp(x)==c.value)ok=true;
+$('m').className=ok?'ok':'';$('m').textContent=ok?'The code is right.':'That code does not match. Check the key in the app and the clock on your phone.';
+if(ok){c.disabled=true;$('n').hidden=false;$('n').scrollIntoView({behavior:'smooth'})}else c.value=''};
+$('y').onclick=async e=>{try{await navigator.clipboard.writeText(k);e.target.textContent='Copied'}catch(_){e.target.textContent='Copy it from step 1'}};
+$('l').onclick=()=>{document.cookie='""" + LATER_COOKIE + """=1; Path=/; Max-Age=86400; SameSite=Lax';
+if(location.pathname=='/login-setup')location.href='/trade-view';else location.reload()};
 </script></html>"""
 
 
@@ -203,12 +227,12 @@ class DashboardLoginMiddleware:
         key = _key()
         headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers") or []}
         allowed = not key or path in OPEN_PATHS or _token_ok(headers, scope.get("query_string", b""))
+        try:
+            cookies = {k: m.value for k, m in SimpleCookie(headers.get("cookie", "")).items()}
+        except Exception:  # noqa: BLE001 - an unreadable cookie header is no session
+            cookies = {}
         if not allowed:
-            try:
-                morsel = SimpleCookie(headers.get("cookie", "")).get(COOKIE)
-            except Exception:  # noqa: BLE001 - an unreadable cookie header is no session
-                morsel = None
-            allowed = key_usable(key) and cookie_ok(key, morsel.value if morsel else "", now)
+            allowed = key_usable(key) and cookie_ok(key, cookies.get(COOKIE, ""), now)
         if kind == "websocket":
             return await (self.app(scope, receive, send) if allowed else send({"type": "websocket.close", "code": 1008}))
         if path == "/login" and method == "POST" and key:
@@ -223,7 +247,9 @@ class DashboardLoginMiddleware:
                       + ("; Secure" if https else ""))
             return await _json(send, 200, res, [(b"set-cookie", cookie.encode())])
         if allowed:
-            if path == "/login-setup" and method == "GET":
+            wants_page = method == "GET" and "text/html" in headers.get("accept", "")
+            if (path == "/login-setup" and method == "GET") or (
+                    not key and wants_page and path not in OPEN_PATHS and LATER_COOKIE not in cookies):
                 return await _send(send, 200, SETUP_PAGE, "text/html; charset=utf-8")
             if path == "/login" and method == "GET":  # opened directly, already signed in
                 return await _send(send, 302, "", "text/plain", [(b"location", b"/trade-view")])

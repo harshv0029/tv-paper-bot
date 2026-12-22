@@ -176,3 +176,19 @@ def test_every_workflow_that_calls_the_bot_can_log_in():
                 if re.search(r"scripts/(view_speed|fo_candles_fetch)\.py", s.get("run", "")):
                     assert "KOTAK_NEO_API_TOKEN" in (s.get("env") or {}), f
     assert n >= 31
+
+
+def test_first_time_setup_pops_up_until_later_or_a_key(web, monkeypatch):
+    c, _ = web
+    monkeypatch.setenv("DASHBOARD_TOTP_SECRET", "")
+    p = "/static/trade-view.html"
+    r = c.get(p, headers=HTML)
+    assert r.status_code == 200 and "Set up dashboard login" in r.text and "DASHBOARD_TOTP_SECRET" in r.text
+    assert "Set up dashboard login" not in c.get(p).text  # data calls and workflows are never answered with the page
+    assert c.get("/static/qrcode.js").status_code == 200
+    later = {**HTML, "cookie": f"{dl.LATER_COOKIE}=1"}
+    assert "Set up dashboard login" not in c.get(p, headers=later).text
+    monkeypatch.setenv("DASHBOARD_TOTP_SECRET", KEY)
+    r = c.get(p, headers=later)  # "Later" never gets past the login
+    assert r.status_code == 401 and "Set up dashboard login" not in r.text
+    assert c.get("/login-setup", headers=later).status_code == 401
