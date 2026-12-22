@@ -252,7 +252,9 @@ def test_prefetch_covers_every_bar_size_the_scan_uses():
     ivs = main._scan_prefetch_intervals()
     assert ivs[0] == "5m" and "15m" in ivs  # 15m chan short cells
     seen = []
-    with patch("main.fetch_ohlc", side_effect=lambda s, p, i: seen.append((s, i)) or _df()):
+    with patch("main.fetch_ohlc", side_effect=lambda s, p, i: seen.append((s, i)) or
+               _df().rename(columns={"Datetime": "Date"})):  # fetch_ohlc's own shape (Date column)
         out = main._prefetch_tick_ohlc(["A.NS", "B.NS"], intervals=ivs, workers=2)
-    assert sorted(seen) == sorted((s, i) for s in ("A.NS", "B.NS") for i in ivs)
-    assert out["ok"] == 2 * len(ivs) and out["intervals"] == ivs
+    # B-2058: only 5m is downloaded; 15m is built from it, so every bar size is still warm for the scan
+    assert sorted(seen) == sorted((s, "5m") for s in ("A.NS", "B.NS"))
+    assert out["ok"] == 2 * len(ivs) and out["intervals"] == ivs and out["derived"] == ["15m"]

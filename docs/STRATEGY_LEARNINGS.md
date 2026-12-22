@@ -3230,3 +3230,94 @@ Four real entries (BSE short, INDIGO, PIDILITIND, NATGASMINI CE), net -Rs141.61 
 option, an unarmed trail turns every small wiggle into a scratch trade.
 Profit-booking / exit takeaway: test arming the trail at 1R on cheap option legs (paper first, as the B-2052 grid does) before
 changing any real exit rule.
+
+## 2026-12-21 B-2061/B-2062/B-2063: price levels as entry triggers on O'Neil daily swing signals
+- B-2061/B-2062 (support/resistance at previous-day high/low and the first 15m candle, standalone intraday): 5,808 cells,
+  none above pooled PFnet 1.00. Levels alone are not an edge after the 0.8% cost.
+- B-2063 (same levels used only to time the entry of a passing daily O'Neil signal), run 3 (hourly price check removed
+  4,944 bad 60m bars): a daily buy-stop at the signal day's high beats buying the next open (new high rs80, 60 d:
+  open 1.438 -> buy-stop skipping gaps >2% 1.592, n 8,908); hourly confirmation (close above first-hour high and PDH by
+  11:15) lifts pivot rs80 to 1.516 (n 270, 2025-26 only). Plain next-open entry on 60m data: 0.84-0.98.
+- Exit sweep (run 50723368048, B-1907 set): the widest stop won every setup (4 x ATR); new high rs80 buy-stop 1.691
+  n 8,932, every year 2024-26 above 1.1 with a 60-day hold, but 2026 drops to 0.79 with a 20-day hold.
+- Caveat: rs80 ranked across the full NSE list; the live swing scan ranks inside its 202-symbol watchlist (B-1468).
+  Run 5 re-tests every family x trigger with RS_UNIVERSE=n200 before anything is wired.
+- Profit-booking / exit takeaway: on these breakouts give the trade room (4 x ATR stop) and time (60 days); tight stops,
+  breakeven moves and short holds all cut PFnet. A 3R target only helps the hourly-confirmed pivot entries.
+
+## 2026-12-21 B-2063 runs 5-7: exit sweep and wiring of O'Neil entry-trigger cells
+- Run 5 (n200 RS universe) had a gap-skip bug (applied to both daily kinds); run 6 fixed it: all 12 Part A daily cells
+  pass, PFnet 2.08-5.42; the 2% gap skip changes little. Run 7 added average hold and return per held day.
+- Wired 62 cells (one best exit per setup, 1 < PF < 99): 12 daily, 50 hourly. Hold caps 20 (38 cells) or 60 days (24).
+  Best return per held day: hourly flatbase breakouts (1.15-1.61%/day), but on small samples (n 2-14); watch them.
+- Profit-booking / exit takeaway: once return per held day is the yardstick, quick profit-locking exits win most cells
+  (breakeven at 0.5R in 14, at 1R in 11, 3R target in 9); the wide 4 x ATR stop still leads (18 cells), so give the
+  stop room but move to breakeven early.
+
+### 2026-12-21 daily review: MCX single-leg trail inside the quote noise (B-2072)
+NATGASMINI 320 PE from the 4h cup_cheat NG short (PFnet 1.879, n 11, avg hold 14.9 h) was stopped in 1.5 min for -Rs262.50:
+the leg's trail sat 0.15 (2.7%) under the fill while the quote was 5.45/5.50. The strategy's edge is measured on a 1x ATR 4h
+stop on the underlying; a fixed option trail that tight measures noise, not the setup. Day total +Rs235.44 net; the two
+chan_kalman/oneil longs (ADANIENT +342.50, HAL +295.50) carried it.
+Profit-booking / exit takeaway: size the single-leg option trail from the underlying's ATR (through delta), never tighter than
+a few spreads; a stop inside the bid/ask band turns a 15-hour setup into a 2-minute loss.
+
+## 2026-12-21 B-2022 daily discovery run 3: index open gap -> bought NIFTY/SENSEX option (View 6), 1,200 cells, none wired
+- Idea: NIFTY/SENSEX open with a gap vs the prior close (>= 0.3% / 0.6%); `cont` buys the option in the gap direction, `fade`
+  against it; ATM or 2 strikes OTM; entry at the 09:45 (5m/15m) or 10:15 (1h) close; same-day exit (B-2045), square-off 15:10.
+  B-1907 grid: underlying ATR(14) stop k 0.5-4.0 x exits close / 1-3R / breakeven 0.5R,1R / ATR trail at 1R / 2%,5% trail.
+  Premium on the Black-Scholes proxy, IV 0.13, 0.5% half spread each side, then the 0.8% round-trip cost on the premium return.
+- Proxy bug found first (B-2074): the calendar-clock proxy made a no-signal control (buy call AND put every day) win +11-15%
+  per trade. On a session clock (a day's theta burnt inside the 375-min session, 252-day year) the control is PFnet 0.6.
+- Result (session clock): 2-year 1h sample (n 214) is flat: best cont_g0d6 otm2 atr4d0 r2 PFnet 1.048, OOS 0.646; fade 0.99.
+  The 5m/15m fade (62 sessions, n 51) looks strong (21 cells hold IS and OOS, best fade_g0d3_w30_otm2 5m atr1d5 r1 PFnet
+  1.489 / OOS 1.522, +6.9% premium/trade) but its sample is one quarter, and the same fade an hour later fails over 2 years.
+  Not wired (B-2073): the tested exits are not View 6 exits, and the edge is not confirmed on the long sample.
+- Profit-booking / exit takeaway: an index-gap option trade lives or dies on theta; any intraday option backtest must burn the
+  day's theta inside the session, and the gap fade, if real, is an early (09:45) quick-target trade (1R, about an hour), not a
+  hold to the close.
+
+## 2026-12-21 B-2074 option premium proxy on the session clock: earlier intraday option passes were inflated
+- Fix: the Black-Scholes premium proxy now burns a trading day's theta inside the 375-minute session (252-day year);
+  it used to spread it over 24 h, so an intraday hold paid about a quarter of the real decay.
+- Re-run of the B-1746 index replays (constant IV 0.13, India VIX unreachable from this session; BANKNIFTY not archived):
+  2-year 1h cells above 1.00 fell from 254 to 107 of 300 (median PFnet 1.673 -> 0.894); 5m/15m from 387 to 332 of 600
+  (median 1.475 -> 1.079). The live B-1746 paper cells still pass pooled: orb3 long 2.77 -> 1.33 (NIFTY alone 1.00),
+  ema9x21 short put 3.03 -> 1.30.
+- Profit-booking / exit takeaway: a bought option held intraday must earn more than a full trading day's theta, not a
+  quarter of it; quick exits (30-60 min) after a trigger matter more than the trail width, and NIFTY ORB calls are break-even.
+
+## 2026-12-21 B-2075..B-2081: IV / VIX / Greeks families for Views 5-9 (premium proxy, IV = prior-day India VIX)
+- Data: 245 days of India VIX (NSE Bhavcopy MCP, saved to docs/intraday/proxy/1d/india_vix.csv); NIFTY/SENSEX 5m/15m
+  (2026-09-21..12-18) and 1h (2025-12-23..12-18); stock 5m archive for View 5. Live close 21-Dec: VIX 13.62 (low third of
+  its 1-year 8.72-28.91 range). Web sources gave only rules of thumb (expiry-day selling after 09:45 with VIX < 14-15).
+- Bias check: flipping every F2/F5 trigger's direction drops the median PFnet to 0.30, so the passing option cells are
+  direction edge, not a premium-proxy artefact.
+- What helped: VIX < 15 before buying options (median 1.20 vs 0.92 ungated); debit spreads over naked buys (1.10 vs 0.92);
+  VIX-divergence gate on index futures (1.14 vs 1.03); condors over flies on expiry day (2.05-2.74 vs 0.74).
+- What did not: IV < realised vol as a buy gate (0.87); VIX falling as a buy gate (0.68); stock gaps as a news proxy (0 of
+  800); View 6's 3% premium exits on the index gap fade (B-2073 best 0.84); any hedge on an intraday future (0.41-0.72).
+- Profit-booking / exit takeaway: buy premium only when it is cheap (VIX < 15) and cap the theta with a sold strike two
+  steps out; R-based exits (r1-r2) on the underlying beat tight premium trails; short premium on expiry day takes 50% of
+  the credit and leaves, and its proxy result needs a real paper record before anyone trusts it.
+- 2026-12-22 05:05 IST weekly context review (B-2082): save any large MCP fetch (e.g. 12-month index history, ~25k tokens) to a repo CSV on first use and read the file afterwards; keep CLAUDE.md lines one-liners that point to the full rules file. Profit-booking / exit takeaway: none (process entry).
+- 2026-12-22 IST IV-family paper wiring (B-2076, B-2078..B-2081) and startup fix (B-2083): 4 View 6 (parked), 10 View 7, 4 View 8 and 2 View 9
+  paper cells picked from research cells with n >= 30 and PFnet > 1 overall and out of sample. Paper will trade less than research: the 5% cost gate
+  blocks some 2-strike spreads and SENSEX 1% condor wings often fall outside the ATM +-10 window. A test that fails only sometimes at a time limit
+  was real work growing (startup), not a flake: time the start before blaming data. Research option prices are estimates; judge by the paper record.
+  Profit-booking / exit takeaway: View 6 cells carry a 40% premium SL that trails once +40%; the rest leave on the index stop / R target or 15:10 IST.
+- 2026-12-22 IST daily trend gate (B-2087, studied, not wired, user keeps counter-trend pullback trades): up/down/sideways from EMA20/50, slope and ADX 20
+  on prior-day bars; 306 symbols, 47 days of stored 5m data, 1% stop, exit 15:10. Trading with the trend helped breakout shorts only (gross PF 1.40 vs 1.10);
+  breakout longs (1.13 vs 1.27) and VWAP pullback shorts (0.81 vs 0.94) did better against it, and results changed between the two halves. No cell clears the 0.8% cost.
+  Profit-booking / exit takeaway: none proven; these simple entries need a bigger move per trade than a same-day 1% stop setup gives.
+
+## 2026-12-22 B-2101: GTT-style bought index options (buy trigger, stop and target all fixed when the order is written)
+- Question (user): can View 6 option buys be placed by hand as a Kotak GTT? The one viable View 6 variant (32 trades, PF 1.70) cannot: half its trades
+  end within 4 minutes, it buys at market and exits on a trail; without its best 2 trades it is flat.
+- Tests: modelled premiums (VIX as IV) on 5m (62 days) and 1h bars (238 days), 63,025 cells; real NSE daily option prices 2021-2026, 9,000 cells.
+  Median PF is below 1 for every trigger distance in both modelled samples. Real prices, buy at the open + stop + sell at the close (exact): median PF 0.80, best 1.03.
+- Of 4,385 cells that passed on 5m only 78 also passed on the 1h days before that window, nearly all PUTS on days with prior VIX < 15; the calls never did.
+  1.8% passing against a 0.9% base rate is weak evidence, and most of the 78 lose in the newest 30% of days.
+- Three of them run on paper (rolls 186-188) to collect real quotes. No GTT suggestion comes from them before 30 paper trades and the View 6 viability rule.
+- Profit-booking / exit takeaway: fixed targets did not rescue a random-direction option buy; wide stops (30-40%) with a 2R target did least badly, tight stops
+  only added costs. The edge has to come from the direction signal, not from the order type.

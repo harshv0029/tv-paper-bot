@@ -39,7 +39,7 @@ def test_bad_news_opens_a_real_short_through_the_short_engine():
         assert main._news_real_open(c, SYM, "short", 100.0, 103.0, time.time()) is True
         ent.assert_called_once()
         st = c.execute("SELECT * FROM signal_state_short WHERE symbol = ?", (SYM,)).fetchone()
-        assert st["strategy"] == TAG and st["stop_loss"] == 103.0 and st["qty"] == main.NEWS_REAL_QTY_CAP
+        assert st["strategy"] == TAG and st["stop_loss"] == 103.0 and st["qty"] == main.NEWS_PAPER_QTY
         assert c.execute("SELECT mode FROM news_trades").fetchone()[0] == "real"
 
 

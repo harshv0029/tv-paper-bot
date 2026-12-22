@@ -15,8 +15,8 @@ def test_blocks_when_sector_over_cap(monkeypatch):
     monkeypatch.setattr(main, "get_scheduler_capital_inr", lambda: 80000.0)
     c = _conn()
     c.execute("INSERT INTO real_positions_swing VALUES ('A.NS', 10, 2000)")  # 20k = 20%
-    assert main._sector_cap_blocks(c, "B.NS", 5, 2000) is not None   # +10k -> 30% > 25%
-    assert main._sector_cap_blocks(c, "B.NS", 2, 2000) is None       # +4k -> 24%
+    assert main._sector_cap_blocks(c, "B.NS", 20, 2000) is not None  # +40k -> 60% > 50% (B-2069)
+    assert main._sector_cap_blocks(c, "B.NS", 14, 2000) is None      # +28k -> 48%
     assert main._sector_cap_blocks(c, "C.NS", 20, 1000) is None      # other sector
     assert main._sector_cap_blocks(c, "ZZ.NS", 500, 1000) is None     # unknown sector -> allowed
 
@@ -28,5 +28,5 @@ def test_b1507_cap_is_share_of_whole_account_not_free_net(monkeypatch):
     c = _conn()
     c.execute("INSERT INTO real_positions_swing VALUES ('A.NS', 8, 134.39)")   # Rs1,075 open in Fin
     c.execute("INSERT INTO real_positions_swing VALUES ('B.NS', 2, 1100)")     # Rs2,200 open elsewhere
-    assert main._sector_cap_blocks(c, "Y.NS", 7, 17.26) is None   # 1,196 <= 25% of 9,180 = 2,295
-    assert main._sector_cap_blocks(c, "Y.NS", 100, 17.26) is not None   # 2,801 > 2,295
+    assert main._sector_cap_blocks(c, "Y.NS", 100, 17.26) is None   # 2,801 <= 50% of 9,180 = 4,590 (B-2069)
+    assert main._sector_cap_blocks(c, "Y.NS", 250, 17.26) is not None   # 5,390 > 4,590

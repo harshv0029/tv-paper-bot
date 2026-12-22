@@ -24,6 +24,7 @@ def _run(monkeypatch, n_syms, batch, fetch=None, timeout=None):
 
     monkeypatch.setattr(main, "_prefetch_one_frame", fake)
     monkeypatch.setattr(main, "SCAN_PREFETCH_BATCH_KEYS", batch)
+    monkeypatch.setattr(main, "BAR_PREFETCH_DERIVE_15M", False)  # B-2058: batching counted on real downloads
     monkeypatch.setattr(main, "_malloc_trim_only", lambda: trims.append(1) or True)
     col = {}
     out = main._prefetch_tick_ohlc_impl([f"S{i}" for i in range(n_syms)], intervals=["5m", "15m"], workers=4,

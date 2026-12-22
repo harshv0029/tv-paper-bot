@@ -86,7 +86,7 @@ full file wins.
 - Ask before adding any new kill switch. There are three: equity, F&O and swing. Share one
   of them.
 - A rule that blocks or decides real entries is shown to the user before it ships. The
-  sector cap is 25% of the whole account.
+  sector cap is 50% of the whole account (B-2069, user 2026-12-21; was 25%).
 - A fired trigger is never dropped silently. It is rejected only under the viability, money
   or other-rule flags, with a logged `skipped_*`. The 1-share round-up (B-1509) is OFF since 2026-11-27 (B-1761);
   real positions exit in one order, no tranches (B-1762),
@@ -109,6 +109,11 @@ full file wins.
 - Stop/exit thumb rule (user 2026-12-08, B-1907, "Always"): every backtest also sweeps the stop width from
   tight to wide (ATR k 0.5/1.0/1.5/2.5/4.0), R-based exits (1R/1.5R/2R/3R targets, breakeven at 0.5R/1R)
   and the trailing SL (ATR from entry, armed at 1R, and 2% / 5% of the best close, B-1908), on every candle size. Template: B-1905 `EXIT_SPEC`.
+- **Thumb rule (user 2026-12-22, B-2084): store market data once, then reuse it; never curtail a test for lack of data.** Any history
+  fetched or missing goes into the shared store (GitHub Release `market-data-v1`, read with `market_history.load`), never bulk in git.
+  Check the store first; a gap = add it to the collector, say what is missing, and re-run once it has filled. Do not buy data.
+- Paper wiring (user 2026-12-22): any researched family may be wired as a PAPER variant without asking which; a real-money entry needs
+  PFnet > 1 on top of every existing gate. Deploys wait for 08:30 IST unless the user names another time.
 - Never tune blind off one result. Use structured sweeps instead.
 - Name every variant with the grammar `<family>__<variant>__<dir>__<tf>__<params>__v<N>`.
   Tags are immutable and never merged with another name. Register every result, pass or
@@ -132,14 +137,13 @@ full file wins.
 - Views 8/9 (B-1930, user 2026-12-08): PAPER ONLY, `fno_futhedge.py` + `_fno_fut_*`. A View 1-viable buy/short/swing/
   swing-short paper entry on an F&O stock opens 1 lot of its future (View 8) and future + bought put/call hedge (View 9);
   closes when that paper trade closes. /trade-view8, /trade-view9, /fno-fut-paper.
-- **Thumb rule (user 2026-12-18, B-2047): never assume, always fetch before replying.** Every factual claim (live state, numbers,
-  causes, code behaviour, account facts) is pulled or read from its source (Kotak/Render endpoints, code, git, Gmail, NSE MCP) before the reply.
-  No guessed causes, no "likely"/"probably" in place of a check. If it cannot be fetched, say "not verified" and what is needed.
+- **Thumb rule (user 2026-12-18, B-2047): never assume, always fetch before replying.** Every factual claim is read from its
+  source (Kotak/Render endpoints, code, git, Gmail, NSE MCP) first; no guessed causes. Unfetchable = say "not verified" + what is needed.
 - **Thumb rule (user 2026-12-18, B-2046): every scheduled task, alarm check-in and reminder fires into THIS chat only**
   (persistent session; never create_new_session_on_fire, never another session or a separate thread). The bot's own alarms still go to Telegram.
-- **Thumb rule (user 2026-12-18, B-2045): naked option buys exit the SAME DAY, never overnight** ("highly risky"). Every unhedged
-  real option leg (index, stock or MCX, CE or PE, any engine/view; MCX added by user 2026-12-18 "Single leg all / Exit same day as of now") is sold before its exchange's close (index legs: close - 10 min, 15:20 IST; MCX: the day's MCX exit minute);
-  multi-day strategies driving such a leg are still flattened that day. A leg still open at close - 5 min is a RED alarm + forced exit.
+- **Thumb rule (user 2026-12-18, B-2045): naked option buys exit the SAME DAY, never overnight.** Every unhedged real option
+  leg (index, stock or MCX, CE/PE, any engine/view) is sold before its exchange close (index 15:20 IST; MCX the day's MCX exit
+  minute), multi-day drivers included; a leg still open at close - 5 min = RED alarm + forced exit. Detail: full rules file.
 - **Thumb rule (user 2026-12-16, B-2025): Telegram cards stay RAW.** Never change their format, keying or content to make them read better; explain a confusing card in chat instead.
 - Telegram (B-1933, user 2026-12-08): `telegram_notify.py` + `_tg_*` send a card per viability-passed real attempt (re-sent on any
   change) and :20 / 16:00 status; the watchdog and 4 PM review also dispatch `telegram-notify.yml`. Never put account ids in a message.

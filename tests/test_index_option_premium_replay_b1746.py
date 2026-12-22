@@ -10,13 +10,13 @@ import index_option_premium_replay as X  # noqa: E402
 
 
 def test_days_to_expiry_weekly_tuesday_and_monthly():
-    # Mon 2026-11-23 09:15 -> Tue 2026-11-24 15:30 = 1 day 6h15m
+    # B-2074 session clock: Mon 2026-11-23 09:15 -> Tue 2026-11-24 15:30 = 2 full sessions (x 365/252 day unit)
     d = X.days_to_expiry(pd.Timestamp("2026-11-23 09:15"), 1, True)
-    assert abs(d - (1 + 6.25 / 24)) < 1e-6
+    assert abs(d - 2 * 365 / 252) < 1e-6
     # expiry day after the close rolls to next week
     assert X.days_to_expiry(pd.Timestamp("2026-11-24 15:45"), 1, True) > 6
     # monthly last Tuesday of Nov 2026 = 24th
-    assert abs(X.days_to_expiry(pd.Timestamp("2026-11-24 09:15"), 1, False) - 6.25 / 24) < 1e-6
+    assert abs(X.days_to_expiry(pd.Timestamp("2026-11-24 09:15"), 1, False) - 365 / 252) < 1e-6
 
 
 def test_replay_is_intraday_only_and_one_position_at_a_time():

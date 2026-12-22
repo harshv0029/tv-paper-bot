@@ -5,6 +5,14 @@ from contextlib import closing
 import main
 
 
+def _state():
+    import threading
+    import strategy_registry as sr
+    with closing(main.get_db()) as c:
+        rows = [tuple(r) for r in c.execute("SELECT id, label FROM strategy_viable_stack ORDER BY id DESC LIMIT 3")]
+    return sr.VIABLE_STACK_ACTIVE, len(sr.VIABLE_OVERRIDES), rows, [t.name for t in threading.enumerate()]
+
+
 def _set_switch(on: bool):
     with closing(main.get_db()) as c:
         c.execute("CREATE TABLE IF NOT EXISTS trading_control (id INTEGER PRIMARY KEY, enabled INTEGER)")
@@ -19,7 +27,8 @@ def test_once_switch_matches_per_call_gate_both_switch_states():
             _set_switch(on)
             vv = main._viability_once_switch()
             for t in tags:
-                assert vv(t) == main._is_strategy_viable_for_real_money(t), (on, t)
+                got, want = vv(t), main._viability_verdict(t)
+                assert got == want[0], (on, t, want, main._viability_verdict(t), _state())  # B-2086: say what moved
             if not on:
                 assert not any(vv(t) for t in tags)
     finally:

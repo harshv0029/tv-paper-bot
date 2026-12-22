@@ -14,6 +14,8 @@ _DESC = {"dspread": "debit vertical: buys the View 6 parent's leg when it enters
 def build():
     out = []
     for v in fml.VARIANTS:
+        if v.get("iv"):
+            continue  # B-2078 / B-2079 cells: registered with their research metrics by strategy_registry_b2022
         d = _DESC[v["structure"]].format(k=v["k"])
         if v["structure"] == "ifly":
             d += {"all": "", "expday": "; expiry day only", "weekly": "; NIFTY + SENSEX only"}[v["filter"]]

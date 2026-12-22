@@ -122,3 +122,38 @@ def summarize(rows) -> dict:
         t["pf_net"] = round(t["gross_win"] / t["gross_loss"], 2) if t["gross_loss"] > 0 else None
         t["avg_pct"] = round(t.pop("sum_pct") / t["trades"], 3) if t["trades"] else None
     return out
+
+
+def daily_by_tag(closed, day_of) -> dict:
+    """B-2092: tag -> {IST close day: {n, wins, net_inr, net_pct}} from closed rows; net_pct = average return per trade
+    on capital. `day_of(close_ts)` gives the IST day, so a trade is stamped on its exit date only (as View 7, B-1922)."""
+    out: dict = {}
+    for r in closed:
+        if r.get("status") != "closed" or not r.get("close_ts"):
+            continue
+        d = out.setdefault(r["tag"], {}).setdefault(day_of(float(r["close_ts"])),
+                                                    {"n": 0, "wins": 0, "net_inr": 0.0, "net_pct": 0.0})
+        net = float(r.get("net_inr") or 0.0)
+        d["n"] += 1
+        d["wins"] += int(net > 0)
+        d["net_inr"] += net
+        d["net_pct"] += float(r.get("net_pct") or 0.0)
+    for days in out.values():
+        for d in days.values():
+            d["net_inr"], d["net_pct"] = round(d["net_inr"], 2), round(d["net_pct"] / d["n"], 3)
+    return out
+
+
+def open_by_tag(rows) -> dict:
+    """B-2092: tag -> {open_n, open_inr}: net mark-to-market of the open trades. A trade whose legs have no mark yet
+    counts in open_n only."""
+    out: dict = {}
+    for r in rows:
+        o = out.setdefault(r["tag"], {"open_n": 0, "open_inr": 0.0})
+        o["open_n"] += 1
+        if r.get("fut_last") and (r.get("opt_entry") is None or r.get("opt_last") is not None):
+            o["open_inr"] += trade_result(r["direction"], float(r["lot_size"]), float(r["fut_entry"]),
+                                          float(r["fut_last"]), r.get("opt_entry"), r.get("opt_last"))["net_inr"]
+    for o in out.values():
+        o["open_inr"] = round(o["open_inr"], 2)
+    return out

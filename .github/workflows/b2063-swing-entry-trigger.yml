@@ -22,7 +22,12 @@ jobs:
       - name: Run research
         run: |
           set -o pipefail
-          if [ "$(python3 -c "import json;print(json.load(open('docs/b2063_request.json')).get('mode',''))")" = long ]; then
+          mode="$(python3 -c "import json;print(json.load(open('docs/b2063_request.json')).get('mode',''))")"
+          if [ "$mode" = exits ]; then
+            RS_UNIVERSE="$(python3 -c "import json;print(json.load(open('docs/b2063_request.json')).get('rs_universe','full'))")" \
+            SETUPS_ALL="$(python3 -c "import json;print(json.load(open('docs/b2063_request.json')).get('setups_all',''))")" \
+              python3 scripts/b2063_exit_sweep.py | tee b2063_table.txt
+          elif [ "$mode" = long ]; then
             python3 scripts/b2063_swing_entry_trigger_long.py | tee b2063_table.txt
           else
             python3 scripts/b2063_swing_entry_trigger.py | tee b2063_table.txt

@@ -67,7 +67,7 @@ def test_sweep_scans_every_candidate_from_the_prefetch_without_redownloading():
     stats, downloads, scanned = _run_sweep()
     assert stats["status"] == "complete"
     assert stats["covered"] == N_SYMBOLS and len(scanned) == N_SYMBOLS
-    assert downloads["prefetch"] == (N_SYMBOLS + 1) * n_iv
+    assert downloads["prefetch"] == (N_SYMBOLS + 1) * (n_iv - 1)  # B-2058: 15m is built from 5m, not downloaded
     assert downloads["scan"] == 0  # old code: every evicted frame re-downloaded inline (~1.2 s each live)
     assert stats["prefetch"].get("pinned") == (N_SYMBOLS + 1) * n_iv
 

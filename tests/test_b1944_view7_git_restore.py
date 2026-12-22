@@ -67,5 +67,6 @@ def test_push_loop_runs_the_view7_restore(monkeypatch):
     monkeypatch.setattr(main, "_GIT_TIER_RETRY_IN_LOOP", False)
     monkeypatch.setattr(main, "_GIT_TIER_PUSH_TABLES", ())
     monkeypatch.setattr(main, "_fno_ml_git_restore", lambda repo: called.append(repo) or True)
+    monkeypatch.setattr(main, "_fno_fut_git_restore", lambda repo: True)  # B-1947: no network in tests
     main._git_tier_push_loop(sleep=lambda s: None, rounds=1)
     assert called

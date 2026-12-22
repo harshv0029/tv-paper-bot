@@ -20,7 +20,8 @@ def _env():
             patch("kotak_real_orders.place_real_stop_loss", return_value={"ok": True, "order_id": "SL1", "trigger_price": 97.0}))
 
 
-def test_news_tag_skips_viability_and_buys_exactly_one_share():
+def test_news_tag_skips_viability_and_buys_the_risk_sized_qty():
+    """B-2066 (user 2026-12-21 "Move to normal risk based sizing"): the 1-share cap is lifted."""
     _fresh_db()
     os.environ["REAL_SWING_TRADING_ENABLED"] = "YES"
     try:
@@ -29,13 +30,16 @@ def test_news_tag_skips_viability_and_buys_exactly_one_share():
             with a, b, c, d, e, patch("main._maybe_place_swing_option_leg") as opt, \
                  patch.object(main, "DP_MIN_NOTIONAL_INR", 0.0), \
                  patch("kotak_real_orders.place_real_entry",
-                       return_value={"ok": True, "qty": 1, "fill_price": 100.0, "order_id": "E1", "fill_price_confirmed": True}) as buy:
+                       side_effect=lambda sym, q, *a, **k: {"ok": True, "qty": q, "fill_price": 100.0, "order_id": "E1",
+                                                            "fill_price_confirmed": True}) as buy:
                 assert main._is_strategy_viable_for_real_money(TAG) is False  # unmapped: only the override admits it
+                want = main._real_swing_qty_by_risk(conn, "TESTSTOCK.NS", 100.0, 97.0)
                 assert main._news_real_open(conn, "TESTSTOCK.NS", "long", 100.0, 97.0, 1.0) is True
-            assert buy.call_args[0][1] == 1  # risk sizing wanted far more on Rs10 lakh; the cap holds it to 1
+            sent = buy.call_args[0][1]
+            assert sent > 1 and sent <= want  # 1%-risk size (then daily cap / loss budget), no longer capped at 1
             opt.assert_not_called()
             row = conn.execute("SELECT qty, strategy FROM real_positions_swing WHERE symbol='TESTSTOCK.NS'").fetchone()
-            assert (row["qty"], row["strategy"]) == (1, TAG)
+            assert (row["qty"], row["strategy"]) == (sent, TAG)
             assert conn.execute("SELECT strategy FROM signal_state_swing WHERE symbol='TESTSTOCK.NS'").fetchone()[0] == TAG
             ev = conn.execute("SELECT detail FROM real_order_events WHERE symbol='TESTSTOCK.NS' AND detail LIKE '%news entry%'").fetchone()
             assert "news entry" in ev["detail"] and "viability gate skipped" in ev["detail"]
@@ -95,7 +99,7 @@ def test_close_sells_the_news_share_through_the_swing_exit_with_the_reason():
 def test_swing_scan_leaves_news_exits_to_the_news_lifecycle():
     src = open("main.py").read()
     assert 'elif pos["strategy"] in NEWS_TRADE_TAGS.values():\n                reason = None' in src
-    assert main.NEWS_REAL_QTY_CAP == 1 and main.NEWS_TRADE_MAX_HOLD_DAYS == 7
+    assert main.NEWS_REAL_QTY_CAP is None and main.NEWS_TRADE_MAX_HOLD_DAYS == 7  # B-2066
 
 
 def test_b1662_floor_blocks_a_one_share_news_buy_below_rs4720():
@@ -106,7 +110,8 @@ def test_b1662_floor_blocks_a_one_share_news_buy_below_rs4720():
         with closing(main.get_db()) as conn:
             a, b, c, d, e = _env()
             with a, b, c, d, e, patch("main._maybe_place_swing_option_leg"), \
-                 patch("kotak_real_orders.place_real_entry") as buy:
+                 patch.object(main, "_real_swing_qty_by_risk", return_value=1), \
+                 patch("kotak_real_orders.place_real_entry") as buy:  # B-2066: floor checks the risk-sized qty (1 here)
                 assert main._news_real_open(conn, "TESTSTOCK.NS", "long", 100.0, 97.0, 1.0) is False
             buy.assert_not_called()
             ev = conn.execute("SELECT detail FROM real_trades WHERE symbol='TESTSTOCK.NS' "
@@ -114,3 +119,10 @@ def test_b1662_floor_blocks_a_one_share_news_buy_below_rs4720():
             assert ev and "4,720" in ev["detail"]
     finally:
         os.environ.pop("REAL_SWING_TRADING_ENABLED", None)
+
+
+def test_b2066_dp_floor_uses_the_risk_sized_qty():
+    """B-2066: a Rs100 news buy sized at 60 shares (Rs6,000) clears the Rs4,720 DP floor that 1 share would fail."""
+    with patch.object(main, "_real_swing_qty_by_risk", return_value=60):
+        q = main._real_swing_qty_by_risk(None, "X.NS", 100.0, 97.0)
+    assert main._dp_min_notional_block(q, 100.0) is None and main._dp_min_notional_block(1, 100.0)

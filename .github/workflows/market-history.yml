@@ -1,0 +1,85 @@
+name: Market history store
+# Fills the research data store (assets of the GitHub Release `market-data-v1`, read by market_history.py) so tests are never
+# cut short for lack of data: daily / 1h / 15m / 5m / 1m bars and exchange F&O EOD files. Research data only.
+# Bulk data and manifests are release assets: this workflow makes no commit, so it can never restart the live bot.
+# 15:47 UTC = 21:17 IST, after the NSE close and the exchange's evening files.
+on:
+  push:  # schedules and manual starts need the file on main; a push of the request file runs it from the branch
+    branches: [claude/confident-fermi-mlqbka]
+    paths: [docs/market_history_request.json]
+  schedule:
+    - cron: "47 15 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      datasets:
+        description: "all, or space-separated: fno_nse fno_bse idx1d 1d 1h 15m 5m 1m"
+        default: "all"
+permissions:
+  contents: write
+concurrency:
+  group: market-history
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      datasets: ${{ steps.pick.outputs.datasets }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: docs/market_history_request.json
+      - id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          ASKED: ${{ inputs.datasets }}
+        run: |
+          python3 - <<'PYEOF' >> "$GITHUB_OUTPUT"
+          import json, os, sys
+          every = ["fno_nse", "fno_bse", "idx1d", "1d", "1h", "15m", "5m", "1m"]
+          asked = os.environ.get("ASKED") or "all"
+          if os.environ["EVENT"] == "push":
+              asked = json.load(open("docs/market_history_request.json")).get("datasets", "all")
+          pick = every if asked.strip() == "all" else asked.replace(",", " ").split()
+          bad = [d for d in pick if d not in every]
+          if bad or not pick:
+              sys.exit(f"unknown dataset {bad}")
+          print("datasets=" + json.dumps(pick))
+          PYEOF
+      - name: Create the release once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh api "repos/$GH_REPO/releases/tags/market-data-v1" --jq .id && exit 0
+          gh release create market-data-v1 --target main --prerelease --title "Market data store (research)" \
+            --notes "Written by market-history.yml, read by market_history.py. Do not delete: intraday history cannot be fetched again."
+  collect:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        dataset: ${{ fromJSON(needs.prepare.outputs.datasets) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /market_history.py
+            /scripts/market_history_collect.py
+            /docs/nse_universe.json
+            /docs/nifty200_universe.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q pandas numpy yfinance requests
+      - name: Collect ${{ matrix.dataset }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MARKET_DATA_REPO: ${{ github.repository }}
+          DATASET: ${{ matrix.dataset }}
+        run: python scripts/market_history_collect.py --dataset "$DATASET" --budget-min 280

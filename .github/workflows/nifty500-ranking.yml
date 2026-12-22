@@ -1,0 +1,24 @@
+name: Nifty 500 ranking (research)
+# B-2094: ranks the Nifty 500 by 6-month average market cap. Output is an artifact only: no commit, no trading-list change.
+on:
+  push:  # a manual start needs the file on main; until then a push of these files runs it from the branch
+    branches: [claude/confident-fermi-mlqbka]
+    paths: [scripts/nifty500_ranking.py, .github/workflows/nifty500-ranking.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rank:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -q -r requirements.txt
+      - run: python3 scripts/nifty500_ranking.py nifty500_ranking.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nifty500-ranking
+          path: nifty500_ranking.json
