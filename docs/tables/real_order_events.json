@@ -179795,7 +179795,31 @@
    "prev_state": "Rs2836.20",
    "new_state": "Rs2814.30 (modified in place)",
    "detail": "reason: trailing stop-loss tightened; same order modified, no gap without a stop (B-1737)"
+  },
+  {
+   "id": 29282,
+   "ts": 1797912856.1099927,
+   "symbol": "NLCINDIA.NS",
+   "kotak_trading_symbol": "NLCINDIA-EQ",
+   "leg": "entry",
+   "event": "confirmed",
+   "order_id": "261222000136621",
+   "prev_state": "no position",
+   "new_state": "long 25 @ Rs215.51",
+   "detail": "reason: paper long entry signal from strategy chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve1d0e4_z2d0__v1 passed the PFnet gate"
+  },
+  {
+   "id": 29283,
+   "ts": 1797912870.3974228,
+   "symbol": "NLCINDIA.NS",
+   "kotak_trading_symbol": "NLCINDIA-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261222000137334",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs209.50",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
   }
  ],
- "synced_at_utc": "2026-12-22T04:14:13Z"
+ "synced_at_utc": "2026-12-22T04:15:04Z"
 }
