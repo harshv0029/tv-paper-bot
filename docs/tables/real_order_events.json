@@ -179699,7 +179699,19 @@
    "prev_state": "resting SELL trigger Rs1200.40",
    "new_state": "resting SELL trigger Rs1271.60",
    "detail": "reason: oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2 trail rule raised the stop from Rs1200.40 to Rs1271.60 | daily oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2 stop ratchet (modified; Kotak order book scanned first)"
+  },
+  {
+   "id": 29274,
+   "ts": 1797911588.1524467,
+   "symbol": "LAURUSLABS.NS",
+   "kotak_trading_symbol": "LAURUSLABS-EQ",
+   "leg": "short_entry",
+   "event": "kotak_placed",
+   "order_id": "261222000056781",
+   "prev_state": "sent to Kotak",
+   "new_state": "accepted",
+   "detail": "reason: real market SELL-to-open short entry; Kotak accepted it"
   }
  ],
- "synced_at_utc": "2026-12-22T03:47:16Z"
+ "synced_at_utc": "2026-12-22T03:54:10Z"
 }
