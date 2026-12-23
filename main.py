@@ -1190,6 +1190,10 @@ def _init_real_closed_trades(conn) -> None:
         )
         """
     )
+    have = {r[1] for r in conn.execute("PRAGMA table_info(real_closed_trades)")}
+    for col in ("exit_order_id TEXT", "exit_fill_price REAL", "exit_src TEXT"):  # B-2040: the trade's own exit fill
+        if col.split()[0] not in have:
+            conn.execute(f"ALTER TABLE real_closed_trades ADD COLUMN {col}")
     for t, d, tag, sym in REAL_CLOSED_SOURCES:
         try:
             conn.execute(
@@ -18264,9 +18268,65 @@ def _registry_name_for_real_tag(tag) -> str | None:
     return t if _registry_entry(t) is not None else None
 
 
+# B-2040 part 3: two trades of one contract on one day used to share the day's average exit price. Now each closed trade is
+# priced from its OWN exit orders in Kotak's order book, matched by order id through the app's order log.
+EXIT_FILL_WAIT_S = 15 * 60  # three 5-min reconciles; after that the day average is used and marked so
+_EXIT_ORDER_LEGS = ("exit", "sl", "short_sl", "short_cover", "target")
+
+
+def _match_exit_fills(conn, order_rows) -> int:
+    """Give each pending closed trade the fill price of its own exit orders. Newest order first until the filled qty equals
+    the trade's qty exactly; anything else (partial, shared or unknown orders) is left to the day average. Never raises."""
+    n = 0
+    try:
+        book = {}
+        for o in order_rows or []:
+            try:
+                q, p = float(o.get("fldQty") or 0), float(o.get("avgPrc") or 0)
+            except (TypeError, ValueError):
+                continue
+            if q > 0 and p > 0 and str(o.get("ordSt", "")).strip().lower() == "complete" and o.get("nOrdNo"):
+                book[str(o["nOrdNo"])] = (q, p, str(o.get("trnsTp") or "").upper(), o.get("trdSym"))
+        if not book:
+            return 0
+        used = {x for r in conn.execute("SELECT exit_order_id FROM real_closed_trades WHERE exit_order_id IS NOT NULL")
+                for x in str(r[0]).split(",")}
+        for r in conn.execute("SELECT * FROM real_closed_trades WHERE status = 'pending' AND exit_fill_price IS NULL "
+                              "ORDER BY deleted_ts, id").fetchall():
+            side, lo, hi = ("S" if r["direction"] == "long" else "B"), float(r["opened_at"] or 0) - 60, float(r["deleted_ts"]) + 60
+            seen = {}
+            for sql, args in (
+                (f"SELECT order_id, MAX(ts) FROM real_order_events WHERE kotak_trading_symbol = ? AND leg IN "
+                 f"({','.join('?' * len(_EXIT_ORDER_LEGS))}) AND ts BETWEEN ? AND ? AND order_id IS NOT NULL GROUP BY order_id",
+                 (r["kotak_trading_symbol"], *_EXIT_ORDER_LEGS, lo, hi)),
+                ("SELECT order_id, MAX(ts) FROM real_fo_trades WHERE leg_key = ? AND side = ? AND ts BETWEEN ? AND ? "
+                 "AND order_id IS NOT NULL GROUP BY order_id", (r["symbol"], side, lo, hi) if r["src_table"] == "real_fo_positions"
+                 else (None, side, 0, 0))):
+                for oid, ts in conn.execute(sql, args).fetchall():
+                    b = book.get(str(oid))
+                    if b and b[2] == side and b[3] == r["kotak_trading_symbol"] and str(oid) not in used:
+                        seen[str(oid)] = max(float(ts), seen.get(str(oid), 0.0))
+            want, got, amt, ids = float(r["qty"] or 0), 0.0, 0.0, []
+            for oid in sorted(seen, key=seen.get, reverse=True):
+                if got >= want:
+                    break
+                got, amt = got + book[oid][0], amt + book[oid][0] * book[oid][1]
+                ids.append(oid)
+            if want > 0 and abs(got - want) < 1e-6:
+                conn.execute("UPDATE real_closed_trades SET exit_order_id = ?, exit_fill_price = ? WHERE id = ?",
+                             (",".join(ids), round(amt / got, 4), r["id"]))
+                used.update(ids)
+                n += 1
+        if n:
+            conn.commit()
+    except Exception as e:  # noqa: BLE001
+        print(f"[B-2040] exit fill matching failed (the day average is used): {e}")
+    return n
+
+
 def _resolve_real_closed_trades(conn, now_ts: float | None = None) -> dict:
-    """Price every 'pending' closed real trade from Kotak's own fills on its exit day (kotak_fill_ledger, source
-    kotak_positions): long -> sell side average, short -> buy side average. A row whose position is back in its table
+    """Price every 'pending' closed real trade: its own exit fill (_match_exit_fills), else after EXIT_FILL_WAIT_S Kotak's
+    average of that exit day (kotak_fill_ledger, source kotak_positions): long -> sell side, short -> buy side. A row whose position is back in its table
     (same symbol + opened_at: a rewrite or restore, not a close) is deleted. Net return % = direction-signed price move
     minus the strategy's product cost (strategy_registry.product_cost_pct, as effective_pfnet uses)."""
     import strategy_registry as sr
@@ -18289,15 +18349,19 @@ def _resolve_real_closed_trades(conn, now_ts: float | None = None) -> dict:
         q, a = (float(f[0] or 0), float(f[1] or 0)) if f else (0.0, 0.0)
         entry = float(r["entry_price"] or 0)
         name = _registry_name_for_real_tag(r["strategy_tag"])
-        if q > 0 and a > 0 and entry > 0:
-            exit_px = a / q
+        own = float(r.get("exit_fill_price") or 0)
+        if own <= 0 and q > 0 and now_ts - float(r["deleted_ts"]) < EXIT_FILL_WAIT_S:
+            out["waiting"] += 1  # B-2040: the next order-book read may still name this trade's own exit fill
+            continue
+        if entry > 0 and (own > 0 or (q > 0 and a > 0)):
+            exit_px = own if own > 0 else a / q
             sign = 1.0 if r["direction"] == "long" else -1.0
             strat = _registry_entry(name) if name else None
             cost = sr.product_cost_pct(getattr(strat, "asset_class", None)) if strat is not None else sr.BASE_COST_PCT
             ret = round(sign * (exit_px / entry - 1.0) * 100.0 - cost, 4)
             conn.execute("UPDATE real_closed_trades SET status='resolved', registry_name=?, exit_day=?, exit_price=?, "
-                         "cost_pct=?, net_ret_pct=?, resolved_ts=? WHERE id=?",
-                         (name, exit_day, round(exit_px, 4), cost, ret, now_ts, r["id"]))
+                         "cost_pct=?, net_ret_pct=?, resolved_ts=?, exit_src=? WHERE id=?",
+                         (name, exit_day, round(exit_px, 4), cost, ret, now_ts, "order" if own > 0 else "day_average", r["id"]))
             out["resolved"] += 1
         elif now_ts - float(r["deleted_ts"]) > UPDATED_PFNET_UNPRICED_AFTER_S:
             conn.execute("UPDATE real_closed_trades SET status='unpriced', registry_name=?, exit_day=?, resolved_ts=? "
@@ -18427,7 +18491,7 @@ def get_updated_pfnet():
             "SELECT status, COUNT(*) FROM real_closed_trades GROUP BY status").fetchall()}
         recent = [dict(r) for r in conn.execute(
             "SELECT src_table, direction, strategy_tag, registry_name, kotak_trading_symbol, qty, entry_price, "
-            "exit_day, exit_price, net_ret_pct, status FROM real_closed_trades ORDER BY id DESC LIMIT 50").fetchall()]
+            "exit_day, exit_price, exit_src, net_ret_pct, status FROM real_closed_trades ORDER BY id DESC LIMIT 50").fetchall()]
     return {"strategies": _UPDATED_PFNET_STATUS["rows"], "in_use": len(__import__("strategy_registry").UPDATED_PFNET),
             "counts": counts, "recent": recent, "refreshed_ts": _UPDATED_PFNET_STATUS["refreshed_ts"],
             "error": _UPDATED_PFNET_STATUS["error"]}
@@ -19510,15 +19574,16 @@ def _maybe_place_real_short_entry(conn, symbol: str):
     real_qty = int(result["qty"])
     real_entry_price = result["fill_price"]
     real_strategy = paper_row["strategy"] if paper_row else None
-    conn.execute(
-        "INSERT INTO real_positions_short (symbol, kotak_trading_symbol, qty, entry_price, "
-        "entry_order_id, opened_at, day, strategy) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        (symbol, kotak_symbol, real_qty, real_entry_price, result["order_id"], now,
-         ist_now().strftime("%Y-%m-%d"), real_strategy),
-    )
-    conn.commit()
-    _sync_real_positions_short_external(conn)
-    _log_real_attempt(
+    _row_err, _adopted = _write_real_entry_row(conn, "real_positions_short", {
+        "symbol": symbol, "kotak_trading_symbol": kotak_symbol, "qty": real_qty, "entry_price": real_entry_price,
+        "entry_order_id": result["order_id"], "opened_at": now, "day": ist_now().strftime("%Y-%m-%d"), "strategy": real_strategy})
+    if _row_err:
+        _unwind_unrecorded_equity_entry(conn, symbol, kotak_symbol, real_qty, "S", "MIS", result["order_id"],
+                                        f"position row not written: {_row_err}", real_strategy)
+        return
+    _after_fill(_sync_real_positions_short_external, conn)
+    _after_fill(
+        _log_real_attempt,
         conn, symbol, "S", "confirmed", kotak_trading_symbol=kotak_symbol,
         qty=real_qty, price_est=real_entry_price, notional_inr=real_qty * real_entry_price,
         order_id=result["order_id"], raw_response=result.get("raw_response"),
@@ -19526,21 +19591,25 @@ def _maybe_place_real_short_entry(conn, symbol: str):
     )
     print(f"[REAL SHORT] SELL-TO-OPEN {real_qty} {kotak_symbol} (order {result['order_id']}) "
           f"~Rs{real_entry_price:.2f} (fill_confirmed={result['fill_price_confirmed']})")
-    _log_real_order_event(
+    _after_fill(
+        _log_real_order_event,
         conn, symbol, "short_entry", "confirmed", kotak_trading_symbol=kotak_symbol,
         order_id=result["order_id"], prev_state="no position",
         new_state=f"short {real_qty} @ Rs{real_entry_price:.2f}",
         detail=None if result["fill_price_confirmed"] else "fill not yet confirmed by Kotak",
         reason=f"paper short entry signal from strategy {real_strategy or 'unknown'} passed the PFnet gate",
     )
-    _log_signal_shadow(conn, real_strategy, symbol, "short", True, "real short entry placed")
+    _after_fill(_log_signal_shadow, conn, real_strategy, symbol, "short", True, "real short entry placed")
     if paper_row and paper_row["stop_loss"] and real_entry_price and float(real_entry_price) >= float(paper_row["stop_loss"]):
         # B-1414: say so plainly; the SL is still placed (no trade without SL), and it will likely fire at once.
-        _log_real_order_event(
+        _after_fill(
+            _log_real_order_event,
             conn, symbol, "short_entry", "filled_at_stop", kotak_trading_symbol=kotak_symbol, order_id=result["order_id"],
             prev_state=f"short {real_qty} @ Rs{float(real_entry_price):.2f}", new_state=f"stop Rs{float(paper_row['stop_loss']):.2f} already reached",
             reason="the market moved past the strategy stop between the live tick and the fill")
 
+    if _adopted and not _clear_adopted_stop(conn, "real_positions_short", symbol):
+        return  # B-2040: the adopted row's stop still rests; the per-tick sync moves it to the strategy stop
     if paper_row and paper_row["stop_loss"]:
         sl_result = kotak_real_orders.place_real_short_stop_loss(
             kotak_symbol, real_qty, round(paper_row["stop_loss"], 2)
@@ -19764,6 +19833,103 @@ def _maybe_place_real_short_exit(conn, symbol: str, reason: str = None):
         order_id=result["order_id"], prev_state=f"short {real_row['qty']}",
         new_state="no position" + _fill_note(result),  # B-2008
     )
+
+
+# B-2040 part 1 (17-Dec CGPOWER 09:57, 21-Dec HAL 09:32): Kotak filled the entry, but the app wrote no row, no log and no
+# stop. The callers only print an error, so anything raised between the fill and the stop skips all of it. Two ways the row
+# write can raise: a locked database, and the 5-min reconcile adopting the fill while the entry still waits for Kotak's fill
+# price (one row per symbol). Now a lock is retried; an adopted row is completed with the entry's own order id, price and
+# strategy; and a fill that still cannot be recorded is closed at market with an alarm (no trade without a record and a stop).
+REAL_ENTRY_ROW_RETRIES = 5
+REAL_ENTRY_ROW_RETRY_SLEEP_S = 0.4
+REAL_ENTRY_ROW_MAX_S = 45.0  # each try can wait 30 s for a lock; the fill has no stop meanwhile
+REAL_ENTRY_ADOPTED_MAX_AGE_S = 600.0
+
+
+def _write_real_entry_row(conn, table: str, row: dict, sleep=time.sleep) -> tuple:
+    """(error or None, adopted). Writes and commits one real equity entry row. adopted = the reconcile had already recorded
+    this fill; its stop ids are kept, the rest is overwritten. A leftover row of an older, closed trade is replaced."""
+    err, cols, t0 = None, list(row), time.monotonic()
+    for i in range(REAL_ENTRY_ROW_RETRIES):
+        try:
+            conn.commit()  # nothing pending may be lost by the rollback below
+            old = conn.execute(f"SELECT opened_at FROM {table} WHERE symbol = ?", (row["symbol"],)).fetchone()
+            adopted = old is not None and float(row["opened_at"]) - float(old["opened_at"] or 0) <= REAL_ENTRY_ADOPTED_MAX_AGE_S
+            if adopted:
+                put = [c for c in cols if c not in ("symbol", "opened_at")]
+                conn.execute(f"UPDATE {table} SET {', '.join(c + ' = ?' for c in put)} WHERE symbol = ?",
+                             tuple(row[c] for c in put) + (row["symbol"],))
+                print(f"[REAL ENTRY] B-2040 {row['symbol']}: the reconcile had adopted this fill already; {table} row completed")
+            else:
+                if old is not None:
+                    conn.execute(f"DELETE FROM {table} WHERE symbol = ?", (row["symbol"],))
+                conn.execute(f"INSERT INTO {table} ({', '.join(cols)}) VALUES ({', '.join('?' for _ in cols)})", tuple(row.values()))
+            conn.commit()
+            return None, adopted
+        except Exception as e:  # noqa: BLE001
+            err = f"{type(e).__name__}: {e}"
+            try:
+                conn.rollback()
+            except Exception:  # noqa: BLE001
+                pass
+            if i + 1 == REAL_ENTRY_ROW_RETRIES or time.monotonic() - t0 > REAL_ENTRY_ROW_MAX_S:
+                break
+            sleep(REAL_ENTRY_ROW_RETRY_SLEEP_S)
+    return err, False
+
+
+def _after_fill(fn, *a, **k) -> None:
+    """B-2040: a log write or mirror push between a fill and its stop must never prevent the stop. Never raises."""
+    try:
+        fn(*a, **k)
+    except Exception as e:  # noqa: BLE001
+        print(f"[REAL ENTRY] B-2040 {getattr(fn, '__name__', 'log')} failed after a fill (the stop is still placed): {e}")
+
+
+def _unwind_unrecorded_equity_entry(conn, symbol: str, kotak_symbol: str, qty: int, side: str, product: str, order_id, why: str,
+                                    strategy=None) -> bool:
+    """B-2040: close at market a filled equity entry (side "B" long, "S" short) the app could not record. Never raises."""
+    import kotak_real_orders
+    print(f"[REAL ENTRY] ALARM B-2040 {symbol} {side} {qty}: {why}; closing at market now")
+    try:
+        if side == "S":
+            cxl = kotak_real_orders.cancel_all_open_buys(kotak_symbol, exit_qty=int(qty), product=product)
+            res = (kotak_real_orders.place_real_short_cover(kotak_symbol, int(qty), product=product) if cxl.get("ok")
+                   else {"ok": False, "detail": f"open buy not cancelled, no cover sent: {cxl.get('detail')}"})
+        else:
+            cxl = kotak_real_orders.cancel_all_open_sells(kotak_symbol, exit_qty=int(qty), product=product)
+            res = (kotak_real_orders.place_real_exit(kotak_symbol, int(qty), **_pkw(product)) if cxl.get("ok")
+                   else {"ok": False, "detail": f"open sell not cancelled, no sell sent: {cxl.get('detail')}"})
+    except Exception as e:  # noqa: BLE001
+        res = {"ok": False, "detail": f"exit raised: {e}"}
+    reason = f"B-2040 the entry filled at Kotak but could not be recorded ({why}); no trade without a record and a stop"
+    st = "confirmed" if res.get("ok") else "failed"
+    _after_fill(_log_real_attempt, conn, symbol, "B" if side == "S" else "S", st, kotak_trading_symbol=kotak_symbol, qty=qty,
+                price_est=res.get("fill_price"), order_id=res.get("order_id"), detail=f"{reason}; {res.get('detail') or ''}",
+                raw_response=res.get("raw_response"), strategy=strategy, leg="exit")
+    _after_fill(_log_real_order_event, conn, symbol, "short_cover" if side == "S" else "exit", st, kotak_trading_symbol=kotak_symbol,
+                order_id=res.get("order_id"), prev_state=f"{'short' if side == 'S' else 'long'} {qty}, not recorded",
+                new_state="closed" + _fill_note(res) if res.get("ok") else "STILL OPEN at Kotak; the 5-min reconcile adopts it",
+                detail=res.get("detail"), reason=reason)
+    return bool(res.get("ok"))
+
+
+def _clear_adopted_stop(conn, table: str, symbol: str) -> bool:
+    """B-2040: the reconcile may have rested a default stop on a row it adopted. Cancel it so the entry's own stop can rest.
+    False = that stop is still live (cancel refused): keep it, never stack a second one."""
+    row = conn.execute(f"SELECT sl_order_id, kotak_trading_symbol FROM {table} WHERE symbol = ?", (symbol,)).fetchone()
+    if not row or not row["sl_order_id"]:
+        return True
+    import kotak_real_orders
+    ok = bool(kotak_real_orders.cancel_real_order(row["sl_order_id"]).get("ok"))
+    _after_fill(_log_real_order_event, conn, symbol, "sl", "cancelled" if ok else "cancel_failed", order_id=row["sl_order_id"],
+                kotak_trading_symbol=row["kotak_trading_symbol"], prev_state="default stop of the adopted row",
+                new_state="cancelled, the entry's own stop follows" if ok else "kept as this position's stop",
+                reason="B-2040 the reconcile adopted this fill before the entry finished")
+    if ok:
+        conn.execute(f"UPDATE {table} SET sl_order_id = NULL, sl_trigger_price = NULL WHERE symbol = ?", (symbol,))
+        conn.commit()
+    return ok
 
 
 REAL_INTRADAY_MAX_STOP_PCT = 0.05
@@ -20023,13 +20189,15 @@ def _maybe_place_real_entry(conn, symbol: str):
         # None whenever there's no matched paper_row (shouldn't normally
         # happen for a fresh real entry, but never assumed).
         real_strategy = paper_row["strategy"] if paper_row else None
-        conn.execute(
-            "INSERT INTO real_positions (symbol, kotak_trading_symbol, qty, entry_price, "
-            "entry_order_id, opened_at, day, exit_legs_json, strategy, product) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (symbol, kotak_symbol, real_qty, real_entry_price, result["order_id"], now,
-             ist_now().strftime("%Y-%m-%d"), json.dumps(real_exit_legs) if real_exit_legs else None, real_strategy,
-             INTRADAY_REAL_PRODUCT),
-        )
+        _row_err, _adopted = _write_real_entry_row(conn, "real_positions", {
+            "symbol": symbol, "kotak_trading_symbol": kotak_symbol, "qty": real_qty, "entry_price": real_entry_price,
+            "entry_order_id": result["order_id"], "opened_at": now, "day": ist_now().strftime("%Y-%m-%d"),
+            "exit_legs_json": json.dumps(real_exit_legs) if real_exit_legs else None, "strategy": real_strategy,
+            "product": INTRADAY_REAL_PRODUCT})
+        if _row_err:
+            _unwind_unrecorded_equity_entry(conn, symbol, kotak_symbol, real_qty, "B", INTRADAY_REAL_PRODUCT, result["order_id"],
+                                            f"position row not written: {_row_err}", real_strategy)
+            return
         if basis_why == "paper qty":
             qty_reason = _describe_real_qty_sizing(paper_qty, max_by_cap, max_by_capital, qty)
         else:  # B-1430: say plainly the size came from real capital, not the paper qty
@@ -20038,7 +20206,8 @@ def _maybe_place_real_entry(conn, symbol: str):
                           f"and real capital (room for {max_by_capital})")
         if not result["fill_price_confirmed"]:
             qty_reason += "; fill not yet confirmed by Kotak - using requested qty/estimated LTP"
-        _log_real_attempt(
+        _after_fill(
+            _log_real_attempt,
             conn, symbol, "B", "confirmed", kotak_trading_symbol=kotak_symbol,
             qty=real_qty, price_est=real_entry_price, notional_inr=real_qty * real_entry_price,
             order_id=result["order_id"], raw_response=result.get("raw_response"),
@@ -20047,15 +20216,16 @@ def _maybe_place_real_entry(conn, symbol: str):
         )
         print(f"[REAL TRADE] BUY {real_qty} {kotak_symbol} (order {result['order_id']}) "
               f"~Rs{real_entry_price:.2f} (fill_confirmed={result['fill_price_confirmed']})")
-        _log_real_order_event(
+        _after_fill(
+            _log_real_order_event,
             conn, symbol, "entry", "confirmed", kotak_trading_symbol=kotak_symbol,
             order_id=result["order_id"], prev_state="no position",
             new_state=f"long {real_qty} @ Rs{real_entry_price:.2f}",
             detail=None if result["fill_price_confirmed"] else "fill not yet confirmed by Kotak",
             reason=f"paper long entry signal from strategy {real_strategy or 'unknown'} passed the PFnet gate",
         )
-        _log_signal_shadow(conn, real_strategy, symbol, "long", True, "real long entry placed")
-        _sync_real_positions_external(conn)
+        _after_fill(_log_signal_shadow, conn, real_strategy, symbol, "long", True, "real long entry placed")
+        _after_fill(_sync_real_positions_external, conn)
 
         # Real resting stop-loss (2026-09-07, explicit user instruction:
         # "share stop-loss/trailing-stop to Kotak") - the paper stop this
@@ -20073,6 +20243,8 @@ def _maybe_place_real_entry(conn, symbol: str):
         # SL-then-target sequencing in _maybe_place_real_partial_exit):
         # never rest a target order for a position with no confirmed stop.
         sl_confirmed = False
+        if _adopted and not _clear_adopted_stop(conn, "real_positions", symbol):
+            return  # B-2040: the adopted row's stop still rests; the per-tick sync moves it to the strategy stop
         if paper_row and paper_row["stop_loss"]:
             sl_result = kotak_real_orders.place_real_stop_loss(
                 kotak_symbol, real_qty, _cap_real_intraday_stop(real_entry_price, paper_row["stop_loss"]),
@@ -24226,7 +24398,38 @@ def _b2045_alarm(now, legs: list, untracked: list) -> None:
         print(f"[B-2045] telegram alarm failed (non-fatal): {str(e)[:120]}")
 
 
+# B-2045 audit (2026-12-23): the net ran only at the start of a scheduler tick. A tick averages ~100 s but one took 568 s
+# (10-Dec), longer than the whole 5-minute window, so the net could be skipped. It now also has its own thread.
+B2045_LOOP_S = 20
+_b2045_net_lock = threading.Lock()
+
+
+def _b2045_net_loop(sleep=time.sleep, rounds=None) -> None:
+    """Daemon thread: one safety-net pass every B2045_LOOP_S inside its window, whatever the scheduler tick does. Never raises."""
+    n = 0
+    while rounds is None or n < rounds:
+        n += 1
+        try:
+            if _b2045_in_window():
+                with closing(get_db()) as conn:
+                    _b2045_safety_net(conn)
+        except Exception as e:  # noqa: BLE001
+            print(f"[B-2045] safety net thread failed (non-fatal, retried): {e}")
+        sleep(B2045_LOOP_S)
+
+
 def _b2045_safety_net(conn, now=None) -> dict:
+    """_b2045_pass, one at a time: the tick and the net's own thread must never both sell the same leg."""
+    if not _b2045_net_lock.acquire(blocking=False):
+        return {"ran": False, "open": 0, "sold": 0, "untracked": [], "error": None}
+    try:
+        with _fo_option_sl_lock:  # nor may the 5 s / 30 s stop pass act on that leg meanwhile
+            return _b2045_pass(conn, now)
+    finally:
+        _b2045_net_lock.release()
+
+
+def _b2045_pass(conn, now=None) -> dict:
     """One pass (see the block comment). Returns {ran, open, sold, untracked, error}. Never raises."""
     now = now or ist_now()
     out = {"ran": False, "open": 0, "sold": 0, "untracked": [], "error": None}
@@ -33709,15 +33912,18 @@ def _swing_long_entry_filled(conn, symbol, kotak_symbol, result, paper_stop_loss
     real_qty = int(result["qty"])
     real_entry_price = result["fill_price"]
     paper_stop_loss = _swing_stop_below_price(paper_stop_loss, real_entry_price)  # fill slipped below the stop
-    _swing_entry_stop_record(conn, symbol, paper_stop_loss, "real swing entry (entry-day stop)", replace=True)  # B-1367
+    _after_fill(_swing_entry_stop_record, conn, symbol, paper_stop_loss, "real swing entry (entry-day stop)", replace=True)  # B-1367
     now = time.time()
-    conn.execute(
-        "INSERT INTO real_positions_swing (symbol, kotak_trading_symbol, qty, entry_price, "
-        "entry_order_id, opened_at, day, stop_loss, strategy) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (symbol, kotak_symbol, real_qty, real_entry_price, result["order_id"], now,
-         ist_now().strftime("%Y-%m-%d"), paper_stop_loss, strategy),
-    )
-    _log_real_attempt(
+    _row_err, _ = _write_real_entry_row(conn, "real_positions_swing", {  # ensure_resting_sl below adopts an adopted row's stop
+        "symbol": symbol, "kotak_trading_symbol": kotak_symbol, "qty": real_qty, "entry_price": real_entry_price,
+        "entry_order_id": result["order_id"], "opened_at": now, "day": ist_now().strftime("%Y-%m-%d"),
+        "stop_loss": paper_stop_loss, "strategy": strategy})
+    if _row_err:
+        _unwind_unrecorded_equity_entry(conn, symbol, kotak_symbol, real_qty, "B", "CNC", result["order_id"],
+                                        f"position row not written: {_row_err}", strategy)
+        return
+    _after_fill(
+        _log_real_attempt,
         conn, symbol, "B", "confirmed", kotak_trading_symbol=kotak_symbol,
         qty=real_qty, price_est=real_entry_price, notional_inr=real_qty * real_entry_price,
         order_id=result["order_id"], raw_response=result.get("raw_response"),
@@ -33727,14 +33933,15 @@ def _swing_long_entry_filled(conn, symbol, kotak_symbol, result, paper_stop_loss
     )
     print(f"[REAL SWING] BUY {real_qty} {kotak_symbol} (order {result['order_id']}) "
           f"~Rs{real_entry_price:.2f} (fill_confirmed={result['fill_price_confirmed']})")
-    _log_real_order_event(
+    _after_fill(
+        _log_real_order_event,
         conn, symbol, "entry", "confirmed", kotak_trading_symbol=kotak_symbol,
         order_id=result["order_id"], prev_state="no position",
         new_state=f"long {real_qty} @ Rs{real_entry_price:.2f}",
         detail=None if result["fill_price_confirmed"] else "fill not yet confirmed by Kotak",
         reason=entry_reason,
     )
-    _log_signal_shadow(conn, strategy, symbol, "long", True, "real swing entry placed")
+    _after_fill(_log_signal_shadow, conn, strategy, symbol, "long", True, "real swing entry placed")
 
     # Real resting stop-loss - the paper stop_loss this same scan just
     # computed (paper_stop_loss, now also stored on this row for any later
@@ -37049,10 +37256,10 @@ def _swing_short_entry_filled(conn, symbol, kotak_symbol, result, paper_stop_los
     import kotak_real_orders
     real_qty = int(result["qty"])
     fill = result["fill_price"]
-    _log_real_attempt(conn, symbol, "S", "confirmed", kotak_trading_symbol=kotak_symbol, qty=real_qty, price_est=fill,
+    _after_fill(_log_real_attempt, conn, symbol, "S", "confirmed", kotak_trading_symbol=kotak_symbol, qty=real_qty, price_est=fill,
                       notional_inr=real_qty * fill, order_id=result["order_id"], raw_response=result.get("raw_response"),
                       strategy=strategy)
-    _log_real_order_event(conn, symbol, "entry", "confirmed", kotak_trading_symbol=kotak_symbol,
+    _after_fill(_log_real_order_event, conn, symbol, "entry", "confirmed", kotak_trading_symbol=kotak_symbol,
                           order_id=result["order_id"], prev_state="no position",
                           new_state=f"short {real_qty} @ Rs{fill:.2f}",
                           reason=entry_reason)
@@ -37079,12 +37286,14 @@ def _swing_short_entry_filled(conn, symbol, kotak_symbol, result, paper_stop_los
                  ist_now().strftime("%Y-%m-%d"), stop, strategy))
             conn.commit()
         return
-    conn.execute(
-        "INSERT OR REPLACE INTO real_positions_swing_short (symbol, kotak_trading_symbol, qty, entry_price, entry_order_id, "
-        "opened_at, day, stop_loss, sl_order_id, sl_trigger_price, strategy) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (symbol, kotak_symbol, real_qty, fill, result["order_id"], time.time(), ist_now().strftime("%Y-%m-%d"),
-         stop, sl["order_id"], sl["trigger_price"], strategy))
-    conn.commit()
+    _row_err, _ = _write_real_entry_row(conn, "real_positions_swing_short", {
+        "symbol": symbol, "kotak_trading_symbol": kotak_symbol, "qty": real_qty, "entry_price": fill,
+        "entry_order_id": result["order_id"], "opened_at": time.time(), "day": ist_now().strftime("%Y-%m-%d"), "stop_loss": stop,
+        "sl_order_id": sl["order_id"], "sl_trigger_price": sl["trigger_price"], "strategy": strategy})
+    if _row_err:
+        _unwind_unrecorded_equity_entry(conn, symbol, kotak_symbol, real_qty, "S", SHORT_SWING_PRODUCT, result["order_id"],
+                                        f"position row not written: {_row_err}", strategy)
+        return
     try:
         sync_generic_tables_external(only=("real_positions_swing_short",))
     except Exception as e:
@@ -40849,6 +41058,8 @@ async def _start_scheduler():
             threading.Thread(target=_mcx_ip_loop, name="mcx-ip", daemon=True).start()  # B-2038
         if not os.environ.get("PYTEST_CURRENT_TEST"):
             threading.Thread(target=_idx_ip_loop, name="idx-ip", daemon=True).start()  # B-2043
+        if not os.environ.get("PYTEST_CURRENT_TEST"):
+            threading.Thread(target=_b2045_net_loop, name="b2045-net", daemon=True).start()  # B-2045
         if not os.environ.get("PYTEST_CURRENT_TEST"):
             threading.Thread(target=_open_protect_loop, name="open-protect", daemon=True).start()  # B-1363
         if not os.environ.get("PYTEST_CURRENT_TEST"):  # the heartbeat stops with each test app, so it would alarm
@@ -49333,6 +49544,7 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
         except Exception as e:
             print(f"[reconcile] swing SL align-to-Kotak failed (non-fatal): {e}")
         _log_sl_fills_from_kotak(conn, order_rows)
+        _match_exit_fills(conn, order_rows)  # B-2040
         _log_unlogged_kotak_orders(conn, order_rows)
         governance_backfilled_swing = []
         # 2026-10-07: no SL placement while the exchange is closed (Kotak rejects them
@@ -55225,6 +55437,72 @@ _NC: dict = {"out": None, "out_ts": 0.0, "csv": None, "saved": None, "retry_ts":
 _NC_LOCK = threading.Lock()
 
 
+_NC_FLOWS_URL = "https://github.com/{repo}/releases/download/market-data-v1/fii_dii_flows.json"
+_NC_FLOWS: dict = {"by_day": {}, "at": 0.0, "try_ts": 0.0, "thread": None, "error": None}  # last good copy, in memory
+
+
+def _nc_json(name: str) -> dict:
+    """A small dated data file shipped in docs/ (read once). {} when missing."""
+    if name not in _NC:
+        try:
+            with open(os.path.join(os.path.dirname(_NC_CSV), name), encoding="utf-8") as f:
+                _NC[name] = {k: v for k, v in json.load(f).items() if isinstance(v, dict)}
+        except Exception as e:  # noqa: BLE001
+            _NC[name], _NC["error"] = {}, f"{name}: {str(e)[:100]}"
+    return _NC[name]
+
+
+def _nc_flows_load(get=None) -> int:
+    """Background only: the participant figures (~120 KB, GitHub release asset, inbound). Keeps the last good copy."""
+    try:
+        r = (get or requests.get)(_NC_FLOWS_URL.format(repo=os.environ.get("GITHUB_SYNC_REPO", "harshv0029/tv-paper-bot")), timeout=15)
+        r.raise_for_status()
+        p = r.json()
+        by = {x["date"]: x for x in [p, *(p.get("history") or [])] if isinstance(x, dict) and x.get("date")}
+        if by:
+            _NC_FLOWS.update(by_day=by, at=time.time(), error=None)
+            _NC["out"] = None
+            _nc_flows_attach()
+        return len(by)
+    except Exception as e:  # noqa: BLE001
+        _NC_FLOWS["error"] = f"{type(e).__name__}: {str(e)[:120]}"
+        return 0
+
+
+def _nc_participants(day: dt.date) -> dict:
+    import nifty_commentary as _nc
+    by = _NC_FLOWS["by_day"]
+    return _nc.participants(by.get(day.isoformat()), by.get(_nc_trading_day(day, -1).isoformat()))
+
+
+def _nc_flows_attach() -> int:
+    """NSE publishes the participant file in the evening, after the digest was stored: add it to the stored digests."""
+    n = 0
+    with closing(get_db()) as conn:
+        for day, d in _nc_digests(conn).items():
+            p = _nc_participants(dt.date.fromisoformat(day))
+            if d.get("final") and p and p != d.get("par"):
+                conn.execute("UPDATE fno_momo_scan_log SET candidate = ? WHERE tag = ? AND day = ?",
+                             (json.dumps(dict(d, par=p), separators=(",", ":")), _NC_TAG, day))
+                n += 1
+        conn.commit()
+    return n
+
+
+def _nc_flows_kick(now=None) -> bool:
+    """Starts one background load when none is held or the held one is 3 h old (30 min while today's evening file is due)."""
+    now = now or ist_now()
+    due = now.hour >= 18 and _nse_regular_trading_day(now.date()) and now.date().isoformat() not in _NC_FLOWS["by_day"]
+    t, th = time.time(), _NC_FLOWS["thread"]
+    if os.environ.get("PYTEST_CURRENT_TEST") or t - _NC_FLOWS["try_ts"] < 1800 or (th is not None and th.is_alive()) \
+            or (_NC_FLOWS["by_day"] and not due and t - _NC_FLOWS["at"] < 3 * 3600):
+        return False
+    _NC_FLOWS["try_ts"] = t
+    _NC_FLOWS["thread"] = threading.Thread(target=_nc_flows_load, daemon=True, name="nc-flows")
+    _NC_FLOWS["thread"].start()
+    return True
+
+
 def _nc_trading_day(day: dt.date, step: int) -> dt.date:
     """The next (step 1) or previous (step -1) NSE trading day."""
     d = day + dt.timedelta(days=step)
@@ -55240,7 +55518,7 @@ def _nc_shipped_hist() -> list:
         try:
             with open(_NC_CSV, encoding="utf-8") as f:
                 rows = [ln.strip().split(",") for ln in list(f)[1:] if ln.strip()]
-            _NC["csv"] = [[r[0], float(r[2]), float(r[3]), float(r[4]), float(r[5]) if r[5:] and r[5] else None] for r in rows]
+            _NC["csv"] = [[r[0], float(r[2]), float(r[3]), float(r[4]), float(r[5]) if r[5:] and r[5] else None, float(r[1])] for r in rows]
         except Exception as e:  # noqa: BLE001
             _NC["csv"], _NC["error"] = [], f"csv: {str(e)[:120]}"
     return _NC["csv"]
@@ -55304,11 +55582,12 @@ def _nc_digest(conn, day: dt.date, digests: dict, final: bool = False, extra: di
         if not row:
             return None
         pv = next((r[4] for r in hist if r[0] == prev_iso), None)
-        return dict(stored or {}, day=iso, final=True, h=row[1], l=row[2], c=row[3], pc=prev_close, vix=row[4],
+        return dict(stored or _nc_json("nifty_seed_digests.json").get(iso) or {}, day=iso, final=True, o=row[5], h=row[1], l=row[2],
+                    c=row[3], pc=prev_close, vix=row[4], par=_nc_participants(day),
                     vix_pct=round((row[4] / pv - 1) * 100, 1) if row[4] and pv else None,
                     hist=_nc.merge_hist(hist, [row]))
     d = {k: v for k, v in (stored or {}).items() if k in ("exp", "oi", "doi", "doi_from", "atm", "fut", "adv", "dec", "vix", "vix_pct", "traps",
-                                                        "stall")}
+                                                        "stall", "px", "avg", "cvd", "late", "lot")}
     last = q.get("last") if q and (final or acc.spot is None or not acc.last) else (acc.spot or q.get("last"))
     pct = q.get("pct") if q.get("pct") is not None else acc.pct
     his, los = [x for x in (q.get("high"), acc.hi, last) if x], [x for x in (q.get("low"), acc.lo, last) if x]
@@ -55330,11 +55609,21 @@ def _nc_digest(conn, day: dt.date, digests: dict, final: bool = False, extra: di
         n = (snap.get("index_detail") or {}).get("NIFTY") or {}
         if (n.get("advances") or 0) + (n.get("declines") or 0) > 0:
             d.update(adv=n["advances"], dec=n["declines"])
-    d.update(acc.options(iso, True) or {})
-    fut = acc.future()
+    opt, fut = acc.options(iso, True), acc.future()
+    d.update(opt or {})
+    if opt and before.get("exp") == d["exp"]:  # new open interest = against the last close, as the exchange counts it
+        for k, v in d["oi"].items():
+            o = (before.get("oi") or {}).get(k) or [None, None]
+            d["doi"][k] = [None if v[i] is None or o[i] is None else v[i] - o[i] for i in (0, 1)]
+        d["doi_from"] = "the session before"
     if fut:
-        d["fut"] = fut
+        d["fut"], o = fut, (before.get("fut") or {}).get("oi")
+        if o and fut.get("oi") and abs(fut["oi"] / o - 1) < 0.4:  # a bigger jump is the roll to the next month's contract
+            fut["oi_chg"] = fut["oi"] - o
     d.update(extra or {})
+    lots = [r[4] for r in (_FNO_KOTAK_CONTRACTS.get("NIFTY") or {}).get("rows") or [] if r[0].isoformat() == d.get("exp")]
+    d["lot"] = lots[0] if lots else d.get("lot") or before.get("lot")
+    d["par"] = _nc_participants(day)
     if not d.get("exp"):
         exps = sorted({r[0] for r in (_FNO_KOTAK_CONTRACTS.get("NIFTY") or {}).get("rows") or [] if r[0] > day})
         d["exp"] = exps[0].isoformat() if exps else None
@@ -55344,6 +55633,22 @@ def _nc_digest(conn, day: dt.date, digests: dict, final: bool = False, extra: di
     else:
         d["hist"] = hist
     return d
+
+
+def _nc_week(digests: dict, d, day: dt.date) -> list:
+    """The sessions of d's expiry up to `day`, or [] unless every one of them back to the start of that expiry's week is stored."""
+    if not d or not d.get("exp"):
+        return []
+    out, x = [d], day
+    for _ in range(6):
+        x = _nc_trading_day(x, -1)
+        b = digests.get(x.isoformat())
+        if b is None:
+            return []
+        if b.get("exp") != d["exp"] or not b.get("avg"):  # the expiry day before: its digest already looks at this expiry
+            return out if b.get("exp") == d["exp"] or b["day"] < d["exp"] else []
+        out.append(b)
+    return []
 
 
 def _nc_session(now) -> dt.date:
@@ -55369,7 +55674,14 @@ def _nc_build(now) -> dict:
             pp = _nc.projection({"h": r2[1], "l": r2[2], "c": r2[3], "vix": r2[4]}) if r2 else None
     nxt = _nc_trading_day(day, 1)
     live = bool(last) and not last.get("final")
-    return {"blocks": _nc.blocks(before, last, nxt.isoformat(), live, pp), "session": day.isoformat(), "next_day": nxt.isoformat(),
+    # columns: the previous session, the last one, the next trading day
+    plan = (before or {}).get("proj") or (_nc.projection(before) if before else None)
+    d3 = digests.get(d2)
+    cols = [(prev.isoformat(), _nc.day_cells(before, pp, d3, _nc_week(digests, before, prev)), False),
+            (day.isoformat(), _nc.day_cells(last, plan, before, _nc_week(digests, last, day)), False),
+            (nxt.isoformat(), _nc.next_cells(last, _nc.projection(last) if last else None), True)]
+    return {"table": _nc.table(cols, _nc_json("nifty_heard.json")),
+            "blocks": _nc.blocks(before, last, nxt.isoformat(), live, pp), "session": day.isoformat(), "next_day": nxt.isoformat(),
             "as_of_ist": now.strftime("%d-%b-%Y %H:%M IST"), "paper_only": True,
             "note": "Rules, not advice. No order of the bot reads this."}
 
@@ -55405,6 +55717,7 @@ def _nifty_commentary_maybe_save(now=None) -> bool:
     6 times). Runs at the end of the View 6 pass thread. Never raises."""
     try:
         now = now or ist_now()
+        _nc_flows_kick(now)
         mins, day = now.hour * 60 + now.minute, now.date()
         final = mins >= _NC_CLOSE_SAVE_MIN
         if not (final or 10 * 60 <= mins < NSE_REGULAR_CLOSE_MIN) or not _nse_regular_trading_day(day):
@@ -56235,7 +56548,7 @@ def paper_archive_export(name: str):
     with closing(get_db()) as conn:
         rows = [dict(r) for r in conn.execute(f"SELECT * FROM {name} ORDER BY id").fetchall()]
     if name == "real_closed_trades":
-        rows = [{k: v for k, v in r.items() if k != "entry_order_id"} for r in rows if r["status"] != "pending"]
+        rows = [{k: v for k, v in r.items() if k not in ("entry_order_id", "exit_order_id")} for r in rows if r["status"] != "pending"]
     return {"count": len(rows), "rows": _redact_account_ids(rows)}
 
 

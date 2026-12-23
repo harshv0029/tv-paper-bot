@@ -38,7 +38,7 @@ def test_next_day_lines_all_end_with_a_reason_and_stay_short():
         ls = nc.next_lines(d, "2026-12-23")
         assert 1 <= len(ls) <= nc.MAX_LINES
         assert all(", due to " in x for x in ls[:-1]) and ls[-1].startswith("Not available: ")
-        assert "FII and DII flow" in ls[-1]  # no confirmed source: always named, never guessed
+        assert "FII and DII positions" in ls[-1]  # none given: always named, never guessed
         assert all(x.endswith(".") and not re.search(r"\bnan\b|None|CVD", x) for x in ls)
     txt = " ".join(nc.next_lines(dict(D22, hist=_hist()), "2026-12-23"))
     for want in ("25,251 to 25,680", "25,272, then 25,248", "25,610, then 25,634", "Above 25,634", "below 25,248", "sideways",
@@ -81,6 +81,7 @@ def test_tape_average_price_uses_only_volume_with_a_known_price():
 def env(monkeypatch, tmp_path):
     monkeypatch.setattr(main, "DB_PATH", str(tmp_path / "n.db"))
     main.init_db()
+    main._NC_FLOWS.update(by_day={}, at=0.0, try_ts=0.0, thread=None, error=None)
     for k in ("acc", "acc_prev", "acc_bg", "slot"):
         main._NC.pop(k, None)
     main._NC.update(out=None, out_ts=0.0, saved=None, retry_ts=0.0, tries=0, error=None)
@@ -337,6 +338,160 @@ def test_the_page_reads_traps_from_the_tape_and_the_save_keeps_them(env, monkeyp
     assert main._nifty_commentary_maybe_save() is True
     g = json.loads(c.execute("SELECT candidate FROM fno_momo_scan_log").fetchone()[0])
     assert set(g["traps"]) == {"up"} and g["proj"]["up_by"] in ("stall", "range") and "series" not in g
+
+
+# ---- the numbers table
+ROWS = {k.rstrip("*") for _, k, _ in nc.TABLE}
+
+
+def _cells(d, key):
+    return next((r["c"] for r in d["table"]["rows"] if r["k"] == key), None)
+
+
+def test_table_has_four_columns_groups_in_order_and_dates():
+    t = nc.table([("2026-12-21", {}, False), ("2026-12-22", {}, False), ("2026-12-23", {}, True)])
+    assert [c["h"] for c in t["cols"]] == ["Previous market day", "Today", "Next day"] and t["cols"][2]["d"] == "23-Dec-2026"
+    assert list(dict.fromkeys(r["g"] for r in t["rows"])) == ["Price", "Levels", "Future", "Calls", "Puts", "Participants"]
+    assert all([c["t"] for c in r["c"]] == ["Not available", "Not available", "\u2013"] for r in t["rows"])  # every source missing
+    assert not any(k.endswith("*") for k in (r["k"] for r in t["rows"])) and "video_r1" not in {r["k"] for r in t["rows"]}
+
+
+def test_real_21_and_22_december_with_heard_values_only_in_the_gaps(env):
+    d = main.nifty_commentary_endpoint()
+    assert d["error"] is None
+    assert [c["t"] for c in _cells(d, "close")] == ["25,562.55", "25,465.20", "\u2013"]
+    assert _cells(d, "high")[1] == {"t": "25,609.55", "s": "own"}  # heard 25,610 too: our value wins
+    assert _cells(d, "fut_doi")[0] == {"t": "+115,570", "s": "own"} and _cells(d, "fut_close")[0]["t"] == "25,597.40"
+    assert "25,600 CE: +11,524,370" in _cells(d, "call_add")[0]["t"] and _cells(d, "put_wall")[0]["t"] == "25,500 PE: 10,128,950"
+    assert _cells(d, "fut_cvd")[0] == {"t": "-167,000", "s": "heard"}
+    assert _cells(d, "r1")[2] == {"t": "25,633.88", "s": "own"} and _cells(d, "video_r1")[2] == {"t": "25,565", "s": "heard"}
+    assert _cells(d, "range")[2]["t"] == "25,251 - 25,680"
+    for r in d["table"]["rows"]:  # no observed number is ever carried into the next day
+        assert r["g"] in ("Levels",) or r["k"].endswith("_trig") or r["c"][2]["t"] == "\u2013", r
+
+
+def test_heard_values_never_leak_to_other_dates(env):
+    heard = main._nc_json("nifty_heard.json")
+    assert set(heard) == {"2026-12-21", "2026-12-22", "2026-12-23"}
+    assert set().union(*heard.values()) <= ROWS  # every key has its row
+    c, clock = env
+    for now in (dt.datetime(2026, 12, 24, 12, 0), dt.datetime(2026, 12, 29, 9, 0), dt.datetime(2027, 1, 5, 12, 0)):
+        clock["now"] = now
+        main._NC.update(out=None)
+        d = main.nifty_commentary_endpoint()
+        for r in d["table"]["rows"]:
+            for col, x in zip(d["table"]["cols"], r["c"]):
+                day = dt.datetime.strptime(col["d"], "%d-%b-%Y").date().isoformat()
+                assert x["s"] != "heard" or heard[day][r["k"]] == x["t"]
+        if now.year == 2027:
+            assert not any(x["s"] == "heard" for r in d["table"]["rows"] for x in r["c"])
+    t = nc.table([("2026-12-20", {}, False), ("2026-12-21", {}, False), ("2026-12-22", {}, True)], heard)
+    assert all(r["c"][2]["s"] == "none" for r in t["rows"])  # 22-Dec as the NEXT day shows none of the numbers heard about it
+
+
+def _flow(day, net=-1000):
+    row = {"date": day}
+    for i, w in enumerate(("fii", "dii", "pro", "client")):
+        row.update({f"{w}_fut_idx_long": 100 * (i + 1), f"{w}_fut_idx_short": 100 * (i + 1) - net, f"{w}_fut_idx_net": net,
+                    f"{w}_opt_idx_call_net": 50 + i, f"{w}_opt_idx_put_net": None})
+    return row
+
+
+def test_a_full_day_fills_today_and_rolls_into_previous_after_a_restart(env, monkeypatch):
+    c, clock = env
+    main._FNO_KOTAK_CONTRACTS["NIFTY"] = {"day": "x", "segment": "nse_fo", "rows": [(dt.date(2026, 12, 29), 25450.0, "CE", "1", 65)]}
+    clock["now"] = dt.datetime(2026, 12, 23, 15, 46)
+    ts = (clock["now"] - dt.timedelta(minutes=330) - dt.datetime(1970, 1, 1)).total_seconds()
+    monkeypatch.setattr(main.time, "time", lambda: ts)
+    monkeypatch.setattr(main, "_fno_index_day_changes", lambda: None)
+    for i, m in enumerate(main._fno_tape_minutes("x")):
+        up = i < 200
+        c.execute("INSERT INTO fno_tape (day, minute, payload) VALUES ('2026-12-23',?,?)", (m, json.dumps(_payload(
+            i, 25500 + (i if up else 400 - i), ce=100 + (i if up else 400 - i), pe=300 - i / 2, vol=1000 + 10 * i))))
+    c.commit()
+    d = main.nifty_commentary_endpoint()
+    assert d["error"] is None and _cells(d, "call_px")[1]["s"] == "own" and "25,450 CE" in _cells(d, "call_px")[1]["t"]
+    assert _cells(d, "call_cvd")[1]["t"].startswith("25,450 CE: +") and "PE: -243,750" in _cells(d, "put_cvd")[1]["t"]  # 375 x 10 x 65, all falling
+    assert _cells(d, "fut_vwap")[1]["s"] == "own" and "CE" in _cells(d, "call_trig")[2]["t"]
+    assert main._nifty_commentary_maybe_save() is True
+    assert len(c.execute("SELECT candidate FROM fno_momo_scan_log").fetchone()[0]) < 6000
+    # the evening file arrives after the save, from the background loader
+    main._NC_FLOWS["by_day"] = {"2026-12-23": _flow("2026-12-23"), "2026-12-22": _flow("2026-12-22", -400)}
+    assert main._nc_flows_attach() == 1 and main._nc_flows_attach() == 0
+    today = {r["k"]: r["c"][1]["t"] for r in d["table"]["rows"] if r["g"] in ("Future", "Calls", "Puts")}
+    c.execute("DELETE FROM fno_tape")
+    c.commit()
+    main._NC_FLOWS["by_day"] = {}
+    main._FNO_KOTAK_CONTRACTS.clear()
+    for k in ("acc", "acc_prev", "acc_bg"):
+        main._NC.pop(k, None)
+    main._NC.update(out=None)
+    clock["now"] = dt.datetime(2026, 12, 24, 9, 30)
+    c.execute("INSERT INTO fno_tape (day, minute, payload) VALUES ('2026-12-24','09:15',?)", (json.dumps(_payload(0, 25600)),))
+    c.commit()
+    d = main.nifty_commentary_endpoint()
+    assert d["table"]["cols"][0]["d"] == "23-Dec-2026"
+    prev = {r["k"]: r["c"][0]["t"] for r in d["table"]["rows"] if r["g"] in ("Future", "Calls", "Puts")}
+    same = [k for k in today if not k.endswith("_trig") and "vwap" not in k]
+    assert {k: prev[k] for k in same} == {k: today[k] for k in same}
+    assert _cells(d, "fii_fut")[0]["t"] == "-1,000" and _cells(d, "fii_fut_chg")[0]["t"] == "longs +0, shorts +600"
+    assert _cells(d, "fii_put")[0]["t"] == "Not available"  # published as null: said, not guessed
+
+
+def test_new_open_interest_is_against_the_last_close_when_known(env):
+    c, clock = env
+    old = {"day": "2026-12-23", "final": True, "c": 25500.0, "exp": "2026-12-29", "lot": 65, "oi": {"25450": [4000, 6000]}, "fut": {"oi": 190000}}
+    c.execute("INSERT INTO fno_momo_scan_log (tag, day, ts, entered, candidate, checked) VALUES (?, '2026-12-23', 1, 0, ?, '[]')", (main._NC_TAG, json.dumps(old)))
+    clock["now"] = dt.datetime(2026, 12, 24, 11, 0)
+    _tape(c, "2026-12-24", ["09:15", "10:59"])
+    d = main._nc_digest(c, dt.date(2026, 12, 24), main._nc_digests(c))
+    assert d["doi"]["25450"] == [5050 - 4000, 4980 - 6000] and d["fut"]["oi_chg"] == 200001 - 190000 and d["lot"] == 65
+
+
+def test_cvd_estimate_only_from_volume_that_can_carry_it():
+    def acc(vols, every=1):
+        a = nc.TapeAcc("2026-12-23")
+        for i, m in enumerate(main._fno_tape_minutes("x")[:120]):
+            p = _payload(i, 25500 + i, ce=100 + i, vol=vols(i))
+            if i % every:
+                p["rows"]["NIFTY"] = [r for r in p["rows"]["NIFTY"] if "25400" in r[0]]
+            a.add(m, p)
+        return a.options("2026-12-23", True)
+    assert acc(lambda i: 1000 + 10 * i)["cvd"]["25450"][0] == 1190
+    assert acc(lambda i: 1000 + 10 * (i % 7))["cvd"]["25450"][0] is None  # cumulative volume runs backwards
+    assert acc(lambda i: 1000 + 10 * i, every=2)["cvd"]["25450"][0] is None  # seen in half the minutes only
+
+
+def test_participant_loader_keeps_the_last_good_copy_and_never_runs_on_a_page_load(env):
+    class R:
+        def __init__(self, p):
+            self.p = p
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return self.p
+    asked = []
+    assert main._nc_flows_load(lambda u, timeout: asked.append((u, timeout)) or R({**_flow("2026-12-22"), "history": [_flow("2026-12-21")]})) == 2
+    assert asked[0][0].endswith("/releases/download/market-data-v1/fii_dii_flows.json") and asked[0][1] <= 15
+
+    def down(u, timeout):
+        raise OSError("down")
+    assert main._nc_flows_load(down) == 0 and len(main._NC_FLOWS["by_day"]) == 2
+    d = main.nifty_commentary_endpoint()  # the fixture fails on any network call
+    assert _cells(d, "fii_fut")[1] == {"t": "-1,000", "s": "own"}
+    assert "Foreign funds (FII) lean negative, due to a net -1,000" in " ".join(d["blocks"][2]["lines"])
+
+
+def test_page_markup_for_the_table():
+    html = (ROOT / "static" / "trade-view6.html").read_text(encoding="utf-8")
+    assert html.index('id="ncblocks"') < html.index('id="nctable"') < html.index('id="pvar"')
+    wrap = html[html.index('id="ncwrap"'):html.index('id="nctable"')]
+    assert "overflow:auto" in wrap and "max-height" in wrap  # scrolls inside its own box on a phone
+    phone = html[html.index("@media (max-width:640px)"):html.index("</style>")]
+    assert "table-layout:fixed" in phone and "position:sticky" in phone  # values stay visible beside the name
+    assert "heard, not checked" in html and "innerHTML" not in html[html.index("function drawTable"):html.index('fetch("/nifty-commentary")')]
 
 
 def test_page_block_and_speed(env):

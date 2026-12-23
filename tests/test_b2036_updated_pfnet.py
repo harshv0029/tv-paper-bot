@@ -97,7 +97,7 @@ def test_trigger_captures_a_close_and_kotak_fill_prices_it():
         c.execute("DELETE FROM real_positions WHERE symbol='ABC'")
         _fill(c, "ABC-EQ", _today(), bq=10, ba=1000, sq=10, sa=1050)
         c.commit()
-        out = main._resolve_real_closed_trades(c)
+        out = main._resolve_real_closed_trades(c, now_ts=time.time() + 901)
         r = dict(c.execute("SELECT * FROM real_closed_trades").fetchone())
     assert out["resolved"] == 1 and r["status"] == "resolved" and r["exit_price"] == 105.0
     assert r["registry_name"] == main._STRATEGY_TAG_TO_REGISTRY_NAME["gap_and_go"]
@@ -111,7 +111,7 @@ def test_short_close_uses_the_buy_side():
         c.execute("DELETE FROM real_positions_short")
         _fill(c, "SH-EQ", _today(), bq=5, ba=900, sq=5, sa=1000)
         c.commit()
-        main._resolve_real_closed_trades(c)
+        main._resolve_real_closed_trades(c, now_ts=time.time() + 901)
         r = dict(c.execute("SELECT * FROM real_closed_trades").fetchone())
     assert r["direction"] == "short" and abs(r["net_ret_pct"] - (10.0 - r["cost_pct"])) < 1e-6
 
