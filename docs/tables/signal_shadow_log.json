@@ -311035,7 +311035,150 @@
       "taken": 0,
       "reason": "option entry: strategy below PFnet floor",
       "hard_gate": 1
+    },
+    {
+      "id": 28277,
+      "ts": 1798018485.7040575,
+      "day": "2026-12-23",
+      "strategy_tag": "chan_kalman_1d__band_srcmain_hold40_ve10d0e4_z2d0_ng__long__1h__atr0d5_t2r__v1",
+      "symbol": "NG=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28278,
+      "ts": 1798018486.05837,
+      "day": "2026-12-23",
+      "strategy_tag": "chan_kalman_1h__band_srcmain_hold40_ve10d0e4_z2d0_ng__long__1h__atr0d5_t2r__v1",
+      "symbol": "NG=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28279,
+      "ts": 1798018495.5780272,
+      "day": "2026-12-23",
+      "strategy_tag": "chan_kalman_band__band_z2_ve0_001_ng__long__1h__atr0d5_t2r__v1",
+      "symbol": "NG=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28280,
+      "ts": 1798027951.3878074,
+      "day": "2026-12-23",
+      "strategy_tag": "bollinger_mean_reversion__ng__long__1d__atrnone__v1",
+      "symbol": "NG=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28281,
+      "ts": 1798029149.2342944,
+      "day": "2026-12-23",
+      "strategy_tag": "chan_kalman_1d__band_srcmain_hold40_ve10d0e4_z2d0_ng__long__4h__atr2d5_be0d5r__v1",
+      "symbol": "NG=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28282,
+      "ts": 1798029149.5027947,
+      "day": "2026-12-23",
+      "strategy_tag": "chan_kalman_1h__band_srcmain_hold40_ve10d0e4_z2d0_ng__long__4h__atr2d5_be0d5r__v1",
+      "symbol": "NG=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28283,
+      "ts": 1798029154.1099722,
+      "day": "2026-12-23",
+      "strategy_tag": "book_afml_ffd__revert_0_5_ng__long__4h__atr4d0_t3r__v1",
+      "symbol": "NG=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28284,
+      "ts": 1798029154.6093783,
+      "day": "2026-12-23",
+      "strategy_tag": "book_afml_ffd__revert_0_3_ng__long__4h__atr4d0_trailatr__v1",
+      "symbol": "NG=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28285,
+      "ts": 1798029156.1706562,
+      "day": "2026-12-23",
+      "strategy_tag": "envelope__fade_ng__long__4h__atr2d5_t3r__v1",
+      "symbol": "NG=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28286,
+      "ts": 1798029156.4895346,
+      "day": "2026-12-23",
+      "strategy_tag": "book_afml_cusum__rev_3_0_ng__long__4h__atr4d0_be0d5r__v1",
+      "symbol": "NG=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28287,
+      "ts": 1798029156.8434916,
+      "day": "2026-12-23",
+      "strategy_tag": "book_afml_cusum__rev_2_0_cl__long__4h__atr4d0_base__v1",
+      "symbol": "CL=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28288,
+      "ts": 1798029157.0940933,
+      "day": "2026-12-23",
+      "strategy_tag": "book_afml_cusum__rev_2_0_ng__long__4h__atr4d0_base__v1",
+      "symbol": "NG=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28289,
+      "ts": 1798043641.5918672,
+      "day": "2026-12-23",
+      "strategy_tag": "book_afml_cusum__rev_3_0_cl__long__4h__atr4d0_be0d5r__v1",
+      "symbol": "CL=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
     }
   ],
-  "synced_at_utc": "2026-12-23T09:19:50Z"
+  "synced_at_utc": "2026-12-23T16:43:54Z"
 }
