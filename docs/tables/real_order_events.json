@@ -180587,7 +180587,55 @@
    "prev_state": "no position",
    "new_state": "short 56 @ Rs117.43",
    "detail": "reason: paper short entry signal from strategy chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2 passed the PFnet gate"
+  },
+  {
+   "id": 58679,
+   "ts": 1797998824.7219052,
+   "symbol": "IREDA.NS",
+   "kotak_trading_symbol": "IREDA-EQ",
+   "leg": "short_sl",
+   "event": "placed",
+   "order_id": "261223000085754",
+   "prev_state": "none",
+   "new_state": "resting BUY trigger Rs120.51",
+   "detail": "reason: resting buy-stop placed so the open short is protected"
+  },
+  {
+   "id": 58680,
+   "ts": 1797998831.421644,
+   "symbol": "PREMIERENE.NS",
+   "kotak_trading_symbol": "PREMIERENE-EQ",
+   "leg": "short_cover",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "short 11",
+   "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+   "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 58681,
+   "ts": 1797998835.997903,
+   "symbol": "PREMIERENE.NS",
+   "kotak_trading_symbol": "PREMIERENE-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261223000047025",
+   "prev_state": "resting",
+   "new_state": "cancelled (position covering)",
+   "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 58682,
+   "ts": 1797998840.7673445,
+   "symbol": "PREMIERENE.NS",
+   "kotak_trading_symbol": "PREMIERENE-EQ",
+   "leg": "short_cover",
+   "event": "confirmed",
+   "order_id": "261223000086419",
+   "prev_state": "short 11",
+   "new_state": "no position, 11 @ Rs712.40",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-23T04:07:02Z"
+ "synced_at_utc": "2026-12-23T04:08:03Z"
 }
