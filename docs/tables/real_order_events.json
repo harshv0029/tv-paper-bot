@@ -180839,7 +180839,19 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2\", \"opened_at\": 1798001501.561689, \"day\": \"2026-12-23\", \"entry_price\": 119.5, \"stop_loss\": null, \"qty\": 33}}"
+  },
+  {
+   "id": 58700,
+   "ts": 1798008494.4204142,
+   "symbol": "ANTHEM.NS",
+   "kotak_trading_symbol": "ANTHEM-EQ",
+   "leg": "short_cover",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "short 6",
+   "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-23T06:30:49Z"
+ "synced_at_utc": "2026-12-23T06:48:31Z"
 }
