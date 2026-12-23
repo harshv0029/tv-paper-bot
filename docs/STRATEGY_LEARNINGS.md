@@ -3508,3 +3508,9 @@ Same method for all: stored candles, next-open entry, the bot's own stops (0.5 t
 - The same trap in the opening-gap decile short: 3.27 under 1 crore, 1.06 over 10 crore, and 0.58 there when sold at 09:20 instead of at the opening price.
 - Always read the traded-value split before calling a pooled PFnet above 1.00 a pass.
 - Profit-booking / exit takeaway: leaving because the entry signal vanished costs more than it saves (20-day breakout long 1.28 to 1.50 with stop and 30-day limit only, 0.68 to 0.85 with a signal-loss exit). Adding to winners and widening the stop change nothing (0.81 and 0.84).
+
+## 2026-12-23 B-2195: chan_kalman same-day cells on the bot's own stocks
+- Registry PFnet 1.07 to 1.41 (at 0.8%, full NSE list) became 0.17 to 0.39 at 0.8% on our 251 stocks for cells with 30+ trades. The profit sat in thin
+  stocks we never trade. A PFnet counts for real money only when it is measured on the stocks the bot trades.
+- The average gross move per trade was 0.03% with one position per stock: less than one tick of slippage on many names.
+- Profit-booking / exit takeaway: no exit variant tested here (stop 1.5 to 4 ATR) turned the signal profitable after cost; the entry has too small an edge.

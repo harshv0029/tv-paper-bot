@@ -132,7 +132,7 @@ Total rows: 1946 | closed: 1740 | not closed: 206
 | ID | Pri | Status | Title | Owed keywords |
 |---|---|---|---|---|
 | B-1844 | P0 | SCHEDULED | FIXED (branch) Triage 2026-12-14 (VERIFY): 22d1e1db4 deployed 03-Dec 09:09 IST (run 47028897030) | verify |
-| B-2195 | P0 | OPEN | 2026-12-23 helper A own-list table for B-1896 A2, and today's real orders | open: |
+| B-2195 | P0 | OPEN | 2026-12-23 helper A own-list table for B-1896 A2, and today's real orders |  |
 | B-1485 | P1 | UNKNOWN | 2026-11-05 | owed, pending, needs |
 | B-1722 | P1 | OPEN | 2026-11-25 14:35 IST |  |
 | B-1723 | P1 | OPEN | 2026-11-25 14:35 IST | owed, blocked |
