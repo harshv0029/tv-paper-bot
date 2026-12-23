@@ -34,6 +34,22 @@
   },
   {
    "day": "2026-12-23",
+   "entry_order_id": "261223000085172",
+   "entry_price": 117.43,
+   "first_seen_day": "2026-12-23",
+   "is_short": 1,
+   "kotak_trading_symbol": "IREDA-EQ",
+   "opened_at": 1797998811.2917945,
+   "owner": "short",
+   "qty": 56,
+   "sl_trigger_price": 120.51,
+   "source": "position",
+   "stop_loss": null,
+   "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2",
+   "symbol": "IREDA.NS"
+  },
+  {
+   "day": "2026-12-23",
    "entry_order_id": "261223000076975",
    "entry_price": 88.52,
    "first_seen_day": "2026-12-23",
