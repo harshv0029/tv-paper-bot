@@ -4811,7 +4811,55 @@
       "ema_slow_prev": 134.217,
       "adx": 18.9996,
       "computed_ts": 1797948030.1917772
+    },
+    {
+      "day": "2026-12-23",
+      "symbol": "THERMAX.NS",
+      "state": "sideways",
+      "bars": 493,
+      "close": 2709.1001,
+      "ema_fast": 2737.943,
+      "ema_slow": 2938.8056,
+      "ema_slow_prev": 3054.6113,
+      "adx": 18.5452,
+      "computed_ts": 1797964924.3546658
+    },
+    {
+      "day": "2026-12-23",
+      "symbol": "ICICILIFE.NS",
+      "state": "sideways",
+      "bars": 494,
+      "close": 454.85,
+      "ema_fast": 461.5087,
+      "ema_slow": 460.4129,
+      "ema_slow_prev": 460.8248,
+      "adx": 19.5915,
+      "computed_ts": 1797964925.7842152
+    },
+    {
+      "day": "2026-12-23",
+      "symbol": "AMBUJACEM.NS",
+      "state": "down",
+      "bars": 494,
+      "close": 324.25,
+      "ema_fast": 362.1691,
+      "ema_slow": 372.1984,
+      "ema_slow_prev": 381.1926,
+      "adx": 25.6514,
+      "computed_ts": 1797964927.160287
+    },
+    {
+      "day": "2026-12-23",
+      "symbol": "BHARTIHEXA.NS",
+      "state": "down",
+      "bars": 494,
+      "close": 1475.2,
+      "ema_fast": 1528.1056,
+      "ema_slow": 1556.7085,
+      "ema_slow_prev": 1584.4578,
+      "adx": 23.2354,
+      "computed_ts": 1797965242.6121767
     }
   ],
-  "synced_at_utc": "2026-12-22T17:14:24Z"
+  "synced_at_utc": "2026-12-23T01:37:52Z"
 }
