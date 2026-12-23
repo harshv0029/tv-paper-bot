@@ -1,0 +1,17 @@
+name: Fundamentals probe (read-only)
+on:  # B-2170; runs on push because a new workflow cannot be dispatched until it is on main
+  push:
+    branches: [claude/confident-fermi-mlqbka]
+    paths: [scripts/fundamentals_probe.py, .github/workflows/fundamentals-probe.yml]
+permissions:
+  contents: read
+concurrency:
+  group: fundamentals-probe
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q pandas numpy yfinance requests
+      - run: python3 scripts/fundamentals_probe.py

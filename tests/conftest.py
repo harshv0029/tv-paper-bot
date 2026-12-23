@@ -5,12 +5,15 @@ import pytest
 # ./paper_trades.db, so one worker's stack/state rows leaked into another worker's test mid-run (21 == 1 in
 # test_git_file_restores_empty_stack; a foreign viable-stack row in the options leaderboard). Each test process now
 # gets its own DB file, set before main is imported (main reads DB_PATH at import). An explicit DB_PATH is kept.
-if not os.environ.get("DB_PATH"):
+# When test files are named on the command line, the xdist controller loads this file first and its workers inherit its
+# DB_PATH, so they all shared one DB again. TVPB_TEST_DB marks a path set here (not by the user): each process replaces it.
+if not os.environ.get("DB_PATH") or os.environ.get("DB_PATH") == os.environ.get("TVPB_TEST_DB"):
     import atexit as _atexit
     import tempfile as _tempfile
     _B2015_DB = os.path.join(_tempfile.gettempdir(),
                              f"tvpb_test_{os.environ.get('PYTEST_XDIST_WORKER', 'main')}_{os.getpid()}.db")
     os.environ["DB_PATH"] = _B2015_DB
+    os.environ["TVPB_TEST_DB"] = _B2015_DB
 
     def _b2015_drop_db(path=_B2015_DB):
         for suffix in ("", "-wal", "-shm", "-journal"):

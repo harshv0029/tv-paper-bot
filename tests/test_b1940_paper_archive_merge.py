@@ -43,6 +43,6 @@ def test_bad_export_keeps_git(tmp_path):
 
 def test_workflow_uses_merge():
     wf = (pathlib.Path(__file__).resolve().parents[1] / ".github/workflows/table-git-sync.yml").read_text()
-    # View 6, View 7 and (B-1947) Views 8/9 archives all go through the union merge
-    assert wf.count("scripts/merge_paper_archive.py") == 3 and "server $n < git $g" not in wf
+    # View 6, View 7 and (B-1947) Views 8/9 archives, and the B-2104 list, all go through the union merge
+    assert wf.count("scripts/merge_paper_archive.py") == 4 and "server $n < git $g" not in wf
     assert "/tmp/ffp.json tag,src_engine,symbol,src_entry_ts" in wf

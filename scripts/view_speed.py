@@ -9,6 +9,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 BASE = os.environ.get("BOT_URL", "https://tv-paper-bot-gdan.onrender.com")
+AUTH = {"Authorization": "Bearer " + os.environ["KOTAK_NEO_API_TOKEN"]} if os.environ.get("KOTAK_NEO_API_TOKEN") else {}  # B-2108
 VIEWS = {
     "View 1": ("/trade-view", ["/runtime-settings", "/category-labels", "/strategy-explorer", "/strategy-viable-stack"]),
     "View 2": ("/trade-view2", ["/strategy-symbol-matrix", "/strategy-symbol-cross?q=&cat=&wired=1"]),
@@ -26,11 +27,12 @@ VIEWS = {
                                 "/fno-v6-real-today"]),
     "View 8": ("/trade-view8", ["/fno-fut-paper?view=8"]),  # B-1930
     "View 9": ("/trade-view9", ["/fno-fut-paper?view=9"]),  # B-1930
+    "View 10": ("/trade-view10", ["/fundamentals", "/real-open-positions"]),  # B-2170
 }
 
 
 def get(path, timeout=90):
-    req = urllib.request.Request(BASE + path, headers={"Accept-Encoding": "gzip", "User-Agent": "view-speed"})
+    req = urllib.request.Request(BASE + path, headers={"Accept-Encoding": "gzip", "User-Agent": "view-speed", **AUTH})
     t0 = time.time()
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:

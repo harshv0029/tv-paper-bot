@@ -3427,6 +3427,11 @@ def _extend_with_sweeps():
         REGISTRY.extend(_b2022.build())
     except Exception:
         pass
+    try:
+        import strategy_registry_b2061 as _b2061  # B-2061 / B-2062 intraday support-resistance, B-2165 share version (not wired)
+        REGISTRY.extend(_b2061.build())
+    except Exception:
+        pass
 
 
 _extend_with_sweeps()

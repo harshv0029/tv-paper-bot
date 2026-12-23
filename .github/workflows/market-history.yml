@@ -83,3 +83,49 @@ jobs:
           MARKET_DATA_REPO: ${{ github.repository }}
           DATASET: ${{ matrix.dataset }}
         run: python scripts/market_history_collect.py --dataset "$DATASET" --budget-min 280
+  fii_dii:  # B-2176: FII / DII and Pro / Client index positions for View 6. A release asset, never a commit
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /market_history.py
+            /scripts/market_history_collect.py
+            /scripts/fii_dii_collect.py
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q pandas numpy requests
+      - name: Collect and publish FII / DII figures
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MARKET_DATA_REPO: ${{ github.repository }}
+        run: python scripts/fii_dii_collect.py --publish
+  oi_washout:  # B-2123: next day's View 8 paper list, from the day's F&O file and closes. A release asset, never a commit
+    needs: collect
+    if: always() && !cancelled()  # a failed intraday dataset does not matter here; the script checks its own two datasets
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /market_history.py
+            /oi_washout.py
+            /scripts/market_history_collect.py
+            /scripts/oi_washout_signals.py
+            /docs/nse_universe.json
+            /docs/nifty200_universe.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q pandas numpy requests yfinance
+      - name: Publish the signal list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MARKET_DATA_REPO: ${{ github.repository }}
+        run: python scripts/oi_washout_signals.py --publish

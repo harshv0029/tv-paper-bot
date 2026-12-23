@@ -82,11 +82,11 @@ def leg_pnl(direction: str, entry: float, exit_: float, qty: float) -> float:
 
 
 def trade_result(direction: str, lot: float, fut_entry: float, fut_exit: float,
-                 opt_entry: float | None = None, opt_exit: float | None = None) -> dict:
+                 opt_entry: float | None = None, opt_exit: float | None = None, extra_cost: float = 0.0) -> dict:
     """Gross / cost / net INR and the return on capital (future margin + option premium paid)."""
     gross = leg_pnl(direction, fut_entry, fut_exit, lot)
     buy_v, sell_v = (fut_entry * lot, fut_exit * lot) if direction == "long" else (fut_exit * lot, fut_entry * lot)
-    cost = round_trip_cost("fut", buy_v, sell_v)
+    cost = round_trip_cost("fut", buy_v, sell_v) + extra_cost  # extra: contract rolls (B-2123)
     capital = FUT_MARGIN_PCT * fut_entry * lot
     if opt_entry is not None and opt_exit is not None:
         gross += leg_pnl("long", opt_entry, opt_exit, lot)  # the hedge is always a bought option

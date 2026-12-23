@@ -66,7 +66,11 @@ def test_scan_activity_single_flight_returns_last_result(monkeypatch):
     main._SCAN_ACTIVITY_CACHE.clear()
 
 
-def test_first_sight_push_failure_is_not_retried_per_call(monkeypatch):
+def test_first_sight_push_failure_is_not_retried_per_call(monkeypatch, tmp_path):
+    # B-1932: this was the one viability test writing its stack row into the common test DB, where another xdist worker
+    # could read it as an active (empty) definition.
+    monkeypatch.setattr(main, "DB_PATH", str(tmp_path / "own.db"))
+    main.init_db()
     with main.closing(main.get_db()) as c:
         c.execute("INSERT INTO strategy_viable_stack (created_at, label, names) VALUES (?,?,?)", (1.0, "x", "[]"))
         c.commit()

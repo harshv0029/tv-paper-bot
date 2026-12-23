@@ -123,7 +123,10 @@ def live_counts(url=None):
         return None
     import urllib.request
     try:
-        with urllib.request.urlopen(url.rstrip("/") + "/entry-funnel", timeout=180) as r:
+        tok = os.environ.get("KOTAK_NEO_API_TOKEN")  # B-2108: the dashboard login lets workflows in by token
+        req = urllib.request.Request(url.rstrip("/") + "/entry-funnel",
+                                     headers={"Authorization": f"Bearer {tok}"} if tok else {})
+        with urllib.request.urlopen(req, timeout=180) as r:
             d = json.load(r)
     except Exception as e:
         return {"_error": str(e)[:200]}

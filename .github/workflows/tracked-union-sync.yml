@@ -22,6 +22,14 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
+      - name: Dashboard login for curl (B-2108)
+        env:
+          TOK: ${{ secrets.KOTAK_NEO_API_TOKEN }}
+        run: |
+          # ~/.netrc is host-scoped: curl sends it to the bot only, never to another site or across a redirect.
+          echo "::add-mask::$(printf 'bot:%s' "$TOK" | base64 -w0)"
+          (umask 077; printf 'machine tv-paper-bot-gdan.onrender.com login bot password %s\n' "$TOK" > ~/.netrc)
+          echo netrc-optional >> ~/.curlrc
       - uses: actions/checkout@v4
       - name: Fetch union from the live server
         run: |
@@ -52,5 +60,10 @@ jobs:
           git add docs/tables/tracked_union.json
           if git diff --cached --quiet; then echo "nothing to commit"; else
             git commit -m "Sync tracked union table ($(date -u +%Y-%m-%dT%H:%M:%SZ)) [skip render]"
-            git pull --rebase origin "${GITHUB_REF_NAME}" && git push
+            for i in 1 2 3 4 5; do  # B-2070: another journal job can push between our pull and our push
+              git pull --rebase origin "${GITHUB_REF_NAME}" && git push && exit 0
+              git rebase --abort 2>/dev/null || true
+              sleep $((i * 5))
+            done
+            exit 1
           fi

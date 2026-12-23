@@ -114,6 +114,8 @@ full file wins.
   Check the store first; a gap = add it to the collector, say what is missing, and re-run once it has filled. Do not buy data.
 - Paper wiring (user 2026-12-22): any researched family may be wired as a PAPER variant without asking which; a real-money entry needs
   PFnet > 1 on top of every existing gate. Deploys wait for 08:30 IST unless the user names another time.
+- **Thumb rule (user 2026-12-22, B-2168): backtested PFnet > 1 = wire it for real money.** Measured at the cost of what is really
+  traded (0.8% shares) and on trades the account can size. Every existing safety limit stays; show each one before it ships.
 - Never tune blind off one result. Use structured sweeps instead.
 - Name every variant with the grammar `<family>__<variant>__<dir>__<tf>__<params>__v<N>`.
   Tags are immutable and never merged with another name. Register every result, pass or

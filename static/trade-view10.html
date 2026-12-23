@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Trade View 10 - Fundamentals</title>
+<style>
+  :root{--bg:#080b0f;--panel:#12181f;--panel-2:#161e27;--border:#232d3a;--text:#e7ecf2;--muted:#7c8a9c;--up:#22c55e;--down:#ef4444;--accent:#3b82f6;--warn:#f59e0b;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,-apple-system,sans-serif;padding:16px;}
+  .mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;}
+  h1{font-size:16px;font-weight:700;margin:0 0 3px;}
+  h2{font-size:13px;font-weight:700;margin:18px 0 6px;}
+  .sub{color:var(--muted);font-size:11px;margin-bottom:10px;line-height:1.5;}
+  .mode{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;background:rgba(245,158,11,.14);color:var(--warn);}
+  .wrap{background:var(--panel);border:1px solid var(--border);border-radius:10px;overflow:auto;}
+  table{border-collapse:collapse;width:100%;font-size:11.5px;}
+  th{background:var(--panel-2);color:var(--muted);text-align:left;font-weight:600;padding:6px 8px;white-space:nowrap;}
+  td{padding:5px 8px;border-top:1px solid var(--border);white-space:nowrap;}
+  .up{color:var(--up);} .down{color:var(--down);} .muted{color:var(--muted);}
+  th{cursor:pointer;} td.n,th.n{text-align:right;} .wrap{max-height:70vh;}
+  #t th,#s th{position:sticky;top:0;z-index:2;} #t th:first-child,#t td:first-child{position:sticky;left:0;z-index:1;background:var(--panel);} #t th:first-child{z-index:3;background:var(--panel-2);}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;align-items:center;}
+  .bar button,.bar select,.bar input{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:7px 12px;font:600 12px Inter,sans-serif;}
+  .bar button{cursor:pointer;} .bar button.on{background:var(--accent);border-color:var(--accent);color:#fff;} .bar input{width:130px;}
+  .tag{display:inline-block;padding:1px 6px;border-radius:8px;font-size:10px;font-weight:700;margin-right:3px;background:rgba(34,197,94,.14);color:var(--up);}
+  .tag.weak{background:rgba(239,68,68,.14);color:var(--down);} .tag.held{background:rgba(59,130,246,.2);color:#93c5fd;}
+</style>
+</head>
+<body>
+<h1>View 10 · Fundamentals <span class="mode">READ ONLY</span></h1>
+<div class="sub" id="note">loading…</div>
+<div class="bar" id="bar"></div>
+<div class="sub" id="rule"></div>
+<div class="wrap"><table id="t"><thead></thead><tbody></tbody></table></div>
+<h2>Sector medians</h2>
+<div class="wrap"><table id="s"><thead></thead><tbody></tbody></table></div>
+<script>
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num=(x,d=1)=>x==null?'–':Number(x).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sg=x=>`<span class="${x>0?'up':(x<0?'down':'')}">${num(x)}</span>`;
+const NAMES={value:'Value',growth:'Growth',quality:'Quality',weak:'Weak'};
+const COLS=[['symbol','Stock'],['score','Score','0 to 100: average rank among these stocks on earnings yield, sales growth, profit growth, ROE and net margin. Not tested as a trading signal'],['tags','Screens'],['sector','Sector'],['cap_cr','Mkt cap Rs cr'],['pe','P/E'],['pb','P/B'],['fcf_yield','FCF yield %','Free cash flow / market cap'],['roe','ROE %'],['debt_eq','Debt/equity'],['sales_yoy','Sales YoY %','Latest quarter against the same quarter last year'],['profit_yoy','Profit YoY %','Latest quarter against the same quarter last year. Blank if last year was a loss'],['margin','Net margin %'],['margin_prev','Margin a year ago %'],['div_yield','Dividend %'],['next_results','Next results']];
+const SCOLS=[['sector','Sector'],['n','Stocks'],['pe','P/E'],['pb','P/B'],['roe','ROE %'],['sales_yoy','Sales YoY %'],['profit_yoy','Profit YoY %'],['margin','Net margin %']];
+let D=null,HELD=null,F='all',SEC='',Q='',ST={t:{k:'score',d:-1},s:{k:'n',d:-1}};
+const $=s=>document.querySelector(s);
+const held=r=>HELD&&HELD.has(r.symbol);
+const tags=r=>(held(r)?'<span class="tag held">HELD</span>':'')+Object.keys(NAMES).filter(k=>r.screens[k]).map(k=>`<span class="tag ${k}">${NAMES[k]}</span>`).join('');
+const cnt=r=>Object.keys(NAMES).reduce((a,k)=>a+(r.screens[k]?(k==='weak'?-1:1):0),0);
+function sorted(rows,o){const v=r=>o.k==='tags'?cnt(r):r[o.k];
+  return rows.slice().sort((a,b)=>{const x=v(a),y=v(b);return (x==null)-(y==null)||(x>y?1:x<y?-1:0)*o.d;});}
+function head(id,cols){$('#'+id+' thead').innerHTML='<tr>'+cols.map(c=>`<th class="${['symbol','tags','sector','next_results'].includes(c[0])?'':'n'}" data-k="${c[0]}" title="${esc(c[2]||'')}">${c[1]}${ST[id].k===c[0]?(ST[id].d<0?' ▾':' ▴'):''}</th>`).join('')+'</tr>';
+  $('#'+id+' thead').onclick=e=>{const k=e.target.dataset.k;if(!k)return;ST[id]=ST[id].k===k?{k,d:-ST[id].d}:{k,d:k==='symbol'||k==='sector'||k==='next_results'?1:-1};draw();};}
+function draw(){
+  if(!D)return;
+  const rows=D.rows.filter(r=>(F==='all'||(F==='held'?held(r):r.screens[F]))&&(!SEC||r.sector===SEC)&&(!Q||(r.symbol+' '+r.name).toUpperCase().includes(Q)));
+  const n=k=>k==='all'?D.rows.length:(k==='held'?(HELD?D.rows.filter(held).length:'…'):D.rows.filter(r=>r.screens[k]).length);
+  document.querySelectorAll('#bar button').forEach(b=>{b.classList.toggle('on',b.dataset.f===F);b.textContent=({all:'All',held:'Held',...NAMES})[b.dataset.f]+' '+n(b.dataset.f);});
+  $('#rule').textContent=D.screens[F]||(F==='held'?'Stocks held now in the real account':'Click a header to sort. – means Yahoo gave no usable number.');
+  head('t',COLS);head('s',SCOLS);
+  $('#t tbody').innerHTML=sorted(rows,ST.t).map(r=>`<tr><td title="${esc(r.name)}"><b>${esc(r.symbol)}</b></td><td class="n mono">${num(r.score,0)}</td><td>${tags(r)}</td><td title="${esc(r.industry)}">${esc(r.sector||'–')}</td><td class="n mono">${num(r.cap_cr,0)}</td><td class="n mono">${num(r.pe)}</td><td class="n mono">${num(r.pb)}</td><td class="n mono">${sg(r.fcf_yield)}</td><td class="n mono">${sg(r.roe)}</td><td class="n mono">${num(r.debt_eq,2)}</td><td class="n mono" title="${r.quarter?'Quarter ended '+esc(r.quarter):'Yahoo summary figure, quarter not shown'}">${sg(r.sales_yoy)}</td><td class="n mono">${sg(r.profit_yoy)}</td><td class="n mono">${sg(r.margin)}</td><td class="n mono">${num(r.margin_prev)}</td><td class="n mono">${num(r.div_yield)}</td><td class="mono">${esc(r.next_results||'–')}</td></tr>`).join('')||`<tr><td class="muted" colspan="16">${D.rows.length?'no stock passes this now':'no data file yet'}</td></tr>`;
+  $('#s tbody').innerHTML=sorted(Object.entries(D.sectors).map(([sector,m])=>({sector,...m})),ST.s).map(m=>`<tr><td>${esc(m.sector)}</td><td class="n mono">${m.n}</td><td class="n mono">${num(m.pe)}</td><td class="n mono">${num(m.pb)}</td><td class="n mono">${sg(m.roe)}</td><td class="n mono">${sg(m.sales_yoy)}</td><td class="n mono">${sg(m.profit_yoy)}</td><td class="n mono">${sg(m.margin)}</td></tr>`).join('');
+}
+async function load(){
+  try{
+    const r=await fetch('/fundamentals');if(!r.ok)throw new Error('HTTP '+r.status);D=await r.json();
+    const at=D.made_at_utc?new Date(D.made_at_utc):null,old=at&&(Date.now()-at)/864e5>10;
+    $('#note').innerHTML=(at?`Nifty 200 results and ratios from Yahoo, collected ${esc(at.toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}))} IST, ${D.got} of ${D.asked} stocks. Updated every Saturday.`:'No data file yet.')+' For reading only: it does not start, stop or size any trade.'+(old?' <span class="down">This file is over 10 days old.</span>':'')+(D.last_error?` <span class="down">Last refresh failed: ${esc(D.last_error)}</span>`:'');
+    $('#bar').innerHTML=['all','value','growth','quality','weak','held'].map(f=>`<button data-f="${f}"></button>`).join('')+'<select id="sec"><option value="">All sectors</option>'+Object.keys(D.sectors).map(s=>`<option>${esc(s)}</option>`).join('')+'</select><input id="q" placeholder="Find a stock">';
+    $('#bar').onclick=e=>{if(e.target.dataset.f){F=e.target.dataset.f;draw();}};
+    $('#sec').onchange=e=>{SEC=e.target.value;draw();};$('#q').oninput=e=>{Q=e.target.value.trim().toUpperCase();draw();};
+    draw();
+  }catch(e){$('#note').textContent='Could not load: '+e.message;return;}
+  try{const p=await(await fetch('/real-open-positions')).json();if(!p.open_real_positions)return;  // no answer: the Held count stays "…"
+    HELD=new Set(p.open_real_positions.map(x=>String(x.symbol||'').replace(/\.NS$/,'')));draw();}catch(e){}
+}
+load();
+</script>
+</body>
+</html>

@@ -19,7 +19,7 @@ import main
 
 DESCRIPTOR = {
     "kind": "option", "underlying": "NIFTY", "right": "call", "strike": 24500.0,
-    "expiry": "2026-10-27", "expiry_class": "monthly",
+    "expiry": "2099-10-27", "expiry_class": "monthly",
     "kotak_trading_symbol": "NIFTY26OCT24500CE", "lot_size": 75,
 }
 UNIVERSE_KEY = ("nse_fo", "12345")

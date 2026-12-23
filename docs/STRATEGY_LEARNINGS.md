@@ -3321,3 +3321,81 @@ a few spreads; a stop inside the bid/ask band turns a 15-hour setup into a 2-min
 - Three of them run on paper (rolls 186-188) to collect real quotes. No GTT suggestion comes from them before 30 paper trades and the View 6 viability rule.
 - Profit-booking / exit takeaway: fixed targets did not rescue a random-direction option buy; wide stops (30-40%) with a 2R target did least badly, tight stops
   only added costs. The edge has to come from the direction signal, not from the order type.
+
+## 2026-12-22 IST: a tightened stop must reach Kotak (B-2097)
+BANKINDIA news short: strategy stop 160.84, Kotak stop stuck at 165.17 for 3 h, because an old T1 delivery flag blocked
+every stop move without a log line. MAHABANK short (85 @84.72) got its tighter stop (84.93) about 9 min after entry and
+closed there: -Rs17.85 before charges; at the first stop (87.27) it would have been about -Rs217.
+Profit-booking / exit takeaway: a trail only limits a loss once the broker holds it; send it in the same pass and only ever tighten.
+
+### 2026-12-22 IST: books 1-12 re-check, what is left to wire (B-2106)
+- Books 7-12 intraday cells (1m/5m/15m) with both halves n >= 50 and PFnet > 1 pooled, in-sample and out-of-sample: 1,178 at 0.10% cost, 302 at 0.20%, 0 at 0.35%. The whole intraday edge is a cost assumption, so slippage decides it.
+- Only 15m shorts keep a margin at 0.20%: chan2_vr_regime vr 1.34, afml_ffd revert 1.20, ltcm_relval converge 1.17. Long swing cells (1h/4h/1d) hold at 0.8% too and are already wired.
+- Profit-booking / exit takeaway: on these shorts the 4-ATR stop with a 1R target (or ATR trail) earns the most per trade (0.34-0.40% gross). Slippage above about 0.35% round trip wipes out the edge at any stop width.
+
+### 2026-12-22 IST: the three 15m short families fail on the Nifty 200 (B-2106 replay)
+- Real main.py / book functions on stored 15m bars, 21-Sep to 22-Dec 11:30 IST, 5 stop widths x 11 exits x 2 params per family. Nifty 200 PFnet at 0.20% cost: chan2_vr_regime 0.47, afml_ffd 0.55, ltcm_relval 0.68; the Nifty 250 list is the same within 0.02. Gross per trade is about zero, so cost is not the reason.
+- The same code on the full market reproduces the original result (gross 0.37% vs 0.39% a trade). Split by turnover, stocks under Rs 1 crore a day earn 0.77-0.91% gross; stocks above Rs 10 crore earn about nothing or lose.
+- Likely cause, not proven: bid-ask bounce in thin stocks, which bar data shows as profit and a real order cannot collect.
+- Lesson: a full-market PFnet says nothing about the list the bot trades. Check a mean-reversion cell by turnover group before wiring it.
+- Profit-booking / exit takeaway: no stop or exit in the grid rescues an entry with zero gross edge.
+
+## 2026-12-22 View 5 news daily learning (daily review)
+- Three real news shorts lost Rs16.98 before charges; BANKINDIA was shorted on another bank's news because its stored short name is "Bank of" (B-2112).
+- MAHABANK fell 3.95% on the day, yet the 85-share short was stopped at 84.93 nine minutes after the stop was tightened from 87.27; it closed at 84.37.
+- Index paper cells with PFnet 1.01-1.15 lost all 38 trades on one falling day (B-2113). One day proves nothing about the cells, but the clean sweep needs a check.
+- Profit-booking / exit takeaway: a news short can be right on direction and still lose when the stop is pulled to breakeven at once; test a wider first trail in a replay, never from one day.
+
+### 2026-12-22 IST: news name matching fixed (B-2112)
+- A short name that begins another company's name ("Bank of", "Oil India") trades the wrong stock. A match now counts only outside every other listed company's name.
+- Lesson: test a news matcher on headlines about the neighbours of a name, not only on its own.
+- Profit-booking / exit takeaway: the same matcher feeds the news exit, so a wrong match could also have closed a good position early.
+
+## 2026-12-22 B-2022 daily discovery run 4: open interest, put/call ratio, futures premium (F&O store 2021-2026), 50,050 cells
+- Daily signals known after the close, entry next open, 11 exits x 5 stop widths x 5 holds, both directions. Price path = adjusted cash bars, so futures basis and roll cost are not included.
+- HOLDS: stock futures OI down 10% in 5 days while the price falls, long (oi_washout_fut). PFnet 1.75 (stop 4 ATR, breakeven 0.5R, 10 days), n 3,865. The same fall without the OI drop scores 1.16, an OI drop at any price 1.26, so both parts are needed. Without its 10 best days 1.37; month-bootstrap 5% level 1.37. By year 4.14, 1.04, 2.76, 1.70, 1.50, 1.25: weakening, near flat in 2022.
+- FAILS its control: high put/call open interest, long, 1.93 against 1.96 for plain 5-day momentum.
+- Not usable: index futures premium sign (both signs win long), low put/call volume short (54 trades).
+- Lesson: compare every open-interest or option signal with a price-only signal of the same kind before calling it an edge.
+- Profit-booking / exit takeaway: the washout pays with a wide stop (4 ATR) and time; a tight stop or early trail gives part of it back (2.5 ATR with a 1R trail: 1.64).
+
+2026-12-22 B-2123 expiry check on the open-interest washout (docs/research/fno_oi_20261222_expiry.py)
+- Total futures OI falls when a monthly contract expires, so two thirds of the signals (2,569 of 3,865) have an expiry inside the 5-day window.
+- With an expiry in the window PFnet 1.90 (price-only control 1.60); without one 1.50 (control 1.14; 1.36 at 0.35% cost). The edge is not only expiry, but the headline 1.75 is helped by it.
+- Weak spots: no-expiry signals lost in 2025 (0.81); signals 6-10 trading days after expiry are flat (1.05, 267 trades).
+- Lesson: split every futures OI signal by days since the monthly expiry before trusting it.
+- Profit-booking / exit takeaway: exit unchanged (4 ATR stop, breakeven at 0.5R, 10 days); no separate exit was tuned for the two groups.
+
+2026-12-22 B-2123 built as a View 8 paper variant (oi_washout.py)
+- One open trade per stock: 2,209 trades, PFnet 1.76, against 1.75 when every repeat signal is taken, so repeats add trades but no edge.
+- Median 2 signals on a signal day, but up to 49 on one day after a market fall: losses can come together. This must be sized for before any real-money talk.
+- Yahoo can lack a third of the stocks' newest daily bar; the exchange F&O file holds the share close, so the signal can still be made.
+- Profit-booking / exit takeaway: exits are those tested (4 ATR stop, breakeven after a close 0.5R up, out on day 10); a contract roll keeps the profit so far and does not count the later contract's premium as gain.
+
+2026-12-22 Book ideas B-2128, B-2130 and B-2136 tested (daily bars, both directions, 11 exits x 5 stop widths)
+- B-2128 open interest at breakouts (Murphy): all four rules fail. The opposite holds: a first close under the 55-day low while futures OI falls 5% in 5 days is a buy, PFnet 1.99 at 0.10% cost, 650 trades, 0.337% a day, 98% of its cells above 1 in both halves; the same breakdown without the OI fall 1.15. Row B-2165.
+- B-2130 futures premium: buying a stock's discount and shorting its premium both lose. Shorting a 1% discount looks like 1.28 on share prices but the future is already sold about 1% cheap, so it is not a real edge. Index discount bought 3.02 on only 90 trades. Row B-2166.
+- B-2136 industry groups (O'Neil), 0.8% cost: fails. Leaders of the strongest groups 0.90 since 2024; middle groups do better, so the group rank adds nothing. The map is today's snapshot and delisted stocks are missing, which flatters the longs, and they still fail.
+- Lesson: stored share closes are split-adjusted, futures prices are not. Never divide one by the other without undoing the splits. The first B-2117 / B-2130 stock premium numbers were wrong for this reason and were redone (tags v2).
+- Lesson: falling open interest during a price fall is the common part of every open-interest edge found so far (B-2123, B-2165): longs giving up, not new shorts.
+- Profit-booking / exit takeaway: the 55-day breakdown bounce pays fast, 3 days with a 1.5 ATR stop and breakeven at 0.5R; the 20-day version needs 10 days and 4 ATR.
+
+2026-12-22 B-2165 built as a second View 8 paper variant (oi_washout.py, user "Yes")
+- Same engine as B-2123 with its own list, stop (1.5 ATR), 3-day exit and open trades, so both can hold one stock. The nightly list equals the research on 47 test days in two periods (Feb-Mar 2022, Nov-Dec 2026): 50 of 50 signals, none extra.
+- Expect quiet weeks and crowded days: 7 signals in the last 25 trading days, up to 33 on one day in Feb-2022. Without a monthly expiry in the window 2026 is only 1.01.
+- Profit-booking / exit takeaway: a short 3-day hold with breakeven at 0.5R earned more per day (0.337%) than the 10-day hold on a 20-day breakdown (0.159%).
+
+2026-12-22 B-2165 as shares: every stop and trail combination (user "Try out different SL variants too ... All permutations n combo")
+- 7,820 cells per signal: 17 stops (0.5-5 ATR, 2-10%), 23 trails (none, breakeven, ATR and % trails from entry or after 0.5R / 1R), 5 targets, 4 holds, 0.8% cost, 2021-2026.
+- 55-day breakdown + falling open interest: PFnet above 1 in 4,765 cells, both halves in 3,973; best 1.58 (5 ATR stop, 1.5R target, 10 days, 600 trades). 20-day: best 1.42. B-2123 washout: about 1.20.
+- By stop width (median PFnet): 0.5 ATR 0.71, 1 ATR 0.95, 1.5 ATR 1.19, 5 ATR 1.26; 2% 0.70, 4% 1.00, 6% 1.15, 10% 1.19.
+- Trails: a tight one from entry hurts (2% 0.83, 3% 0.90); the same trail armed after 1R costs nothing (1.10).
+- Account check at Rs43,611 free cash (1% risk of half, Rs4,720 minimum, 2-3 open trades, random choice on crowded days): the widest usable stop is about 4.6%. Cells above 1: 0 of 3,680 for the 55-day signal, 1 of 3,680 on every check for the 20-day signal, 0 for the washout. Not wired for real.
+- Lesson: pooled PFnet can come from a few crowded days (10 days hold 162 of 623 trades) that a small account cannot take in full. Check every real-money candidate on trades the account can size. The first suggestion (1.5 ATR, 1R, 5 days, 1.28) fell to 0.66 on that check.
+- Profit-booking / exit takeaway: this dip-buy needs a wide stop (6% or more) and about 10 days; arm any trail only after 0.5R to 1R of profit.
+
+2026-12-22 B-2168 what is not wired for real money (first list)
+- 11,358 unwired settings have PFnet above 1 with 50+ trades, but most repeat rules that are already wired. Only 31 share families have no wired version.
+- Lesson: one high number is not evidence. osc div_class 1d (3 ATR) shows 2.433 in one run and 0.958 in the run a day earlier; its neighbours lose. Compare a setting with its earlier run and its sibling stops before wiring.
+- Real size: 12 stocks carried a 2% risk setting from a September paper sweep; real size is now capped at 1% (B-2169, built, not deployed).
+- Profit-booking / exit takeaway: none new; choose exits after the main.py replay of each family.

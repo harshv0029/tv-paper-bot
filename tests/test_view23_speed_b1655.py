@@ -20,7 +20,11 @@ def _set_switch(on: bool):
         c.commit()
 
 
-def test_once_switch_matches_per_call_gate_both_switch_states():
+def test_once_switch_matches_per_call_gate_both_switch_states(tmp_path, monkeypatch):
+    # B-2086: two back-to-back gate reads must see the same stack row, so this test never shares a DB with a worker
+    # that is saving stack rows (conftest puts DB_PATH back afterwards).
+    monkeypatch.setattr(main, "DB_PATH", str(tmp_path / "own.db"))
+    main.init_db()
     tags = list(main._STRATEGY_TAG_TO_REGISTRY_NAME)[:300] + [None, "", "not_a_real_tag"]
     try:
         for on in (True, False):

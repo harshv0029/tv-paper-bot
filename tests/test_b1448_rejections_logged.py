@@ -55,6 +55,7 @@ def kotak(monkeypatch):
     monkeypatch.setattr(k, "_before_equity_open", lambda: False)
     monkeypatch.setattr(k, "_in_closing_session", lambda: False)
     monkeypatch.setattr(k, "_RECENT_SL_PLACED", {})
+    monkeypatch.setattr(main, "_PENDING_KOTAK_SENDS", [])  # B-2167: a send left queued by another test is written too
     monkeypatch.setattr(main, "sync_generic_tables_external", lambda **kw: None)
     monkeypatch.setattr(main.time, "sleep", lambda s: None)
     monkeypatch.setattr(k.time, "sleep", lambda s: None)

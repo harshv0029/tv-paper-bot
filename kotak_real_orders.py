@@ -573,6 +573,21 @@ def prod_match(row, product) -> bool:
     return rp is None or rp == prod_class(product)
 
 
+def close_client():
+    """B-2088 (22-Dec 09:27:39 IST, LAURUSLABS): the session for an order that CLOSES a position. A fresh login() first, as
+    always; when Kotak refuses that login ("too many request received") the shared read session (at most 10 min old) is used
+    instead of giving the exit up. Raises the login error when there is no usable shared session either."""
+    try:
+        return kotak_neo.login()
+    except Exception as e:  # noqa: BLE001
+        try:
+            client = kotak_neo.shared_login()
+        except Exception:  # noqa: BLE001
+            raise e from None
+        print(f"[REAL] B-2088 login refused for a closing order ({str(e)[:120]}); sending on the shared session")
+        return client
+
+
 @_records_send("entry", "real market BUY entry")
 def place_real_entry(kotak_trading_symbol: str, qty: int, ltp: float, product: str = "CNC") -> dict:
     """Places a REAL market BUY for `qty` shares via Kotak Neo, CNC, on
@@ -796,7 +811,7 @@ def place_real_short_cover(kotak_trading_symbol: str, qty: int, product: str = "
     switch - an unmanaged open short is more dangerous than covering it,
     doubly so given a short's open-ended loss potential."""
     try:
-        client = kotak_neo.login()
+        client = close_client()  # B-2088
     except Exception as e:
         return {"ok": False, "detail": f"login failed: {e}"}
 
@@ -849,7 +864,7 @@ def place_real_exit(kotak_trading_symbol: str, qty: int, product: str = "CNC") -
     position genuinely exists to close.
     """
     try:
-        client = kotak_neo.login()
+        client = close_client()  # B-2088
     except Exception as e:
         return {"ok": False, "detail": f"login failed: {e}"}
 
@@ -935,6 +950,27 @@ def cancel_existing_resting_sl(kotak_trading_symbol: str, product: str = None) -
         cancel_real_order(str(order_id))
         cancelled.append(str(order_id))
     return {"cancelled": cancelled, "detail": None}
+
+
+def mis_book_net(kotak_trading_symbol: str, entry_side: str = "B") -> int | None:
+    """B-1820 (equity mirror of B-1817): today's filled BUY qty minus filled SELL qty of one symbol's MIS orders, from
+    Kotak's order book. An MIS position starts flat every day, so this IS the open qty (short < 0). None when the book is
+    unreadable, or holds no filled `entry_side` order (then it does not explain the position, so it proves nothing): the
+    caller keeps its old behaviour. positions() can lag a fill by seconds
+    (a stop that just filled, or an entry just made); the order book does not."""
+    try:
+        rows = order_rows_from_report(_kotak_read("order_report"))
+        if rows is None:
+            return None
+        filled = {"B": 0.0, "S": 0.0}
+        for r in rows:
+            if r.get("trdSym") != kotak_trading_symbol or prod_class(r) != "MIS" or r.get("trnsTp") not in ("B", "S"):
+                continue
+            filled[r["trnsTp"]] += float(r.get("fldQty") or 0)
+        return int(round(filled["B"] - filled["S"])) if filled[entry_side] > 0 else None
+    except Exception as e:  # noqa: BLE001
+        print(f"[REAL] B-1820 book net unreadable for {kotak_trading_symbol}: {e}")
+        return None
 
 
 def cancel_all_open_sells(kotak_trading_symbol: str, exit_qty: int = 0, product: str = None) -> dict:

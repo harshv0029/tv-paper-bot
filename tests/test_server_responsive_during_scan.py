@@ -33,6 +33,17 @@ def test_http_answers_while_swing_scan_blocks():
     p = subprocess.Popen([sys.executable, "-c", script], cwd=ROOT, env=env,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
+        # B-2174: startup (import + table restore over the network, 28 s on 22-Dec) is not what this test measures.
+        # Wait for the port first; a blocked loop still accepts the TCP connection but never answers the request.
+        listening = False
+        boot_deadline = time.time() + 120
+        while time.time() < boot_deadline and p.poll() is None and not listening:
+            try:
+                socket.create_connection(("127.0.0.1", port), timeout=3).close()
+                listening = True
+            except OSError:
+                time.sleep(0.5)
+        assert listening, "server never started listening"
         ok = False
         deadline = time.time() + 30
         while time.time() < deadline and p.poll() is None:
