@@ -32,6 +32,7 @@ import unwired_rules as U  # noqa: E402
 BAR_HOURS = {**J.BAR_HOURS, "1w": 31.25}
 SOURCE = {"1w": "1d", "4h": "1h"}
 BAD_MOVE = 0.40
+INDICES = ("^NSEI", "^NSEBANK", "^BSESN", "NIFTY_FIN_SERVICE.NS")  # --universe index
 BUCKETS = ("all", "is", "oos", "fit", "t_low", "t_mid", "t_high")  # t_ = traded value a day: under Rs 1 crore, 1 to 10, over 10
 
 
@@ -56,7 +57,7 @@ def weekly(main, df):
 
 
 def frames(main, tf, syms, start, end, last_day):
-    d = mh.load(SOURCE.get(tf, tf), syms, start, end)
+    d = mh.load("idx1d" if syms and syms[0] in INDICES and SOURCE.get(tf, tf) == "1d" else SOURCE.get(tf, tf), syms, start, end)
     d = d.rename(columns={"o": "Open", "h": "High", "l": "Low", "c": "Close", "v": "Volume"})
     for s, g in d.groupby("sym", sort=True):
         df = g.set_index("ts")[["Open", "High", "Low", "Close", "Volume"]].dropna().sort_index()
@@ -87,7 +88,7 @@ def specs(main, setname, tf, families, grid):
     if setname == "unwired":
         for fam, var, p, hold in U.cells(tf, families):
             yield (lambda d, k, ex, a=(fam, var, tf, p, hold): U.tag(a[0], a[1], d, a[2], a[3], a[4], k, ex),
-                   lambda df, ref, a=(fam, p): U.precompute(df, tf, a[0], a[1], bench=ref["bench"], vix=ref["vix"], events=ref["events"],
+                   lambda df, ref, a=(fam, p): U.precompute(df, tf, a[0], a[1], bench=ref["bench"], vix=ref["vix"], events=ref["events"], breadth=ref["breadth"],
                                                                       tri_desc=main.tri_desc_signal_on_last_bar), hold)
         return
     B, fn = (book1012, main.book1012_precompute) if setname == "1012" else (book789, main.book789_precompute)
@@ -101,9 +102,12 @@ def specs(main, setname, tf, families, grid):
 
 
 def universe_and_refs(main, a):
-    syms = sorted(set(main._load_nse_universe_from_file() if a.universe == "full" else main.NSE_FULL_UNIVERSE))
+    if a.universe == "index":
+        syms = list(INDICES)
+    else:
+        syms = sorted(set(main._load_nse_universe_from_file() if a.universe == "full" else main.NSE_FULL_UNIVERSE))
     k, n = (int(x) for x in a.shard.split("/"))
-    syms = [s for s in syms if s.endswith(".NS")][:a.limit or None][k::n]
+    syms = [s for s in syms if s.endswith(".NS") or a.universe == "index"][:a.limit or None][k::n]
     src = SOURCE.get(a.tf, a.tf)
     ref = mh.load("idx1d" if src == "1d" else src, ["^NSEI", "^INDIAVIX"], a.start, a.end)
     ref = {s: g.set_index("ts")["c"].sort_index() for s, g in ref.groupby("sym")}
@@ -112,6 +116,15 @@ def universe_and_refs(main, a):
     if a.tf == "4h" and nifty is not None:
         nifty = J.to_4h(pd.DataFrame({k_: nifty for k_ in ("Open", "High", "Low", "Close", "Volume")}))["Close"]
     return syms, nifty, vix
+
+
+def breadth_of(main, a):
+    """% of the bot's own stocks above their 50 and 150-day mean, for --families breadth_ma (today's list: stocks that left the
+    index since are missing)."""
+    if "breadth_ma" not in a.families.split(",") or a.tf != "1d":
+        return None
+    d = mh.load("1d", sorted(s for s in main.NSE_FULL_UNIVERSE if s.endswith(".NS")), a.start, a.end)
+    return U._I.breadth_table(d.pivot(index="ts", columns="sym", values="c").sort_index())
 
 
 def exits_all(b, i, side, k, ex, hold):
@@ -167,18 +180,51 @@ def one_at_a_time(i, xi, sym):
     return np.sort(np.concatenate(taken)) if taken else np.zeros(0, int)
 
 
+def score(b, acc, name, hold, where, way, dirs, pairs, cost_pct, max_stop_pct):
+    """Adds every stop / exit cell of one rule to `acc`. where / way: signal bars in the joined table `b` and their side.
+    Returns the trades dropped for a bad print."""
+    badsum, cost, dropped = np.r_[0, np.cumsum(b["bad"])], cost_pct / 100.0, 0
+    for d, side in dirs:
+        i0 = where[way == side]
+        ep, atr = b["o"][i0 + 1], b["atr"][i0]
+        for k, ex in pairs:
+            i = i0[(ep > 0) & (atr > 0) & ((ep - k * atr > 0) | (side == -1))]
+            if not len(i):
+                continue
+            xi, px, e_px = exits_all(b, i, side, k, ex, hold)
+            t = one_at_a_time(i, xi, b["sym"][i])
+            i, xi, px, e_px = i[t], xi[t], px[t], e_px[t]
+            ok = badsum[xi + 1] == badsum[i]
+            dropped += int((~ok).sum())
+            i, xi, px, e_px = i[ok], xi[ok], px[ok], e_px[ok]
+            gross = side * (px / e_px - 1) if side == 1 else 1 - px / e_px
+            sp, tv, held = k * b["atr"][i] / e_px * 100, b["tv"][i], (xi - i).astype(float)
+            late, yr = b["late"][i + 1], b["year"][i + 1]
+            masks = {"all": np.ones(len(i), bool), "is": ~late, "oos": late, "fit": sp <= max_stop_pct, "t_low": ~(tv >= 1),
+                     "t_mid": (tv >= 1) & (tv < 10), "t_high": tv >= 10, **{f"y{y}": yr == y for y in np.unique(yr)}}
+            for bk, m in masks.items():
+                if m.any():
+                    g = gross[m]
+                    net = g - cost
+                    acc.setdefault(name(d, k, ex), {})[bk] = [int(m.sum()), float((net > 0).sum()), float(net[net > 0].sum()), float(net[net < 0].sum()),
+                                                              float(g[g > 0].sum()), float(g[g < 0].sum()), float(held[m].sum()), float(sp[m].sum()),
+                                                              float(max(net.max(), 0.0))]
+    return dropped
+
+
 def run_fast(main, a):
     """run() for --set unwired, all stocks at once."""
     pairs = [(k, ex) for k in book789.ATR_KS_EXT for ex in book789.EXITS_EXT] if a.grid == "ext" else \
         [(k, ex) for k in book789.ATR_KS for ex in book789.EXITS]
     syms, nifty, vix = universe_and_refs(main, a)
+    breadth = breadth_of(main, a)
     todo = list(specs(main, a.set, a.tf, a.families.split(",") if a.families else None, a.grid))
     dirs = [x for x in (("long", 1), ("short", -1)) if x[0] in a.dirs.split(",")]
     print(f"{a.set} {a.tf} (fast): {len(todo)} rules x {len(pairs)} stop/exit pairs, {len(syms)} stocks", flush=True)
     part, sigs, base, acc, dropped, used = {}, [[] for _ in todo], 0, {}, 0, 0
     for s, df, bad in frames(main, a.tf, syms, a.start, a.end, pd.Timestamp(a.end)):
         n, src = len(df), SOURCE.get(a.tf, a.tf)
-        r = {"events": (), "bench": aligned(nifty, df.index, a.tf), "bench_s": nifty, "vix": aligned(vix, df.index, a.tf) if src == "1d" else None}
+        r = {"events": (), "breadth": breadth, "bench": aligned(nifty, df.index, a.tf), "bench_s": nifty, "vix": aligned(vix, df.index, a.tf) if src == "1d" else None}
         tv = (df["Close"] * df["Volume"]).rolling(20).mean().to_numpy() * (6.25 / BAR_HOURS[a.tf]) / 1e7
         cols = {"o": df["Open"], "h": df["High"], "l": df["Low"], "c": df["Close"], "bad": bad, "tv": tv, "year": df.index.year,
                 "late": df.index >= pd.Timestamp(a.oos_from, tz=df.index.tz), "end": np.full(n, base + n - 1), "sym": np.full(n, used)}
@@ -196,34 +242,9 @@ def run_fast(main, a):
         base, used = base + n, used + 1
     b = {x: np.concatenate(v) for x, v in part.items()}
     b.update({"n" + x: -b[x] for x in "ohlc"})
-    badsum, cost = np.r_[0, np.cumsum(b["bad"])], a.cost / 100.0
     for (name, _fn, hold), sig in zip(todo, sigs):
         where, way = (np.concatenate([x[q] for x in sig]) for q in (0, 1)) if sig else (np.zeros(0, int),) * 2
-        for d, side in dirs:
-            i0 = where[way == side]
-            ep, atr = b["o"][i0 + 1], b["atr"][i0]
-            for k, ex in pairs:
-                i = i0[(ep > 0) & (atr > 0) & ((ep - k * atr > 0) | (side == -1))]
-                if not len(i):
-                    continue
-                xi, px, e_px = exits_all(b, i, side, k, ex, hold)
-                t = one_at_a_time(i, xi, b["sym"][i])
-                i, xi, px, e_px = i[t], xi[t], px[t], e_px[t]
-                ok = badsum[xi + 1] == badsum[i]
-                dropped += int((~ok).sum())
-                i, xi, px, e_px = i[ok], xi[ok], px[ok], e_px[ok]
-                gross = side * (px / e_px - 1) if side == 1 else 1 - px / e_px
-                sp, tv, held = k * b["atr"][i] / e_px * 100, b["tv"][i], (xi - i).astype(float)
-                late, yr = b["late"][i + 1], b["year"][i + 1]
-                masks = {"all": np.ones(len(i), bool), "is": ~late, "oos": late, "fit": sp <= a.max_stop_pct, "t_low": ~(tv >= 1),
-                         "t_mid": (tv >= 1) & (tv < 10), "t_high": tv >= 10, **{f"y{y}": yr == y for y in np.unique(yr)}}
-                for bk, m in masks.items():
-                    if m.any():
-                        g = gross[m]
-                        net = g - cost
-                        acc.setdefault(name(d, k, ex), {})[bk] = [int(m.sum()), float((net > 0).sum()), float(net[net > 0].sum()), float(net[net < 0].sum()),
-                                                                  float(g[g > 0].sum()), float(g[g < 0].sum()), float(held[m].sum()), float(sp[m].sum()),
-                                                                  float(max(net.max(), 0.0))]
+        dropped += score(b, acc, name, hold, where, way, dirs, pairs, a.cost, a.max_stop_pct)
     meta = {k_: v for k_, v in vars(a).items() if k_ not in ("merge", "out")}
     return {"meta": {**meta, "stocks_with_data": used, "bad_print_trades_dropped": dropped}, "acc": acc}
 
@@ -239,6 +260,7 @@ def run(main, a):
         [(k, ex) for k in book789.ATR_KS for ex in book789.EXITS]
     only = {x.strip() for x in open(a.tags) if x.strip()} if a.tags else None
     syms, nifty, vix = universe_and_refs(main, a)
+    breadth = breadth_of(main, a)
     src = SOURCE.get(a.tf, a.tf)
     cost, acc, used, dropped = a.cost / 100.0, {}, 0, 0
     todo = list(specs(main, a.set, a.tf, a.families.split(",") if a.families else None, a.grid))
@@ -262,7 +284,7 @@ def run(main, a):
             ups = [(pd.Series(bars["High"]).rolling(w).max().to_numpy() - bars["Close"]) / atr for w in (20, 60)]
             dns = [(bars["Close"] - pd.Series(bars["Low"]).rolling(w).min().to_numpy()) / atr for w in (20, 60)]
             when = pd.DatetimeIndex(df.index if df.index.tz is None else df.index.tz_convert("Asia/Kolkata").tz_localize(None)).as_unit("s").asi8
-        r = {"events": events.get(s, ()), "bench": aligned(nifty, df.index, a.tf), "bench_s": nifty, "vix": aligned(vix, df.index, a.tf) if src == "1d" else None}
+        r = {"events": events.get(s, ()), "breadth": breadth, "bench": aligned(nifty, df.index, a.tf), "bench_s": nifty, "vix": aligned(vix, df.index, a.tf) if src == "1d" else None}
         for name, pre_fn, hold in todo:
             pre = pre_fn(df, r)
             if a.min_turnover_cr:
@@ -334,7 +356,7 @@ def main_cli(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--set", choices=("unwired", "789", "1012"), default="unwired")
     ap.add_argument("--tf", choices=tuple(BAR_HOURS), default="1d")
-    ap.add_argument("--universe", choices=("full", "live"), default="full")
+    ap.add_argument("--universe", choices=("full", "live", "index"), default="full")
     ap.add_argument("--families", default="")
     ap.add_argument("--dirs", default="long,short")
     ap.add_argument("--grid", choices=("ext", "base"), default="ext")

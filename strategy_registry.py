@@ -3438,6 +3438,16 @@ def _extend_with_sweeps():
         REGISTRY.extend(_b2061.build())
     except Exception:
         pass
+    try:
+        import strategy_registry_b2168 as _b2168  # stored-data replays of 23-Dec-2026, best cell per rule (no real entry)
+        REGISTRY.extend(_b2168.build())
+    except Exception:
+        pass
+    try:
+        import strategy_registry_c20261223 as _c1223  # market ideas and spread pairs of 23-Dec-2026 (no real entry)
+        REGISTRY.extend(_c1223.build())
+    except Exception:
+        pass
 
 
 # B-2068 (live 22-Dec: peak 1,849 MB of 2,048): building these ~126,000 rows parses hundreds of result files, and the memory of

@@ -16,11 +16,13 @@ bar, values at bar t use bars <= t only), so stops and exits are the bot's own m
   officer_exit short / long   B-2164: trade at the first open after a CEO / MD / CFO / auditor exit (events file of
                            scripts/officer_exits_collect.py); below50=1 only if the close is under its 50-bar mean; long = control
   baseline every_bar       CONTROL, not a strategy: enter whenever flat (vix=20: only while VIX is 20 or more). A long rule is only worth something above this.
+  breadth_ma, murphy_brk, volcontrast, failreset   B-2133, B-2126, B-2141, B-2144: see book_ideas_rules.py
 Shorts of the two O'Neil rules are the same rule on reciprocal prices, as in the research."""
 import numpy as np
 import pandas as pd
 
 import book789 as _B
+import book_ideas_rules as _I
 
 HOLDS = {"chan_alexander": {"1d": (30,)}, "oneil_abnormal": {"1w": (12, 26), "1d": (20, 60)},
          "oneil_baseonbase": {"1w": (12, 26), "1d": (20, 60)},
@@ -28,7 +30,7 @@ HOLDS = {"chan_alexander": {"1d": (30,)}, "oneil_abnormal": {"1w": (12, 26), "1d
          "dow_swing": {"1w": (12,), "1d": (30,), "4h": (30,), "1h": (40,), "15m": (40,), "5m": (40,), "1m": (60,)},
          "officer_exit": {"1d": (1, 3, 5, 10, 20)},
          "baseline": {"1w": (12, 26), "1d": (30,)},
-         "lunar": {"15m": (25,), "5m": (75,), "1h": (6, 30), "1d": (3, 5)}}
+         "lunar": {"15m": (25,), "5m": (75,), "1h": (6, 30), "1d": (3, 5)}, **_I.HOLDS}
 PARAMS = {"chan_alexander": ("zigzag", [{"x": 0.1}, {"x": 0.2}, {"x": 0.1, "vix": 20}, {"x": 0.2, "vix": 20}]),
           "oneil_abnormal": ("strength", [{"px": 2}, {"px": 3}, {"px": 5}]),
           "oneil_baseonbase": ("breakout", [{}]), "lunar": ("full_new", [{}]),
@@ -36,7 +38,7 @@ PARAMS = {"chan_alexander": ("zigzag", [{"x": 0.1}, {"x": 0.2}, {"x": 0.1, "vix"
           "dow_swing": ("closes", [{"kind": k, "n": n} for k in ("fail", "nonfail1", "nonfail2") for n in (3, 5, 10)]),
           "officer_exit": ("open_after", [{"role": r, "below50": b, "side": d} for r in ("ceo", "md", "cfo", "auditor")
                                           for b in (0, 1) for d in ("short", "long")]),
-          "baseline": ("every_bar", [{"side": "long"}, {"side": "short"}, {"side": "long", "vix": 20}])}
+          "baseline": ("every_bar", [{"side": "long"}, {"side": "short"}, {"side": "long", "vix": 20}]), **_I.PARAMS}
 CFG = {"1d": dict(base=40, vol=50, ma=200, bob=(20, 80)), "1w": dict(base=8, vol=10, ma=40, bob=(4, 16))}
 VOL_MULT, DEPTH_MAX, BOB_MAX_GAIN, IDX_DOWN = 1.5, 0.35, 0.25, 0.003
 SYNODIC, NEW_MOON = 29.530588, pd.Timestamp("2000-01-06")
@@ -133,7 +135,7 @@ def dow_tops(c, n, kind):
     return out
 
 
-def precompute(df, tf, fam, p, bench=None, vix=None, tri_desc=None, events=None):
+def precompute(df, tf, fam, p, bench=None, vix=None, tri_desc=None, events=None, breadth=None):
     """df: Open/High/Low/Close/Volume, bar times as index. bench / vix: closes aligned to df.index (None = no trades for a
     rule that needs them, never a guess)."""
     h, lo, c, v = (df[x].to_numpy(float) for x in ("High", "Low", "Close", "Volume"))
@@ -162,6 +164,8 @@ def precompute(df, tf, fam, p, bench=None, vix=None, tri_desc=None, events=None)
         sig[:] = 1 if p["side"] == "long" else -1
     elif fam == "lunar":
         sig = lunar(df.index)
+    elif fam in _I.PARAMS:
+        sig = _I.signal(df, tf, fam, p, atr14(h, lo, c), breadth)
     elif fam == "consol":
         if tri_desc is None:
             raise ValueError("consol tri_desc needs the bot's own detector")

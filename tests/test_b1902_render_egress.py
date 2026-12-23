@@ -67,3 +67,11 @@ def test_middleware_counts_gzipped_bytes_and_health_reports(monkeypatch):
 def test_health_carries_render_egress():
     import inspect
     assert '"render_egress": _egress_summary()' in inspect.getsource(main.health)
+
+
+def test_pace_counts_only_the_time_since_the_counter_started(monkeypatch):
+    """The counter restarts with the app: 60 MB in 3 hours on the 22nd is about 14 GB a month, not 85 MB (22-Dec-2026)."""
+    _reset(monkeypatch)
+    main._EGRESS["since_ts"] = _ts(2026, 12, 22, 13)
+    main._egress_add("/x", 60 * 1048576, now=_ts(2026, 12, 22, 16))
+    assert 14000 < main._egress_summary(now=_ts(2026, 12, 22, 16))["month_pace_mb"] < 15500

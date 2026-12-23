@@ -32,5 +32,5 @@ def test_every_real_off_loop_target_takes_a_conn_first():
 
 def test_tick_still_runs_the_corporate_action_pass():
     src = inspect.getsource(main._scheduler_tick)
-    assert "asyncio.to_thread(_corporate_actions_daily)" in src
-    assert src.index("_corporate_actions_daily") < src.index("_market_open_event_check")
+    assert "asyncio.to_thread(_corporate_actions_step)" in src
+    assert src.index("_corporate_actions_step") < src.index("_market_open_event_check")

@@ -15,7 +15,7 @@ def test_new_count_is_not_capped_by_the_limit(monkeypatch, tmp_path):
     f = tmp_path / "seen.json"
     f.write_text(json.dumps({"seen": [{"key": f"sebi rule {i}", "seen_ist": f"2026-12-2{i % 3} 16:15"} for i in range(70)]}))
     monkeypatch.setattr(main, "MARKET_RULE_SEEN_FILE", str(f))
-    monkeypatch.setattr(news_signals, "rule_items", lambda: _items(75))
+    monkeypatch.setattr(news_signals, "rule_items", lambda **k: _items(75))
     d = main.market_rule_news_view()  # items 70-74 are unreviewed and sit past the default 60
     assert d["new_count"] == 5 and d["total"] == 75
     assert [i["key"] for i in d["items"] if i["new"]] == [f"sebi rule {i}" for i in range(70, 75)]
@@ -25,7 +25,7 @@ def test_new_count_is_not_capped_by_the_limit(monkeypatch, tmp_path):
 
 def test_missing_seen_file_means_everything_is_new(monkeypatch, tmp_path):
     monkeypatch.setattr(main, "MARKET_RULE_SEEN_FILE", str(tmp_path / "none.json"))
-    monkeypatch.setattr(news_signals, "rule_items", lambda: _items(80))
+    monkeypatch.setattr(news_signals, "rule_items", lambda **k: _items(80))
     d = main.market_rule_news_view()
     assert d["new_count"] == d["total"] == 80 and d["seen_count"] == 0
 

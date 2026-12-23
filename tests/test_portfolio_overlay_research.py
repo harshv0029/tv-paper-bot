@@ -76,3 +76,27 @@ def test_collect_symbol_emits_aligned_mark_paths_only_when_asked():
         assert len(paths[k]) == len(rows)
         for row, (secs, closes) in zip(rows, paths[k]):
             assert secs[0] == row[0] and secs[-1] == row[1] and len(secs) == len(closes)
+
+
+def test_b2186_a_full_book_does_not_prefer_trades_that_end_early():
+    """Same-moment entries used to be sorted by exit time, so a capped book took the quick stop-outs."""
+    import portfolio_overlay_research as po
+    tr = []
+    for day in range(200):
+        t0 = day * 86400 * 40
+        for k in range(20):
+            win = k % 2 == 0
+            tr.append([t0, t0 + 86400 * (30 if win else 1), 0.05 if win else -0.05, 0.05, 1, 100.0, 1e7, "x", f"S{k}.NS"])
+    res = po.simulate_portfolio(po.entry_order(tr), K=5, risk=0.001)
+    share = sum(t[2] > 0 for t in res["taken"]) / len(res["taken"])
+    assert len(res["taken"]) >= 1000 and 0.45 < share < 0.55
+    assert po.entry_order(list(reversed(tr))) == po.entry_order(tr)
+
+
+def test_b2186_index_gate_reads_the_day_before_the_entry():
+    import pandas as pd
+
+    import portfolio_overlay_research as po
+    s = pd.Series([True, False], index=pd.to_datetime(["2026-01-05", "2026-01-06"]))
+    f = po.make_regime_fn(s)
+    assert f(pd.Timestamp("2026-01-06 09:15").timestamp()) is True and f(pd.Timestamp("2026-01-07").timestamp()) is False

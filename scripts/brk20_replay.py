@@ -132,6 +132,20 @@ def agg_metrics(a):
 
 
 # ------------------------------------------------------------------ replay (calls the real main.py fns)
+def entry_possible(m, df, direction, rr):
+    """Per bar: can main.brk20_min_rr_entry_signal(bars up to k, entry_price = next open) fire at all? Two of its own conditions,
+    computed for the whole series at once: the close is beyond the prior 20-bar extreme, and the next open still leaves room to
+    the prior 60-bar extreme. Bars that fail either are skipped, which gives the same trades about 20 times faster."""
+    c, o = df["Close"].astype(float), df["Open"].astype(float)
+    if direction == "long":
+        brk = c > df["High"].astype(float).shift(1).rolling(m.BRK20_LOOKBACK_BARS).max()
+        room = df["High"].astype(float).shift(1).rolling(m.BRK20_ROOM_LOOKBACK_BARS).max() - o.shift(-1)
+    else:
+        brk = c < df["Low"].astype(float).shift(1).rolling(m.BRK20_LOOKBACK_BARS).min()
+        room = o.shift(-1) - df["Low"].astype(float).shift(1).rolling(m.BRK20_ROOM_LOOKBACK_BARS).min()
+    return (brk & (room > 0)).to_numpy() if rr > 0 else brk.to_numpy()
+
+
 def replay_symbol(m, df, direction, atr, rr, be, cost, band_cap="off"):
     """One symbol, one cell. Returns trade dicts {gross, net, held, reason}.
     band_cap (B-1417, scripts/swing_bandcap.py): "off" = unchanged; "live" = the resting stop Kotak holds (the frozen
@@ -148,8 +162,12 @@ def replay_symbol(m, df, direction, atr, rr, be, cost, band_cap="off"):
     band = bc.normalize_mode(band_cap) != "off"
     if band:
         lows, highs, prevc = df["Low"].to_numpy(float), df["High"].to_numpy(float), bc.prev_session_close(df)
+    fires = entry_possible(m, df, direction, rr)
+    text = df.assign(Date=dates)  # dates as text once, not again on every bar
     out, pos = [], None
     for k in range(MIN_BARS - 1, n):
+        if pos is None and not fires[k]:  # the real entry function returns None here: skip the call
+            continue
         sub = df.iloc[:k + 1]
         if pos is not None and band and k == pos["idx"]:
             bc.reset_trail()  # B-1485: trail state is per trade (no effect on the plain live mode)
@@ -161,7 +179,9 @@ def replay_symbol(m, df, direction, atr, rr, be, cost, band_cap="off"):
                 out.append({"gross": g, "net": g - cost, "held": k - pos["idx"] + 1, "reason": hit[1]})
                 pos = None
         if pos is not None:
-            reason, px = m.brk20_min_rr_exit_reason(sub, pos["day"], pos["ep"], pos["stop0"], direction, be)
+            # the exit function reads the last BRK20_CALC_WINDOW bars and the bars since the entry: hand it just those
+            recent = text.iloc[max(0, min(pos["idx"], k + 1 - m.BRK20_CALC_WINDOW)):k + 1]
+            reason, px = m.brk20_min_rr_exit_reason(recent, pos["day"], pos["ep"], pos["stop0"], direction, be)
             if reason:
                 g = sgn * (px - pos["ep"]) / pos["ep"]
                 out.append({"gross": g, "net": g - cost, "held": k - pos["idx"] + 1, "reason": reason})

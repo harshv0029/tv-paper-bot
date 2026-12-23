@@ -93,6 +93,7 @@ import hashlib
 import functools
 import json
 import corporate_actions  # B-1765
+import zigzag_vix_paper as _zzp  # B-2168: PAPER ONLY rule, own table, no order path
 import book789  # B-1886: books 7/8/9 strategy families (UNWIRED research ports)
 book789_precompute, book789_stop, book789_exit_reason = book789.precompute, book789.stop_price, book789.exit_reason
 import book1012  # B-1893: books 10/11/12 strategy families (UNWIRED research ports)
@@ -310,7 +311,9 @@ def _egress_summary(now: float = None) -> dict:
     t = dt.datetime.utcfromtimestamp(now if now is not None else time.time()) + dt.timedelta(hours=5, minutes=30)
     month_mb = _EGRESS["month_bytes"] / 1048576.0
     days_in_month = calendar.monthrange(t.year, t.month)[1]
-    elapsed_days = max((t.day - 1) + (t.hour * 60 + t.minute) / 1440.0, 1 / 24.0)
+    # the counter starts again at every restart, so the pace is per day COUNTED, not per day of the month
+    counted = max(0.0, ((now if now is not None else time.time()) - _EGRESS["since_ts"]) / 86400.0)
+    elapsed_days = max(min((t.day - 1) + (t.hour * 60 + t.minute) / 1440.0, counted), 1 / 24.0)
     pace_mb = month_mb / elapsed_days * days_in_month
     level = "RED" if month_mb > _RENDER_EGRESS_BUDGET_MB else ("AMBER" if pace_mb > _RENDER_EGRESS_BUDGET_MB else "ok")
     top = sorted(_EGRESS["by_path"].items(), key=lambda kv: -kv[1])[:10]
@@ -1410,6 +1413,7 @@ def init_db():
             pass
         conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_fno_fut_paper ON fno_fut_paper_trades "
                      "(tag, src_engine, symbol, src_entry_ts)")
+        conn.execute(_zzp.DDL)  # B-2168: the zigzag VIX 20+ rule, PAPER ONLY (zigzag_vix_paper.py)
         # B-2023: MCX intraday / swing / multi-day PAPER trades (mcx_intraday.py). Upstash generic mirror + restore.
         conn.execute(
             """
@@ -18953,6 +18957,16 @@ def _recover_strategy_for_untracked_position(conn, kotak_trading_symbol: str, si
     ).fetchone()
     if row:
         return row["strategy"]
+    try:  # B-1584: the order log names the strategy of every confirmed entry and survives a lost real_trades row (git copy)
+        ev = conn.execute(
+            "SELECT detail FROM real_order_events WHERE kotak_trading_symbol = ? AND leg = ? AND event = 'confirmed' "
+            "AND detail LIKE '%signal from strategy %' ORDER BY ts DESC LIMIT 1",
+            (kotak_trading_symbol, "entry" if side == "B" else "short_entry")).fetchone()
+        m = re.search(r"signal from strategy (\S+)", str(ev[0])) if ev else None
+        if m:
+            return m.group(1)
+    except Exception:
+        pass
     # B-402: widen beyond real_trades - an open swing signal row names the
     # strategy even when the Kotak-side bookkeeping row is gone.
     try:
@@ -27512,7 +27526,132 @@ def _news_sector_block_reason(symbol: str, direction: str = "long", now_ts: floa
 _news_sweep_cursor = [0]
 
 
-def _news_note_actionable(symbol: str, stock: dict, now_ts: float) -> dict:
+# B-2187 (user 2026-12-23: "If one symbol is mentioned regularly in news, either positive or negative, then stop tracking that
+# after 2 continuous days of tracking and finding them in news. Stop for next 28 days"). A finding day = an NSE trading day
+# (IST) with a confirmed + confident finding on the symbol, either direction. Two finding days on consecutive trading days
+# pause the symbol from the next calendar day for NEWS_PAUSE_DAYS days: no new news trade, variant, added unit or real news
+# order, no sweep read, no news block of an entry. Open news trades keep their own exits. Sector news is untouched.
+# State = one news_signal_events row (kind 'finding') per symbol per finding day; the pause is worked out from those rows,
+# so a restart restores it with the table (Upstash mirror, never pruned). A day found during a pause counts for nothing.
+NEWS_PAUSE_DAYS = 28
+NEWS_PAUSE_HOLDING_EXITS = False      # False: bad news still closes a real holding of a paused symbol; True: it does not
+NEWS_PAUSE_RESTORE_WAIT_S = 3600.0    # after a start, no new news trade before the finding days are restored, this long at most
+_news_finding_noted: set = set()      # (day, symbol) already written by this process
+_news_pause_skips: set = set()        # (day, symbol) dropped trigger already logged by this process
+_news_pause_seeded = [False]
+
+
+def _news_ist_day(ts: float) -> str:
+    return (dt.datetime.utcfromtimestamp(float(ts)) + dt.timedelta(hours=5, minutes=30)).strftime("%Y-%m-%d")
+
+
+def _news_next_trading_day(day: str) -> str:
+    d = dt.date.fromisoformat(day)
+    for _ in range(15):
+        d += dt.timedelta(days=1)
+        if _nse_calendar_trading_day(d):
+            break
+    return d.isoformat()
+
+
+def _news_pause_windows(days) -> list:
+    """[(first paused day, last paused day)] from one symbol's finding days (ISO strings). Pure."""
+    out, prev, until = [], None, ""
+    for day in sorted(set(days)):
+        if day <= until:
+            continue  # found during a pause: not counted
+        if prev and _news_next_trading_day(prev) == day:
+            d = dt.date.fromisoformat(day)
+            until = (d + dt.timedelta(days=NEWS_PAUSE_DAYS)).isoformat()
+            out.append(((d + dt.timedelta(days=1)).isoformat(), until))
+            prev = None
+        else:
+            prev = day
+    return out
+
+
+def _news_pause_all(conn, day: str) -> dict:
+    """{symbol: last paused day (IST)} of every symbol paused on `day`."""
+    found = {}
+    for r in conn.execute("SELECT symbol, day FROM news_signal_events WHERE kind = 'finding'").fetchall():
+        found.setdefault(r[0], []).append(r[1])
+    out = {}
+    for sym, days in found.items():
+        if len(days) > 1:
+            out.update({sym: b for a, b in _news_pause_windows(days) if a <= day <= b})
+    return out
+
+
+def _news_paused(conn, symbol: str, now_ts: float):
+    """Why a NEW news trade on this symbol is not allowed now, or None. Never raises (None)."""
+    try:
+        if (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN and not _news_pause_seeded[0]
+                and now_ts - APP_PROCESS_STARTED_AT_EPOCH < NEWS_PAUSE_RESTORE_WAIT_S):
+            return "news history is still being restored after the start: a pause cannot be ruled out yet"
+        day = _news_ist_day(now_ts)
+        days = [r[0] for r in conn.execute("SELECT day FROM news_signal_events WHERE symbol = ? AND kind = 'finding'",
+                                           (symbol,)).fetchall()]
+        for a, b in _news_pause_windows(days) if len(days) > 1 else ():
+            if a <= day <= b:
+                return f"in the news 2 trading days in a row: no news trades until {b} (B-2187, {NEWS_PAUSE_DAYS} days)"
+    except Exception as e:  # noqa: BLE001
+        print(f"[NEWS PAUSE] {symbol}: check failed, not paused: {e}")
+    return None
+
+
+def _news_mark_finding(symbol: str, day: str, conn=None) -> None:
+    """One row for a trading day with a confirmed + confident finding. The stamp is fixed (09:15 IST of the day), so a row
+    written before the restore and its restored copy are the same row. Never raises."""
+    if (day, symbol) in _news_finding_noted or not _nse_calendar_trading_day(day):
+        return
+    try:
+        ts = (dt.datetime.strptime(day, "%Y-%m-%d") - dt.datetime(1970, 1, 1)).total_seconds() + (9 * 60 + 15) * 60 - 19800
+        sql = ("INSERT OR IGNORE INTO news_signal_events (ts, day, symbol, direction, kind, action, reason) "
+               "VALUES (?, ?, ?, 'any', 'finding', 'found', 'B-2187')")
+        if conn is not None:
+            conn.execute(sql, (ts, day, symbol))
+            conn.commit()
+        else:
+            with closing(get_db()) as c:
+                c.execute(sql, (ts, day, symbol))
+                c.commit()
+        _news_finding_noted.add((day, symbol))
+    except Exception as e:  # noqa: BLE001
+        print(f"[NEWS PAUSE] finding day {day} {symbol} not stored, the next read retries: {e}")
+
+
+def _news_pause_seed() -> int:
+    """Once per process, when the news tables are restored: past news trades, confirmed variants and confirmed verdicts are
+    past finding days (so symbols found on 22 and 23 Dec 2026 are paused from 24 Dec). Returns the days written."""
+    if _news_pause_seeded[0] or any(_fno_viab_restore_pending(t) for t in _NEWS_VIEW_TABLES):
+        return 0
+    with closing(get_db()) as conn:
+        days = {(_news_ist_day(r[1]), r[0]) for r in conn.execute(
+            "SELECT symbol, opened_ts FROM news_trades UNION SELECT symbol, opened_ts FROM news_paper_variants "
+            "WHERE tag NOT LIKE '%confident_solo%'").fetchall()}  # solo = one publisher, not a confirmed finding
+        days |= {(r[1], r[0]) for r in conn.execute(
+            "SELECT symbol, day FROM news_signal_events WHERE actionable = 1").fetchall()}
+        for day, sym in sorted(days):
+            _news_mark_finding(sym, day, conn)
+    _news_pause_seeded[0] = True
+    return len(days)
+
+
+def _news_log_paused_skip(conn, symbol: str, direction: str, why: str, now_ts: float) -> None:
+    """A confirmed news trade dropped by the pause: one skipped_news_paused row per symbol and day. Never raises."""
+    key = (_news_ist_day(now_ts), symbol)
+    if key in _news_pause_skips:
+        return
+    _news_pause_skips.add(key)
+    try:
+        _log_real_attempt(conn, symbol, "B" if direction == "long" else "S", "skipped_news_paused",
+                          strategy=NEWS_TRADE_TAGS[direction], detail=why)
+        conn.commit()
+    except Exception as e:  # noqa: BLE001
+        print(f"[NEWS PAUSE] {symbol} {direction} dropped ({why}); log failed: {e}")
+
+
+def _news_note_actionable(symbol: str, stock: dict, now_ts: float, conn=None) -> dict:
     """Records (or clears) the confirmed+confident finding for both directions of one stock. Returns {direction: conf}."""
     out = {}
     for direction in ("long", "short"):
@@ -27525,6 +27664,8 @@ def _news_note_actionable(symbol: str, stock: dict, now_ts: float) -> dict:
                           f"stock news score {stock.get('score')} - {str(c['headline'])[:110]}"}
         else:
             _NEWS_ACTIONABLE.pop((symbol, direction), None)
+    if out["long"]["actionable"] or out["short"]["actionable"]:
+        _news_mark_finding(symbol, _news_ist_day(now_ts), conn)  # B-2187
     return out
 
 
@@ -27694,6 +27835,7 @@ def _news_trades_step(conn, symbol: str, stock: dict, now_ts: float, ltp: float)
     sync_short_stop = False
     if not (ltp and ltp > 0):
         return acts
+    paused = _news_paused(conn, symbol, now_ts)  # B-2187: opens, re-opens and adds stop; every exit below still runs
     for direction in ("long", "short"):
         sign = 1.0 if direction == "long" else -1.0
         favour = news_signals.confirmation(stock, "short" if direction == "long" else "long")  # news FOR this direction
@@ -27702,7 +27844,9 @@ def _news_trades_step(conn, symbol: str, stock: dict, now_ts: float, ltp: float)
         row = conn.execute("SELECT * FROM news_trades WHERE symbol = ? AND direction = ? AND status = 'open'",
                            (symbol, direction)).fetchone()
         if row is None:
-            if favour["actionable"]:
+            if favour["actionable"] and paused:
+                _news_log_paused_skip(conn, symbol, direction, paused, now_ts)
+            elif favour["actionable"]:
                 stop = ltp * (1 - sign * NEWS_TRADE_STOP_PCT / 100.0)
                 conn.execute(
                     "INSERT INTO news_trades (symbol, direction, tag, opened_ts, entry_price, stop_price, open_reason, "
@@ -27715,7 +27859,7 @@ def _news_trades_step(conn, symbol: str, stock: dict, now_ts: float, ltp: float)
                 if _news_real_open(conn, symbol, direction, ltp, round(stop, 2), now_ts):  # B-1543
                     acts.append((symbol, direction, "real_open"))
             continue
-        if (row["mode"] == "paper" and favour["actionable"]  # B-1552: shorts re-base too
+        if (not paused and row["mode"] == "paper" and favour["actionable"]  # B-1552: shorts re-base too
                 and _news_opened_outside_session(row["opened_ts"])
                 and _news_late_entry_ok(conn, symbol, direction, ltp, stock)):  # B-1551
             # B-1546 (user 2026-11-11 IST: "Get the Lenskart on real money trade if the confidence is still high"): a
@@ -27738,7 +27882,7 @@ def _news_trades_step(conn, symbol: str, stock: dict, now_ts: float, ltp: float)
             if _news_real_open(conn, symbol, direction, ltp, round(stop, 2), now_ts):
                 acts.append((symbol, direction, "real_open"))
             continue
-        if (direction == "long" and row["mode"] == "paper" and symbol in NEWS_REAL_RETRY_ONCE and favour["actionable"]
+        if (not paused and direction == "long" and row["mode"] == "paper" and symbol in NEWS_REAL_RETRY_ONCE and favour["actionable"]
                 and NEWS_REAL_RETRY_MARK not in (row["open_reason"] or "")
                 and _news_late_entry_ok(conn, symbol, direction, ltp, stock)):  # B-1551: only while reacting NOW
             # B-1550 (user 2026-11-11 IST: "Yes retry. Only if the confidence of trade entry is good enough"): a ONE-TIME
@@ -27792,7 +27936,7 @@ def _news_trades_step(conn, symbol: str, stock: dict, now_ts: float, ltp: float)
             conn.commit()  # B-2091: Kotak calls follow; never hold the write lock through them
             if _news_real_close(conn, symbol, direction, why):  # B-1543
                 acts.append((symbol, direction, "real_close"))
-        elif (favour["actionable"] and len(favour["publishers"]) > int(row["publishers_n"] or 0)
+        elif (not paused and favour["actionable"] and len(favour["publishers"]) > int(row["publishers_n"] or 0)
               and int(row["units"]) < NEWS_TRADE_MAX_UNITS):
             units = int(row["units"])
             avg = (float(row["entry_price"]) * units + ltp) / (units + 1)
@@ -27872,6 +28016,7 @@ def _news_variants_step(conn, symbol: str, stock: dict, now_ts: float, ltp: floa
         if not (ltp and ltp > 0):
             return acts
         react_cache = {}
+        paused = _news_paused(conn, symbol, now_ts)  # B-2187: no new variant; open ones keep their exits
         for direction in ("long", "short"):
             sign = 1.0 if direction == "long" else -1.0
             favour = news_signals.confirmation(stock, "short" if direction == "long" else "long")
@@ -27881,6 +28026,8 @@ def _news_variants_step(conn, symbol: str, stock: dict, now_ts: float, ltp: floa
                 row = conn.execute("SELECT * FROM news_paper_variants WHERE tag = ? AND symbol = ? AND status = 'open'",
                                    (v["tag"], symbol)).fetchone()
                 if row is None:
+                    if paused:
+                        continue
                     gate = (favour["confident"] and len(favour["publishers"]) >= 1 if v["filter"] == "solo"
                             else favour["actionable"])  # B-1926 solo: one trusted publisher is enough
                     if gate and _news_var_entry_ok(v, favour, symbol, ltp, stock, react_cache):
@@ -27974,7 +28121,7 @@ def _news_exit_real_holdings(conn, now_ts: float) -> list:
             continue
         for r in rows:
             sym = r["symbol"]
-            reason = _news_blocks_entry(sym, direction)
+            reason = _news_blocks_entry(sym, direction, respect_pause=NEWS_PAUSE_HOLDING_EXITS)  # B-2187
             if not reason:
                 continue
             if conn.execute("SELECT 1 FROM news_signal_events WHERE day = ? AND symbol = ? AND direction = ? AND "
@@ -28204,6 +28351,20 @@ def _news_trade_stats(rows: list) -> dict:
             "total_pnl_pct": round(sum(float(r["pnl_pct"]) for r in closed), 2) if closed else None}
 
 
+def _news_sweep_skip(now_ts: float) -> set:
+    """B-2187: paused symbols the sweep does not read. A real holding is still read (its bad-news exit stays on)."""
+    try:
+        with closing(get_db()) as conn:
+            skip = set(_news_pause_all(conn, _news_ist_day(now_ts)))
+            if skip and not NEWS_PAUSE_HOLDING_EXITS:
+                for table, *_ in _NEWS_EXIT_ENGINES:
+                    skip -= {r[0] for r in conn.execute(f"SELECT symbol FROM {table}").fetchall()}
+            return skip
+    except Exception as e:  # noqa: BLE001
+        print(f"[NEWS PAUSE] sweep list not read, nothing skipped: {e}")
+        return set()
+
+
 def _news_sweep_watchlist(now_ts: float, symbols=None) -> int:
     """24x7 sweep (user 2026-11-10 "it should be working 24x7"): reads stock news for the next NEWS_SWEEP_PER_PASS
     watchlist symbols so a confirmed event is already known BEFORE a trigger fires. Reads only; never raises."""
@@ -28211,9 +28372,12 @@ def _news_sweep_watchlist(now_ts: float, symbols=None) -> int:
     if not syms:
         return 0
     n = 0
+    skip = _news_sweep_skip(now_ts)  # B-2187
     for _ in range(min(NEWS_SWEEP_PER_PASS, len(syms))):
         sym = syms[_news_sweep_cursor[0] % len(syms)]
         _news_sweep_cursor[0] += 1
+        if sym in skip:
+            continue
         try:
             stock = news_signals.aggregate(news_signals.stock_items(sym))
             _news_note_actionable(sym, stock, now_ts)
@@ -28227,15 +28391,20 @@ def _news_sweep_watchlist(now_ts: float, symbols=None) -> int:
     return n
 
 
-def _news_blocks_entry(symbol: str, direction: str):
+def _news_blocks_entry(symbol: str, direction: str, respect_pause: bool = True):
     """LIVE rule (user 2026-11-10: "its entry exit should work only when live tick is available ... work only on
     confirmed and confident entry n exit"). Returns the reason when ALL hold: a confirmed+confident finding against
     this direction, no older than NEWS_ACTIONABLE_TTL_S, AND a live tick for the symbol. Anything else -> None
-    (entry proceeds). Memory-only lookup: never fetches, never blocks the order path, never raises."""
+    (entry proceeds). Never fetches, never blocks the order path, never raises. B-2187: a paused symbol's own news blocks
+    nothing (one DB read, only when there is such news); sector news still does."""
     try:
         hit = _NEWS_ACTIONABLE.get((symbol, direction))
         if not hit or time.time() - float(hit["ts"]) > NEWS_ACTIONABLE_TTL_S:
             hit = None
+        if hit and respect_pause:
+            with closing(get_db()) as conn:
+                if _news_paused(conn, symbol, time.time()):
+                    hit = None
         sec_reason = _news_sector_block_reason(symbol, direction) if not hit else None  # B-2028
         if not hit and not sec_reason:
             return None
@@ -28276,12 +28445,13 @@ def _news_monitor_candidates(conn, day: str, now_ts: float) -> list:
     have = {(r["symbol"], r["direction"], r["kind"]): r for r in conn.execute(
         "SELECT symbol, direction, kind, action, ts FROM news_signal_events WHERE day = ?", (day,)).fetchall()}
     day_start = now_ts - (now_ts + 19800) % 86400  # 00:00 IST as epoch
+    paused = _news_pause_all(conn, day)  # B-2187: a fired trigger on a paused symbol is not looked up
     out = []
     for r in conn.execute(
             "SELECT symbol, side, MAX(strategy) AS strategy, MAX(CASE WHEN kind = 'placed' THEN 1 ELSE 0 END) AS took "
             "FROM entry_funnel_events WHERE last_ts >= ? AND symbol != '' GROUP BY symbol, side", (day_start,)).fetchall():
         direction = "short" if str(r["side"] or "").lower().startswith("s") else "long"
-        if (r["symbol"], direction, "entry") not in have:
+        if (r["symbol"], direction, "entry") not in have and r["symbol"] not in paused:
             out.append((r["symbol"], direction, "entry", r["strategy"] or "", int(r["took"] or 0), None))
     for table, direction, cat in (("real_positions", "long", "buy"), ("real_positions_short", "short", "short"),
                                   ("real_positions_swing", "long", "swing"),
@@ -28311,7 +28481,7 @@ def _news_monitor_log(conn, cands: list, day: str, now_ts: float, ms: dict = Non
             else:
                 v = news_signals.exit_verdict(symbol, direction)
             st = v.get("stock") or {}
-            conf = _news_note_actionable(symbol, st, now_ts)[direction] if st else {"actionable": False}
+            conf = _news_note_actionable(symbol, st, now_ts, conn)[direction] if st else {"actionable": False}
             ltp = _news_live_ltp(symbol, now_ts)  # B-1545: tick_live means fresh and in session
             flags = (st.get("hard_pos") if direction == "short" else st.get("hard_neg")) or []
             head = flags[0][1] if flags else ((st.get("top") or [{}])[0].get("title") if st.get("top") else None)
@@ -28377,7 +28547,7 @@ def _news_open_trades_pass(now_ts: float) -> int:
         for r in conn.execute("SELECT DISTINCT symbol FROM news_trades WHERE status = 'open'").fetchall():
             try:
                 stock = news_signals.aggregate(news_signals.stock_items(r["symbol"]))
-                _news_note_actionable(r["symbol"], stock, now_ts)
+                _news_note_actionable(r["symbol"], stock, now_ts, conn)
                 _news_trades_step(conn, r["symbol"], stock, now_ts, _news_live_ltp(r["symbol"], now_ts))  # B-1545
                 n += 1
             except Exception as e:
@@ -28405,6 +28575,8 @@ def _news_monitor_pass() -> dict:
     _NEWS_PASS_STATE.update(started_ts=time.time(), finished_ts=None, errors=errors)
     now = ist_now()
     now_ts, day = time.time(), now.strftime("%Y-%m-%d")
+    _news_pass_stage("pause_seed", _news_pause_seed, errors)  # B-2187
+    news_signals.warm_in_background("rules", news_signals.rule_items)  # B-1918: View 5's rule list is ready before it is opened
     out = {"open_trades": _news_pass_stage("open_trades", lambda: _news_open_trades_pass(now_ts), errors)}
     out["sector_blocks"] = _news_pass_stage(  # B-2028: before the log stage, so today's blocks are armed early
         "sector_blocks", lambda: _news_refresh_sector_blocks(news_signals.market_and_sector_scores(), now_ts), errors)
@@ -28514,7 +28686,8 @@ def news_monitor_view(days: int = 30):
         with closing(get_db()) as conn:
             cutoff = (ist_now() - dt.timedelta(days=max(1, min(int(days), 365)))).strftime("%Y-%m-%d")
             rows = [dict(r) for r in conn.execute(
-                "SELECT * FROM news_signal_events WHERE day >= ? ORDER BY ts DESC", (cutoff,)).fetchall()]
+                "SELECT * FROM news_signal_events WHERE day >= ? AND kind != 'finding' ORDER BY ts DESC", (cutoff,)).fetchall()]
+            paused = _news_pause_all(conn, ist_now().strftime("%Y-%m-%d"))  # B-2187
             trades = [dict(r) for r in conn.execute("SELECT * FROM news_trades ORDER BY opened_ts DESC LIMIT 300").fetchall()]
             try:  # B-1867 paper variants (a missing table never breaks View 5)
                 vtrades = [dict(r) for r in conn.execute(
@@ -28542,6 +28715,7 @@ def news_monitor_view(days: int = 30):
         for r in rows:
             r["ts_ist"] = (dt.datetime.utcfromtimestamp(float(r["ts"])) + dt.timedelta(hours=5, minutes=30)).strftime("%d-%b %H:%M")
         out = {"as_of_ist": ist_now().strftime("%Y-%m-%d %H:%M:%S IST"), "days": days, "stats": _news_monitor_stats(rows),
+               "paused": [{"symbol": s, "until": u} for s, u in sorted(paused.items())], "pause_days": NEWS_PAUSE_DAYS,  # B-2187
                "hydrated": not _pending, "restore_pending": _pending,  # B-1832: False = empty may only mean "not restored yet"
                "news_variant_stats": vstats, "news_variant_trades": vtrades[:300],  # B-1867
                "news_trades": trades, "news_trade_stats": {d: _news_trade_stats([t for t in trades if t["direction"] == d]) for d in ("long", "short")},
@@ -28598,7 +28772,7 @@ def market_rule_news_view(limit: int = 60):
     `seen_count` / `seen_last_ist` = the seen file this build ships (a review recorded after the deploy is not in it)."""
     import news_signals
     try:
-        every = news_signals.rule_items()
+        every = news_signals.rule_items(stale_ok=True)  # B-1918: the page never waits for the feeds once they were read
     except Exception as e:
         return {"error": str(e), "items": [], "new_count": 0}
     seen_rows = _market_rule_seen()
@@ -29502,6 +29676,7 @@ _GENERIC_MIRROR_TABLES = (
     "fno_ml_paper_trades",  # B-1801 View 7 (paper only)
     "fno_ml_viability",  # B-1801 View 7 slots
     "fno_fut_paper_trades",  # B-1930 Views 8/9 (paper only)
+    "zigzag_paper_trades",  # B-2168 (paper only)
     "mcx_intraday_paper_trades",  # B-2023 MCX intraday/swing paper twins (real legs live in real_fo_positions)
     "index_intraday_paper_trades",  # B-2043 NIFTY/SENSEX same-day paper twins (real legs live in real_fo_positions)
     "real_closed_trades",  # B-2036 closed real trades feeding updated_pfnet
@@ -31088,7 +31263,7 @@ def _real_daily_remaining_inr(conn) -> float:
 # real entry path (equity, F&O single-leg, F&O straddle) and both status
 # endpoints now call, so the number a human sees is exactly the number
 # gating trades.
-_day_open_capital_cache: dict = {"day": None, "value": None, "upstash_miss_day": None}
+_day_open_capital_cache: dict = {"day": None, "value": None, "upstash_miss_day": None, "saved": None}
 _DAY_OPEN_CAPITAL_REDIS_KEY = "tv_paper_bot:day_open_capital:v1"
 
 
@@ -31113,7 +31288,8 @@ def _day_open_capital_inr(conn) -> float:
         live = get_scheduler_capital_inr()
         if live and live > _day_open_capital_cache["value"]:
             _day_open_capital_cache["value"] = live
-            _persist_day_open_capital(today, live)
+        if _day_open_capital_cache.get("saved") != (today, _day_open_capital_cache["value"]):
+            _persist_day_open_capital(today, _day_open_capital_cache["value"])  # B-1963: a failed save is repeated
         return _day_open_capital_cache["value"]
 
     # B-1845 (2026-12-03): one Upstash read per IST day when it holds no value
@@ -31136,6 +31312,7 @@ def _day_open_capital_inr(conn) -> float:
                 if saved.get("day") == today and saved.get("value"):
                     _day_open_capital_cache["day"] = today
                     _day_open_capital_cache["value"] = float(saved["value"])
+                    _day_open_capital_cache["saved"] = (today, float(saved["value"]))
                     return _day_open_capital_cache["value"]  # ratchets up on the next call
             _day_open_capital_cache["upstash_miss_day"] = today
         except Exception as e:
@@ -31154,16 +31331,23 @@ def _day_open_capital_inr(conn) -> float:
 
 
 def _persist_day_open_capital(today: str, value: float) -> None:
+    """B-1963 (10-Dec-2026: the raised base Rs30,375 was gone after a restart, Rs30,163 came back): a save that Upstash refuses
+    or that times out is remembered as not saved and repeated, at most once a minute."""
     if UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN:
+        if time.time() < float(_day_open_capital_cache.get("save_retry_at") or 0):
+            return
+        _day_open_capital_cache["save_retry_at"] = time.time() + 60
         try:
             body = json.dumps({"day": today, "value": value}).encode("utf-8")
-            requests.post(
+            resp = requests.post(
                 _upstash_set_url(_DAY_OPEN_CAPITAL_REDIS_KEY),
                 headers={"Authorization": f"Bearer {UPSTASH_REDIS_REST_TOKEN}"},
                 data=body,
                 timeout=5,
             )
+            resp.raise_for_status()
             _upstash_meter(_DAY_OPEN_CAPITAL_REDIS_KEY, len(body), "set")  # B-1845
+            _day_open_capital_cache.update(saved=(today, value), save_retry_at=0.0)
         except Exception as e:
             print(f"[day_open_capital] sync failed (non-fatal): {e}")
 
@@ -34487,6 +34671,18 @@ def _ca_held_symbols(conn) -> dict:
     return out
 
 
+def _ca_real_symbols(conn) -> set:
+    """Base symbols held for real money (the real_* tables of _CA_TABLES)."""
+    out: set = set()
+    for tbl, *_rest in _CA_TABLES:
+        if tbl.startswith("real_"):
+            try:
+                out |= {_ca_base(r[0]) for r in conn.execute(f"SELECT symbol FROM {tbl}").fetchall()}
+            except Exception:  # noqa: BLE001 - a missing table must not stop the others
+                continue
+    return out
+
+
 def _ca_apply_one(conn, base: str, ex: str, factor: float, live: float) -> dict:
     """Scale every held row of `base` that was opened before `ex`. Returns {table: rows_changed}."""
     changed: dict = {}
@@ -34555,7 +34751,8 @@ def _apply_corporate_actions(conn, today=None, fetch=None, live_fn=None) -> dict
         summary["errors"].append(str(e)[:200])
         return summary
     floor = today - dt.timedelta(days=_CA_LOOKBACK_DAYS)
-    for base, since_s in sorted(held.items()):
+    real = _ca_real_symbols(conn)  # B-2189: real holdings first, the paper ones (hundreds) after them
+    for base, since_s in sorted(held.items(), key=lambda kv: (kv[0] not in real, kv[0])):
         try:
             since = floor if since_s >= "9999" else max(
                 floor, dt.datetime.strptime(since_s, "%Y-%m-%d").date() + dt.timedelta(days=1))
@@ -34617,6 +34814,32 @@ def _corporate_actions_daily(now=None) -> dict | None:
         print(f"[CORP-ACTION-ALERT] no corporate-action source answered for {s['unchecked']}; the price-gap guard "
               "still holds stop exits on bonus/split-sized gaps")
     return s
+
+
+CA_TICK_WAIT_S = 45  # B-2189: longest the scheduler tick waits for a corporate-action pass (real holdings come first)
+_ca_pass_lock = threading.Lock()
+_ca_pass_thread = None
+
+
+def _corporate_actions_step(wait_s: float | None = None) -> bool:
+    """B-2189 (2026-12-23): one source lookup per held symbol, paper ones included, held the whole tick for 1,231 s at 10:37 IST.
+    The pass now runs in its own thread, one at a time; the tick waits at most CA_TICK_WAIT_S and goes on. True = no pass is
+    still running. The price-gap guard (_ca_hold_suspected_gap) covers a stop read before its re-base."""
+    global _ca_pass_thread
+    with _ca_pass_lock:
+        t = _ca_pass_thread
+        started = t is None or not t.is_alive()
+        if started:
+            def _run():
+                try:
+                    _corporate_actions_daily()
+                except Exception as e:  # noqa: BLE001
+                    print(f"[B-1765] corporate-action pass failed (non-fatal; the gap guard still holds): {e}")
+            t = _ca_pass_thread = threading.Thread(target=_run, name="corp-actions", daemon=True)
+            t.start()
+    if started:  # a later tick does not wait again for the same pass
+        t.join(CA_TICK_WAIT_S if wait_s is None else wait_s)
+    return not t.is_alive()
 
 
 _ca_hold_logged: dict = {}
@@ -35447,6 +35670,10 @@ def _run_swing_scan_pass(conn):
             _run_pattern_cell_entries(conn, dfs, capital, today)
     except Exception as e:
         print(f"[PATTERN] entry pass failed (non-fatal): {e}")
+    try:  # B-2168: PAPER ONLY rule with its own table; reads the candles above, touches no swing or real row
+        _zzp.step(sys.modules[__name__], conn, dfs, today)
+    except Exception as e:
+        print(f"[ZIGZAG PAPER] pass failed (non-fatal): {e}")
     try:  # B-871: short-swing engine (exits first, then entries; a long swing entry made this scan wins the symbol)
         with _stage_rss('swing_short_1d'):
             _run_short_swing_pass(conn, dfs, capital, today, _done_syms)
@@ -40702,7 +40929,7 @@ async def _scheduler_tick():
             _git_tier_push_wake.set()
         try:  # B-1765: bonus/split re-base of held positions BEFORE anything reads a stop (08:30 IST on)
             # B-2173: takes no conn (opens its own); _real_off_loop passed one as `now` and the pass crashed every tick
-            await _timed_aw(asyncio.to_thread(_corporate_actions_daily), "_corporate_actions_daily")
+            await _timed_aw(asyncio.to_thread(_corporate_actions_step), "_corporate_actions_daily")
         except Exception as e:  # noqa: BLE001
             print(f"[B-1765] corporate-action pass failed (non-fatal; the gap guard still holds): {e}")
         try:  # B-1512: market-open event (protect every holding first, then replay market_closed triggers)
@@ -43453,6 +43680,16 @@ def _real_fund_flows() -> dict:
     return val
 
 
+def _kotak_mis_margin(raw):
+    """B-1672: money Kotak blocks for today's MIS positions = the *Mis*Prsnt fields of the last limits() answer (each is one
+    kind of MIS margin). None when there is no answer or none of the fields is above zero."""
+    try:
+        v = sum(float(x or 0) for k, x in (raw or {}).items() if "Mis" in k and k.endswith("Prsnt"))
+        return round(v, 2) if v > 0 else None
+    except (TypeError, ValueError, AttributeError):
+        return None
+
+
 def _capital_split(positions) -> dict:
     """B-1420 (View 4, read-only): free cash = scheduler_capital_inr (Kotak live free balance, the capital new positions
     are sized to) vs capital tied in open real positions (sum of entry price x qty over every active row: buy, short,
@@ -43472,7 +43709,11 @@ def _capital_split(positions) -> dict:
     total = round(free + tied, 2) if free is not None else None
     tied_pct = round(100 * tied / total, 2) if total else None
     # B-1658 (user 2026-11-21): value the open positions at the live price and compare with the money actually put in.
-    mkt, unpriced = 0.0, 0
+    # B-1672: an intraday (MIS) leg only blocks margin in Kotak's Net, so it is worth that margin plus its open profit; at full
+    # notional the account value read too high while it was open. Margin not in Kotak's answer = old value, flagged.
+    mis_legs = [p for p in positions or [] if str(p.get("category") or "") in ("buy", "short_sell")]
+    mis_margin = _kotak_mis_margin(_real_capital_cache.get("raw")) if mis_legs else None
+    mkt, unpriced = (mis_margin or 0.0), 0
     for p in positions or []:
         try:
             q, e = int(p["qty"]), float(p["entry_price"])
@@ -43481,6 +43722,9 @@ def _capital_split(positions) -> dict:
                 unpriced += 1
                 c = e
             c = float(c)
+            if mis_margin is not None and any(p is x for x in mis_legs):
+                mkt += (e - c) * q if p.get("category") == "short_sell" else (c - e) * q
+                continue
             mkt += (e * q + (e - c) * q) if "short" in str(p.get("category") or p.get("side") or "").lower() else c * q
         except (KeyError, TypeError, ValueError):
             pass
@@ -43496,7 +43740,8 @@ def _capital_split(positions) -> dict:
             "gain_vs_deposits_pct": round(100 * gain / net_dep, 2) if (gain is not None and net_dep) else None,
             # B-1673: a deposit missing from docs/real_fund_flows.json reads as profit (2026-11-23: Rs 5,443 shown, true
             # ~Rs 443). A gain above 10% of net deposits is unusual for this account, so flag it for a deposit check.
-            "gain_unverified": bool(gain is not None and net_dep and gain > 0.10 * net_dep),
+            "gain_unverified": bool(gain is not None and net_dep and (gain > 0.10 * net_dep or (mis_legs and mis_margin is None))),
+            "mis_margin_inr": mis_margin,  # B-1672
             "open_positions": len(positions or []),
             "free_cash_source": "kotak_neo_real_account" if free is not None else "not_yet_fetched",
             "free_cash_fetched_at_utc": _real_capital_cache.get("fetched_at") or None}
@@ -45261,6 +45506,28 @@ def _swing_is_trailing_tag(strategy) -> bool:
     return strategy in SWING_TRAILING_STOP_TAGS or strategy in GAP_AND_GO_EXITFAMILY_LIVE_CELLS
 
 
+def _swing_last_trailed_level(conn, symbol: str, entry_day):
+    """B-2186 (ZYDUSLIFE 22/23-Dec-2026: back at Rs1,200.40 / Rs1,204.20 at the open, last night's stop was Rs1,271.60): the
+    last level the bot's own trail raised THIS position's resting stop to, from the order log. Only 'trailed' rows count (a
+    band-floor placement is not a trail). None after a newer entry or close of the symbol, before the entry day, or when a
+    bonus / split was applied since. No network. Never raises."""
+    try:
+        since = (dt.datetime.strptime(str(entry_day)[:10], "%Y-%m-%d") - dt.datetime(1970, 1, 1)).total_seconds() - 19800
+        for ts, leg, event, state in conn.execute(
+                "SELECT ts, leg, event, new_state FROM real_order_events WHERE symbol = ? AND ts >= ? AND "
+                "((leg IN ('entry', 'exit', 'sl') AND event IN ('confirmed', 'filled', 'closed_per_kotak')) OR "
+                "(leg = 'sl' AND event = 'trailed')) ORDER BY ts DESC LIMIT 1", (symbol, since)).fetchall():
+            m = re.search(r"trigger Rs([0-9.]+)", str(state or ""))
+            if event != "trailed" or not m:
+                return None
+            if conn.execute("SELECT 1 FROM corporate_action_applied WHERE symbol = ? AND applied_at >= ?", (symbol, ts)).fetchone():
+                return None
+            return float(m.group(1).rstrip("."))
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
 def _swing_trail_floor(conn, symbol: str):
     """B-1438 (generalises B-1427's gap_and_go xroc floor): for a long swing position whose strategy TRAILS its stop,
     that strategy's current stop (_swing_strategy_stop_level off the row's running_max_close), so a resting SL re-placed
@@ -45268,8 +45535,10 @@ def _swing_trail_floor(conn, symbol: str):
     not at the row's stored initial stop. Raised by max() in _swing_stop_floored, so it only ever raises a stop.
     None (= previous behaviour) for a non-trailing tag, missing data, a trail not above the initial stop, or a trail at
     or above the reference price (min of the swing scan's last completed close and the live LTP; logged once a day).
-    With no reference price at all, a B-1427 exitfamily cell keeps its B-1427 level (its previous behaviour) and every
-    other tag keeps its stored stop. Never raises."""
+    With no reference price at all, a B-1427 exitfamily cell keeps its B-1427 level (its previous behaviour).
+    B-2186: the 09:14:55 IST open pass after a morning restart has no price yet (no tick, _SWING_LAST_CLOSE empty), so EVERY
+    other trailing tag lost its trail there. The last level the trail really rested at (_swing_last_trailed_level) is now
+    used then, and also when the stored peak is missing. Never above a known price. Never raises."""
     try:
         st = conn.execute("SELECT strategy, initial_stop_loss, atr_at_entry, running_max_close, entry_price, entry_day "
                           "FROM signal_state_swing WHERE symbol = ?", (symbol,)).fetchone()
@@ -45300,8 +45569,13 @@ def _swing_trail_floor(conn, symbol: str):
                     lvl = _news_trail_stop("long", st[4], st[1], float(pk[0]))
         except Exception:
             pass
+        rested = _swing_last_trailed_level(conn, symbol, st[5])  # B-2186
+        if rested is not None and not rested > float(st[1]):
+            rested = None
         if lvl is None or not lvl > float(st[1]):
-            return None
+            if rested is None:
+                return None
+            lvl = rested
         refs = [p for p in (_SWING_LAST_CLOSE.get(symbol), _swing_live_ltp(symbol)) if p and float(p) > 0]
         if _rule is not None:
             # B-1486: the replay rests the trail even when it sits above the previous close (a high-then-fade day) and
@@ -45311,8 +45585,9 @@ def _swing_trail_floor(conn, symbol: str):
             if _ltp_ref and float(_ltp_ref) > 0:
                 refs = [_ltp_ref]
         if not refs:
-            return lvl if cell is not None else None
+            return max(lvl, rested or 0.0) if cell is not None else rested
         ref = min(float(p) for p in refs)
+        lvl = max((x for x in (lvl, rested) if x is not None and x < ref), default=lvl)
         if lvl >= ref:
             day = ist_now().strftime("%Y-%m-%d")
             if _SWING_TRAIL_SKIP_LOGGED.get(symbol) != day:
@@ -46998,6 +47273,7 @@ _PAPER_ARCHIVE_KEYS = {
     "mcx_intraday_paper_trades": ("tag", "sig_bar_ts"),
     "index_intraday_paper_trades": ("tag", "sig_bar_ts"),
     "real_closed_trades": ("src_table", "opened_at", "kotak_trading_symbol"),
+    "zigzag_paper_trades": ("tag", "symbol", "signal_day"),  # B-2168
 }
 
 
@@ -48252,6 +48528,30 @@ def _queued_at_open_summary(conn, day: str) -> dict:
                                        "AND status IN ('dropped', 'expired')", (day,)).fetchall():
             k = str(outcome or "").split(":", 1)[0] or "unknown"
             out["drop_reasons"][k] = out["drop_reasons"].get(k, 0) + 1
+        # B-1915: the queue table can be empty after a restart (18 and 22-Dec-2026: 0 here, 30 and 3 in the order log).
+        # The order log keeps one row per finished trigger, so its count is used when it knows more.
+        since = (dt.datetime.strptime(day, "%Y-%m-%d") - dt.datetime(1970, 1, 1)).total_seconds() - 19800
+        log, seen = {}, set()
+        for sym, event, detail in conn.execute(
+                "SELECT symbol, event, detail FROM real_order_events WHERE ts >= ? AND ts < ? AND event IN "
+                "('queued_trigger_placed', 'queued_trigger_dropped', 'queued_trigger_expired')", (since, since + 86400)).fetchall():
+            m = re.search(r"\| (\w+) (\S+): (\w+)", str(detail or ""))
+            key = (sym, event) + ((m.group(1), m.group(2)) if m else (detail,))
+            if key in seen:
+                continue
+            seen.add(key)
+            log.setdefault(event[len("queued_trigger_"):], []).append(m)
+        if sum(len(v) for v in log.values()) > out["placed"] + out["dropped"] + out["expired"]:
+            out.update(placed=0, dropped=0, expired=0, by_engine={}, drop_reasons={}, source="order log")
+            for status, ms in log.items():
+                out[status] = len(ms)
+                for m in ms:
+                    eng = m.group(1) if m else "unknown"
+                    out["by_engine"].setdefault(eng, {}).setdefault(status, 0)
+                    out["by_engine"][eng][status] += 1
+                    if status != "placed":
+                        k = m.group(3) if m else "unknown"
+                        out["drop_reasons"][k] = out["drop_reasons"].get(k, 0) + 1
     except Exception as e:  # noqa: BLE001
         out["error"] = str(e)
     return out
@@ -48377,7 +48677,7 @@ def _open_protect_prearm() -> dict:
     except Exception as e:  # noqa: BLE001 - placements then log in on their own, slower but still protected
         print(f"[open_protect] pre-arm login failed (placements will log in themselves): {e}")
     try:  # B-1765: re-base stops for a bonus/split ex-date first (no-op when the 08:30 pass already did it)
-        _corporate_actions_daily()
+        _corporate_actions_step(wait_s=3)  # B-2189: never hold the 09:15 open protect behind a long source lookup
     except Exception as e:  # noqa: BLE001
         print(f"[open_protect] corporate-action pass failed: {e}")
     holdings = _kotak_holdings_open_by_trdsym()
@@ -53805,9 +54105,10 @@ def _fno_v6_reentry_cooldown_skip(conn, leg_key: str, tag: str, now_ts: float, k
 def _fno_v6_real_entry(conn, tag: str, variant: dict, cand: dict, why: str = "", now=None, now_ts=None):
     """Real mirror of one View 6 paper entry (see the block comment). Never raises; returns a status string."""
     try:
-        if not is_real_fo_trading_enabled():
-            return "real_fo_off"
         leg_key = FNO_V6_REAL_LEG_PREFIX + str(cand.get("contract"))
+        if not is_real_fo_trading_enabled():
+            _log_real_fo_attempt(conn, leg_key, "B", "skipped_real_fo_off", detail=f"real F&O switch is off; tag={tag}")  # B-1915
+            return "real_fo_off"
         now = now or ist_now()
         if _fno_v6_parked(tag):  # B-1833: parked family stays paper only, whatever the viability rule says
             _log_real_fo_attempt(conn, leg_key, "B", "skipped_parked", detail=f"B-1833 parked to paper; tag={tag}")
@@ -53870,6 +54171,12 @@ def _fno_v6_real_entry(conn, tag: str, variant: dict, cand: dict, why: str = "",
         return "placed" if placed else "not_placed"
     except Exception as e:  # noqa: BLE001
         print(f"[FNO_MOMO] real entry failed for {tag}: {str(e)[:200]}")
+        try:  # B-1915: a fired trigger is never dropped without a row
+            _log_real_fo_attempt(conn, FNO_V6_REAL_LEG_PREFIX + str(cand.get("contract")), "B", "error",
+                                 detail=f"entry step raised {type(e).__name__}: {str(e)[:200]}; tag={tag}")
+            conn.commit()
+        except Exception:  # noqa: BLE001
+            pass
         return "error"
 
 
@@ -57027,6 +57334,13 @@ def fno_fut_paper(view: int = 8, limit: int = 200):
             "oi_washout": _oiw.status() if view == 8 else None,  # B-2123: today's signal list
             "health": {k: (_ist(v) if k.endswith("_ts") else v) for k, v in _FNO_FUT_HEALTH.items()}}
 
+
+
+@app.get("/zigzag-paper")
+def zigzag_paper():
+    """B-2168: open and closed trades of the paper-only zigzag rule."""
+    with closing(get_db()) as conn:
+        return _zzp.report(conn)
 
 
 @app.get("/paper-archive-export/{name}")

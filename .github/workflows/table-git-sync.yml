@@ -91,6 +91,7 @@ jobs:
           mcx_intraday_paper_trades tag,sig_bar_ts
           index_intraday_paper_trades tag,sig_bar_ts
           real_closed_trades src_table,opened_at,kotak_trading_symbol
+          zigzag_paper_trades tag,symbol,signal_day
           EOF
       - name: Commit if changed
         run: |

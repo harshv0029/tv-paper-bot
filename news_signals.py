@@ -303,6 +303,29 @@ def _cached(key, loader):
     return val
 
 
+_warming: set = set()
+
+
+def warm_in_background(key, fn) -> bool:
+    """B-1918: refresh a cached feed on its own thread when it is missing or older than the cache time; one at a time per key."""
+    with _lock:
+        hit = _cache.get(key)
+        if key in _warming or (hit and time.time() - hit[0] < CACHE_TTL_SECONDS):
+            return False
+        _warming.add(key)
+
+    def run():
+        try:
+            fn()
+        except Exception as e:  # noqa: BLE001
+            print(f"[NEWS] background read of {key} failed: {e}")
+        finally:
+            with _lock:
+                _warming.discard(key)
+    threading.Thread(target=run, daemon=True, name=f"news-warm-{key}").start()
+    return True
+
+
 def market_items() -> list:
     def load():
         seen, out = set(), []
@@ -707,7 +730,7 @@ def rule_key(title: str) -> str:
     return re.sub(r"[^a-z0-9&+:]+", " ", t).strip()[:140]
 
 
-def rule_items(now: float = None) -> list:
+def rule_items(now: float = None, stale_ok: bool = False) -> list:
     """Exchange/regulator rule-change headlines from RULE_FEEDS plus the market feeds, newest first, at most
     RULE_MAX_AGE_DAYS old: [{"title", "key", "ts", "age_d", "source", "link", "topics"}]. Read-only, cached."""
     now = time.time() if now is None else now
@@ -721,9 +744,15 @@ def rule_items(now: float = None) -> list:
                     seen.add(k)
                     out.append(it)
         return out
-    raw = list(_cached("rules", load))
+    with _lock:
+        old = _cache.get("rules"), _cache.get("market")
+    if stale_ok and all(old):  # B-1918: an older copy answers at once, the feeds are read again behind it
+        warm_in_background("rules", rule_items)
+        raw, market = list(old[0][1]), list(old[1][1])
+    else:
+        raw, market = list(_cached("rules", load)), market_items()
     have = {rule_key(i["title"]) for i in raw}
-    raw += [i for i in market_items() if rule_key(i["title"]) not in have]
+    raw += [i for i in market if rule_key(i["title"]) not in have]
     out, keys = [], set()
     for it in raw:
         topics = rule_topics(it["title"])

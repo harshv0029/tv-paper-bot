@@ -48,4 +48,4 @@ def test_gain_unverified_flags_missing_deposit_b1673(monkeypatch):
     flows.update(net_deposited_inr=32000.0, last_date="2026-11-23")
     c = main._capital_split([])
     assert c["gain_vs_deposits_inr"] == 443.56 and c["gain_unverified"] is False
-    assert "check deposits" in pathlib.Path("static/trade-view4.html").read_text()
+    assert "not certain" in pathlib.Path("static/trade-view4.html").read_text()
