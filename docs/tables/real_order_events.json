@@ -180767,7 +180767,19 @@
    "prev_state": "none",
    "new_state": "resting BUY trigger Rs120.51",
    "detail": "reason: resting buy-stop placed so the open short is protected"
+  },
+  {
+   "id": 58694,
+   "ts": 1798002667.4958003,
+   "symbol": "BOSCHLTD.NS",
+   "kotak_trading_symbol": null,
+   "leg": "sl",
+   "event": "corporate_action_rebased",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "prices x0.2500, paper qty /0.2500",
+   "detail": "reason: B-1765 Bonus 3:1 (ex 2026-12-23, nse): stored entry/stop/trail re-based so the stop is not falsely breached | {\"changed\": {\"pending_open_triggers\": 2}, \"voided_paper_stop_exits\": 1, \"live\": 2965.0}"
   }
  ],
- "synced_at_utc": "2026-12-23T04:52:48Z"
+ "synced_at_utc": "2026-12-23T05:11:28Z"
 }
