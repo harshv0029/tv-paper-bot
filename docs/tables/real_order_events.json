@@ -180635,7 +180635,19 @@
    "prev_state": "short 11",
    "new_state": "no position, 11 @ Rs712.40",
    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 58683,
+   "ts": 1797998922.0114982,
+   "symbol": "MAHABANK.NS",
+   "kotak_trading_symbol": "MAHABANK-EQ",
+   "leg": "sl",
+   "event": "moved",
+   "order_id": "261223000077692",
+   "prev_state": "Rs91.16",
+   "new_state": "Rs88.50 (modified in place)",
+   "detail": "reason: trailing stop-loss tightened; same order modified, no gap without a stop (B-1737)"
   }
  ],
- "synced_at_utc": "2026-12-23T04:08:03Z"
+ "synced_at_utc": "2026-12-23T04:08:54Z"
 }
