@@ -180431,7 +180431,91 @@
    "prev_state": "sent to Kotak",
    "new_state": "rejected",
    "detail": "reason: resting SELL stop-loss to protect an open long/swing position; Kotak rejected it | Kotak rejRsn: RMS:Rule: Check circuit limit including square off order exceeds : Circuit breach, Order Price :1198.90,  Low Price Range:1200.50 High Price Range:1467.10  for entity account-*** across exchange acr"
+  },
+  {
+   "id": 58666,
+   "ts": 1797997506.8612056,
+   "symbol": "ABCAPITAL.NS",
+   "kotak_trading_symbol": "ABCAPITAL-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261223000014594",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs373.25",
+   "detail": "reason: 09:15 IST open protect-first pass: overnight holding had no resting stop-loss (the exchange cancels every resting order at 15:15 IST); placed at Rs373.25 (target stop Rs373.25)"
+  },
+  {
+   "id": 58667,
+   "ts": 1797997506.893074,
+   "symbol": "ICICIGI.NS",
+   "kotak_trading_symbol": "ICICIGI-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261223000014591",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs1614.30",
+   "detail": "reason: 09:15 IST open protect-first pass: overnight holding had no resting stop-loss (the exchange cancels every resting order at 15:15 IST); placed at Rs1614.30 (target stop Rs1614.30)"
+  },
+  {
+   "id": 58668,
+   "ts": 1797997506.9341753,
+   "symbol": "ZYDUSLIFE.NS",
+   "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261223000014763",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs1204.20",
+   "detail": "reason: 09:15 IST open protect-first pass: overnight holding had no resting stop-loss (the exchange cancels every resting order at 15:15 IST); placed at Rs1204.20 (target stop Rs1145.70); strategy stop Rs1145.70 is outside the day's price band, so the stop rests at the band floor Rs1204.20"
+  },
+  {
+   "id": 58669,
+   "ts": 1797997507.2721028,
+   "symbol": "ABCAPITAL.NS",
+   "kotak_trading_symbol": "ABCAPITAL-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261223000014594",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs373.25",
+   "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); a live SELL SL at Rs373.25 already covers the position (target stop Rs373.25), adopted, nothing placed"
+  },
+  {
+   "id": 58670,
+   "ts": 1797997507.3417518,
+   "symbol": "ICICIGI.NS",
+   "kotak_trading_symbol": "ICICIGI-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261223000014591",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs1614.30",
+   "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); a live SELL SL at Rs1614.30 already covers the position (target stop Rs1614.30), adopted, nothing placed"
+  },
+  {
+   "id": 58671,
+   "ts": 1797997507.3812466,
+   "symbol": "ZYDUSLIFE.NS",
+   "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261223000014763",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs1204.20",
+   "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); a live SELL SL at Rs1204.20 already covers the position (target stop Rs1145.70), adopted, nothing placed"
+  },
+  {
+   "id": 58672,
+   "ts": 1797997511.481369,
+   "symbol": "MARKET:NSE",
+   "kotak_trading_symbol": null,
+   "leg": "market",
+   "event": "market_open_event",
+   "order_id": null,
+   "prev_state": "closed",
+   "new_state": "open",
+   "detail": "reason: NSE market opened (calendar session window): protection pass, then queued-entry replay | {\"segment\": \"nse\", \"calendar_open\": true, \"ticks\": {\"open\": true, \"reason\": \"6 nse symbols printed new trades today within 120s\", \"symbols\": [\"KALYANKJIL.NS\", \"LODHA.NS\", \"MAZDOCK.NS\", \"MOTHERSON.NS\", \"NATIONALUM.NS\", \"ONGC.NS\"], \"count\": 6, \"segment\": \"nse\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 11.3}, \"replay\": {\"placed\": 0, \"dropped\": 0, \"requeued\": 0, \"considered\": 0}}"
   }
  ],
- "synced_at_utc": "2026-12-23T03:45:13Z"
+ "synced_at_utc": "2026-12-23T03:45:37Z"
 }
