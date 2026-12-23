@@ -33,6 +33,22 @@
    "symbol": "ICICIGI.NS"
   },
   {
+   "day": "2026-12-23",
+   "entry_order_id": "261223000046499",
+   "entry_price": 711.5,
+   "first_seen_day": "2026-12-23",
+   "is_short": 1,
+   "kotak_trading_symbol": "PREMIERENE-EQ",
+   "opened_at": 1797997980.597141,
+   "owner": "short",
+   "qty": 11,
+   "sl_trigger_price": 730.25,
+   "source": "position",
+   "stop_loss": null,
+   "strategy": "chan_kalman__band_mr__short__5m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2",
+   "symbol": "PREMIERENE.NS"
+  },
+  {
    "day": "2026-11-09",
    "entry_order_id": "261109000519865",
    "entry_price": 1207.5,
