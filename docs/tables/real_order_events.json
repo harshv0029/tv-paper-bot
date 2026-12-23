@@ -180743,7 +180743,19 @@
    "prev_state": null,
    "new_state": "no real short row in this app; no order sent",
    "detail": "reason: short paper exit: exited_short_stop_hit"
+  },
+  {
+   "id": 58692,
+   "ts": 1798001502.6471398,
+   "symbol": "IREDA.NS",
+   "kotak_trading_symbol": "IREDA-EQ",
+   "leg": "short_entry",
+   "event": "confirmed",
+   "order_id": "261223000184529",
+   "prev_state": "no position",
+   "new_state": "short 33 @ Rs119.50",
+   "detail": "reason: paper short entry signal from strategy chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2 passed the PFnet gate"
   }
  ],
- "synced_at_utc": "2026-12-23T04:49:10Z"
+ "synced_at_utc": "2026-12-23T04:51:50Z"
 }
