@@ -6,7 +6,7 @@
       "created_at": 1797843737.5674837,
       "label": "slots:[{\"name\":\"Slot 2\",\"enabled\":true,\"pf_min\":1.23,\"pf_max\":100.0,\"min_trades\":30,\"max_hold_hrs\":144.0},{\"name\":\"Slot 3\",\"enabled\":true,\"pf_min\":1.72,\"pf_max\":100.0,\"min_trades\":30,\"max_hold_hrs\":450.0},{\"name\":\"Slot 1\",\"enabled\":true,\"pf_min\":2.2,\"pf_max\":100.0,\"min_trades\":30,\"max_hold_hrs\":750.0},{\"name\":\"Slot 4\",\"enabled\":true,\"pf_min\":2.6,\"pf_max\":100.0,\"min_trades\":30,\"max_hold_hrs\":1000.0}]",
       "criteria": null,
-      "count": 6761,
+      "count": 6986,
       "slots": [
         {
           "name": "Slot 2",
@@ -17,8 +17,8 @@
             "min_trades": 30,
             "max_hold_hrs": 144.0
           },
-          "count": 5900,
-          "admits_first": 5900
+          "count": 6125,
+          "admits_first": 6125
         },
         {
           "name": "Slot 3",
@@ -29,7 +29,7 @@
             "min_trades": 30,
             "max_hold_hrs": 450.0
           },
-          "count": 2189,
+          "count": 2237,
           "admits_first": 680
         },
         {
@@ -41,7 +41,7 @@
             "min_trades": 30,
             "max_hold_hrs": 750.0
           },
-          "count": 1022,
+          "count": 1037,
           "admits_first": 180
         },
         {
@@ -53,7 +53,7 @@
             "min_trades": 30,
             "max_hold_hrs": 1000.0
           },
-          "count": 566,
+          "count": 576,
           "admits_first": 1
         }
       ],
@@ -6789,7 +6789,7 @@
       "created_at": 1796786336.351182,
       "label": "slots:[{\"name\":\"Slot 2\",\"enabled\":true,\"pf_min\":1.23,\"pf_max\":100.0,\"min_trades\":1,\"max_hold_hrs\":144.0},{\"name\":\"Slot 3\",\"enabled\":true,\"pf_min\":1.72,\"pf_max\":100.0,\"min_trades\":1,\"max_hold_hrs\":450.0},{\"name\":\"Slot 1\",\"enabled\":true,\"pf_min\":2.2,\"pf_max\":100.0,\"min_trades\":1,\"max_hold_hrs\":750.0},{\"name\":\"Slot 4\",\"enabled\":true,\"pf_min\":2.6,\"pf_max\":100.0,\"min_trades\":1,\"max_hold_hrs\":1000.0}]",
       "criteria": null,
-      "count": 7808,
+      "count": 8033,
       "slots": [
         {
           "name": "Slot 2",
@@ -6800,8 +6800,8 @@
             "min_trades": 1,
             "max_hold_hrs": 144.0
           },
-          "count": 6891,
-          "admits_first": 6891
+          "count": 7116,
+          "admits_first": 7116
         },
         {
           "name": "Slot 3",
@@ -6812,7 +6812,7 @@
             "min_trades": 1,
             "max_hold_hrs": 450.0
           },
-          "count": 2969,
+          "count": 3017,
           "admits_first": 728
         },
         {
@@ -6824,7 +6824,7 @@
             "min_trades": 1,
             "max_hold_hrs": 750.0
           },
-          "count": 1597,
+          "count": 1612,
           "admits_first": 186
         },
         {
@@ -6836,7 +6836,7 @@
             "min_trades": 1,
             "max_hold_hrs": 1000.0
           },
-          "count": 1007,
+          "count": 1017,
           "admits_first": 3
         }
       ],
@@ -13813,7 +13813,7 @@
       "created_at": 1795193560.7204034,
       "label": "slots:[{\"name\":\"Slot 2\",\"enabled\":true,\"pf_min\":1.23,\"pf_max\":100.0,\"min_trades\":1,\"max_hold_hrs\":140.0},{\"name\":\"Slot 3\",\"enabled\":true,\"pf_min\":1.72,\"pf_max\":100.0,\"min_trades\":1,\"max_hold_hrs\":450.0},{\"name\":\"Slot 1\",\"enabled\":true,\"pf_min\":2.0,\"pf_max\":100.0,\"min_trades\":1,\"max_hold_hrs\":750.0}]",
       "criteria": null,
-      "count": 7800,
+      "count": 8025,
       "slots": [
         {
           "name": "Slot 2",
@@ -13824,8 +13824,8 @@
             "min_trades": 1,
             "max_hold_hrs": 140.0
           },
-          "count": 6825,
-          "admits_first": 6825
+          "count": 7050,
+          "admits_first": 7050
         },
         {
           "name": "Slot 3",
@@ -13836,7 +13836,7 @@
             "min_trades": 1,
             "max_hold_hrs": 450.0
           },
-          "count": 2969,
+          "count": 3017,
           "admits_first": 735
         },
         {
@@ -13848,7 +13848,7 @@
             "min_trades": 1,
             "max_hold_hrs": 750.0
           },
-          "count": 2146,
+          "count": 2169,
           "admits_first": 240
         }
       ],
@@ -16919,7 +16919,7 @@
       "created_at": 1795193558.2412035,
       "label": "slots:[{\"name\":\"Slot 2\",\"enabled\":true,\"pf_min\":1.23,\"pf_max\":100.0,\"min_trades\":1,\"max_hold_hrs\":140.0},{\"name\":\"Slot 3\",\"enabled\":true,\"pf_min\":1.72,\"pf_max\":100.0,\"min_trades\":1,\"max_hold_hrs\":450.0},{\"name\":\"Slot 1\",\"enabled\":true,\"pf_min\":2.0,\"pf_max\":100.0,\"min_trades\":1,\"max_hold_hrs\":750.0}]",
       "criteria": null,
-      "count": 7800,
+      "count": 8025,
       "slots": [
         {
           "name": "Slot 2",
@@ -16930,8 +16930,8 @@
             "min_trades": 1,
             "max_hold_hrs": 140.0
           },
-          "count": 6825,
-          "admits_first": 6825
+          "count": 7050,
+          "admits_first": 7050
         },
         {
           "name": "Slot 3",
@@ -16942,7 +16942,7 @@
             "min_trades": 1,
             "max_hold_hrs": 450.0
           },
-          "count": 2969,
+          "count": 3017,
           "admits_first": 735
         },
         {
@@ -16954,7 +16954,7 @@
             "min_trades": 1,
             "max_hold_hrs": 750.0
           },
-          "count": 2146,
+          "count": 2169,
           "admits_first": 240
         }
       ],
@@ -20025,7 +20025,7 @@
       "created_at": 1795193533.5409522,
       "label": "slots:[{\"name\":\"Slot 2\",\"enabled\":true,\"pf_min\":1.23,\"pf_max\":100.0,\"min_trades\":1,\"max_hold_hrs\":140.0},{\"name\":\"Slot 1\",\"enabled\":true,\"pf_min\":2.0,\"pf_max\":100.0,\"min_trades\":1,\"max_hold_hrs\":750.0},{\"name\":\"Slot 3\",\"enabled\":true,\"pf_min\":1.72,\"pf_max\":100.0,\"min_trades\":1,\"max_hold_hrs\":450.0}]",
       "criteria": null,
-      "count": 7800,
+      "count": 8025,
       "slots": [
         {
           "name": "Slot 2",
@@ -20036,8 +20036,8 @@
             "min_trades": 1,
             "max_hold_hrs": 140.0
           },
-          "count": 6825,
-          "admits_first": 6825
+          "count": 7050,
+          "admits_first": 7050
         },
         {
           "name": "Slot 1",
@@ -20048,7 +20048,7 @@
             "min_trades": 1,
             "max_hold_hrs": 750.0
           },
-          "count": 2146,
+          "count": 2169,
           "admits_first": 592
         },
         {
@@ -20060,7 +20060,7 @@
             "min_trades": 1,
             "max_hold_hrs": 450.0
           },
-          "count": 2969,
+          "count": 3017,
           "admits_first": 383
         }
       ],
@@ -23131,7 +23131,7 @@
       "created_at": 1794904187.7457228,
       "label": "slots:[{\"name\":\"Slot 2\",\"enabled\":true,\"pf_min\":1.1,\"pf_max\":100.0,\"min_trades\":1,\"max_hold_hrs\":140.0},{\"name\":\"Slot 1\",\"enabled\":true,\"pf_min\":2.0,\"pf_max\":100.0,\"min_trades\":1,\"max_hold_hrs\":750.0}]",
       "criteria": null,
-      "count": 11980,
+      "count": 12325,
       "slots": [
         {
           "name": "Slot 2",
@@ -23142,8 +23142,8 @@
             "min_trades": 1,
             "max_hold_hrs": 140.0
           },
-          "count": 11388,
-          "admits_first": 11388
+          "count": 11733,
+          "admits_first": 11733
         },
         {
           "name": "Slot 1",
@@ -23154,7 +23154,7 @@
             "min_trades": 1,
             "max_hold_hrs": 750.0
           },
-          "count": 2146,
+          "count": 2169,
           "admits_first": 592
         }
       ],
