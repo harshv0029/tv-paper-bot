@@ -2774,6 +2774,18 @@
   },
   {
    "day": "2026-12-23",
+   "trdsym": "ANTHEM-EQ",
+   "prod": "MIS",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 6.0,
+   "sell_amt": 6492.6,
+   "updated_at": 1797999702.3387733
+  },
+  {
+   "day": "2026-12-23",
    "trdsym": "IREDA-EQ",
    "prod": "MIS",
    "source": "kotak_positions",
@@ -2782,7 +2794,7 @@
    "buy_amt": 0.0,
    "sell_qty": 56.0,
    "sell_amt": 6575.84,
-   "updated_at": 1797999392.010257
+   "updated_at": 1797999702.3387733
   },
   {
    "day": "2026-12-23",
@@ -2794,7 +2806,7 @@
    "buy_amt": 6991.5,
    "sell_qty": 79.0,
    "sell_amt": 6993.08,
-   "updated_at": 1797999392.010257
+   "updated_at": 1797999702.3387733
   },
   {
    "day": "2026-12-23",
@@ -2806,8 +2818,8 @@
    "buy_amt": 7836.4,
    "sell_qty": 11.0,
    "sell_amt": 7826.5,
-   "updated_at": 1797999392.010257
+   "updated_at": 1797999702.3387733
   }
  ],
- "synced_at_utc": "2026-12-23T04:17:01Z"
+ "synced_at_utc": "2026-12-23T04:22:37Z"
 }
