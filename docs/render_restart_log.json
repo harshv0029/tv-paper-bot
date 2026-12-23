@@ -6823,5 +6823,26 @@
     "prev_last_alarm": null,
     "prev_first_alarm_threads": [],
     "prev_last_alarm_threads": []
+  },
+  {
+    "boot_ts": 1797995182.83045,
+    "boot_ist": "2026-12-23 08:36:22 IST",
+    "logged_ist": "2026-12-23 09:03:40 IST",
+    "commit": "0c4f0b9ea026",
+    "cause_guess": "deploy",
+    "in_market_hours": false,
+    "prev_commit": "24fd768871da",
+    "prev_boot_ist": "2026-12-22 18:07:06 IST",
+    "prev_last_alive_ist": "2026-12-22 23:45:40 IST",
+    "prev_uptime_min": 338.6,
+    "downtime_s_max": 31842.6,
+    "prev_rss_now_mb": 968.3,
+    "prev_peak_rss_mb": 1352.2,
+    "prev_loop_lag_s": 0.7,
+    "prev_watchdog_alarms": 0,
+    "prev_threadpool": "0/80",
+    "prev_last_alarm": null,
+    "prev_first_alarm_threads": [],
+    "prev_last_alarm_threads": []
   }
 ]
