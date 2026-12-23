@@ -4859,7 +4859,67 @@
       "ema_slow_prev": 1584.4578,
       "adx": 23.2354,
       "computed_ts": 1797965242.6121767
+    },
+    {
+      "day": "2026-12-22",
+      "symbol": "INDIANB.NS",
+      "state": "sideways",
+      "bars": 494,
+      "close": 873.95,
+      "ema_fast": 913.0695,
+      "ema_slow": 899.4092,
+      "ema_slow_prev": 893.2432,
+      "adx": 25.3589,
+      "computed_ts": 1797995502.9454541
+    },
+    {
+      "day": "2026-12-16",
+      "symbol": "LICHSGFIN.NS",
+      "state": "sideways",
+      "bars": 490,
+      "close": 565.85,
+      "ema_fast": 583.6754,
+      "ema_slow": 567.5614,
+      "ema_slow_prev": 557.7904,
+      "adx": 27.1681,
+      "computed_ts": 1797995504.604452
+    },
+    {
+      "day": "2026-12-16",
+      "symbol": "PATANJALI.NS",
+      "state": "down",
+      "bars": 490,
+      "close": 329.5,
+      "ema_fast": 381.6142,
+      "ema_slow": 382.4398,
+      "ema_slow_prev": 385.4164,
+      "adx": 25.204,
+      "computed_ts": 1797995506.0925896
+    },
+    {
+      "day": "2026-12-16",
+      "symbol": "IDEA.NS",
+      "state": "sideways",
+      "bars": 490,
+      "close": 11.5,
+      "ema_fast": 11.8649,
+      "ema_slow": 12.305,
+      "ema_slow_prev": 12.5774,
+      "adx": 18.3195,
+      "computed_ts": 1797995507.2291245
+    },
+    {
+      "day": "2026-12-09",
+      "symbol": "DIXON.NS",
+      "state": "sideways",
+      "bars": 485,
+      "close": 13666.0,
+      "ema_fast": 13015.2269,
+      "ema_slow": 12900.2744,
+      "ema_slow_prev": 12767.5031,
+      "adx": 18.791,
+      "computed_ts": 1797995508.384548
     }
   ],
-  "synced_at_utc": "2026-12-23T01:37:52Z"
+  "synced_at_utc": "2026-12-23T09:20:20Z"
 }

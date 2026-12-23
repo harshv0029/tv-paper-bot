@@ -539,7 +539,79 @@
       "pnl_inr": -0.11999999999997613,
       "exit_reason": "stop_hit",
       "strategy": "news_event__confirmed__short__1d__v1"
+    },
+    {
+      "id": 46,
+      "ts": 1797998830.943144,
+      "symbol": "PREMIERENE.NS",
+      "qty": 16.0,
+      "entry_price": 716.7999877929688,
+      "exit_price": 712.2,
+      "fx_to_inr": 1.0,
+      "pnl_inr": 73.59980468749927,
+      "exit_reason": "state_exit",
+      "strategy": "chan_kalman__band_mr__short__5m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2"
+    },
+    {
+      "id": 47,
+      "ts": 1798000900.982331,
+      "symbol": "IREDA.NS",
+      "qty": 48.0,
+      "entry_price": 116.73999786376953,
+      "exit_price": 119.97,
+      "fx_to_inr": 1.0,
+      "pnl_inr": -155.04010253906245,
+      "exit_reason": "stop",
+      "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2"
+    },
+    {
+      "id": 48,
+      "ts": 1798001278.771209,
+      "symbol": "MAHABANK.NS",
+      "qty": 1.0,
+      "entry_price": 88.5,
+      "exit_price": 86.92,
+      "fx_to_inr": 1.0,
+      "pnl_inr": 1.5799999999999983,
+      "exit_reason": "stop_hit",
+      "strategy": "news_event__confirmed__short__1d__v1"
+    },
+    {
+      "id": 49,
+      "ts": 1798006184.4760025,
+      "symbol": "LLOYDSME.NS",
+      "qty": 5.0,
+      "entry_price": 1590.0,
+      "exit_price": 1580.6,
+      "fx_to_inr": 1.0,
+      "pnl_inr": 47.000000000000455,
+      "exit_reason": "state_exit",
+      "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2"
+    },
+    {
+      "id": 50,
+      "ts": 1798006338.073012,
+      "symbol": "IREDA.NS",
+      "qty": 33.0,
+      "entry_price": 119.5999984741211,
+      "exit_price": 117.24,
+      "fx_to_inr": 1.0,
+      "pnl_inr": 77.87994964599626,
+      "exit_reason": "state_exit",
+      "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2"
+    },
+    {
+      "id": 51,
+      "ts": 1798008493.3236809,
+      "symbol": "ANTHEM.NS",
+      "qty": 6.0,
+      "entry_price": 1085.0,
+      "exit_price": 1071.1,
+      "fx_to_inr": 1.0,
+      "pnl_inr": 83.40000000000055,
+      "exit_reason": "state_exit",
+      "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2"
     }
   ],
-  "synced_at_utc": "2026-12-22T10:07:19Z"
+  "synced_at_utc": "2026-12-23T09:20:00Z"
 }
