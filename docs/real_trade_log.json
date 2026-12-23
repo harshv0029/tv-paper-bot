@@ -278391,5 +278391,37 @@
     "detail": "strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor paper_qty_forced_1",
     "raw_response": null,
     "strategy": "volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1"
+  },
+  {
+    "id": 5743,
+    "ts": 1798019417.0081892,
+    "day": "2026-12-23",
+    "symbol": "SHREECEM.NS",
+    "kotak_trading_symbol": null,
+    "side": "B",
+    "qty": null,
+    "price_est": null,
+    "notional_inr": null,
+    "status": "skipped_after_entry_cutoff",
+    "order_id": null,
+    "detail": "no new real swing entries from 15:14 IST (user: allowed through 15:13)",
+    "raw_response": null,
+    "strategy": "starc__fade_full__long__1d__atr2d5_h20__v1"
+  },
+  {
+    "id": 5744,
+    "ts": 1798020405.479005,
+    "day": "2026-12-23",
+    "symbol": "IPCALAB.NS",
+    "kotak_trading_symbol": null,
+    "side": "B",
+    "qty": null,
+    "price_est": null,
+    "notional_inr": null,
+    "status": "skipped_market_closed",
+    "order_id": null,
+    "detail": "paper_qty_forced_1",
+    "raw_response": null,
+    "strategy": "macddiv__hist_any__long__1h__atr3_w5__nonovl__v2"
   }
 ]
