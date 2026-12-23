@@ -180851,7 +180851,31 @@
    "prev_state": "short 6",
    "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 58701,
+   "ts": 1798008499.283333,
+   "symbol": "ANTHEM.NS",
+   "kotak_trading_symbol": "ANTHEM-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261223000114931",
+   "prev_state": "resting",
+   "new_state": "cancelled (position covering)",
+   "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 58702,
+   "ts": 1798008504.6690714,
+   "symbol": "ANTHEM.NS",
+   "kotak_trading_symbol": "ANTHEM-EQ",
+   "leg": "short_cover",
+   "event": "confirmed",
+   "order_id": "261223000353823",
+   "prev_state": "short 6",
+   "new_state": "no position, 6 @ Rs1071.80",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-23T06:48:31Z"
+ "synced_at_utc": "2026-12-23T06:49:16Z"
 }
