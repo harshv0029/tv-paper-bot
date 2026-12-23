@@ -167,5 +167,10 @@ jobs:
             echo "No change - nothing to commit"
           else
             git commit -m "Kotak reconciliation: $(jq -r '"\(.qty_corrected_count) qty fix(es), \(.removed_ghost_count) ghost(s) removed, \(.untracked_open_positions_count) untracked"' /tmp/reconcile-result.json) [skip render]"
-            git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && git push
+            for i in 1 2 3 4 5; do  # B-1792: another journal job can push between our pull and our push (exit 128, 30-Nov)
+              git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && git push && exit 0
+              git rebase --abort 2>/dev/null || true
+              sleep $((i * 5))
+            done
+            exit 1
           fi

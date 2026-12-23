@@ -267,7 +267,7 @@ def view6_step(m, conn, variant, snap=None, now=None, now_ts=None) -> list:
             print(f"[FNO_IV] PAPER entry {tag} {leg['contract']} @ {px} ({why})")
     conn.commit()
     if acts:
-        m.sync_generic_tables_external(only=("fno_momo_paper_trades",))
+        m._fno_paper_push("fno_momo_paper_trades")  # B-2067: one push per View 6 pass
     return acts
 
 

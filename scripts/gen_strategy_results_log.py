@@ -1,7 +1,10 @@
 """Regenerate docs/STRATEGY_RESULTS_LOG.md from strategy_registry.REGISTRY (the single
 source of truth). One row per registered strategy tag: name, family/variant/dir/tf/params
 parsed from the naming grammar (legacy tags shown as-is), PFnet, win %, n, held hrs,
-universe, run ref. Usage: python3 scripts/gen_strategy_results_log.py [--check]"""
+universe, run ref. Usage: python3 scripts/gen_strategy_results_log.py [--check]
+The Viable column is always judged on the stored PFnet at the 0.8% base cost with no explorer stack (B-1745), so a
+plain run and the render inside pytest give the same file."""
+import contextlib
 import pathlib
 import sys
 
@@ -11,6 +14,18 @@ import strategy_registry as sr  # noqa: E402
 
 OUT = pathlib.Path("docs/STRATEGY_RESULTS_LOG.md")
 OUT2 = pathlib.Path("docs/STRATEGY_PFNET_GT1.md")
+
+
+@contextlib.contextmanager
+def _fixed_viability_state():
+    """B-1745: is_viable() reads two process-wide settings of strategy_registry: the B-1700 per-product cost table
+    (emptied by tests/conftest.py, filled in a plain run) and the explorer stack. Pin both while rendering."""
+    old = sr.PRODUCT_COST_PCT, sr.VIABLE_STACK_ACTIVE
+    sr.PRODUCT_COST_PCT, sr.VIABLE_STACK_ACTIVE = {}, False
+    try:
+        yield
+    finally:
+        sr.PRODUCT_COST_PCT, sr.VIABLE_STACK_ACTIVE = old
 
 
 def _cell(x):
@@ -46,6 +61,7 @@ _COLS = ("| Strategy tag | Family | Variant | Dir | TF | Params | Categories | P
          "Expectancy (per avg loss) | Trades | Avg held hrs | Avg held bars (raw) | Viable | Universe | Run ref |\n|" + "---|" * 16 + "\n")
 
 
+@_fixed_viability_state()
 def render_gt1():
     """Complete document set of every tag with PFnet > 1.0; currently viable = PFnet >= floor."""
     ok = [s for s in sr.REGISTRY if s.metrics and s.metrics.pfnet is not None and s.metrics.pfnet > 1.0]
@@ -63,6 +79,7 @@ def render_gt1():
             + "\n".join(_row(s) for s in mid) + "\n")
 
 
+@_fixed_viability_state()
 def render():
     head = ("# Strategy results log (PFnet, win %, variant details)\n\n"
             "AUTO-GENERATED from `strategy_registry.REGISTRY` by "

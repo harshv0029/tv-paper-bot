@@ -258,7 +258,7 @@ def aggregate(items: list, now: float = None) -> dict:
         den += w
         if sc["hits"]:
             top.append((abs(w * sc["score"]) + (10 if (sc["hard_neg"] or sc["hard_pos"]) and _source_weight(it.get("source")) >= 1.0 else 0),
-                        {"title": it["title"], "score": sc["score"], "age_h": round(age_h, 1),
+                        {"title": it["title"], "score": sc["score"], "age_h": round(age_h, 1), "ts": it.get("ts"),
                          "source": (it.get("source") or "")[:40], "link": (it.get("link") or "")[:300],
                          "hard": (sc["hard_neg"] + sc["hard_pos"])[:2]}))
         if _source_weight(it.get("source")) >= 1.0:  # a hard event counts only from a trusted publisher

@@ -75,8 +75,9 @@ def test_health_is_async_and_reports_threadpool():
     import main
     from fastapi.testclient import TestClient
     assert inspect.iscoroutinefunction(main.health)
-    with TestClient(main.app) as c:
-        h = c.get("/health").json()
+    # B-1932 / B-2086: no "with": entering the client runs the app's startup, which downloads the owner's real View 1
+    # stack from GitHub into the common test DB, so later gate tests in the worker followed it (6 rows left behind).
+    h = TestClient(main.app).get("/health").json()
     assert h["threadpool_total"] and h["threadpool_used"] is not None
 
 

@@ -86,6 +86,7 @@ import zlib
 import array
 import bisect
 import collections
+import collections.abc
 import contextvars
 import datetime as dt
 import hashlib
@@ -1367,6 +1368,8 @@ def init_db():
                 conn.execute("ALTER TABLE fno_momo_paper_trades ADD COLUMN " + _col)
             except Exception:
                 pass
+        # B-2067: every variant looks up its own open row each pass; this was a full read of the wide table each time
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_fno_momo_paper_tag ON fno_momo_paper_trades (tag, status)")
         # B-1801: View 7 multi-leg PAPER trades (legs JSON) and View 7's own viability slots. Upstash generic mirror.
         conn.execute(
             """
@@ -1458,6 +1461,8 @@ def init_db():
             )
             """
         )
+        # B-2067: the per-scan retention DELETE read the whole log (no index on day) once per variant, 188x a pass
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_fno_momo_scan_log_day ON fno_momo_scan_log (day)")
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS news_signal_events (
@@ -22137,6 +22142,7 @@ def _fo_chain_monitoring_snapshot(conn):
                 "VALUES (?, ?, 'future', NULL, NULL, NULL, ?, ?, NULL, ?, ?)",
                 (now, fut_name, fut["expiry"], fut["dte"], fut["lot_size"], fut["kotak_trading_symbol"]),
             )
+            conn.commit()  # B-2091: Kotak quotes and a bar download follow; the write lock was held through all of them
         else:
             print(f"[FO_MONITOR] future unavailable for {fut_name}: {err}")
 
@@ -22154,6 +22160,7 @@ def _fo_chain_monitoring_snapshot(conn):
                          contract["dte"], contract["premium"], contract["lot_size"],
                          contract["kotak_trading_symbol"]),
                     )
+                    conn.commit()  # B-2091: never hold the write lock across the next network call
                 else:
                     print(f"[FO_MONITOR] {opt_name} {right} {expiry_class} unavailable: {err}")
     conn.commit()
@@ -23614,11 +23621,13 @@ def _mcx_ip_advance(conn, cell: dict, row, src, flag, now_ts: float) -> bool:
                 _mcx_ip_real_close(conn, cell, why)
             except Exception as e:  # noqa: BLE001
                 print(f"[MCX_IP] real close {cell['tag']} failed (non-fatal; the leg's own SL/expiry rules still run): {e}")
+            conn.commit()  # B-2091
             return True
     if last != str(row["last_bar_ts"]):
         conn.execute(f"UPDATE {_MCX_IP_TABLE} SET state_json = ?, last_bar_ts = ?, stop_px = ?, last_px = ? WHERE id = ?",
                      (json.dumps(st), last, _mcx_ip.to_real(st["stop"], d), _mcx_ip.to_real(float(c_[-1]), d),
                       row["id"]))
+        conn.commit()  # B-2091: the next cell downloads bars and evaluates; it held the write lock for the whole pass
     return False
 
 
@@ -24265,6 +24274,7 @@ def _idx_ip_close_row(conn, cell: dict, row, st: dict, exit_t: float, why: str, 
         _idx_ip_real_close(conn, cell, why)
     except Exception as e:  # noqa: BLE001
         print(f"[IDX_IP] real close {cell['tag']} failed (non-fatal; the leg's 15:20 exit and SL still run): {e}")
+    conn.commit()  # B-2091
 
 
 def _idx_ip_advance(conn, cell: dict, row, src, flag, now_ts: float, close_min: int) -> bool:
@@ -24290,6 +24300,7 @@ def _idx_ip_advance(conn, cell: dict, row, src, flag, now_ts: float, close_min: 
         conn.execute(f"UPDATE {_IDX_IP_TABLE} SET state_json = ?, last_bar_ts = ?, stop_px = ?, last_px = ? WHERE id = ?",
                      (json.dumps(st), last, _idx_ip.to_real(st["stop"], d), _idx_ip.to_real(float(c_[-1]), d),
                       row["id"]))
+        conn.commit()  # B-2091: the next cell downloads bars and evaluates; it held the write lock for the whole pass
     return False
 
 
@@ -25382,6 +25393,19 @@ def _open_fo_option_paper_position(conn, instrument_token: str, exchange_segment
           f"exp {descriptor['expiry']} premium Rs{entry_price:.2f} rsi2={signal['rsi2']:.2f}")
 
 
+def _fo_rsi2_expiry_close_due(expiry, exchange_segment, now=None) -> bool:
+    """B-1748: True once the contract is past its expiry day, or on that day from 15:20 IST (MCX 23:00). Index and MCX
+    options are cash settled, so must_force_close_before_expiry never closed them: they stayed open past expiry."""
+    now = now or ist_now()
+    try:
+        exp = dt.date.fromisoformat(str(expiry)[:10])
+    except ValueError:
+        return False
+    if exp != now.date():
+        return exp < now.date()
+    return now.hour * 60 + now.minute >= (23 * 60 if str(exchange_segment or "").startswith("mcx") else 15 * 60 + 20)
+
+
 def _manage_open_fo_option_position(conn, row, descriptor: dict | None):
     """Exits `row` (a signal_state_fo_options row) on either a
     physical-settlement force-close (checked unconditionally first -
@@ -25402,8 +25426,14 @@ def _manage_open_fo_option_position(conn, row, descriptor: dict | None):
     df = kotak_fo_candle_feed.read_fo_candles_as_df(row["instrument_token"])
 
     exit_reason = "physical_settlement_force_close" if force_close else None
+    if exit_reason is None and _fo_rsi2_expiry_close_due(row["expiry"], row["exchange_segment"]):  # B-1748
+        exit_reason = "expiry_close" if df is not None and len(df) else "expiry_close_no_price"
     if exit_reason is None and df is not None:
         entry_bar_ts = pd.Timestamp(row["entry_bar_ts"])
+        if "Date" in df.columns and len(df) and df["Date"].iloc[0] > entry_bar_ts:
+            # B-1748: a restart restores only the last 2 days of candles, so the entry bar can be gone; the exit rule then
+            # returned None for ever. Count the hold from the oldest bar we still have (fewer bars held, never more).
+            entry_bar_ts = df["Date"].iloc[0]
         exit_reason = fo_option_strategy.rsi2_mean_reversion_exit_reason(df, entry_bar_ts, row["initial_stop_loss"])
     if exit_reason is None:
         return
@@ -25470,6 +25500,10 @@ def _run_fo_options_scan(conn):
         _manage_open_fo_option_position(conn, row, descriptors_by_token.get(row["instrument_token"]))
 
     open_tokens = {row["instrument_token"] for row in open_rows}
+    # B-1748 (18-Nov: one SENSEX move opened 12 strikes in one minute): one paper position per underlying. When several
+    # legs of an underlying fire in the same pass, the most oversold one (lowest RSI2) is taken and the rest are printed.
+    open_underlyings = {r["underlying"] for r in conn.execute("SELECT underlying FROM signal_state_fo_options").fetchall()}
+    fired: dict = {}  # underlying -> [(rsi2, order, token, segment, descriptor, signal)]
     # B-1437: open positions above are ALWAYS managed (fresh read every pass). For new entries, the
     # RSI2 rule is a pure function of the token's COMPLETED candles (fo_option_candles is append-only),
     # so a token whose candle set is unchanged since its last no-signal evaluation, or that has fewer
@@ -25500,7 +25534,16 @@ def _run_fo_options_scan(conn):
                 _fo_rsi2_no_signal_fp[instrument_token] = fp  # fp taken BEFORE the read: never newer than df
             continue
         _fo_rsi2_no_signal_fp.pop(instrument_token, None)
-        _open_fo_option_paper_position(conn, instrument_token, exchange_segment, descriptor, signal)
+        fired.setdefault(descriptor["underlying"], []).append(
+            (float(signal.get("rsi2") or 0.0), len(fired.get(descriptor["underlying"], ())), instrument_token, exchange_segment, descriptor, signal))
+    for underlying, legs in fired.items():
+        best = min(legs, key=lambda x: x[:2])
+        if underlying in open_underlyings:
+            print(f"[FO_RSI2] {underlying}: {len(legs)} leg(s) fired, skipped_underlying_already_open")
+            continue
+        _open_fo_option_paper_position(conn, best[2], best[3], best[4], best[5])
+        if len(legs) > 1:
+            print(f"[FO_RSI2] {underlying}: {len(legs)} legs fired, 1 opened, {len(legs) - 1} skipped_same_underlying_signal")
     live = {tok for (_seg, tok) in universe}
     for tok in [t for t in _fo_rsi2_no_signal_fp if t not in live]:
         _fo_rsi2_no_signal_fp.pop(tok, None)  # bounded by the current universe
@@ -26983,7 +27026,7 @@ NEWS_ACTIONABLE_TTL_S = 6 * 3600     # a confirmed+confident finding acts for at
 def _news_evidence(stock: dict) -> str:
     """JSON of the headlines a verdict was read from (hard events first), for the View 5 chain."""
     try:
-        return json.dumps([{k: t.get(k) for k in ("title", "source", "link", "score", "age_h", "hard")}
+        return json.dumps([{k: t.get(k) for k in ("title", "source", "link", "score", "age_h", "hard", "ts")}  # B-1832: + headline time
                            for t in (stock.get("top") or [])[:6]])
     except Exception:
         return "[]"
@@ -27413,6 +27456,7 @@ def _news_variants_step(conn, symbol: str, stock: dict, now_ts: float, ltp: floa
                             (symbol, direction, v["tag"], now_ts, ltp, stop, ltp,
                              f"{favour['event']} confirmed by {', '.join(favour['publishers'])} (filter {v['filter']})",
                              len(favour["publishers"]), score, score, now_ts))
+                        conn.commit()  # B-2091: never hold the write lock across the next network call
                         acts.append((symbol, v["tag"], "open"))
                     continue
                 ep = float(row["entry_price"])
@@ -27445,6 +27489,7 @@ def _news_variants_step(conn, symbol: str, stock: dict, now_ts: float, ltp: floa
                     conn.execute("UPDATE news_paper_variants SET stop_price = ?, best_price = ?, peak_score = ?, "
                                  "last_score = ?, last_ts = ? WHERE id = ?",
                                  (stop_now, best, peak, score, now_ts, row["id"]))
+                conn.commit()  # B-2091: the next variant's entry check may download bars
         conn.commit()
     except Exception as e:
         print(f"[NEWS VARIANTS] {symbol} failed (non-fatal): {e}")
@@ -27846,6 +27891,7 @@ def _news_monitor_log(conn, cands: list, day: str, now_ts: float, ms: dict = Non
                 (now_ts, day, symbol, direction, kind, cat, v.get("action") or "allow", (v.get("reason") or "")[:300],
                  st.get("score"), st.get("n"), sec.get("score"), (ms.get("market") or {}).get("score"),
                  (head or "")[:200] or None, (ltp or fallback_price or None), took, int(bool(conf["actionable"])), int(ltp > 0), _news_evidence(st)))
+            conn.commit()  # B-2091: the next row starts with a news fetch (10 s timeout); it held the write lock for all rows
             n += 1
         except Exception as e:
             print(f"[NEWS MONITOR] log {symbol} {direction} {kind} failed (non-fatal): {e}")
@@ -28014,11 +28060,20 @@ def _news_real_attempt_for(conn, t: dict) -> dict:
         return {"real_attempt_status": None, "real_attempt_detail": None}
 
 
+_NEWS_VIEW_TABLES = ("news_signal_events", "news_trades", "news_paper_variants")
+
+
+def _news_restore_pending() -> list:
+    """B-1832: View 5 tables whose Upstash restore has not finished since boot ([] = what the page shows is complete)."""
+    return [t for t in _NEWS_VIEW_TABLES if _fno_viab_restore_pending(t)]
+
+
 @app.get("/news-monitor")
 def news_monitor_view(days: int = 30):
     """B-1539 View 5 feed (no token, read-only, no Kotak call): every news verdict logged at a fired entry trigger or
     on an open real position, whether the bot really entered, whether the verdict changed an order (mode), and how
     each verdict scored against the later price. Market/sector scores come from the 10-min cache."""
+    _pending = _news_restore_pending()  # read BEFORE the rows, so True never covers rows read ahead of the restore
     try:
         with closing(get_db()) as conn:
             cutoff = (ist_now() - dt.timedelta(days=max(1, min(int(days), 365)))).strftime("%Y-%m-%d")
@@ -28051,6 +28106,7 @@ def news_monitor_view(days: int = 30):
         for r in rows:
             r["ts_ist"] = (dt.datetime.utcfromtimestamp(float(r["ts"])) + dt.timedelta(hours=5, minutes=30)).strftime("%d-%b %H:%M")
         out = {"as_of_ist": ist_now().strftime("%Y-%m-%d %H:%M:%S IST"), "days": days, "stats": _news_monitor_stats(rows),
+               "hydrated": not _pending, "restore_pending": _pending,  # B-1832: False = empty may only mean "not restored yet"
                "news_variant_stats": vstats, "news_variant_trades": vtrades[:300],  # B-1867
                "news_trades": trades, "news_trade_stats": {d: _news_trade_stats([t for t in trades if t["direction"] == d]) for d in ("long", "short")},
                "live_rules": ["exit: a real holding is closed by its own engine when news against it is confirmed by 2+ trusted "
@@ -28075,7 +28131,7 @@ def news_monitor_view(days: int = 30):
             out["market_error"] = str(e)
         return out
     except Exception as e:
-        return {"error": str(e)}
+        return {"error": str(e), "hydrated": not _pending, "restore_pending": _pending}
 
 
 @app.get("/trade-view5")
@@ -28087,30 +28143,38 @@ def trade_view5():
 MARKET_RULE_SEEN_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "market_rule_news_seen.json")
 
 
-def _market_rule_seen_keys() -> set:
-    """B-1864: rule-change headline keys the daily review already acted on (git file, written by the review only)."""
+def _market_rule_seen() -> list:
+    """B-1864: the rule-change headlines the daily review already acted on (git file, written by the review only)."""
     try:
         with open(MARKET_RULE_SEEN_FILE) as f:
-            return {str(r.get("key") or "") for r in (json.load(f).get("seen") or [])}
+            return [r for r in (json.load(f).get("seen") or []) if isinstance(r, dict)]
     except Exception:
-        return set()
+        return []
 
 
 @app.get("/market-rule-news")
 def market_rule_news_view(limit: int = 60):
     """B-1864 (View 5): exchange / regulator rule-change headlines (session timings, closing auction, expiry, lot size,
     margin, charges, holidays), last 45 days, newest first. `new` = not yet in docs/market_rule_news_seen.json, so the
-    daily review reads it, checks the bot against the change, and records it. No token, read-only, no Kotak call."""
+    daily review reads it, checks the bot against the change, and records it. No token, read-only, no Kotak call.
+    `new_count` covers EVERY item in the window, not only the `limit` shown (it was counted after the cut, so it could
+    never pass 60 and an older unreviewed item was invisible); an unreviewed item past the cut is always listed.
+    `seen_count` / `seen_last_ist` = the seen file this build ships (a review recorded after the deploy is not in it)."""
     import news_signals
     try:
-        items = news_signals.rule_items()[:max(1, min(int(limit or 60), 200))]
+        every = news_signals.rule_items()
     except Exception as e:
         return {"error": str(e), "items": [], "new_count": 0}
-    seen = _market_rule_seen_keys()
+    seen_rows = _market_rule_seen()
+    seen = {str(r.get("key") or "") for r in seen_rows}
+    cut = max(1, min(int(limit or 60), 200))
+    items = every[:cut] + [it for it in every[cut:] if it["key"] not in seen]
     for it in items:
         it["ts_ist"] = (dt.datetime.utcfromtimestamp(float(it["ts"])) + dt.timedelta(hours=5, minutes=30)).strftime("%d-%b-%Y %H:%M")
         it["new"] = it["key"] not in seen
-    return {"items": items, "new_count": sum(1 for i in items if i["new"]), "seen_file": "docs/market_rule_news_seen.json",
+    return {"items": items, "new_count": sum(1 for i in items if i["new"]), "total": len(every),
+            "seen_count": len(seen_rows), "seen_last_ist": max((str(r.get("seen_ist") or "") for r in seen_rows), default=""),
+            "seen_file": "docs/market_rule_news_seen.json",
             "note": "B-1864: every new item is reviewed in the daily review (impact on session times, SL/order types, "
                     "expiry, lot size, margin, charges, holidays), then recorded in the seen file."}
 
@@ -31820,7 +31884,126 @@ def _symbol_strategies_tested_today(symbol: str) -> int:
 # fallback for "scanned today at least once"). No per-tick DB writes.
 _PAIR_SCAN_RECENT_MAX = 400
 _PAIR_SCAN_WINDOW_SEC = 3600
-_pair_scan_stats: dict = {}  # (tag, symbol) -> [count_today, deque[timestamps]]
+
+
+class _PairScanRec:
+    """Live view of one pair: rec[0] = count today, rec[1] = timestamps in the 1h window (array) or ()."""
+    __slots__ = ("_s", "_t", "_y")
+
+    def __init__(self, store, tag, sym):
+        self._s, self._t, self._y = store, tag, sym
+
+    def __len__(self):
+        return 2
+
+    def __getitem__(self, i):
+        if i in (0, -2):
+            return self._s.counts.get(self._t, {}).get(self._y, 0)
+        if i in (1, -1):
+            v = self._s.recent.get(self._t, {}).get(self._y)
+            return () if v is None else (array.array("d", (v,)) if isinstance(v, float) else v)
+        raise IndexError(i)
+
+
+class _PairScanStats(collections.abc.MutableMapping):
+    """B-1621: compact {(tag, symbol): [count, timestamps]}. The plain dict cost a key tuple + a list + (when scanned
+    within the hour) an array for each of ~400k pairs. Here the counts sit in {tag: {symbol: int}} and only pairs scanned
+    in the last hour have an entry in {tag: {symbol: ts | array of ts}} (one timestamp = a bare float). Same counts, same
+    windows, same encode order (tag by first scan, then symbol by first scan), so the Upstash blob is byte-identical."""
+    __slots__ = ("counts", "recent", "_lock")
+
+    def __init__(self):
+        self.counts, self.recent = {}, {}
+        self._lock = threading.Lock()  # scans run on several threads: no count or timestamp is lost to a sweep
+
+    def __getitem__(self, key):
+        tag, sym = key
+        if sym not in self.counts.get(tag, ()):
+            raise KeyError(key)
+        return _PairScanRec(self, tag, sym)
+
+    def __setitem__(self, key, rec):
+        tag, sym = key
+        n, ts = int(rec[0]), rec[1]
+        self.counts.setdefault(tag, {})[sym] = n
+        if ts:
+            self.recent.setdefault(tag, {})[sym] = array.array("d", ts)
+        else:
+            self.recent.get(tag, {}).pop(sym, None)
+
+    def __delitem__(self, key):
+        tag, sym = key
+        try:
+            del self.counts[tag][sym]
+        except KeyError:
+            raise KeyError(key) from None
+        self.recent.get(tag, {}).pop(sym, None)
+
+    def __iter__(self):
+        for tag, by in list(self.counts.items()):
+            for sym in list(by):
+                yield (tag, sym)
+
+    def __len__(self):
+        return sum(len(by) for by in list(self.counts.values()))
+
+    def clear(self):
+        self.counts, self.recent = {}, {}
+
+    def add(self, tag, sym, n):
+        """Add n scans (a restored count: no timestamp)."""
+        with self._lock:
+            by = self.counts.setdefault(tag, {})
+            by[sym] = by.get(sym, 0) + n
+
+    def record(self, tag, sym, now, cutoff, cap):
+        """One scan at `now`: count + 1 and the timestamp kept, pruned to the window (>= cutoff) and to `cap` newest."""
+        with self._lock:
+            by = self.counts.setdefault(tag, {})
+            by[sym] = by.get(sym, 0) + 1
+            hot = self.recent.setdefault(tag, {})
+            v = hot.get(sym)
+            if v is None or (isinstance(v, float) and v < cutoff):
+                hot[sym] = float(now)
+            elif isinstance(v, float):
+                hot[sym] = array.array("d", (v, now))
+            else:
+                v.append(now)
+                if v[0] < cutoff:
+                    del v[:bisect.bisect_left(v, cutoff)]
+                if len(v) > cap:
+                    del v[:len(v) - cap]
+
+    def drop_idle(self, cutoff) -> int:
+        """Free the timestamps of every pair whose newest one is older than cutoff. Counts stay."""
+        n = 0
+        with self._lock:
+            for tag, by in list(self.recent.items()):
+                keep = {sym: v for sym, v in by.items() if (v if isinstance(v, float) else v[-1]) >= cutoff}
+                if len(keep) != len(by):
+                    n += len(by) - len(keep)
+                    self.recent[tag] = keep  # rebuilt: a dict never shrinks when keys are only popped
+                if not keep:
+                    del self.recent[tag]
+        return n
+
+    def recent_since(self, cutoff) -> list:
+        """[(ts, tag, symbol)] for every kept timestamp >= cutoff."""
+        out = []
+        for tag, by in list(self.recent.items()):
+            for sym, v in list(by.items()):
+                if isinstance(v, float):
+                    if v >= cutoff:
+                        out.append((v, tag, sym))
+                    continue
+                for ts in reversed(v):
+                    if ts < cutoff:
+                        break
+                    out.append((ts, tag, sym))
+        return out
+
+
+_pair_scan_stats = _PairScanStats()  # (tag, symbol) -> [count_today, timestamps]
 _pair_scan_day: str = ""
 
 
@@ -31836,13 +32019,7 @@ def _pair_scan_drop_idle(now: float) -> int:
     """Free the deque of every pair with no scan in the last _PAIR_SCAN_WINDOW_SEC. Returns how many were freed."""
     global _pair_scan_last_sweep
     _pair_scan_last_sweep = now
-    cutoff, n = now - _PAIR_SCAN_WINDOW_SEC, 0
-    for rec in list(_pair_scan_stats.values()):
-        dq = rec[1]
-        if isinstance(dq, (collections.deque, array.array)) and (not dq or dq[-1] < cutoff):
-            rec[1] = ()
-            n += 1
-    return n
+    return _pair_scan_stats.drop_idle(now - _PAIR_SCAN_WINDOW_SEC)
 
 
 def _record_pair_scan(tag: str, sym: str, today_str: str):
@@ -31850,26 +32027,11 @@ def _record_pair_scan(tag: str, sym: str, today_str: str):
     if today_str != _pair_scan_day:
         _pair_scan_stats.clear()
         _pair_scan_day = today_str
-    rec = _pair_scan_stats.get((tag, sym))
-    if rec is None:
-        rec = _pair_scan_stats[(tag, sym)] = [0, ()]
     now = time.time()
     if now - _pair_scan_last_sweep >= _PAIR_SCAN_IDLE_SWEEP_SEC:
         _pair_scan_drop_idle(now)
-    rec[0] += 1
-    # B-1628 (18-Nov crash loop): a collections.deque per pair costs ~600 B empty plus ~32 B per timestamp, and the
-    # daily swing pass touches ~225k (tag, symbol) pairs, so /memory-breakdown showed deques 19.7k -> 70.7k in 2 min
-    # and Render OOM-restarted every ~40 min (the 1 h idle sweep never got a chance). A flat array('d') holds the same
-    # timestamps at 8 B each (~64 B base); readers only iterate / reversed / [-1] / len, which array supports.
-    dq = rec[1]
-    if not isinstance(dq, array.array):
-        dq = rec[1] = array.array("d", dq or ())
-    dq.append(now)
-    cutoff = now - _PAIR_SCAN_WINDOW_SEC
-    if dq[0] < cutoff:
-        del dq[:bisect.bisect_left(dq, cutoff)]
-    if len(dq) > _PAIR_SCAN_RECENT_MAX:
-        del dq[:len(dq) - _PAIR_SCAN_RECENT_MAX]
+    # B-1628 (18-Nov crash loop): timestamps are a flat array('d') per pair, never a deque (~600 B empty each).
+    _pair_scan_stats.record(tag, sym, now, now - _PAIR_SCAN_WINDOW_SEC, _PAIR_SCAN_RECENT_MAX)
 
 
 def _record_symbol_strategy_scan(tag: str):
@@ -31944,9 +32106,12 @@ _pair_scans_hydrated = False
 
 def _pair_scans_encode(day: str, stats: dict) -> str:
     import base64, zlib
-    pairs: dict = {}
-    for (tag, sym), rec in list(stats.items()):
-        pairs.setdefault(tag, {})[sym] = rec[0]
+    if isinstance(stats, _PairScanStats):
+        pairs = {tag: dict(by) for tag, by in list(stats.counts.items())}  # B-1621: no per-pair objects built to push
+    else:
+        pairs = {}
+        for (tag, sym), rec in list(stats.items()):
+            pairs.setdefault(tag, {})[sym] = rec[0]
     raw = json.dumps({"day": day, "pairs": pairs}, separators=(",", ":")).encode()
     return base64.b64encode(zlib.compress(raw, 6)).decode()
 
@@ -31971,10 +32136,7 @@ def _pair_scans_hydrate_now() -> bool:
                 _pair_scan_day = today_str
             for tag, by_sym in (saved.get("pairs") or {}).items():
                 for sym, n in by_sym.items():
-                    rec = _pair_scan_stats.get((tag, sym))
-                    if rec is None:
-                        rec = _pair_scan_stats[(tag, sym)] = [0, ()]  # B-1351: deque made on the next real scan
-                    rec[0] += int(n)
+                    _pair_scan_stats.add(tag, sym, int(n))
     return True
 
 
@@ -40962,14 +41124,8 @@ def algo_live_flow(window: int = 120, before: int = 8, after: int = 30):
             seq.append({"symbol": s, "display": _display_name(s), "strategy": tag_of.get(s), "offset": off})
     events = []
     cutoff = now - window
-    for (tag, sym), rec in list(_pair_scan_stats.items()):
-        dq = rec[1]
-        if not dq or dq[-1] < cutoff:
-            continue
-        for ts in reversed(dq):
-            if ts < cutoff:
-                break
-            events.append({"ts": ts, "tag": tag, "symbol": sym})
+    for ts, tag, sym in _pair_scan_stats.recent_since(cutoff):
+        events.append({"ts": ts, "tag": tag, "symbol": sym})
     events.sort(key=lambda e: e["ts"], reverse=True)
     # B-1336: the window count is "scans in the last `window` s", not coverage. Count per symbol before the 400 cap
     # (a daily-pass burst of ~180 cells per symbol used to fill the cap) and send each symbol's distinct tags tested
@@ -41015,8 +41171,9 @@ def _symbol_check_counts_today() -> dict:
         for sym, tags in list(_symbol_strategy_scans.items()):
             row(sym)["strategies_tested"] = len(tags)
     if _pair_scan_day == today:
-        for (_tag, sym), rec in list(_pair_scan_stats.items()):
-            row(sym)["strategy_scans"] += int(rec[0] or 0)
+        for by in list(_pair_scan_stats.counts.values()):
+            for sym, n in list(by.items()):
+                row(sym)["strategy_scans"] += int(n or 0)
     if _scheduler_check_counts_day == today:
         for key, n in list(_scheduler_check_counts.items()):
             row(str(key).split(":", 1)[0])["scheduler_checks"] += int(n or 0)
@@ -41978,6 +42135,22 @@ def upstash_usage():
             "families": dict(sorted(fams.items(), key=lambda kv: -(kv[1]["get_bytes"] + kv[1]["set_bytes"])))}
 
 
+def _swing_1h_engine_tags() -> frozenset:
+    """Every long tag the swing engine's 1h pass (_run_long_swing_1h_pass) enters; rows live in real_positions_swing."""
+    return frozenset(MACDDIV_LONG_LIVE_CELLS) | frozenset(ENVELOPE_LONG_LIVE_CELLS) | frozenset(CUP_CHEAT_LONG_LIVE_CELLS) \
+        | frozenset(CHAN_KALMAN_1H_CELLS) | frozenset(BRK20_1H_LONG_CELLS) | frozenset(SWING_LONG_4H_TAGS) \
+        | frozenset(ISLAND_TFS_LONG_1H_TAGS) | frozenset(BOOK_BARS_CELLS)
+
+
+def _funnel_owner_cats(tag, cats, side="B", swing_tags=None) -> list:
+    """B-2009: funnel categories of a tag by the engine that OWNS its trades. The registry files the 1h macddiv / brk20
+    replay cells under 'buy', but the swing engine enters them, so their attempts belong to 'swing'. Display only."""
+    cats = list(cats or [])
+    if tag in (_swing_1h_engine_tags() if swing_tags is None else swing_tags):
+        return list(dict.fromkeys("swing" if c == "buy" else c for c in (cats or ["swing"])))
+    return cats or [("short_sell" if str(side).upper().startswith("S") else "buy")]
+
+
 def _funnel_categories() -> list:
     """B-1569: the entry-funnel / View 4 category list comes from strategy_registry.TradeCategory, so a new category
     shows up in every view without editing each one."""
@@ -42013,6 +42186,7 @@ def entry_funnel(rejects: int = 0):
     out = {c: {"viable_strategies": 0, "scans_today": 0, "paper_entries_today": 0,
                "attempts": {}, "placed": 0, "blocked": 0, "failed": 0, "_fired": set(), "_strats": {}} for c in cats}
     tag_cats = {}
+    _swing_tags = _swing_1h_engine_tags()  # B-2009
 
     def _srow(c, tag):
         return out[c]["_strats"].setdefault(str(tag), {
@@ -42031,6 +42205,8 @@ def entry_funnel(rejects: int = 0):
     try:
         for st in strategy_scan_activity(include_unwired=True).get("strategies", []):
             cs = [str(x) for x in (st.get("categories") or []) if str(x) in out]
+            if cs:
+                cs = _funnel_owner_cats(st.get("strategy_tag"), cs, swing_tags=_swing_tags)  # B-2009
             tag_cats[st.get("strategy_tag")] = cs
             if st.get("status") == "live_wired" or st.get("scan_wired"):
                 for c in cs:
@@ -42066,7 +42242,7 @@ def entry_funnel(rejects: int = 0):
         _is_placed = st in ("confirmed", "placed", "filled", "ok") or st.startswith(("placed", "filled", "ok", "confirmed"))
         if not strat and not _skipped:
             continue  # B-1285: untagged order rows are exits, partial exits, force-closes, reconciles - not entry attempts
-        cs = tag_cats.get(strat) or [("short_sell" if str(side).upper().startswith("S") else "buy")]
+        cs = _funnel_owner_cats(strat, tag_cats.get(strat), side, _swing_tags)
         _short_tag = "short" in re.split(r"[_\-]+", str(strat or "").lower())
         for c in cs:
             if not _skipped and c != "bidirectional":
@@ -42098,7 +42274,7 @@ def entry_funnel(rejects: int = 0):
                 if str(det or "").startswith(REAL_EXIT_ROW_MARK):
                     continue
                 _m = re.search(r"viability_slot=(\S+)", str(det or ""))
-                for c in (tag_cats.get(strat) or [("short_sell" if str(side).upper().startswith("S") else "buy")]):
+                for c in _funnel_owner_cats(strat, tag_cats.get(strat), side, _swing_tags):
                     if c in out and _m:
                         _pb = out[c].setdefault("placed_by_slot", {})
                         _sn = _slot_by_stamp.get(_m.group(1), _m.group(1))
@@ -42169,8 +42345,9 @@ def _recent_rejected_triggers(day: str, tag_cats: dict, out: dict, limit: int) -
             (day, REAL_EXIT_ROW_MARK + "%", int(limit) * max(len(out), 1))).fetchall()
     for o in out.values():
         o["recent_rejects"] = []
+    _swing_tags = _swing_1h_engine_tags()  # B-2009
     for ts, sym, side, status, price, strat in rows:
-        for c in (tag_cats.get(strat) or [("short_sell" if str(side).upper().startswith("S") else "buy")]):
+        for c in _funnel_owner_cats(strat, tag_cats.get(strat), side, _swing_tags):
             lst = out.get(c, {}).get("recent_rejects")
             if lst is None or len(lst) >= limit:
                 continue
@@ -42203,6 +42380,7 @@ def _entry_funnel_window(since_ts: float, tag_cats: dict, viable_by_cat: dict | 
     (exits are never recorded; untagged non-skipped rows are not entry attempts; a long's sell / short's cover is not
     an entry), plus `placed_by_slot` (B-1513: the View 1 viability slot that admitted each placed entry)."""
     cats = _funnel_categories()  # B-1569: every TradeCategory, incl. commodity, currency, single/multi leg option
+    _swing_tags = _swing_1h_engine_tags()  # B-2009
     out = {c: {"attempts": {}, "placed": 0, "blocked": 0, "failed": 0, "blocked_triggers": 0,
                "paper_entries": 0, "reject_flags": {"viability": 0, "money": 0, "other": 0},
                "placed_by_slot": {}, "_strats": {}, "_fired": set()} for c in cats}
@@ -42230,7 +42408,7 @@ def _entry_funnel_window(since_ts: float, tag_cats: dict, viable_by_cat: dict | 
         _skipped = kind == "reject"
         if not strat and not _skipped:
             continue
-        cs = tag_cats.get(strat) or [("short_sell" if str(side).upper().startswith("S") else "buy")]
+        cs = _funnel_owner_cats(strat, tag_cats.get(strat), side, _swing_tags)
         _short_tag = "short" in re.split(r"[_\-]+", str(strat or "").lower())
         for c in cs:
             if c not in out:
@@ -44057,7 +44235,7 @@ def _memory_breakdown() -> dict:
         del objs
         containers = []
         for name, val in list(globals().items()):
-            if isinstance(val, (dict, list, set, tuple)) and not name.startswith("__"):
+            if isinstance(val, (dict, list, set, tuple, _PairScanStats)) and not name.startswith("__"):
                 try:
                     containers.append((name, len(val), _sys.getsizeof(val)))
                 except Exception:  # noqa: BLE001
@@ -49805,6 +49983,7 @@ def _fno_index_day_changes_fetch() -> dict:
             out[u] = _fno_num(r.get("percentChange"))
             # B-1677: the strict sentiment gate also needs the day open, last and NIFTY 50 breadth
             detail[u] = {"last": _fno_num(r.get("last")), "open": _fno_num(r.get("open")),
+                         "high": _fno_num(r.get("high")), "low": _fno_num(r.get("low")),  # B-2176 (display only)
                          "advances": _fno_num(r.get("advances")), "declines": _fno_num(r.get("declines"))}
     _FNO_INDEX_DETAIL_CACHE["data"] = detail
     return out
@@ -50012,7 +50191,9 @@ def _fno_kotak_spot(underlying: str):
         pc = _fno_num(d0["ohlc"]["close"])
         pct = round((last - pc) / pc * 100.0, 2)
     _FNO_KOTAK_SPOT_CACHE[underlying] = {"ts": time.time(), "last": last, "pct": pct,
-                                         "open": _fno_num((d0.get("ohlc") or {}).get("open")) or None}
+                                         "open": _fno_num((d0.get("ohlc") or {}).get("open")) or None,
+                                         "high": _fno_num((d0.get("ohlc") or {}).get("high")) or None,  # B-2176
+                                         "low": _fno_num((d0.get("ohlc") or {}).get("low")) or None}
     return last, pct
 
 
@@ -50147,6 +50328,43 @@ def _fno_detail_with_kotak_breadth(index_detail: dict, errors: dict = None) -> d
     return index_detail
 
 
+# B-2176: the NIFTY future rides on the NIFTY chain's own quote batch (42 legs + 1 <= FNO_KOTAK_QUOTE_CHUNK, so no extra
+# request), for the tape and the View 6 commentary only. If a batch with it fails, the legs are asked again alone and the
+# future is dropped for the day, so the chain can never be worse off.
+_FNO_FUT_QUOTE: dict = {}      # underlying -> {"ts", "row": [last, cumulative volume, open interest]}
+_FNO_FUT_TOKEN: dict = {}      # underlying -> (IST day, token or None)
+
+
+def _fno_quotes_with_future(underlying: str, tokens: list, seg: str) -> dict:
+    tok = None
+    if underlying == "NIFTY" and seg == "nse_fo" and len(tokens) % FNO_KOTAK_QUOTE_CHUNK:
+        day = ist_now().strftime("%Y-%m-%d")
+        hit = _FNO_FUT_TOKEN.get(underlying)
+        if hit is None or hit[0] != day:
+            try:
+                import kotak_fo_candle_feed as _kfc
+                hit = next(((day, str(t)) for (s_, t), d in _kfc.get_cached_fo_universe().items()
+                            if d.get("kind") == "future" and d.get("underlying") == underlying and s_ == seg), None)
+            except Exception:  # noqa: BLE001
+                hit = None
+            if hit:  # not resolved yet (feed still starting): looked up again next time
+                _FNO_FUT_TOKEN[underlying] = hit
+        tok = hit[1] if hit else None
+    if not tok:
+        return _fno_kotak_quote_rows(tokens, seg)
+    try:
+        q = _fno_kotak_quote_rows(list(tokens) + [tok], seg)
+    except Exception as e:  # noqa: BLE001
+        _FNO_FUT_TOKEN[underlying] = (_FNO_FUT_TOKEN[underlying][0], None)
+        print(f"[FNO_TAPE] quotes with the {underlying} future failed ({str(e)[:100]}); legs asked alone, future dropped today")
+        return _fno_kotak_quote_rows(tokens, seg)
+    d = q.pop(tok, None) or {}
+    if _fno_num(d.get("ltp")) > 0:
+        _FNO_FUT_QUOTE[underlying] = {"ts": time.time(), "row": [_fno_num(d.get("ltp")), _fno_num(d.get("last_volume")),
+                                                                 _fno_num(d.get("open_int")) or None]}
+    return q
+
+
 def _fno_kotak_chain(underlying: str, expiry: str = None) -> tuple:
     """(View 6 rows, error) for one index from Kotak: nearest upcoming expiry (or `expiry`, 'dd-Mon-YYYY'),
     FNO_KOTAK_BAND strikes either side of the spot, CE and PE. Contracts traded = last_volume / lot size."""
@@ -50174,7 +50392,7 @@ def _fno_kotak_chain(underlying: str, expiry: str = None) -> tuple:
         band = set(strikes[max(0, atm - FNO_KOTAK_BAND): atm + FNO_KOTAK_BAND + 1])
         legs = [r for r in legs if r[1] in band]
         seg = (_FNO_KOTAK_CONTRACTS.get(underlying) or {}).get("segment") or "nse_fo"
-        quotes = _fno_kotak_quote_rows([r[3] for r in legs], seg)
+        quotes = _fno_quotes_with_future(underlying, [r[3] for r in legs], seg)
         label = want.strftime("%d-%b-%Y")
         out = []
         for exp, strike, ot, tok, lot in legs:
@@ -50625,8 +50843,9 @@ def _fno_tape_payload(groups: dict, index_pct: dict, chains: dict = None, index_
     vix = {"last": vd.get("last"), "pct": pct.get("INDIAVIX")}
     # B-2054: each index's chain factors (put/call OI ratio, ATM +-2 OI by side, ATM IVs, skew, largest-OI strikes)
     fac = {u: h[-1][1] for u, h in _FNO_FACTOR_HIST.items() if h and u in chains}
+    fut = {u: q["row"] for u, q in _FNO_FUT_QUOTE.items() if time.time() - q["ts"] <= 90}  # B-2176: [last, volume, OI]
     return {"cols": list(FNO_TAPE_COLS) + list(FNO_TAPE_GREEK_COLS), "rows": out, "src": src, "atm": atm, "index_pct": pct,
-            "vix": vix, "factors": fac}
+            "vix": vix, "factors": fac, **({"fut": fut} if fut else {})}
 
 
 def _fno_tape_pack(payload: str) -> str:
@@ -51798,7 +52017,7 @@ def _fno_momo_sentiment_strict(opt_type: str, underlying: str, pct: dict, detail
 def _fno_momo_is_expiry_day(contract: str, day: str) -> bool:
     """True when the contract label's expiry ('... 24-Nov-2026') is the given IST day ('2026-11-24')."""
     try:
-        return dt.datetime.strptime(str(contract).split()[-1], "%d-%b-%Y").strftime("%Y-%m-%d") == day
+        return _fno_exp_label_dt(str(contract).split()[-1]).strftime("%Y-%m-%d") == day
     except (ValueError, IndexError):
         return False
 
@@ -51833,7 +52052,7 @@ def _fno_premium_breakout(contract: str, px: float, now_ts: float, window_s: flo
 def _fno_leg_dte_days(contract, day: str):
     """B-1891: calendar days from the IST day to the leg's expiry ('... 08-Dec-2026'); None when unreadable."""
     try:
-        exp_d = dt.datetime.strptime(str(contract).split()[-1], "%d-%b-%Y").date()
+        exp_d = _fno_exp_label_dt(str(contract).split()[-1]).date()
         return (exp_d - dt.date.fromisoformat(str(day)[:10])).days
     except (ValueError, IndexError, TypeError):
         return None
@@ -51896,8 +52115,59 @@ def _bs_price(S, K, T, sigma, ot, r=FNO_RISK_FREE):
     return K * math.exp(-r * T) * _norm_cdf(-d2) - S * _norm_cdf(-d1)
 
 
+_SQRT2, _SQRT2PI = 2.0 ** 0.5, (2.0 * 3.141592653589793) ** 0.5
+
+
 def _bs_implied_vol(px, S, K, T, ot, r=FNO_RISK_FREE):
-    """Bisection IV in (1%, 500%); None when the premium is at/below intrinsic or above the model ceiling."""
+    """Bisection IV in (1%, 500%); None when the premium is at/below intrinsic or above the model ceiling.
+    B-2067: the SAME 70-step bisection, bit for bit, at ~1/5 of the cost: Newton finds the root first, so a step whose
+    midpoint is clearly above or below it needs no price evaluation. Anything unusual runs the plain bisection."""
+    import math
+    if not (px > 0 and S > 0 and K > 0 and T > 0) or ot not in ("CE", "PE"):
+        return _bs_implied_vol_plain(px, S, K, T, ot, r)
+    erf, sq, lnm, disc, ce = math.erf, math.sqrt(T), math.log(S / K), K * math.exp(-r * T), ot == "CE"
+
+    def _px(sg):  # the arithmetic of _bs_price in the same order (identical floats), constants computed once
+        d1 = (lnm + (r + 0.5 * sg * sg) * T) / (sg * sq)
+        d2 = d1 - sg * sq
+        if ce:
+            return S * (0.5 * (1.0 + erf(d1 / _SQRT2))) - disc * (0.5 * (1.0 + erf(d2 / _SQRT2))), d1
+        return disc * (0.5 * (1.0 + erf(-d2 / _SQRT2))) - S * (0.5 * (1.0 + erf(-d1 / _SQRT2))), d1
+
+    x = min(3.0, max(0.05, math.sqrt(2.0 * abs(lnm + r * T) / T)))  # the inflection point: Newton cannot overshoot
+    err = None
+    for _ in range(14):
+        p, d1 = _px(x)
+        vega = S * sq * math.exp(-0.5 * d1 * d1) / _SQRT2PI
+        if vega <= 0.0:
+            break
+        step = (p - px) / vega
+        x -= step
+        if not (0.01 < x < 5.0):
+            break
+        noise = 4e-15 * (S + K) / vega  # > 4x the rounding error of one price evaluation, as a volatility
+        if abs(step) <= max(noise, 1e-11):
+            err = noise + abs(step)
+            break
+    if err is None or err > 1e-6 or x - err <= 0.01 or x + err >= 5.0:
+        return _bs_implied_vol_plain(px, S, K, T, ot, r)
+    lo, hi, below, above = 0.01, 5.0, x - err, x + err
+    for _ in range(70):
+        mid = 0.5 * (lo + hi)
+        if mid > above:
+            hi = mid
+        elif mid < below:
+            lo = mid
+        elif mid == lo or mid == hi:
+            break  # neighbouring floats: every further step repeats this midpoint
+        elif _px(mid)[0] > px:
+            hi = mid
+        else:
+            lo = mid
+    return 0.5 * (lo + hi)
+
+
+def _bs_implied_vol_plain(px, S, K, T, ot, r=FNO_RISK_FREE):
     lo, hi = 0.01, 5.0
     if px <= 0 or T <= 0 or px <= _bs_price(S, K, T, lo, ot, r) or px >= _bs_price(S, K, T, hi, ot, r):
         return None
@@ -51928,10 +52198,16 @@ def _bs_greeks(S, K, T, sigma, ot, r=FNO_RISK_FREE) -> dict:
             "vega_per_vol_pt": round(S * pdf * sq / 100.0, 4)}
 
 
+@functools.lru_cache(maxsize=512)
+def _fno_exp_label_dt(label: str):
+    """'27-Nov-2026' -> datetime (midnight); ValueError otherwise (B-2067: strptime ran per leg per variant)."""
+    return dt.datetime.strptime(label, "%d-%b-%Y")
+
+
 def _fno_years_to_expiry(expiry_label, now) -> float:
     """Expiry '27-Nov-2026' at 15:30 IST; floor of 30 minutes so expiry-day maths never divides by zero."""
     try:
-        exp = dt.datetime.strptime(str(expiry_label), "%d-%b-%Y").replace(hour=15, minute=30)
+        exp = _fno_exp_label_dt(str(expiry_label)).replace(hour=15, minute=30)
     except (TypeError, ValueError):
         return 0.0
     secs = (exp - now.replace(tzinfo=None)).total_seconds()
@@ -52831,6 +53107,44 @@ def _fno_momo_close(conn, row, price: float, reason: str, now_ts: float, observe
             "net_pct": net}
 
 
+# B-2067: every paper entry / exit pushed its whole table to Upstash inside the variant loop (re-read + re-encode ~0.3 s
+# for 9k rows, plus the HTTP calls), so a busy pass pushed the same table dozens of times. Inside the pass the pushes are
+# collected and sent once: at the end, after FNO_PUSH_BATCH_MAX_S, or at once when a REAL leg was just opened (its paper
+# twin decides its exit). Outside a pass (thread-local flag off) a push is immediate, as before. Final content identical.
+FNO_PUSH_BATCH_MAX_S = 15.0
+_FNO_PUSH_TLS = threading.local()
+
+
+def _fno_paper_push(table: str) -> None:
+    pend = getattr(_FNO_PUSH_TLS, "pending", None)
+    if pend is None:
+        sync_generic_tables_external(only=(table,))
+        return
+    pend.setdefault(table, time.monotonic())
+    if time.monotonic() - min(pend.values()) >= FNO_PUSH_BATCH_MAX_S:
+        _fno_paper_push_flush()
+
+
+def _fno_paper_push_flush() -> None:
+    pend = getattr(_FNO_PUSH_TLS, "pending", None)
+    if pend:
+        tables = tuple(pend)
+        pend.clear()
+        sync_generic_tables_external(only=tables)
+
+
+@contextlib.contextmanager
+def _fno_paper_push_batch():
+    _FNO_PUSH_TLS.pending = {}
+    try:
+        yield
+    finally:
+        try:
+            _fno_paper_push_flush()
+        finally:
+            _FNO_PUSH_TLS.pending = None
+
+
 def _fno_momo_step(conn, now=None, snapshot=None, now_ts=None, variant=None, quote=None) -> list:
     """B-1676 one pass (PAPER ONLY). Exits every call: forced 15:15 IST, trailing SL FNO_MOMO_TRAIL_PCT below the peak
     premium, confidence loss (out of its index top 3 by contracts traded, or sentiment flipped). Entry every 5 min
@@ -52849,7 +53163,7 @@ def _fno_momo_step(conn, now=None, snapshot=None, now_ts=None, variant=None, quo
     day = now.strftime("%Y-%m-%d")
     row = conn.execute("SELECT * FROM fno_momo_paper_trades WHERE status = 'open' AND tag = ? ORDER BY id DESC LIMIT 1",
                        (tag,)).fetchone()
-    acts = []
+    acts, _real_placed = [], False
     if row is not None and row["day"] != day:  # left open by a down bot: close at the last seen premium
         acts.append(_fno_momo_close(conn, row, row["last_price"] or row["entry_price"], "stale_prev_day_close", now_ts))
         row = None
@@ -52858,7 +53172,7 @@ def _fno_momo_step(conn, now=None, snapshot=None, now_ts=None, variant=None, quo
     if row is None and not scan_due:
         if acts:
             conn.commit()
-            sync_generic_tables_external(only=("fno_momo_paper_trades",))
+            _fno_paper_push("fno_momo_paper_trades")
         return acts
     snap = snapshot if snapshot is not None else _fno_by_index_snapshot()
     groups = snap.get("groups") or {}
@@ -53044,13 +53358,15 @@ def _fno_momo_step(conn, now=None, snapshot=None, now_ts=None, variant=None, quo
                 scan["entered"] = True
                 acts.append({"action": "entry", "contract": cand["contract"], "price": px, "reason": why})
                 print(f"[FNO_MOMO] PAPER entry {tag} {cand['contract']} @ {px} ({why})")
-                _fno_v6_real_entry(conn, tag, variant, cand, why, now=now)  # B-1799
+                _real_placed = _fno_v6_real_entry(conn, tag, variant, cand, why, now=now) == "placed"  # B-1799
                 _fno_ml_on_v6_entry(conn, tag, cand, now=now, now_ts=now_ts)  # B-1801 View 7 (paper)
         state["last_scan"] = scan
         _fno_momo_scan_log(conn, tag, day, scan)
     conn.commit()
     if acts:
-        sync_generic_tables_external(only=("fno_momo_paper_trades",))
+        _fno_paper_push("fno_momo_paper_trades")
+        if _real_placed:
+            _fno_paper_push_flush()  # B-2067: a real leg depends on this paper row; never leave it waiting in the batch
     return acts
 
 
@@ -53209,14 +53525,15 @@ def _fno_momo_tick_hook() -> None:
             _fno_v6_real_sweep(conn)  # B-1799: real View 6 legs out before the 15:15 order cancel
             _lap("v6_real_sweep")
             _gate_s: dict = {}  # B-2057: seconds per gate inside momo_variants (rides on the /scan-sla row)
-            for v in FNO_MOMO_VARIANTS:  # B-1686: one active strategy
-                _tv = time.time()
-                try:
-                    _fno_momo_step(conn, snapshot=snap, variant=v, quote=_fno_contract_ltp)
-                except Exception as e:  # noqa: BLE001
-                    _FNO_MOMO_HEALTH["last_error"] = f"{v['gate']}: {str(e)[:200]}"
-                    print(f"[FNO_MOMO] paper pass {v['gate']} failed (non-fatal): {str(e)[:200]}")
-                _fno_variant_time_note(v, time.time() - _tv, _gate_s)
+            with _fno_paper_push_batch():  # B-2067: one Upstash push per pass, not one per paper trade
+                for v in FNO_MOMO_VARIANTS:  # B-1686: one active strategy
+                    _tv = time.time()
+                    try:
+                        _fno_momo_step(conn, snapshot=snap, variant=v, quote=_fno_contract_ltp)
+                    except Exception as e:  # noqa: BLE001
+                        _FNO_MOMO_HEALTH["last_error"] = f"{v['gate']}: {str(e)[:200]}"
+                        print(f"[FNO_MOMO] paper pass {v['gate']} failed (non-fatal): {str(e)[:200]}")
+                    _fno_variant_time_note(v, time.time() - _tv, _gate_s)
             _lap("momo_variants")
             for _g, _gs in _gate_s.items():
                 if _gs >= 0.5:
@@ -53236,6 +53553,7 @@ def _fno_momo_tick_hook() -> None:
         print(f"[FNO_MOMO] paper pass failed (non-fatal): {str(e)[:200]}")
     finally:
         _FNO_MOMO_HEALTH["pass_done_ts"] = time.time()
+        _nifty_commentary_maybe_save()  # B-2176: display record only (never raises)
         _tg_tick()  # B-1933 Telegram trade cards + :20 / 16:00 status (never raises)
 
 
@@ -53484,7 +53802,7 @@ def _fno_ml_on_v6_entry(conn, parent_tag: str, cand: dict, now=None, now_ts=None
             acts.append(_fno_ml_open(conn, var, u, legs, why, now_ts, day, {"parent": parent_tag}))
         if acts:
             conn.commit()
-            sync_generic_tables_external(only=(_FNO_ML_TABLE,))
+            _fno_paper_push(_FNO_ML_TABLE)  # B-2067: once per View 6 pass
     except Exception as e:  # noqa: BLE001
         _FNO_ML_HEALTH["last_error"] = f"v6 hook: {str(e)[:200]}"
         print(f"[FNO_ML] View 6 hook failed (non-fatal): {str(e)[:200]}")
@@ -53931,6 +54249,7 @@ def _idxopt_sample_futvol(conn, now, quote_rows=None) -> int:
             if vol > 0:
                 conn.execute("INSERT OR IGNORE INTO idxopt_futvol (underlying, day, boundary, ts, cum_volume) "
                              "VALUES (?, ?, ?, ?, ?)", (u, day, b, time.time(), vol))
+                conn.commit()  # B-2091: never hold the write lock across the next network call
                 n += 1
     if n:
         cutoff = (now.date() - dt.timedelta(days=IDXOPT_FUTVOL_KEEP_DAYS)).isoformat()
@@ -54026,6 +54345,7 @@ def _idxopt_step(conn, now=None, now_ts=None, bars_by_sym=None, quote=None, chai
                                "ORDER BY id DESC LIMIT 1", (v["tag"], u)).fetchone()
             if row is not None:
                 a = _idxopt_manage(conn, row, v, now, now_ts, quote)
+                conn.commit()  # B-2091: the next row fetches a quote or bars
                 if a:
                     acts.append(a)
                 continue
@@ -54765,6 +55085,250 @@ def india_vix_history(range: str = "1d"):
     elif hit:
         return dict(hit[1], error=err or "no data; showing the last good copy")
     return out
+
+
+# ---- B-2176 (user 2026-12-22): Nifty commentary for View 6 (yesterday / today / next day). DISPLAY ONLY: no entry, exit,
+# stop or size reads any of this. Lines come from nifty_commentary.py (pure). Inputs: the View 6 tape (local SQLite, read
+# once per minute), what View 6 already cached, docs/nifty_daily.csv (official NSE closes shipped with the build) and one
+# digest per session. A page load makes no market-data or Upstash call. The digest (~2 KB, one row a day, rewritten every
+# half hour and once after the close) sits in fno_momo_scan_log under its own tag: that table is git tier, so it survives
+# a night restart and costs no Upstash traffic; it keeps 10 days there and for good in git.
+_NC_TAG = "nifty_commentary"
+_NC_CSV = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "nifty_daily.csv")
+_NC_CLOSE_SAVE_MIN = 15 * 60 + 45      # the official close is on NSE's index feed by then
+_NC: dict = {"out": None, "out_ts": 0.0, "csv": None, "saved": None, "retry_ts": 0.0, "tries": 0, "error": None}
+_NC_LOCK = threading.Lock()
+
+
+def _nc_trading_day(day: dt.date, step: int) -> dt.date:
+    """The next (step 1) or previous (step -1) NSE trading day."""
+    d = day + dt.timedelta(days=step)
+    for _ in range(15):
+        if _nse_regular_trading_day(d):
+            break
+        d += dt.timedelta(days=step)
+    return d
+
+
+def _nc_shipped_hist() -> list:
+    if _NC["csv"] is None:
+        try:
+            with open(_NC_CSV, encoding="utf-8") as f:
+                rows = [ln.strip().split(",") for ln in list(f)[1:] if ln.strip()]
+            _NC["csv"] = [[r[0], float(r[2]), float(r[3]), float(r[4]), float(r[5]) if r[5:] and r[5] else None] for r in rows]
+        except Exception as e:  # noqa: BLE001
+            _NC["csv"], _NC["error"] = [], f"csv: {str(e)[:120]}"
+    return _NC["csv"]
+
+
+def _nc_digests(conn) -> dict:
+    out = {}
+    for d, c in conn.execute("SELECT day, candidate FROM fno_momo_scan_log WHERE tag = ? AND day >= ? ORDER BY id",
+                             (_NC_TAG, (ist_now().date() - dt.timedelta(days=20)).isoformat())).fetchall():
+        try:
+            out[d] = json.loads(c)
+        except (TypeError, ValueError):
+            continue
+    return out
+
+
+def _nc_tape(conn, day: str, who: str):
+    """The running tape totals of `day`; only minutes not seen yet are read and parsed. Each reader (`who`: the page's
+    last and previous session, the background save) keeps its own copy, so two threads never share one."""
+    import nifty_commentary as _nc
+    acc = _NC.get(who)
+    if acc is None or acc.day != day:
+        acc = _NC[who] = _nc.TapeAcc(day)
+    _fno_tape_ensure(conn)
+    for m, p in conn.execute("SELECT minute, payload FROM fno_tape WHERE day = ? AND minute > ? ORDER BY minute", (day, acc.last)):
+        try:
+            acc.add(m, json.loads(p))
+        except Exception as e:  # noqa: BLE001 - one bad minute never blanks the block
+            _NC["error"] = f"tape {m}: {str(e)[:100]}"
+    return acc
+
+
+def _nc_quote(day: str, since_ts: float = 0.0) -> dict:
+    """NIFTY open / high / low / last and day % already in memory for IST day `day` ({} when it is from another day)."""
+    ist_day = lambda ts: (dt.datetime.utcfromtimestamp(ts) + dt.timedelta(minutes=IST_OFFSET_MIN)).strftime("%Y-%m-%d")  # noqa: E731
+    ts = float(_FNO_INDEX_PCT_CACHE.get("ts") or 0)
+    d = (_FNO_INDEX_DETAIL_CACHE.get("data") or {}).get("NIFTY") or {}
+    if d.get("last") and ts > since_ts and ist_day(ts) == day:
+        return dict(d, pct=(_FNO_INDEX_PCT_CACHE.get("data") or {}).get("NIFTY"), ts=ts)
+    k = _FNO_KOTAK_SPOT_CACHE.get("NIFTY") or {}
+    return dict(k) if k.get("last") and float(k.get("ts") or 0) > since_ts and ist_day(float(k["ts"])) == day else {}
+
+
+def _nc_digest(conn, day: dt.date, digests: dict, final: bool = False, extra: dict = None, hist_extra=None, close_ts: float = 0.0,
+               who: str = "acc"):
+    """One session's digest: the stored final one, else built from the tape and the cached quotes, else the stored
+    half-hour copy, else the shipped daily row. None when nothing is known. `final` only from the after-close save."""
+    import nifty_commentary as _nc
+    iso, prev_iso = day.isoformat(), _nc_trading_day(day, -1).isoformat()
+    stored = digests.get(iso)
+    if stored and stored.get("final"):
+        return stored
+    before = digests.get(prev_iso) or {}
+    hist = _nc.merge_hist(_nc_shipped_hist(), before.get("hist"), (stored or {}).get("hist"), hist_extra, upto=prev_iso)
+    prev_close = next((r[3] for r in hist if r[0] == prev_iso), None)
+    acc, q = _nc_tape(conn, iso, who), _nc_quote(iso, close_ts)
+    if acc.spot is None and not q:
+        row = next((r for r in _nc_shipped_hist() if r[0] == iso), None)
+        if stored and not row:
+            return stored
+        if not row:
+            return None
+        pv = next((r[4] for r in hist if r[0] == prev_iso), None)
+        return dict(stored or {}, day=iso, final=True, h=row[1], l=row[2], c=row[3], pc=prev_close, vix=row[4],
+                    vix_pct=round((row[4] / pv - 1) * 100, 1) if row[4] and pv else None,
+                    hist=_nc.merge_hist(hist, [row]))
+    d = {k: v for k, v in (stored or {}).items() if k in ("exp", "oi", "doi", "doi_from", "atm", "fut", "adv", "dec", "vix", "vix_pct", "traps",
+                                                        "stall")}
+    last = q.get("last") if q and (final or acc.spot is None or not acc.last) else (acc.spot or q.get("last"))
+    pct = q.get("pct") if q.get("pct") is not None else acc.pct
+    his, los = [x for x in (q.get("high"), acc.hi, last) if x], [x for x in (q.get("low"), acc.lo, last) if x]
+    d.update(day=iso, final=final, as_of=acc.last or ist_now().strftime("%H:%M"), o=q.get("open") or None, h=max(his), l=min(los), c=last,
+             pc=prev_close if prev_close is not None else round(last / (1 + pct / 100.0), 2) if pct is not None else None,
+             hl_src="exchange" if q.get("high") and q.get("low") else "sampled each minute")
+    if acc.first > "09:20" and d["hl_src"] != "exchange":
+        d["h"] = d["l"] = None  # the tape began late (a restart): its high and low are not the day's
+    if acc.vix:
+        d.update(vix=round(acc.vix[0], 2), vix_pct=acc.vix[1])
+    pr = next((r for r in hist if r[0] == prev_iso), None)
+    pa = _nc.price_action(acc.series, _nc.day_scale(hist), *((d["h"], d["l"]) if d["hl_src"] == "exchange" else (None, None)),
+                          *(pr[1:3] if pr else (None, None)), o=d["o"])
+    if acc.series:  # {} = holes in the tape: an older half-hour copy must not stand in for the whole day
+        d.pop("traps", None), d.pop("stall", None)
+        d.update(pa)
+    snap = _FNO_BY_INDEX_CACHE.get("data") or {}
+    if str(snap.get("fetched_ist") or "")[:10] == iso:
+        n = (snap.get("index_detail") or {}).get("NIFTY") or {}
+        if (n.get("advances") or 0) + (n.get("declines") or 0) > 0:
+            d.update(adv=n["advances"], dec=n["declines"])
+    d.update(acc.options(iso, True) or {})
+    fut = acc.future()
+    if fut:
+        d["fut"] = fut
+    d.update(extra or {})
+    if not d.get("exp"):
+        exps = sorted({r[0] for r in (_FNO_KOTAK_CONTRACTS.get("NIFTY") or {}).get("rows") or [] if r[0] > day})
+        d["exp"] = exps[0].isoformat() if exps else None
+    if d["h"] is not None:
+        d["hist"] = _nc.merge_hist(hist, [[iso, d["h"], d["l"], d["c"], d.get("vix")]])
+        d["proj"] = _nc.projection(d)
+    else:
+        d["hist"] = hist
+    return d
+
+
+def _nc_session(now) -> dt.date:
+    """The last NSE session that has opened."""
+    d = now.date()
+    return d if _nse_regular_trading_day(d) and now.hour * 60 + now.minute >= 9 * 60 + 15 else _nc_trading_day(d, -1)
+
+
+def _nc_build(now) -> dict:
+    import nifty_commentary as _nc
+    with closing(get_db()) as conn:
+        digests = _nc_digests(conn)
+        day = _nc_session(now)
+        prev = _nc_trading_day(day, -1)
+        last = _nc_digest(conn, day, digests)
+        before = digests.get(prev.isoformat())
+        if not (before or {}).get("final"):
+            before = _nc_digest(conn, prev, digests, who="acc_prev")
+        d2 = _nc_trading_day(prev, -1).isoformat()
+        pp = (digests.get(d2) or {}).get("proj")
+        if pp is None:  # the plan is a pure function of the day before it, so it can be rebuilt from that day's prices
+            r2 = next((r for r in _nc_shipped_hist() + ((before or {}).get("hist") or []) if r[0] == d2), None)
+            pp = _nc.projection({"h": r2[1], "l": r2[2], "c": r2[3], "vix": r2[4]}) if r2 else None
+    nxt = _nc_trading_day(day, 1)
+    live = bool(last) and not last.get("final")
+    return {"blocks": _nc.blocks(before, last, nxt.isoformat(), live, pp), "session": day.isoformat(), "next_day": nxt.isoformat(),
+            "as_of_ist": now.strftime("%d-%b-%Y %H:%M IST"), "paper_only": True,
+            "note": "Rules, not advice. No order of the bot reads this."}
+
+
+@app.get("/nifty-commentary")
+def nifty_commentary_endpoint():
+    """B-2176: the three blocks, rebuilt at most once a minute. Read-only, no fetch, no token (public market data)."""
+    with _NC_LOCK:
+        if _NC["out"] is None or time.time() - _NC["out_ts"] >= 60:
+            try:
+                _NC["out"] = _nc_build(ist_now())
+            except Exception as e:  # noqa: BLE001
+                _NC["error"] = f"{type(e).__name__}: {str(e)[:160]}"
+                if _NC["out"] is None:
+                    return {"blocks": [], "error": _NC["error"]}
+            _NC["out_ts"] = time.time()
+        return dict(_NC["out"], error=_NC["error"])
+
+
+def _nc_next_chain(day: dt.date, spot, prev) -> dict:
+    """On expiry day: one read of the NEXT expiry's chain (background save only, never a page load)."""
+    import nifty_commentary as _nc
+    exps = sorted({r[0] for r in (_FNO_KOTAK_CONTRACTS.get("NIFTY") or {}).get("rows") or [] if r[0] > day})
+    if not exps:
+        return {}
+    now = ist_now()
+    rows = _fno_chain_fetch("NIFTY", exps[0].strftime("%d-%b-%Y"))
+    return _nc.chain_options(rows, exps[0].isoformat(), spot, lambda r: _fno_option_metrics(r, now), prev) if rows else {}
+
+
+def _nifty_commentary_maybe_save(now=None) -> bool:
+    """Writes the session's digest at each half hour 10:00-15:00 and, final, from 15:45 IST (retried every 10 min, at most
+    6 times). Runs at the end of the View 6 pass thread. Never raises."""
+    try:
+        now = now or ist_now()
+        mins, day = now.hour * 60 + now.minute, now.date()
+        final = mins >= _NC_CLOSE_SAVE_MIN
+        if not (final or 10 * 60 <= mins < NSE_REGULAR_CLOSE_MIN) or not _nse_regular_trading_day(day):
+            return False
+        slot = (day.isoformat(), "final" if final else mins // 30)
+        if _NC["saved"] == slot or ("fno_momo_scan_log" not in _git_tier_hydrated and not os.environ.get("PYTEST_CURRENT_TEST")):
+            return False
+        if _NC.get("slot") != slot:
+            _NC.update(slot=slot, tries=0, retry_ts=0.0)
+        if time.time() < _NC["retry_ts"] or _NC["tries"] >= 6:
+            return False
+        _NC.update(tries=_NC["tries"] + 1, retry_ts=time.time() + 600)
+        t0, hist = time.time(), None
+        with closing(get_db()) as conn:
+            digests = _nc_digests(conn)
+            if (digests.get(slot[0]) or {}).get("final"):
+                _NC["saved"] = slot
+                return False
+            acc = _nc_tape(conn, slot[0], "acc_bg")
+            if final:
+                _fno_index_day_changes()  # NSE's own index row after the close: official open, high, low, close
+                q = _nc_quote(slot[0], t0 - 60)
+                if not q and acc.spot is None:
+                    return False
+                prev = _nc_trading_day(day, -1).isoformat()
+                have = _nc_shipped_hist() + ((digests.get(prev) or {}).get("hist") or [])
+                if prev not in {r[0] for r in have}:  # a missed day: Yahoo's daily bars fill the history once
+                    try:
+                        df = fetch_ohlc("^NSEI", "3mo", "1d")
+                        hist = [[pd.Timestamp(a).strftime("%Y-%m-%d"), round(float(b), 2), round(float(c), 2), round(float(e), 2), None]
+                                for a, b, c, e in zip(df["Date"], df["High"], df["Low"], df["Close"])]
+                    except Exception as e:  # noqa: BLE001
+                        _NC["error"] = f"history: {str(e)[:100]}"
+            spot = _nc_quote(slot[0]).get("last") or acc.spot
+            extra = {} if acc.options(slot[0], True) else _nc_next_chain(day, spot, digests.get(_nc_trading_day(day, -1).isoformat()))
+            d = _nc_digest(conn, day, digests, final=final, extra=extra, hist_extra=hist, close_ts=t0 - 60 if final else 0.0,
+                           who="acc_bg")
+            if not d:
+                return False
+            conn.execute("DELETE FROM fno_momo_scan_log WHERE tag = ? AND day = ?", (_NC_TAG, slot[0]))
+            conn.execute("INSERT INTO fno_momo_scan_log (tag, day, ts, entered, skip, candidate, checked) VALUES (?,?,?,0,NULL,?,'[]')",
+                         (_NC_TAG, slot[0], time.time(), json.dumps(d, separators=(",", ":"))))
+            conn.commit()
+        _NC.update(saved=slot, out=None)
+        return True
+    except Exception as e:  # noqa: BLE001
+        _NC["error"] = f"save: {type(e).__name__}: {str(e)[:140]}"
+        print(f"[NIFTY_COMMENTARY] save failed (non-fatal): {str(e)[:160]}")
+        return False
 
 
 # ---- B-1794 (user 2026-12-01): separate viability condition for single-leg option trading, set in View 6 ----------
