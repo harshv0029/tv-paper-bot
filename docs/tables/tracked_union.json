@@ -34,6 +34,22 @@
   },
   {
    "day": "2026-12-23",
+   "entry_order_id": "261223000076975",
+   "entry_price": 88.52,
+   "first_seen_day": "2026-12-23",
+   "is_short": 1,
+   "kotak_trading_symbol": "MAHABANK-EQ",
+   "opened_at": 1797998664.784626,
+   "owner": "short",
+   "qty": 79,
+   "sl_trigger_price": 91.16,
+   "source": "position",
+   "stop_loss": null,
+   "strategy": "news_event__confirmed__short__1d__v1",
+   "symbol": "MAHABANK.NS"
+  },
+  {
+   "day": "2026-12-23",
    "entry_order_id": "261223000046499",
    "entry_price": 711.5,
    "first_seen_day": "2026-12-23",
