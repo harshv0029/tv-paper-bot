@@ -167534,7 +167534,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 19438.0, \"oi_change\": 6717.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 13:11 IST\", \"iv_pct\": 12.06, \"delta\": -0.5174, \"gamma\": 0.000538, \"theta_per_day\": -65.6875, \"vega_per_vol_pt\": 24.4909, \"theta_frac\": 0.2093, \"days_to_expiry\": 2.01, \"chg15_pct\": null, \"chg5_pct\": 0.93, \"chg60_pct\": null}, \"index_pct\": -1.1, \"nifty_pct\": -0.58, \"rank\": 24, \"gate\": \"pullback_v4\"}",
    "trough_price": 285.0,
    "price_path": "[[1797932442.8,313.9],[1797932522.8,316.65],[1797932527.8,316.65],[1797932578.8,316.65],[1797932598.4,285.0]]"
+  },
+  {
+   "tag": "fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1",
+   "day": "2026-12-23",
+   "status": "open",
+   "contract": "FINNIFTY 27900 PE 29-Dec-2026",
+   "underlying": "FINNIFTY",
+   "option_type": "PE",
+   "opened_ts": 1797997600.8968384,
+   "entry_price": 124.95,
+   "peak_price": 124.95,
+   "stop_price": 122.451,
+   "last_price": 124.95,
+   "last_ts": 1797997600.8968384,
+   "entry_pchange": 36.41,
+   "open_reason": "FINNIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 1 contracts, index -0.26% / NIFTY -0.23%, gate basic on atm10_top5; OI n/a, IV 17.04%, delta -0.3069, theta -16.0831/day (12.9% of premium)",
+   "close_ts": null,
+   "close_price": null,
+   "close_reason": null,
+   "gross_pct": null,
+   "net_pct": null,
+   "stop_at_exit": null,
+   "observed_exit_price": null,
+   "observed_net_pct": null,
+   "entry_meta": "{\"metrics\": {\"oi\": 20.0, \"oi_change\": null, \"oi_build\": null, \"oi_change_basis\": null, \"iv_pct\": 17.04, \"delta\": -0.3069, \"gamma\": 0.000558, \"theta_per_day\": -16.0831, \"vega_per_vol_pt\": 12.96, \"theta_frac\": 0.1287, \"days_to_expiry\": 6.26}, \"index_pct\": -0.26, \"nifty_pct\": -0.23, \"rank\": 1, \"gate\": \"basic\"}",
+   "trough_price": 124.95,
+   "price_path": "[[1797997600.9, 124.95]]"
   }
  ],
- "synced_at_utc": "2026-12-23T03:31:55Z"
+ "synced_at_utc": "2026-12-23T03:47:37Z"
 }
