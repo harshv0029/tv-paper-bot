@@ -167538,7 +167538,7 @@
   {
    "tag": "fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1",
    "day": "2026-12-23",
-   "status": "open",
+   "status": "closed",
    "contract": "FINNIFTY 27900 PE 29-Dec-2026",
    "underlying": "FINNIFTY",
    "option_type": "PE",
@@ -167546,22 +167546,22 @@
    "entry_price": 124.95,
    "peak_price": 124.95,
    "stop_price": 122.451,
-   "last_price": 124.95,
-   "last_ts": 1797997600.8968384,
+   "last_price": 80.6,
+   "last_ts": 1797997644.7766602,
    "entry_pchange": 36.41,
    "open_reason": "FINNIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 1 contracts, index -0.26% / NIFTY -0.23%, gate basic on atm10_top5; OI n/a, IV 17.04%, delta -0.3069, theta -16.0831/day (12.9% of premium)",
-   "close_ts": null,
-   "close_price": null,
-   "close_reason": null,
-   "gross_pct": null,
-   "net_pct": null,
-   "stop_at_exit": null,
-   "observed_exit_price": null,
-   "observed_net_pct": null,
+   "close_ts": 1797997644.7766602,
+   "close_price": 80.6,
+   "close_reason": "trailing_sl",
+   "gross_pct": -35.4942,
+   "net_pct": -36.2942,
+   "stop_at_exit": 122.451,
+   "observed_exit_price": 80.6,
+   "observed_net_pct": -36.2942,
    "entry_meta": "{\"metrics\": {\"oi\": 20.0, \"oi_change\": null, \"oi_build\": null, \"oi_change_basis\": null, \"iv_pct\": 17.04, \"delta\": -0.3069, \"gamma\": 0.000558, \"theta_per_day\": -16.0831, \"vega_per_vol_pt\": 12.96, \"theta_frac\": 0.1287, \"days_to_expiry\": 6.26}, \"index_pct\": -0.26, \"nifty_pct\": -0.23, \"rank\": 1, \"gate\": \"basic\"}",
-   "trough_price": 124.95,
-   "price_path": "[[1797997600.9, 124.95]]"
+   "trough_price": 80.6,
+   "price_path": "[[1797997600.9,124.95],[1797997644.8,80.6]]"
   }
  ],
- "synced_at_utc": "2026-12-23T03:47:37Z"
+ "synced_at_utc": "2026-12-23T03:48:48Z"
 }
