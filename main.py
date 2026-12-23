@@ -17980,6 +17980,9 @@ REPLAY_FAILED_TAGS: frozenset = frozenset()
 
 OWN_LIST_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "own_list_pfnet.json")
 OWN_LIST_MIN_TRADES = 30
+# User 2026-12-23 "Remove the 478 block" / "keep broader for all type of backtesting": the full-NSE PFnet (View 1) decides real entry.
+# False = this rule closes nothing. Turned on again only on the user's word.
+OWN_LIST_CLOSES_REAL = False
 OWN_LIST_REASON = "own_list_below_floor"
 OWN_LIST_SKIP_STATUS = "skipped_own_list_not_viable"
 _OWN_LIST: dict = {"mtime": None, "rows": {}, "meta": {}, "error": None}
@@ -18010,6 +18013,8 @@ def _own_list_rows() -> dict:
 def _own_list_refusal(strategy_tag: str | None):
     """Why the own-list rule closes this share cell to real money, in words, or None. An index option cell that borrows a share
     cell's registry row has its own tag, so it is never judged here."""
+    if not OWN_LIST_CLOSES_REAL:
+        return None
     r = _own_list_rows().get(strategy_tag or "")
     import strategy_registry as sr
     if r is None or r[0] < OWN_LIST_MIN_TRADES or r[1] > sr.PFNET_LIVE_FLOOR:
@@ -18045,8 +18050,10 @@ def _own_list_skip(status, detail, strategy_tag):
     return status, detail
 
 
-def _own_list_summary() -> dict:
-    """For live_gate: how many cells the rule closes, on which numbers, and a file problem if there is one."""
+def _own_list_summary() -> dict | None:
+    """For live_gate: how many cells the rule closes, on which numbers, and a file problem if there is one. None = rule off."""
+    if not OWN_LIST_CLOSES_REAL:
+        return None
     rows = _own_list_rows()
     return {"cells": len(rows), "closed": sum(1 for t in rows if _own_list_refusal(t)), "min_trades": OWN_LIST_MIN_TRADES,
             "error": _OWN_LIST["error"], **_OWN_LIST["meta"]}

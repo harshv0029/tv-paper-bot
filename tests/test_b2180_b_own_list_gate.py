@@ -26,6 +26,12 @@ def verdict(t):
     return main._viability_verdict(t, check_switch=False)
 
 
+@pytest.fixture(autouse=True)
+def rule_on(monkeypatch):
+    """The rule is off in the bot since the user's 2026-12-23 "Remove the 478 block"; these tests keep it working for a later yes."""
+    monkeypatch.setattr(main, "OWN_LIST_CLOSES_REAL", True)
+
+
 @pytest.fixture
 def admit(monkeypatch):
     """View 1 admits every cell of the file, as today."""
@@ -60,6 +66,21 @@ def test_exactly_478_close_and_427_stay_as_they_were(admit, use):
     assert len(CELLS) == 905 and set(before.values()) == {(True, "override")}
     assert {t for t, v in now.items() if v == (False, "own_list_below_floor")} == SHUT and len(SHUT) == 478
     assert sum(now[t] == before[t] for t in CELLS) == 427
+
+
+def test_switched_off_no_cell_is_closed(admit, db, monkeypatch):
+    assert re.search(r"^OWN_LIST_CLOSES_REAL = False$", open("main.py").read(), re.M)  # as shipped
+    monkeypatch.setattr(main, "OWN_LIST_CLOSES_REAL", False)
+    assert {verdict(t) for t in CELLS} == {(True, "override")}
+    db.execute("INSERT INTO strategy_viable_stack (created_at, label, names) VALUES (1, 'x', ?)", (json.dumps([BAD, GOOD]),))
+    db.commit()
+    out = main.viable_strategy_names()
+    assert set(out["names"]) == {BAD, GOOD} and out["own_list_closed"] == 0
+    assert main._live_entry_gate_summary_build(db)["own_list"] is None
+    monkeypatch.setattr(sr, "VIABLE_OVERRIDES", set())
+    monkeypatch.setattr(sr, "VIABLE_STACK_ACTIVE", False)
+    monkeypatch.setattr(main, "REAL_ENTRY_REQUIRES_EXPLORER_STACK", True)  # conftest unsets it
+    assert verdict(BAD) == (False, "no_stack")  # View 1 still decides
 
 
 def test_raw_numbers_only():
