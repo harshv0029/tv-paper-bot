@@ -180815,7 +180815,19 @@
    "prev_state": "resting",
    "new_state": "cancelled (position covering)",
    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 58698,
+   "ts": 1798006350.9436371,
+   "symbol": "IREDA.NS",
+   "kotak_trading_symbol": "IREDA-EQ",
+   "leg": "short_cover",
+   "event": "confirmed",
+   "order_id": "261223000312024",
+   "prev_state": "short 33",
+   "new_state": "no position, 33 @ Rs117.25",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-23T06:12:36Z"
+ "synced_at_utc": "2026-12-23T06:13:35Z"
 }
