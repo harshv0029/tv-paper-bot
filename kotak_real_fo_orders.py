@@ -221,7 +221,7 @@ def place_real_fo_exit(kotak_trading_symbol: str, exchange_segment: str, qty: in
 
 def _send_fo_market_sell(kotak_trading_symbol: str, exchange_segment: str, qty: int, product: str) -> dict:
     try:
-        client = kotak_neo.login()
+        client = _kro.close_client()  # B-2088
     except Exception as e:
         return {"ok": False, "detail": f"login failed: {e}"}
     try:

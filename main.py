@@ -19608,6 +19608,16 @@ _REAL_EXIT_FLIGHT_LOCKS: dict = {}
 _REAL_EXIT_FLIGHT_GUARD = threading.Lock()
 
 
+def _mis_book_net(kotak_trading_symbol: str, entry_side: str = "B"):
+    """B-1820: see kotak_real_orders.mis_book_net. Never raises; None = unknown."""
+    try:
+        import kotak_real_orders
+        n = kotak_real_orders.mis_book_net(kotak_trading_symbol, entry_side)
+        return n if isinstance(n, int) else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _single_flight_real_exit(engine: str):
     """B-1736 (VAML.NS 26-Nov 13:33 IST, live): the paper swing exit and the swing retry pass each called the real
     exit 0.5 s apart, so two market SELLs went out for a 1-share holding (Kotak RMS rejected the second "Check T1
@@ -19664,7 +19674,8 @@ def _maybe_place_real_short_exit(conn, symbol: str, reason: str = None):
     # B-313 (Kotak-first): never send a buy-to-cover for a position Kotak does not show as short
     # (a stale row outlived NYKAA/DRREDDY longs and fired ~20 overnight cover attempts). A confirmed
     # "not short" clears the stale row; an unreadable fetch (None) falls through as before.
-    if _kotak_symbol_still_open_short(real_row["kotak_trading_symbol"]) is False:  # B-2026: MIS rows only (default)
+    if (_kotak_symbol_still_open_short(real_row["kotak_trading_symbol"]) is False  # B-2026: MIS rows only (default)
+            and not (_mis_book_net(real_row["kotak_trading_symbol"], "S") or 0) < 0):  # B-1820: positions lag; the book is short
         conn.execute("DELETE FROM real_positions_short WHERE symbol = ?", (symbol,))
         conn.commit()
         _sync_real_positions_short_external(conn)
@@ -19713,6 +19724,19 @@ def _maybe_place_real_short_exit(conn, symbol: str, reason: str = None):
             conn, symbol, "sl", "cancelled", kotak_trading_symbol=real_row["kotak_trading_symbol"], order_id=_oid,
             prev_state="resting", new_state="cancelled (position covering)",
         )
+    # B-1820: a stop that filled between the positions read and the cancel leaves nothing open; a cover would buy the
+    # shares twice. The book is read once more, after the cancel. Unreadable -> the cover is sent as before.
+    _net = _mis_book_net(real_row["kotak_trading_symbol"], "S")
+    if _net is not None and _net >= 0:
+        conn.execute("DELETE FROM real_positions_short WHERE symbol = ?", (symbol,))
+        conn.commit()
+        _sync_real_positions_short_external(conn)
+        _why_log(conn, symbol, "short_cover", "closed_per_kotak", kotak_trading_symbol=real_row["kotak_trading_symbol"],
+                 prev_state=f"short {real_row['qty']} (app row)",
+                 new_state=f"order book shows no open short (net {_net}); row removed, no order sent (B-1820)")
+        return
+    if _net is not None and -_net < int(real_row["qty"]):
+        real_row = dict(real_row, qty=-_net)  # never cover more than the book says is short
 
     result = kotak_real_orders.place_real_short_cover(real_row["kotak_trading_symbol"], real_row["qty"])
     if not result.get("ok"):
@@ -20848,6 +20872,8 @@ def _maybe_place_real_exit(conn, symbol: str, reason: str = None):
     # failed) still proceeds, since refusing a genuinely-needed exit is
     # worse than risking a check that couldn't run.
     still_open = _kotak_symbol_still_open(row["kotak_trading_symbol"], _rp_product(row))  # B-2026
+    if still_open is False and _rp_product(row) == "MIS" and (_mis_book_net(row["kotak_trading_symbol"]) or 0) > 0:
+        still_open = True  # B-1820: positions lag a fresh fill; the order book shows the shares, so the exit goes on
     if still_open is False:
         conn.execute("DELETE FROM real_positions WHERE symbol = ?", (symbol,))
         conn.commit()
@@ -20891,6 +20917,19 @@ def _maybe_place_real_exit(conn, symbol: str, reason: str = None):
             conn, symbol, _leg, "cancelled", kotak_trading_symbol=row["kotak_trading_symbol"], order_id=_oid,
             prev_state="resting", new_state="cancelled (position exiting)",
         )
+    # B-1820: same check as the short cover. MIS only: a market SELL after the stop already filled would open a short.
+    # A CNC sell with no holding is refused by Kotak, and its book net is not its holding.
+    _net = _mis_book_net(row["kotak_trading_symbol"]) if _rp_product(row) == "MIS" else None
+    if _net is not None and _net <= 0:
+        conn.execute("DELETE FROM real_positions WHERE symbol = ?", (symbol,))
+        conn.commit()
+        _sync_real_positions_external(conn)
+        _why_log(conn, symbol, "exit", "closed_per_kotak", kotak_trading_symbol=row["kotak_trading_symbol"],
+                 prev_state=f"long {row['qty']} @ Rs{row['entry_price']:.2f}",
+                 new_state=f"order book shows no open long (net {_net}); row removed, no order sent (B-1820)")
+        return
+    if _net is not None and _net < int(row["qty"]):
+        row = dict(row, qty=_net)  # never sell more than the book says is held
 
     result = kotak_real_orders.place_real_exit(row["kotak_trading_symbol"], row["qty"], **_pkw(_rp_product(row)))
     if result.get("ok"):
@@ -21499,6 +21538,31 @@ def _t1_flagged_trail_in_place(conn, symbol, real_row, current_sl_price, new_sto
     return True
 
 
+# B-2088: "will retry next tick" was only true for swing. When an intraday real exit failed, the next tick rebuilt the
+# paper row from the still-open real one (_ensure_signal_state_for_real_position*), so the decided exit was forgotten and
+# the position ran on under its stop. The order log keeps the decision: the newest exit row since the position opened is
+# `failed` / `*_deferred`. It is sent again every REAL_EXIT_RETRY_S inside the NSE session, through the same exit function
+# (Kotak checked first), until it is done. MIS rows only on the long side (a CNC sell can be refused for T1 all day).
+REAL_EXIT_RETRY_S = 60.0
+REAL_EXIT_RETRY_PREFIX = "retry of a decided exit that failed: "
+
+
+def _owed_real_exit(conn, real_row, leg: str, now_ts: float | None = None):
+    """The reason of a decided real exit that was never completed and is due for a retry, else None. Never raises."""
+    try:
+        now_ts = time.time() if now_ts is None else now_ts
+        e = conn.execute("SELECT ts, event, detail FROM real_order_events WHERE symbol = ? AND leg = ? AND ts >= ? AND "
+                         "event NOT IN ('intent') ORDER BY ts DESC, id DESC LIMIT 1",
+                         (real_row["symbol"], leg, float(real_row["opened_at"] or 0))).fetchone()
+        if not e or e["event"] not in ("failed", "exit_deferred", "cover_deferred") or now_ts - float(e["ts"]) < REAL_EXIT_RETRY_S:
+            return None
+        why = str(e["detail"] or "").split(";")[0].replace("reason: ", "", 1).replace(REAL_EXIT_RETRY_PREFIX, "").strip()
+        return REAL_EXIT_RETRY_PREFIX + (why or _REASON_UNSTATED)
+    except Exception as ex:  # noqa: BLE001
+        print(f"[REAL] B-2088 owed-exit lookup failed (non-fatal): {ex}")
+        return None
+
+
 def _maybe_sync_real_stop_loss(conn, symbol: str):
     """Keeps a real position's RESTING stop-loss order at Kotak in step
     with the paper trailing stop _auto_signal_core just ratcheted (see
@@ -21541,6 +21605,12 @@ def _maybe_sync_real_stop_loss(conn, symbol: str):
     # it, discovered only when the user reported the trailing stop
     # wasn't moving). Previously this only got fixed by a periodic/
     # manual reconcile dispatch; now it can never persist past one tick.
+    _owed = _owed_real_exit(conn, real_row, "exit") if _rp_product(real_row) == "MIS" else None  # B-2088
+    if _owed and _real_swing_exit_session_open():
+        _maybe_place_real_exit(conn, symbol, reason=_owed)
+        real_row = conn.execute("SELECT * FROM real_positions WHERE symbol = ?", (symbol,)).fetchone()
+        if not real_row:
+            return
     _ensure_signal_state_for_real_position(conn, real_row)
 
     # Qty reconciliation (2026-09-23, live SUZLON.NS finding) - see
@@ -21875,6 +21945,14 @@ def _maybe_sync_real_stop_loss_short(conn, symbol: str):
     real_row = conn.execute("SELECT * FROM real_positions_short WHERE symbol = ?", (symbol,)).fetchone()
     if not real_row:
         return
+
+    _owed = _owed_real_exit(conn, real_row, "short_cover")  # B-2088
+    if _owed and _real_swing_exit_session_open():
+        _maybe_place_real_short_exit(conn, symbol, reason=_owed)
+        real_row = conn.execute("SELECT * FROM real_positions_short WHERE symbol = ?", (symbol,)).fetchone()
+        if not real_row:
+            return
+        # still open: fall through, so the stop cancelled for the cover is put back in this same pass
 
     _ensure_signal_state_for_real_position_short(conn, real_row)
     real_row = _reconcile_real_qty_short(conn, real_row)
@@ -23617,6 +23695,7 @@ def _mcx_ip_advance(conn, cell: dict, row, src, flag, now_ts: float) -> bool:
                          (now_ts, sts, _mcx_ip.to_real(x, d), why, round(100 * net, 4), json.dumps(st), sts,
                           _mcx_ip.to_real(x, d), row["id"]))
             _MCX_IP_HEALTH["closed"] += 1
+            conn.commit()  # B-2091: Kotak calls follow; never hold the write lock through them
             try:
                 _mcx_ip_real_close(conn, cell, why)
             except Exception as e:  # noqa: BLE001
@@ -24270,6 +24349,7 @@ def _idx_ip_close_row(conn, cell: dict, row, st: dict, exit_t: float, why: str, 
                  (now_ts, bar_ts, _idx_ip.to_real(exit_t, d), why, round(100 * net, 4), json.dumps(st), bar_ts,
                   _idx_ip.to_real(exit_t, d), row["id"]))
     _IDX_IP_HEALTH["closed"] += 1
+    conn.commit()  # B-2091: Kotak calls follow; never hold the write lock through them
     try:
         _idx_ip_real_close(conn, cell, why)
     except Exception as e:  # noqa: BLE001
@@ -25722,6 +25802,7 @@ def _force_close_all_positions(conn, reason: str) -> dict:
         symbol = row["symbol"]
         cfg = watchlist_by_symbol.get(symbol, {})
         interval = row["interval"] or "5m"
+        conn.commit()  # B-2091: the paper close before this one, before the next bar download
         try:
             df = fetch_ohlc(symbol, "5d", interval)
             exit_price = float(df["Close"].iloc[-1])
@@ -27278,6 +27359,7 @@ def _news_trades_step(conn, symbol: str, stock: dict, now_ts: float, ltp: float)
                      f"{favour['event']} confirmed by {', '.join(favour['publishers'])}", (favour["headline"] or "")[:200],
                      len(favour["publishers"]), score, score, now_ts, _news_evidence(stock)))
                 acts.append((symbol, direction, "open"))
+                conn.commit()  # B-2091: Kotak calls follow; never hold the write lock through them
                 if _news_real_open(conn, symbol, direction, ltp, round(stop, 2), now_ts):  # B-1543
                     acts.append((symbol, direction, "real_open"))
             continue
@@ -27300,6 +27382,7 @@ def _news_trades_step(conn, symbol: str, stock: dict, now_ts: float, ltp: float)
                  f"{favour['event']} confirmed by {', '.join(favour['publishers'])} (re-based in session)",
                  (favour["headline"] or "")[:200], len(favour["publishers"]), score, score, now_ts, _news_evidence(stock)))
             acts.append((symbol, direction, "rebase"))
+            conn.commit()  # B-2091: Kotak calls follow; never hold the write lock through them
             if _news_real_open(conn, symbol, direction, ltp, round(stop, 2), now_ts):
                 acts.append((symbol, direction, "real_open"))
             continue
@@ -27354,6 +27437,7 @@ def _news_trades_step(conn, symbol: str, stock: dict, now_ts: float, ltp: float)
                          "pnl_pct = ?, last_score = ?, peak_score = ?, last_ts = ? WHERE id = ?",
                          (now_ts, ltp, why, round(move - NEWS_TRADE_COST_PCT, 3), score, peak, now_ts, row["id"]))
             acts.append((symbol, direction, "close"))
+            conn.commit()  # B-2091: Kotak calls follow; never hold the write lock through them
             if _news_real_close(conn, symbol, direction, why):  # B-1543
                 acts.append((symbol, direction, "real_close"))
         elif (favour["actionable"] and len(favour["publishers"]) > int(row["publishers_n"] or 0)
@@ -38687,12 +38771,14 @@ def _align_swing_sl_rows_to_kotak(conn, order_rows) -> list:
                 if r["sl_order_id"] is not None or cur is None or abs(float(cur) - trg) > 0.005:
                     conn.execute("UPDATE real_positions_swing SET sl_order_id = NULL, sl_trigger_price = ? "
                                  "WHERE symbol = ?", (trg, r["symbol"]))
+                    conn.commit()  # B-2091: the next row may read a quote from Kotak
                     out.append({"symbol": r["symbol"], "action": "below_entry_day_stop", "order_id": oid,
                                 "trigger": trg, "floor": floor})
                 continue
             if r["sl_order_id"] != oid or cur is None or abs(float(cur) - trg) > 0.005:
                 conn.execute("UPDATE real_positions_swing SET sl_order_id = ?, sl_trigger_price = ? WHERE symbol = ?",
                              (oid, trg, r["symbol"]))
+                conn.commit()  # B-2091
                 out.append({"symbol": r["symbol"], "action": "aligned_to_kotak", "order_id": oid, "trigger": trg})
         elif r["sl_order_id"] and _own_sl_order_still_working(order_rows, r["sl_order_id"]):
             # B-1555 (COCHINSHIP 2026-11-11 09:19 IST): the row's own SL had TRIGGERED and was still working (no
@@ -48198,6 +48284,15 @@ FO_SEGMENTS = ("nse_fo", "bse_fo", "mcx_fo")
 FO_UNTRACKED_GRACE_S = 120
 
 
+def _kotak_order_ts(row) -> float:
+    """B-2040: epoch (UTC) of a Kotak order row's ordDtTm (IST); 0.0 when unreadable (then it never replaces another)."""
+    try:
+        return (dt.datetime.strptime(str(row.get("ordDtTm")).strip(), "%d-%b-%Y %H:%M:%S")
+                - dt.timedelta(minutes=IST_OFFSET_MIN)).replace(tzinfo=dt.timezone.utc).timestamp()
+    except (TypeError, ValueError):
+        return 0.0
+
+
 def _kotak_bot_buy_ts(order_rows: list, trd_sym: str):
     """Epoch (UTC) of the newest bot-placed complete BUY of trd_sym in Kotak's order book, else None."""
     best = None
@@ -48224,6 +48319,20 @@ def _fo_segment_open(seg: str, now=None) -> bool:
     return 9 * 60 + 15 <= m < 15 * 60 + 30
 
 
+def _fo_book_flat_today(order_rows: list, sym: str, pos_row: dict) -> bool:
+    """B-1820: True when nothing was carried in and today's filled BUYs of `sym` are already matched by filled SELLs."""
+    try:
+        if float(pos_row.get("cfBuyQty", 0) or 0) or float(pos_row.get("cfSellQty", 0) or 0):
+            return False
+        net = {"B": 0.0, "S": 0.0}
+        for o in order_rows or []:
+            if o.get("trdSym") == sym and o.get("trnsTp") in net:
+                net[o["trnsTp"]] += float(o.get("fldQty") or 0)
+        return 0 < net["B"] <= net["S"]
+    except (TypeError, ValueError):
+        return False
+
+
 def _untracked_fo_backcheck(conn, rows: list, order_rows: list, now_ts: float | None = None, now_ist=None) -> list:
     """B-2037: alarm rows for F&O positions Kotak holds that real_fo_positions does not; sells the app's own
     unrecorded long legs (see the block comment). Never raises."""
@@ -48248,6 +48357,10 @@ def _untracked_fo_backcheck(conn, rows: list, order_rows: list, now_ts: float | 
             bot_ts = _kotak_bot_buy_ts(order_rows, sym) if net > 0 else None
             if bot_ts is not None and now_ts - bot_ts < FO_UNTRACKED_GRACE_S:
                 continue  # just filled: the entry path is writing its row now
+            if bot_ts is not None and _fo_book_flat_today(order_rows, sym, row):
+                u["heal"] = "skipped_book_flat"  # B-1820: already sold in the book, positions lag: a SELL would go short
+                out.append(u)
+                continue
             if bot_ts is not None and _fo_segment_open(seg, now_ist):
                 why = "B-2037 app-bought F&O leg with no app record (no trailing SL); sold by the 5-min governance"
                 try:
@@ -48750,6 +48863,7 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
                 _our_keys.add((_t, "CNC"))
         except Exception as e:
             print(f"[tracked_union] persist failed (non-fatal): {e}")
+        conn.commit()  # B-2091: the corrections above are final; Kotak reads and orders follow, never inside this write
         _all_ours = our_trdsyms | our_short_trdsyms | our_swing_trdsyms | our_swing_short_trdsyms
         for (trd_sym, _uprod), info in _kopen_prod.items():
             # B-2026: untracked per product: an MIS position next to a tracked CNC holding is still untracked (and the
@@ -48804,6 +48918,7 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
                     entry_order_id, sl_order_id, sl_trigger_price = None, None, None
                     target_order_id, target_price = None, None
                     fallback_entry_order_id = None
+                    _entry_ts = _fallback_ts = 0.0  # B-2040: placement time of the order picked so far
                     # entry_side/sl_side (2026-09-30): a short's own ENTRY
                     # leg is itself a SELL, and its protective stop is a BUY
                     # - the exact opposite of a long's - mirroring the same
@@ -48835,10 +48950,13 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
                         is_bot_placed = (row.get("ordSrc") == "ADMINCPPAPI_NEOTRADEAPI"
                                           and row.get("algId") not in (None, "NA", ""))
                         if row.get("trnsTp") == entry_side and st == "complete":
-                            if is_bot_placed and not entry_order_id:
-                                entry_order_id = row.get("nOrdNo")
-                            elif not fallback_entry_order_id:
-                                fallback_entry_order_id = row.get("nOrdNo")
+                            # B-2040 (17-Dec CGPOWER): the FIRST complete order in the book was taken, the 09:22 entry
+                            # its stop had already closed, not the 09:57 re-entry. The newest one opened this position.
+                            _ots = _kotak_order_ts(row)
+                            if is_bot_placed and (not entry_order_id or _ots > _entry_ts):
+                                entry_order_id, _entry_ts = row.get("nOrdNo"), _ots
+                            elif not is_bot_placed and (not fallback_entry_order_id or _ots > _fallback_ts):
+                                fallback_entry_order_id, _fallback_ts = row.get("nOrdNo"), _ots
                         elif (row.get("trnsTp") == sl_side and str(row.get("prcTp", "")).upper() in ("SL", "SL-M")
                               and st not in TERMINAL_STATUSES and is_bot_placed):
                             sl_order_id = row.get("nOrdNo")
@@ -48938,6 +49056,7 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
                             (watchlist_symbol, trd_sym, qty, entry_price, entry_order_id, time.time(),
                              ist_now().strftime("%Y-%m-%d"), swing_stop, swing_sig["strategy"]),
                         )
+                        conn.commit()  # B-2091: before the Upstash push
                         _sync_real_positions_swing_external(conn)
                         adopted.append({
                             "symbol": watchlist_symbol, "kotak_trading_symbol": trd_sym, "qty": qty, "product": _uprod,
@@ -48962,6 +49081,7 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
                             "target_order_id": target_order_id, "target_price": target_price,
                             "side": "long",
                         })
+                conn.commit()  # B-2091: an adopted position is on record before any further Kotak call
                 _adopted_keys = {(a["kotak_trading_symbol"], a.get("product")) for a in adopted}  # B-2026: per product
                 untracked = [u for u in untracked if (u["kotak_trading_symbol"], u.get("product")) not in _adopted_keys]
 
@@ -53095,6 +53215,10 @@ def _fno_momo_close(conn, row, price: float, reason: str, now_ts: float, observe
     net = _fno_momo_net_pct(row["entry_price"], price)
     obs_net = _fno_momo_net_pct(row["entry_price"], observed)
     trough, path = _fno_momo_path_add(row, observed, now_ts)
+    # B-2091: the real leg is sold BEFORE the paper row is written (it ran after it, inside the same open transaction, so
+    # the write lock was held through the Kotak calls). A crash in between leaves the paper row open: it closes again.
+    conn.commit()
+    _fno_v6_real_exit(conn, row, f"View 6 paper exit {reason} @ {price}")  # B-1799
     conn.execute("UPDATE fno_momo_paper_trades SET status = 'closed', close_ts = ?, close_price = ?, close_reason = ?, "
                  "gross_pct = ?, net_pct = ?, last_price = ?, last_ts = ?, stop_at_exit = ?, observed_exit_price = ?, "
                  "observed_net_pct = ?, trough_price = ?, price_path = ? WHERE id = ?",
@@ -53102,7 +53226,6 @@ def _fno_momo_close(conn, row, price: float, reason: str, now_ts: float, observe
                   trough, path, row["id"]))
     print(f"[FNO_MOMO] PAPER exit {row['contract']} @ {price} (seen {observed}, stop {row['stop_price']}) "
           f"reason={reason} net={net}%")
-    _fno_v6_real_exit(conn, row, f"View 6 paper exit {reason} @ {price}")  # B-1799
     return {"action": "exit", "contract": row["contract"], "price": price, "observed": observed, "reason": reason,
             "net_pct": net}
 
@@ -53358,6 +53481,7 @@ def _fno_momo_step(conn, now=None, snapshot=None, now_ts=None, variant=None, quo
                 scan["entered"] = True
                 acts.append({"action": "entry", "contract": cand["contract"], "price": px, "reason": why})
                 print(f"[FNO_MOMO] PAPER entry {tag} {cand['contract']} @ {px} ({why})")
+                conn.commit()  # B-2091: Kotak calls follow; never hold the write lock through them
                 _real_placed = _fno_v6_real_entry(conn, tag, variant, cand, why, now=now) == "placed"  # B-1799
                 _fno_ml_on_v6_entry(conn, tag, cand, now=now, now_ts=now_ts)  # B-1801 View 7 (paper)
         state["last_scan"] = scan
@@ -53503,6 +53627,7 @@ def _fno_momo_tick_hook() -> None:
                     _FNO_TAPE_STATE["last_error"] = f"snapshot: {str(e)[:120]}"
                 _fno_prev_atr_maybe_save()  # B-1939: 15:25-15:30 IST, once a day (never raises)
             return
+        _fno_opt_viab_restore_tick()  # B-2065: before any write, so no entry check has to read git
         # B-1680: one snapshot per tick (cached 60 s) keeps the 15-min change samples flowing; B-1679 (c): the held
         # contract's own quote (cached 25 s) is checked on every 30 s tick.
         _steps: dict = {}  # B-2030: seconds per step, on the /scan-sla row
@@ -55490,12 +55615,36 @@ def _fno_opt_viab_git_rows() -> list:
     return out
 
 
+# B-2065: _fno_option_viable runs inside the real View 6 entry check. While the restore had not finished, each such check
+# re-read git over the network (8 s timeout) and tried the insert on a second connection, which waits the full 30 s busy
+# timeout when the paper step holds the write lock. The View 6 pass now does the restore before its variants
+# (_fno_opt_viab_restore_tick, at most every FNO_OPT_VIAB_RETRY_S); the entry check only reads what is already there.
+# The verdict still comes from the newest definition known (local table or git), never from an older or empty one.
+FNO_OPT_VIAB_RETRY_S = 60.0
+
+
+def _fno_opt_viab_git_tried_recently() -> bool:
+    return time.monotonic() - _FNO_OPT_VIAB_GIT_STATE.get("tried_mono", float("-inf")) < FNO_OPT_VIAB_RETRY_S
+
+
+def _fno_opt_viab_restore_tick() -> None:
+    """Start of a View 6 pass, before any write: retry an unfinished git restore. Never raises."""
+    if _FNO_OPT_VIAB_GIT_STATE["restored"] or _fno_opt_viab_git_tried_recently():
+        return
+    try:
+        with closing(get_db()) as c:
+            _fno_opt_viab_restore_git(c)
+    except Exception as e:  # noqa: BLE001
+        print(f"[fno_option_viability] git restore failed (non-fatal): {e}")
+
+
 def _fno_opt_viab_restore_git(conn) -> int:
     """Once per process: add git rows missing locally (matched on saved_at). Never drops a local row. B-1809: the
     once-only flag is set only after a git read that returned rows (or a clean 404), so a failed fetch at boot retries."""
     if _FNO_OPT_VIAB_GIT_STATE["restored"]:
         return 0
     _FNO_OPT_VIAB_GIT_STATE["fetch_failed"] = False
+    _FNO_OPT_VIAB_GIT_STATE["tried_mono"] = time.monotonic()  # B-2065
     git_rows = _fno_opt_viab_union([], _fno_opt_viab_git_rows())
     if git_rows:
         _FNO_OPT_VIAB_GIT_STATE["newest"] = git_rows[0]  # B-1956: the read falls back to it if the insert below fails
@@ -55526,11 +55675,13 @@ def _fno_opt_viab_restore_git(conn) -> int:
     return n
 
 
-def _fno_opt_viab_slots(conn) -> tuple:
-    """(slots, saved_at) of the live definition; ([], None) when none was ever saved."""
+def _fno_opt_viab_slots(conn, entry_path: bool = False) -> tuple:
+    """(slots, saved_at) of the live definition; ([], None) when none was ever saved. entry_path (B-2065): a real-entry
+    check never repeats a git restore that was tried in the last FNO_OPT_VIAB_RETRY_S; it reads the same rows."""
     _viab_ensure_restored("fno_option_viability")  # B-1809
     try:
-        _fno_opt_viab_restore_git(conn)
+        if not (entry_path and _fno_opt_viab_git_tried_recently()):
+            _fno_opt_viab_restore_git(conn)
     except Exception as e:  # noqa: BLE001
         print(f"[fno_option_viability] git restore failed (non-fatal): {e}")
     r = conn.execute("SELECT slots, saved_at FROM fno_option_viability ORDER BY saved_at DESC, id DESC LIMIT 1").fetchone()
@@ -55642,7 +55793,7 @@ def _fno_option_viable(tag: str) -> tuple:
     """(viable, admitting slot or reason) for one View 6 variant under the live definition. For the future real-money
     wiring of single-leg options (not called by any real-order path yet)."""
     with closing(get_db()) as c:
-        slots, _ = _fno_opt_viab_slots(c)
+        slots, _ = _fno_opt_viab_slots(c, entry_path=True)  # B-2065
     if not any(s["enabled"] for s in slots):
         return False, "no_definition"
     ev = _fno_opt_viab_eval(slots, fno_momo_paper(limit=1)["variants"]).get(tag)
