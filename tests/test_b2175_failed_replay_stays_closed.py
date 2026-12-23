@@ -42,6 +42,8 @@ def test_at_b1700_live_costs_every_failed_tag_is_closed_and_every_other_verdict_
             assert (ok, why) == (False, "replay_below_floor"), tag
             if reg in names:
                 was_open.add(tag)
+        elif main._own_list_refusal(tag) and reg in names:
+            assert (ok, why) == (False, "own_list_below_floor"), tag  # B-2180
         elif reg in names:
             assert (ok, why) == (True, "override"), tag
     # the index twins (_nifty / _sensex) were already refused by their own stock-tag check

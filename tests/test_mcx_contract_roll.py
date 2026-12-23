@@ -17,6 +17,7 @@ _NOW = dt.datetime.now(IST).replace(hour=12, minute=0, second=0, microsecond=0)
 @pytest.fixture(autouse=True)
 def _frozen_now(monkeypatch):
     monkeypatch.setattr(lf.time, "time", lambda: _NOW.timestamp())
+    monkeypatch.setattr(nf, "ist_today", lambda: _NOW.date())  # B-1634: a run that crosses midnight
 
 
 def _exp_ts(days):

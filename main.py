@@ -1191,7 +1191,8 @@ def _init_real_closed_trades(conn) -> None:
         """
     )
     have = {r[1] for r in conn.execute("PRAGMA table_info(real_closed_trades)")}
-    for col in ("exit_order_id TEXT", "exit_fill_price REAL", "exit_src TEXT"):  # B-2040: the trade's own exit fill
+    for col in ("exit_order_id TEXT", "exit_fill_price REAL", "exit_src TEXT",  # B-2040: the trade's own exit fill
+                "ca_factor REAL"):  # B-2179: bonus / split factor put on the entry price (NULL = none)
         if col.split()[0] not in have:
             conn.execute(f"ALTER TABLE real_closed_trades ADD COLUMN {col}")
     for t, d, tag, sym in REAL_CLOSED_SOURCES:
@@ -17973,6 +17974,80 @@ REPLAY_OWED_TAGS: frozenset = frozenset()  # filled below once the tag tuples ex
 REPLAY_FAILED_TAGS: frozenset = frozenset()
 
 
+OWN_LIST_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "own_list_pfnet.json")
+OWN_LIST_MIN_TRADES = 30
+OWN_LIST_REASON = "own_list_below_floor"
+OWN_LIST_SKIP_STATUS = "skipped_own_list_not_viable"
+_OWN_LIST: dict = {"mtime": None, "rows": {}, "meta": {}, "error": None}
+
+
+def _own_list_rows() -> dict:
+    """B-2180: {book cell tag: [trades, PFnet, first day, last day]} on the bot's own stocks at the 0.8% share cost, as last written by
+    scripts/own_list_pfnet_refresh.py (raw numbers, no stored verdict). Read again when the file changes. A missing or broken file
+    gives no rows, so every cell is judged by View 1 alone, as before; the error is printed and shown in live_gate."""
+    try:
+        mtime = os.stat(OWN_LIST_FILE).st_mtime_ns
+    except OSError:
+        mtime = "missing"
+    if mtime != _OWN_LIST["mtime"]:
+        rows, meta, err = {}, {}, None
+        try:
+            with open(OWN_LIST_FILE) as fh:
+                d = json.load(fh)
+            rows = {str(t): [int(n), float(pf), str(a), str(b)] for t, n, pf, a, b in d["rows"]}
+            meta = {"run_date": str(d["run_date"]), "cost_pct": float(d["cost_pct"]), "stocks": int(d["stocks"])}
+        except Exception as e:  # noqa: BLE001 - never stops the bot
+            rows, meta, err = {}, {}, f"{type(e).__name__}: {e}"
+            print(f"[VIABILITY] WARNING B-2180 own-list file not usable, its cells are judged by View 1 alone: {err}")
+        _OWN_LIST.update(mtime=mtime, rows=rows, meta=meta, error=err)
+    return _OWN_LIST["rows"]
+
+
+def _own_list_refusal(strategy_tag: str | None):
+    """Why the own-list rule closes this share cell to real money, in words, or None. An index option cell that borrows a share
+    cell's registry row has its own tag, so it is never judged here."""
+    r = _own_list_rows().get(strategy_tag or "")
+    import strategy_registry as sr
+    if r is None or r[0] < OWN_LIST_MIN_TRADES or r[1] > sr.PFNET_LIVE_FLOOR:
+        return None
+    m = _OWN_LIST["meta"]
+    return (f"PFnet {r[1]:.2f} at {m['cost_pct']:g}% cost on the bot's own {m['stocks']} stocks ({r[0]} trades, {r[2]} to {r[3]}, run {m['run_date']}); "
+            f"real entry needs above {sr.PFNET_LIVE_FLOOR:.2f}, paper goes on")
+
+
+def _own_list_gate(registry_name: str, strategy_tag: str | None, reason: str) -> tuple:
+    """Last step of an open verdict: this rule can only close."""
+    if strategy_tag == registry_name and _own_list_refusal(strategy_tag):
+        return False, OWN_LIST_REASON
+    return True, reason
+
+
+def _is_strategy_paper_viable(strategy_tag: str | None, viable=None) -> bool:
+    """The real-money verdict without the own-list rule: for scanning, paper trades and their counters (B-2180: the cell stays
+    wired). viable = a tag -> bool from _viability_once_switch, for loops."""
+    if (viable or (lambda t: _is_strategy_viable_for_real_money(t, check_switch=False)))(strategy_tag):
+        return True
+    return _own_list_refusal(strategy_tag) is not None and _viability_verdict(strategy_tag, check_switch=False)[1] == OWN_LIST_REASON
+
+
+def _own_list_skip(status, detail, strategy_tag):
+    """A viability skip caused by the own-list rule gets its own status and says the numbers."""
+    try:
+        why = _own_list_refusal(strategy_tag)
+        if why and str(detail or "").endswith(f"viability_reason={OWN_LIST_REASON}"):
+            return OWN_LIST_SKIP_STATUS, f"{why}. strategy_tag={strategy_tag} viability_reason={OWN_LIST_REASON}"
+    except Exception:  # noqa: BLE001
+        pass
+    return status, detail
+
+
+def _own_list_summary() -> dict:
+    """For live_gate: how many cells the rule closes, on which numbers, and a file problem if there is one."""
+    rows = _own_list_rows()
+    return {"cells": len(rows), "closed": sum(1 for t in rows if _own_list_refusal(t)), "min_trades": OWN_LIST_MIN_TRADES,
+            "error": _OWN_LIST["error"], **_OWN_LIST["meta"]}
+
+
 def _is_strategy_viable_for_real_money(strategy_tag: str | None, check_switch: bool = True) -> bool:
     """PFnet >= 1 gate for NEW real entries (see the module comment just
     above). Fails CLOSED on every uncertain case - an unrecognized tag, a
@@ -18000,7 +18075,7 @@ def _viability_verdict(strategy_tag: str | None, check_switch: bool = True) -> t
     another rule" mean?): the reason is stamped on every skipped_strategy_not_viable row so View 4 shows why, not a
     guess. Reasons: no_tag, switch_off, unmapped_tag, no_registry_entry, no_metrics, override, no_stack, replay_owed,
     replay_below_floor (B-1396),
-    below_floor, viable."""
+    below_floor, viable, own_list_below_floor (B-2180)."""
     if not strategy_tag:
         return False, "no_tag"
     # 2026-10-11 user: the ALL TRADING toggle must stop NEW real trades in EVERY category immediately. Every
@@ -18049,7 +18124,7 @@ def _viability_verdict_for_registry_name(registry_name: str, strategy_tag: str |
         # 2026-10-13 user: "make this set viable category and live wiring ... without any restriction" (trade-view
         # explorer button). Bypasses the PFnet floor and replay-owed hold; the ALL TRADING switch above, the SL on
         # every entry and the Kotak backcheck still apply.
-        return True, "override"
+        return _own_list_gate(registry_name, strategy_tag, "override")  # B-2180
     if REAL_ENTRY_REQUIRES_EXPLORER_STACK and not sr.VIABLE_STACK_ACTIVE:
         # 2026-10-21 user: "for live money trade entry it should come from active viable condition from explorer table".
         # No stack loaded (empty table, restore not done) = no real entry; PFnet >= 1 alone only wires scanning.
@@ -18058,8 +18133,9 @@ def _viability_verdict_for_registry_name(registry_name: str, strategy_tag: str |
         return False, "replay_owed"
     if strategy_tag in REPLAY_FAILED_TAGS:
         return False, "replay_below_floor"
-    ok = strat.is_viable() is True
-    return ok, ("viable" if ok else "below_floor")
+    if strat.is_viable() is not True:
+        return False, "below_floor"
+    return _own_list_gate(registry_name, strategy_tag, "viable")  # B-2180
 
 
 REAL_ENTRY_REQUIRES_EXPLORER_STACK = True  # 2026-10-21 user rule (not a switch: tests that check the registry gate unset it)
@@ -18070,7 +18146,7 @@ def _is_strategy_wired(strategy_tag: str | None) -> bool:
     condition, registry PFnet >= floor (net of costs, before income tax), OR already in the explorer stack. No hold
     or replay-owed condition here; those, the explorer-stack criteria and the switch belong to real ENTRY only
     (_is_strategy_viable_for_real_money, the last step before a trade)."""
-    if _is_strategy_viable_for_real_money(strategy_tag, check_switch=False):
+    if _is_strategy_paper_viable(strategy_tag):
         return True
     registry_name = _STRATEGY_TAG_TO_REGISTRY_NAME.get(strategy_tag or "")
     if not registry_name:
@@ -18324,6 +18400,35 @@ def _match_exit_fills(conn, order_rows) -> int:
     return n
 
 
+def _closed_trade_ca_factor(conn, r: dict, exit_day: str, exit_px: float):
+    """B-2179 (TECHM: bought 1,847.60, 1:1 bonus ex 30-Nov, sold near 926; read as a 50% loss): the factor the stored entry price
+    still needs so that it is in the exit's scale. 1.0 = nothing to do, None = cannot tell yet (the caller waits, never counts).
+    Shares held over an ex-date only: an intraday trade never crosses one and F&O contracts are re-based by the exchange."""
+    entry, entry_day = float(r["entry_price"] or 0), str(r["entry_day"] or "")[:10]
+    if r["src_table"] == "real_fo_positions" or entry <= 0 or not entry_day or entry_day >= exit_day:
+        return 1.0
+    base = _ca_base(r["kotak_trading_symbol"] or r["symbol"])
+    f = 1.0
+    for (x,) in conn.execute("SELECT factor FROM corporate_action_applied WHERE symbol = ? AND ex_date > ? AND ex_date <= ? "
+                             "AND factor > 0", (base, entry_day, exit_day)).fetchall():
+        f *= float(x)
+    if f == 1.0:
+        if not corporate_actions.suspect_factor(exit_px, entry):
+            return 1.0
+        try:
+            since = dt.date.fromisoformat(entry_day) + dt.timedelta(days=1)
+        except ValueError:
+            return None  # an unreadable entry day must not stop the other trades
+        conn.commit()  # no database lock during the lookup
+        res = corporate_actions.actions_for(base, since, dt.date.fromisoformat(exit_day))
+        if not res.get("checked"):
+            return None
+        for ev in res.get("events") or []:
+            f *= float(ev["factor"])
+    # the 08:30 pass may have re-based the row already: then the entry fits the exit better as it is
+    return f if f != 1.0 and corporate_actions.needs_scaling(entry, exit_px, f) else 1.0
+
+
 def _resolve_real_closed_trades(conn, now_ts: float | None = None) -> dict:
     """Price every 'pending' closed real trade: its own exit fill (_match_exit_fills), else after EXIT_FILL_WAIT_S Kotak's
     average of that exit day (kotak_fill_ledger, source kotak_positions): long -> sell side, short -> buy side. A row whose position is back in its table
@@ -18353,15 +18458,18 @@ def _resolve_real_closed_trades(conn, now_ts: float | None = None) -> dict:
         if own <= 0 and q > 0 and now_ts - float(r["deleted_ts"]) < EXIT_FILL_WAIT_S:
             out["waiting"] += 1  # B-2040: the next order-book read may still name this trade's own exit fill
             continue
-        if entry > 0 and (own > 0 or (q > 0 and a > 0)):
-            exit_px = own if own > 0 else a / q
+        exit_px = own if own > 0 else a / q if q > 0 and a > 0 else 0.0
+        ca = _closed_trade_ca_factor(conn, r, exit_day, exit_px) if entry > 0 and exit_px > 0 else None
+        if ca is not None:
+            entry *= ca
             sign = 1.0 if r["direction"] == "long" else -1.0
             strat = _registry_entry(name) if name else None
             cost = sr.product_cost_pct(getattr(strat, "asset_class", None)) if strat is not None else sr.BASE_COST_PCT
             ret = round(sign * (exit_px / entry - 1.0) * 100.0 - cost, 4)
             conn.execute("UPDATE real_closed_trades SET status='resolved', registry_name=?, exit_day=?, exit_price=?, "
-                         "cost_pct=?, net_ret_pct=?, resolved_ts=?, exit_src=? WHERE id=?",
-                         (name, exit_day, round(exit_px, 4), cost, ret, now_ts, "order" if own > 0 else "day_average", r["id"]))
+                         "cost_pct=?, net_ret_pct=?, resolved_ts=?, exit_src=?, ca_factor=? WHERE id=?",
+                         (name, exit_day, round(exit_px, 4), cost, ret, now_ts, "order" if own > 0 else "day_average",
+                          ca if ca != 1.0 else None, r["id"]))
             out["resolved"] += 1
         elif now_ts - float(r["deleted_ts"]) > UPDATED_PFNET_UNPRICED_AFTER_S:
             conn.execute("UPDATE real_closed_trades SET status='unpriced', registry_name=?, exit_day=?, resolved_ts=? "
@@ -18491,7 +18599,7 @@ def get_updated_pfnet():
             "SELECT status, COUNT(*) FROM real_closed_trades GROUP BY status").fetchall()}
         recent = [dict(r) for r in conn.execute(
             "SELECT src_table, direction, strategy_tag, registry_name, kotak_trading_symbol, qty, entry_price, "
-            "exit_day, exit_price, exit_src, net_ret_pct, status FROM real_closed_trades ORDER BY id DESC LIMIT 50").fetchall()]
+            "exit_day, exit_price, exit_src, ca_factor, net_ret_pct, status FROM real_closed_trades ORDER BY id DESC LIMIT 50").fetchall()]
     return {"strategies": _UPDATED_PFNET_STATUS["rows"], "in_use": len(__import__("strategy_registry").UPDATED_PFNET),
             "counts": counts, "recent": recent, "refreshed_ts": _UPDATED_PFNET_STATUS["refreshed_ts"],
             "error": _UPDATED_PFNET_STATUS["error"]}
@@ -18964,7 +19072,7 @@ def _real_qty_skip_status(max_by_capital) -> str:
 # reject flags, so no trigger is ever missed silently: (1) viability (the user's View 1 definition / PFnet floor),
 # (2) money (what Kotak's free cash can buy), (3) other rule conditions (sector cap on invested + available, cutoffs,
 # ticks, tolerance, duplicates, ...).
-_REJECT_FLAG_VIABILITY = frozenset({"skipped_strategy_not_viable", "skipped_dp_charge_drag",
+_REJECT_FLAG_VIABILITY = frozenset({"skipped_strategy_not_viable", OWN_LIST_SKIP_STATUS, "skipped_dp_charge_drag",
                                     "skipped_dp_min_notional",
                                     "skipped_option_not_viable"})  # + B-1659, B-1662, B-1822 (View 6 rule)
 _REJECT_FLAG_MONEY = frozenset({REAL_LOW_BALANCE_STATUS, "skipped_insufficient_real_qty", "skipped_capital_unavailable",
@@ -19017,7 +19125,7 @@ def _log_real_attempt(conn, symbol, side, status, kotak_trading_symbol=None, qty
                        price_est=None, notional_inr=None, order_id=None, detail=None, raw_response=None,
                        strategy=None, leg=None):
     if status == "skipped_strategy_not_viable":
-        detail = _stamp_viability_reason(detail, strategy)
+        status, detail = _own_list_skip(status, _stamp_viability_reason(detail, strategy), strategy)
     _slot = None
     if leg != "exit" and strategy and _is_placed_entry_status(status):
         # B-1513: which View 1 viability slot admitted this real entry (stamped for View 4 / the audit trail)
@@ -19322,7 +19430,8 @@ def _log_real_fo_attempt(conn, leg_key, side, status, kotak_trading_symbol=None,
                           price_est=None, notional_inr=None, order_id=None, detail=None, raw_response=None):
     if status == "skipped_strategy_not_viable":
         _m = re.search(r"strategy_tag=(\S+)", str(detail or ""))
-        detail = _stamp_viability_reason(detail, _m.group(1) if _m else None)
+        _t = _m.group(1) if _m else None
+        status, detail = _own_list_skip(status, _stamp_viability_reason(detail, _t), _t)
     if str(status).startswith("skipped_"):
         # B-1961 (2026-12-10: Upstash daily budget critical by 13:25 IST, real_fo_trades re-pushes ~77 MB): skipped_*
         # audit rows are capped at _REAL_FO_SKIP_DETAIL_MAX chars (head + tail kept, so a viability stamp at the end
@@ -23751,8 +23860,10 @@ def _mcx_ip_multiday_cell(row) -> bool:
 def _mcx_session_live(now=None) -> bool:
     """MCX trading session (weekdays 09:00 IST to the day's close, B-2020 aware)."""
     now = now or ist_now()
+    if now.weekday() >= 5 or now.strftime("%Y-%m-%d") in MCX_FULL_HOLIDAYS_2026:  # B-2035: no SL pass on a shut market
+        return False
     m = now.hour * 60 + now.minute
-    return now.weekday() < 5 and 9 * 60 <= m < _single_leg_mcx_exit_min(now) + SINGLE_LEG_MCX_EXIT_BEFORE_CLOSE
+    return 9 * 60 <= m < _single_leg_mcx_exit_min(now) + SINGLE_LEG_MCX_EXIT_BEFORE_CLOSE
 
 
 def _mcx_ip_real_open(conn, cell: dict, ebar, now) -> None:
@@ -23805,6 +23916,47 @@ _MCX_IP_FAILS: dict = {}  # tag -> consecutive evaluate failures
 _MCX_IP_DECIDED: dict = {}  # (tag, signal bar) -> opened / skipped_* (each signal judged once)
 _MCX_IP_SKIPS: list = []    # recent skip records (never silent), newest last, capped
 _MCX_IP_SPECS = None
+# B-2113 (22-Dec, 38 index paper trades): the MCX and index engines kept one download per bar, but (a) a bar still forming at
+# the download was read as finished once its time was over (5m bar 12:00 downloaded at 12:02 = 2 minutes of it, judged at 12:05),
+# so stops, trails and the end-of-day price used a wrong bar; (b) the index bars start at :15 but the download came at :02, so a
+# 1h entry was seen 47 minutes late and booked at the old open. Now a bar counts as finished only when the download is newer
+# than its end, and the download follows the bar grid.
+_IP_FRAME_AT: dict = {}  # (symbol, tf) -> IST naive time of the data in the frame cache
+
+
+def _ip_bar_bucket(now, tf_min: int, open_min: int, flat_at: int | None = None) -> tuple:
+    """(cache id, first minute whose download belongs to it): a new one 2 min after each bar start, at most hourly."""
+    m, step = now.hour * 60 + now.minute, min(int(tf_min), 60)
+    if flat_at is not None and m >= flat_at:
+        return f"{now:%Y-%m-%d}:flat", flat_at  # the clock sell uses a price of that minute
+    if m < open_min + 2:
+        return f"{now:%Y-%m-%d}:pre", 0
+    k = (m - 2 - open_min) // step
+    return f"{now:%Y-%m-%d}:{k}", open_min + 2 + k * step
+
+
+def _ip_frame_cached(cache: dict, sym: str, tf: str, now, bucket: str, start_min: int, build, source_key):
+    """The engine frame of (sym, tf) for this bucket, downloaded once. fetch_ohlc may answer from its own 3-min cache: data
+    older than the bucket is used for this pass and asked again on the next. Raises what the download raises."""
+    hit = cache.get((sym, tf))
+    if hit and hit[0] == bucket:
+        return hit[1]
+    df = build(sym, tf)
+    raw = _DATA_CACHE.get(source_key)
+    at = now.replace(tzinfo=None)
+    if raw and abs(time.time() - raw[0]) < 600:
+        at -= dt.timedelta(seconds=max(0.0, time.time() - raw[0]))
+    _IP_FRAME_AT[(sym, tf)] = at
+    fresh = at.date() == now.date() and at.hour * 60 + at.minute >= start_min
+    cache[(sym, tf)] = (bucket if fresh else f"{now:%Y-%m-%d}:old", df)
+    return df
+
+
+def _ip_seen_until(sym: str, tf: str, now_naive, own: bool):
+    """The time up to which a frame is known: its download time (frames a caller passed in: now)."""
+    return min(now_naive, _IP_FRAME_AT.get((sym, tf), now_naive)) if own else now_naive
+
+
 _MCX_IP_FRAME_CACHE: dict = {}  # (symbol, tf) -> (bar bucket, frame): at most 4 symbols x 5 tfs, replaced per bar
 _mcx_ip_last_pass_ts = 0.0
 
@@ -23896,21 +24048,18 @@ def _mcx_ip_step(conn, now=None, now_ts=None, frames=None) -> dict:
     if _MCX_IP_SPECS is None:
         _MCX_IP_SPECS = _mcx_ip.family_specs(sys.modules[__name__])
     sw = _mcx_ip.sweep()
-    frames = {} if frames is None else frames
+    frames, own = {} if frames is None else frames, set()
 
     def frame(sym, tf):
         if (sym, tf) not in frames:
             # one Yahoo fetch per (symbol, tf) per new bar (2 min after the bar boundary), not one per pass
-            mins = now.hour * 60 + now.minute
-            bucket = now.strftime("%Y-%m-%d") if tf == "1d" else (
-                f"{now:%Y-%m-%d}:{max(0, mins - 2) // min(_mcx_ip.BAR_MIN[tf], 60)}")
-            hit = _MCX_IP_FRAME_CACHE.get((sym, tf))
-            if hit and hit[0] == bucket:
-                frames[(sym, tf)] = hit[1]
-                return hit[1]
+            own.add((sym, tf))
+            bucket = ((now.strftime("%Y-%m-%d"), 0) if tf == "1d"
+                      else _ip_bar_bucket(now, _mcx_ip.BAR_MIN[tf], _mcx_ip.SESSION_OPEN_MIN))
             try:
-                frames[(sym, tf)] = _mcx_ip_frame(sym, tf)
-                _MCX_IP_FRAME_CACHE[(sym, tf)] = (bucket, frames[(sym, tf)])
+                frames[(sym, tf)] = _ip_frame_cached(
+                    _MCX_IP_FRAME_CACHE, sym, tf, now, *bucket, _mcx_ip_frame,
+                    (sym, _mcx_ip.LIVE_FETCH[tf][1], _mcx_ip.LIVE_FETCH[tf][0]))
             except Exception as e:  # noqa: BLE001
                 _MCX_IP_HEALTH["fetch_errors"] += 1
                 frames[(sym, tf)] = None
@@ -23928,7 +24077,7 @@ def _mcx_ip_step(conn, now=None, now_ts=None, frames=None) -> dict:
             full = frame(cell["symbol"], tf)
             if full is None:
                 continue
-            comp = _mcx_ip_completed(full, tf, now_naive)
+            comp = _mcx_ip_completed(full, tf, _ip_seen_until(cell["symbol"], tf, now_naive, (cell["symbol"], tf) in own))
             if len(comp) < sw.MIN_BARS:
                 continue
             seen = (str(comp.index[-1]), bool((full.index > comp.index[-1]).any()))
@@ -24640,18 +24789,16 @@ def _idx_ip_step(conn, now=None, now_ts=None, frames=None) -> dict:
     if _IDX_IP_SPECS is None:
         _IDX_IP_SPECS = _idx_ip.family_specs(sys.modules[__name__])
     sw = _idx_ip.sweep()
-    frames = {} if frames is None else frames
+    frames, own = {} if frames is None else frames, set()
 
     def frame(sym, tf):
         if (sym, tf) not in frames:
-            bucket = f"{now:%Y-%m-%d}:{max(0, now_min - 2) // min(_idx_ip.BAR_MIN[tf], 60)}"
-            hit = _IDX_IP_FRAME_CACHE.get((sym, tf))
-            if hit and hit[0] == bucket:
-                frames[(sym, tf)] = hit[1]
-                return hit[1]
+            own.add((sym, tf))
             try:
-                frames[(sym, tf)] = _idx_ip_frame(sym, tf)
-                _IDX_IP_FRAME_CACHE[(sym, tf)] = (bucket, frames[(sym, tf)])
+                frames[(sym, tf)] = _ip_frame_cached(
+                    _IDX_IP_FRAME_CACHE, sym, tf, now,
+                    *_ip_bar_bucket(now, _idx_ip.BAR_MIN[tf], _idx_ip.SESSION_OPEN_MIN, flat_at),
+                    _idx_ip_frame, (sym, _idx_ip.LIVE_FETCH[tf][1], _idx_ip.LIVE_FETCH[tf][0]))
             except Exception as e:  # noqa: BLE001
                 _IDX_IP_HEALTH["fetch_errors"] += 1
                 frames[(sym, tf)] = None
@@ -24669,7 +24816,8 @@ def _idx_ip_step(conn, now=None, now_ts=None, frames=None) -> dict:
                 out["closed"] += 1
                 row = None
             full = frame(cell["symbol"], tf)
-            comp = _idx_ip_completed(full, tf, now_naive) if full is not None else None
+            comp = None if full is None else _idx_ip_completed(
+                full, tf, _ip_seen_until(cell["symbol"], tf, now_naive, (cell["symbol"], tf) in own))
             if row is not None and (now_min >= flat_at or full is None or comp is None or not len(comp)):
                 if now_min >= flat_at:  # the clock sell: completed bars first, then the latest price
                     src_ = None if comp is None or not len(comp) else (
@@ -25401,31 +25549,16 @@ STRADDLE_STOP_PCT = 40.0    # combined-premium stop, % below entry combined prem
 STRADDLE_TARGET_RR = 1.5    # combined-premium target, multiple of the stop distance
 
 
-def _close_real_straddle_legs(conn, fo_underlying: str):
+def _close_real_straddle_legs(conn, fo_underlying: str, reason: str = "straddle exit"):
     """Closes both real straddle legs (whichever are actually open - a
     failed entry earlier may have left only one). No gate - closing must
     never be blocked, same principle as every other real-money exit."""
-    import kotak_real_fo_orders
     for right in ("CE", "PE"):
-        leg_key = f"{fo_underlying}:STRADDLE-{right}"
-        row = conn.execute("SELECT * FROM real_fo_positions WHERE leg_key = ?", (leg_key,)).fetchone()
-        if not row:
-            continue
-        result = kotak_real_fo_orders.place_real_fo_exit(row["kotak_trading_symbol"], row["exchange_segment"], row["qty"])
-        if result.get("ok"):
-            conn.execute("DELETE FROM real_fo_positions WHERE leg_key = ?", (leg_key,))
-            _log_real_fo_attempt(
-                conn, leg_key, "S", "confirmed", kotak_trading_symbol=row["kotak_trading_symbol"],
-                qty=row["qty"], order_id=result["order_id"], raw_response=result.get("raw_response"),
-            )
-            print(f"[REAL F&O] SELL STRADDLE-{right} {row['qty']} {row['kotak_trading_symbol']} (order {result['order_id']})")
-        else:
-            _log_real_fo_attempt(
-                conn, leg_key, "S", "failed", kotak_trading_symbol=row["kotak_trading_symbol"],
-                qty=row["qty"], detail=result.get("detail"), raw_response=result.get("raw_response"),
-            )
-            print(f"[REAL F&O] SELL STRADDLE-{right} FAILED {row['kotak_trading_symbol']}: {result.get('detail')} "
-                  f"- POSITION STILL OPEN, NEEDS ATTENTION")
+        row = conn.execute("SELECT * FROM real_fo_positions WHERE leg_key = ?", (f"{fo_underlying}:STRADDLE-{right}",)).fetchone()
+        if row:
+            # B-2181: same path as every other bought option: Kotak positions and order book first, stop cancelled and
+            # re-read, never a second SELL (naked short) for a leg already sold.
+            _close_real_fo_option_leg(conn, row, reason)
 
 
 def _straddle_signal_core(conn, fo_underlying: str, vol_signal, halted: bool, is_squareoff_time: bool, spot):
@@ -25492,7 +25625,7 @@ def _straddle_signal_core(conn, fo_underlying: str, vol_signal, halted: bool, is
             conn.execute("DELETE FROM nse_straddle_state WHERE underlying = ?", (fo_underlying,))
             conn.commit()
             print(f"[STRADDLE] paper exit {fo_underlying} ({exit_reason}) combined pnl Rs{round(total_pnl_inr, 2)}")
-            _close_real_straddle_legs(conn, fo_underlying)  # unconditional - closing is never gated
+            _close_real_straddle_legs(conn, fo_underlying, f"straddle paper exit: {exit_reason}")  # unconditional - closing is never gated
         return  # managed (or held) this tick - never also check for a new entry the same tick
 
     # ---- no straddle open - check for a fresh entry ----
@@ -25900,7 +26033,9 @@ def _force_close_all_positions(conn, reason: str) -> dict:
     for row in conn.execute("SELECT * FROM real_positions").fetchall():
         # B-1976 (code review 2026-12-14): Kotak first. A row Kotak already shows flat (stop filled, restart-restored
         # row) is cleared without a sell; an unreadable Kotak (None) still closes (the kill must not be blocked).
-        if _kotak_symbol_still_open(row["kotak_trading_symbol"], _rp_product(row)) is False:
+        _mis = _rp_product(row) == "MIS"
+        if (_kotak_symbol_still_open(row["kotak_trading_symbol"], _rp_product(row)) is False
+                and not (_mis and (_mis_book_net(row["kotak_trading_symbol"]) or 0) > 0)):  # B-2181: positions lag a fresh fill
             conn.execute("DELETE FROM real_positions WHERE symbol = ?", (row["symbol"],))
             _log_real_order_event(
                 conn, row["symbol"], "exit", "skipped_duplicate", kotak_trading_symbol=row["kotak_trading_symbol"],
@@ -25933,6 +26068,19 @@ def _force_close_all_positions(conn, reason: str) -> dict:
                 kotak_trading_symbol=row["kotak_trading_symbol"], order_id=_oid, prev_state="resting",
                 new_state="cancelled (kill switch)", detail=reason,
             )
+        # B-2181 (as B-1820 in the normal exit): a stop that filled before the cancel leaves nothing to sell (MIS only)
+        _net = _mis_book_net(row["kotak_trading_symbol"]) if _mis else None
+        if _net is not None and _net <= 0:
+            conn.execute("DELETE FROM real_positions WHERE symbol = ?", (row["symbol"],))
+            _log_real_order_event(
+                conn, row["symbol"], "exit", "closed_per_kotak", kotak_trading_symbol=row["kotak_trading_symbol"],
+                prev_state=f"long {row['qty']} @ Rs{row['entry_price']:.2f}",
+                new_state=f"order book shows no open long (net {_net}); row removed, no order sent (B-2181)", detail=reason,
+            )
+            _sync_real_positions_external(conn)
+            continue
+        if _net is not None and _net < int(row["qty"]):
+            row = dict(row, qty=_net)  # never sell more than the book says is held
         result = kotak_real_orders.place_real_exit(row["kotak_trading_symbol"], row["qty"], **_pkw(_rp_product(row)))
         if result.get("ok"):
             conn.execute("DELETE FROM real_positions WHERE symbol = ?", (row["symbol"],))
@@ -25982,6 +26130,7 @@ def _force_close_all_positions(conn, reason: str) -> dict:
     for tbl, closer in (
         ("real_positions_short", lambda r: _maybe_place_real_short_exit(conn, r["symbol"], reason=why)),
         ("real_positions_swing", lambda r: _maybe_place_real_swing_exit(conn, r["symbol"], reason=why)),
+        ("real_positions_swing_short", lambda r: _maybe_place_real_swing_short_exit(conn, r["symbol"], reason=why)),  # B-2181
         ("real_fo_positions", lambda r: _close_real_fo_option_leg(conn, r, why)),
     ):
         try:
@@ -29712,6 +29861,12 @@ _UPSTASH_OFFICIAL_BASE: dict = {"day": None, "bytes": None, "ops": None}
 
 def _upstash_official_frac(now=None):
     """Share of today's allowance used per Upstash's own figures (bytes or requests, larger), or None when unknown."""
+    p = _upstash_official_parts(now)
+    return None if p is None else max(p[0][0], p[1][0])
+
+
+def _upstash_official_parts(now=None):
+    """((share, used, allowed) of bytes, the same of requests) today per Upstash's own figures, or None when unknown."""
     d = _UPSTASH_OFFICIAL_CACHE.get("data") or {}
     cb, co = d.get("month_bandwidth_bytes"), d.get("month_requests")
     if not isinstance(cb, (int, float)) or not isinstance(co, (int, float)):
@@ -29730,7 +29885,7 @@ def _upstash_official_frac(now=None):
     ub, uo = cb - base["bytes"], co - base["ops"]
     fb = ub / allow_b if allow_b else float("inf") if ub else 0.0
     fo = uo / allow_o if allow_o else float("inf") if uo else 0.0
-    return max(fb, fo)
+    return (fb, ub, allow_b), (fo, uo, allow_o)
 
 
 def _upstash_budget_frac() -> float:
@@ -29815,6 +29970,26 @@ def _upstash_storage_level() -> int:
     if f is None:
         return 0
     return 2 if f >= _UPSTASH_STORAGE_CRITICAL_FRAC else 1 if f >= _UPSTASH_STORAGE_CONSERVE_FRAC else 0
+
+
+def _upstash_limits() -> list:
+    """B-2116 (21-Dec: the daily check was red at 22.6% of the day's bytes and did not say why): every limit behind the status,
+    the fullest first: {limit, used, allowed, pct, level}. level 1 = conserve, 2 = critical. Reads cached figures only."""
+    _, b, o = _upstash_usage_totals()
+    bb, ob = _upstash_today_budget()
+    rows = [("bandwidth today, with this month's earlier days carried over (own meter), bytes", b / bb if bb else float("inf") if b else 0.0, b, bb),
+            ("commands today, with this month's earlier days carried over (own meter)", o / ob if ob else float("inf") if o else 0.0, o, ob)]
+    off = _upstash_official_parts()
+    if off:
+        rows += [("bandwidth today against an even share of what is left of the month (Upstash's figure), bytes", *off[0]),
+                 ("commands today against an even share of what is left of the month (Upstash's figure)", *off[1])]
+    out = [{"limit": n, "used": int(u), "allowed": int(a), "pct": None if f == float("inf") else round(100 * f, 1),
+            "level": 2 if f >= _UPSTASH_CRITICAL_FRAC else 1 if f >= _UPSTASH_CONSERVE_FRAC else 0} for n, f, u, a in rows]
+    sf = _upstash_storage_frac()
+    if sf is not None:
+        out.append({"limit": "storage held (Upstash's figure), bytes", "used": int(sf * _UPSTASH_STORAGE_LIMIT_BYTES),
+                    "allowed": _UPSTASH_STORAGE_LIMIT_BYTES, "pct": round(100 * sf, 1), "level": _upstash_storage_level()})
+    return sorted(out, key=lambda r: (r["level"], float("inf") if r["pct"] is None else r["pct"]), reverse=True)
 
 
 def _upstash_budget_level() -> int:
@@ -30317,13 +30492,86 @@ def _generic_hydrate_table(conn, table: str) -> bool:
     return True
 
 
+# B-2183 (22-Dec: 58,663 order-log rows, 15,034 different): the startup restore is left running when its 15 s limit ends, and
+# the push loop's retry started a second one beside it. Each read "what do I already have" before the other had committed, so
+# both added the whole log. Now one restore at a time; a second caller returns at once and is retried by its own loop.
+_git_tier_restore_lock = threading.Lock()
+
+
+def _drop_exact_copies(rows: list) -> list:
+    """Rows equal in every field but id are one row: the first is kept."""
+    seen, out = set(), []
+    for r in rows:
+        k = tuple(sorted((a, str(b)) for a, b in r.items() if a != "id"))
+        if k not in seen:
+            seen.add(k)
+            out.append(r)
+    return out
+
+
+# B-2178: the restore downloaded its files one after the other, so it often outlived the 15 s start limit. The downloads now run
+# side by side; tables are still parsed and written one at a time, in the same order. A download is held compressed (~4 MB
+# for all files together, ~90 MB unpacked), so memory still peaks at one unpacked table.
+_GIT_RESTORE_THREADS = 4
+
+
+class _GitFile:
+    """One downloaded table file, still compressed. json() unpacks it once and lets the bytes go."""
+
+    def __init__(self, resp):
+        self.status_code, self._resp, self._raw = resp.status_code, resp, None
+        raw = getattr(resp, "raw", None)
+        if raw is not None and resp.status_code == 200:
+            self._raw = raw.read(decode_content=False)
+            self._gzip = "gzip" in str(resp.headers.get("Content-Encoding") or "").lower()
+            resp.close()
+
+    def raise_for_status(self):
+        self._resp.raise_for_status()
+
+    def json(self):
+        if self._raw is None:
+            return self._resp.json()
+        import gzip
+        raw, self._raw = self._raw, None
+        return json.loads(gzip.decompress(raw) if self._gzip else raw)
+
+
+def _git_table_download(url: str) -> _GitFile:
+    return _GitFile(requests.get(url, timeout=6, stream=True, headers={"Accept-Encoding": "gzip"}))
+
+
 def hydrate_git_tier_tables() -> int:
+    """_hydrate_git_tier_tables, one at a time (B-2183). Returns how many tables are restored."""
+    if not _git_tier_restore_lock.acquire(blocking=False):
+        print("[table_mirror] a git restore is already running; not started twice (B-2183)")
+        return len(_git_tier_hydrated)
+    try:
+        return _hydrate_git_tier_tables()
+    finally:
+        _git_tier_restore_lock.release()
+
+
+def _hydrate_git_tier_tables() -> int:
     """B-1302: restores empty git-tier tables from docs/tables/<name>.json on the
     public repo (raw read). A 200 or 404 counts as reached; network errors retry."""
     repo = os.environ.get("GITHUB_SYNC_REPO", "harshv0029/tv-paper-bot")
-    for table in _GENERIC_MIRROR_GIT_TIER:
-        if table in _git_tier_hydrated:
-            continue
+    todo = [t for t in _GENERIC_MIRROR_GIT_TIER if t not in _git_tier_hydrated]
+    if not todo:
+        return len(_git_tier_hydrated)
+    with closing(get_db()) as conn:  # a table that already has rows is not downloaded (the order log is: it is merged)
+        want = [t for t in todo if t == "real_order_events" or not conn.execute(f"SELECT 1 FROM {t} LIMIT 1").fetchone()]
+    raw = f"https://raw.githubusercontent.com/{repo}"
+    with concurrent.futures.ThreadPoolExecutor(_GIT_RESTORE_THREADS, thread_name_prefix="git-restore") as pool:  # B-2178
+        files = {t: pool.submit(_git_table_download, f"{raw}/main/docs/tables/{t}.json") for t in want}
+        sides = {t: pool.submit(_git_table_download, f"{raw}/{_TRACKED_UNION_GIT_BRANCH}/docs/tables/{t}.json")
+                 for t in want if t in _GIT_TIER_PUSH_TABLES}
+        return _git_tier_write_tables(todo, files, sides)
+
+
+def _git_tier_write_tables(todo, files: dict, sides: dict) -> int:
+    """The writing half of the restore: one table at a time, in the order given."""
+    for table in todo:
         try:
             with closing(get_db()) as conn:
                 # B-1516: a non-empty order log (rows written before a failed boot restore was retried) is MERGED on
@@ -30333,8 +30581,7 @@ def hydrate_git_tier_tables() -> int:
                 if _local_n > 0 and not _merge_into_local:
                     _git_tier_hydrated.add(table)
                     continue
-                resp = requests.get(
-                    f"https://raw.githubusercontent.com/{repo}/main/docs/tables/{table}.json", timeout=6)
+                resp = files.pop(table).result()  # raises what the download raised: retried like before
                 if resp.status_code == 404:
                     _git_tier_hydrated.add(table)
                     _git_tier_unhydrated_since.pop(table, None)
@@ -30343,8 +30590,7 @@ def hydrate_git_tier_tables() -> int:
                 rows = (resp.json() or {}).get("rows") or []
                 if table in _GIT_TIER_PUSH_TABLES:  # B-1327: Render's own pushes live on the state-sync branch
                     try:
-                        side = requests.get(f"https://raw.githubusercontent.com/{repo}/{_TRACKED_UNION_GIT_BRANCH}/docs/tables/{table}.json",
-                                            timeout=6)
+                        side = sides.pop(table).result()
                         if side.status_code == 200 and table == "strategy_scan_counts":  # B-1407: higher count wins
                             rows = _git_tier_merge_rows(table, rows, (side.json() or {}).get("rows") or [])
                         elif side.status_code == 200:
@@ -30353,6 +30599,8 @@ def hydrate_git_tier_tables() -> int:
                                            for r in ((side.json() or {}).get("rows") or []) if _order_event_key(r) not in seen]
                     except Exception as _e:  # noqa: BLE001
                         print(f"[table_mirror] side-branch read {table} skipped: {_e}")
+                if table == "real_order_events":
+                    rows = _drop_exact_copies(rows)  # B-2183
                 cols = _generic_mirror_table_columns(conn, table)
                 if _merge_into_local:  # B-1516: add only rows the local log lacks; local ids stay, remote ids dropped
                     have = {_order_event_key(dict(r)) for r in conn.execute(f"SELECT * FROM {table}").fetchall()}
@@ -32504,7 +32752,8 @@ def _intraday_engine_scan_enabled(tag: str) -> bool:
     the real-money gate uses (View 1 set, replay, floor), read at call time so a changed definition re-opens it. Entry
     scanning only: exits, trailing SLs and open-position management never call this. Fails closed; never raises."""
     try:
-        return bool(_viability_verdict(tag, check_switch=False)[0])
+        ok, why = _viability_verdict(tag, check_switch=False)
+        return bool(ok) or why == OWN_LIST_REASON  # B-2180 closes real entries only
     except Exception:
         return False
 
@@ -32977,6 +33226,9 @@ def _maybe_place_equity_option_leg(conn, symbol, strategy, right="call", owner=N
                                         f"{owner} strategy_tag={strategy}")
             return
         if not _swing_real_entry_session_open():  # B-1951: never attempted while NSE is closed (the swing pass also runs off-hours)
+            if owner in ("buy", "short"):  # B-2064: a filled stock trade whose option is not tried always says why
+                _log_real_fo_attempt(conn, leg_key, "B", "skipped_market_closed",
+                                     detail=f"B-2064 NSE is closed; {owner} strategy_tag={strategy}")
             return
         if not _is_strategy_viable_for_real_money(strategy):
             _log_real_fo_attempt(conn, leg_key, "B", "skipped_strategy_not_viable", detail=f"swing strategy_tag={strategy}")
@@ -33033,6 +33285,17 @@ def _maybe_place_equity_option_leg(conn, symbol, strategy, right="call", owner=N
         )
     except Exception as e:
         print(f"[SWING OPTION] {right} entry skipped for {symbol}: {e}")
+        _after_fill(_log_equity_option_error, conn, symbol, strategy, right, owner, e)  # B-2064
+
+
+def _log_equity_option_error(conn, symbol, strategy, right, owner, e) -> None:
+    """B-2064: an option try that raised leaves a log row, like every other skip. Not when the leg was bought before the
+    error: that buy has its own row, and "skipped" would be wrong."""
+    leg_key = f"{_swing_option_underlying(symbol) or str(symbol or '').upper().replace('.NS', '')}:{right.upper()}"
+    if conn.execute("SELECT 1 FROM real_fo_positions WHERE leg_key = ?", (leg_key,)).fetchone():
+        return
+    _log_real_fo_attempt(conn, leg_key, "B", "skipped_error",
+                         detail=f"B-2064 {type(e).__name__}: {str(e)[:200]}; {owner} strategy_tag={strategy}")
 
 
 def _close_short_option_leg(conn, symbol, reason):
@@ -37508,6 +37771,17 @@ def _retry_deferred_swing_short_covers(conn) -> int:
     return n
 
 
+def _swing_short_book_open(row):
+    """B-2181: see kotak_real_orders.short_book_open. Never raises; None = unknown."""
+    try:
+        import kotak_real_orders
+        n = kotak_real_orders.short_book_open(row["kotak_trading_symbol"], SHORT_SWING_PRODUCT, int(row["qty"]),
+                                              str(row["day"]) == ist_now().strftime("%Y-%m-%d"))
+        return n if isinstance(n, int) else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
 @_single_flight_real_exit("swing_short")
 def _maybe_place_real_swing_short_exit(conn, symbol, reason: str = None):
     """Buy-to-cover for a short-swing position, called ONLY by the short-swing engine. Cancels the resting BUY-stop
@@ -37523,19 +37797,41 @@ def _maybe_place_real_swing_short_exit(conn, symbol, reason: str = None):
         # bare. Keep row + BUY-stop; _retry_deferred_swing_short_covers sends it once NSE opens.
         _log_swing_exit_deferred_once(conn, symbol, reason, leg="short_cover")
         return
-    if _kotak_symbol_still_open_short(row["kotak_trading_symbol"], SHORT_SWING_PRODUCT) is False:
+    _today = str(row["day"]) == ist_now().strftime("%Y-%m-%d")
+    if (_kotak_symbol_still_open_short(row["kotak_trading_symbol"], SHORT_SWING_PRODUCT) is False
+            and not (_today and (_swing_short_book_open(row) or 0) > 0)):  # B-2181: positions lag today's entry; the book is short
         conn.execute("DELETE FROM real_positions_swing_short WHERE symbol = ?", (symbol,))
         conn.commit()
         _why(conn, symbol, "short_cover", "stale_row_cleared", kotak_trading_symbol=row["kotak_trading_symbol"],
              prev_state=f"short {row['qty']} (app row)", new_state="no short at Kotak; row removed, no order sent")
         return
     import kotak_real_orders
-    if row["sl_order_id"]:
-        c = kotak_real_orders.cancel_real_order(row["sl_order_id"])
-        _why(conn, symbol, "short_sl", "cancelled" if c.get("ok") else "cancel_failed",
-             kotak_trading_symbol=row["kotak_trading_symbol"], order_id=row["sl_order_id"],
-             prev_state=f"resting @ Rs{row['sl_trigger_price']}",
-             new_state="cancelled (short exiting)" if c.get("ok") else "may still rest", detail=c.get("detail"))
+    # B-2181 (as B-1977 for the intraday short): cancel EVERY open BUY of this product from Kotak's live book, re-read to
+    # confirm, only then cover. A BUY still live + a market cover = a double buy, so the cover waits for the next pass.
+    _cxl = kotak_real_orders.cancel_all_open_buys(row["kotak_trading_symbol"], exit_qty=int(row["qty"]), product=SHORT_SWING_PRODUCT)
+    for _oid in _cxl.get("cancelled") or []:
+        _why(conn, symbol, "short_sl", "cancelled", kotak_trading_symbol=row["kotak_trading_symbol"], order_id=_oid,
+             prev_state="resting", new_state="cancelled (short exiting)")
+    if not _cxl.get("ok"):
+        _why(conn, symbol, "short_cover", "cover_deferred", kotak_trading_symbol=row["kotak_trading_symbol"],
+             prev_state=f"short {row['qty']}", new_state="open buy order(s) not confirmed cancelled - no market cover sent "
+             "(no double buy); retried next pass", detail=str(_cxl.get("detail") or _cxl)[:200])
+        if str(row["sl_order_id"] or "") in [str(x) for x in _cxl.get("cancelled") or []]:  # the 5-min heal re-protects it
+            conn.execute("UPDATE real_positions_swing_short SET sl_order_id = NULL, sl_trigger_price = NULL WHERE symbol = ?", (symbol,))
+            conn.commit()
+        return
+    # B-2181 (as B-1820): a stop that filled between the positions read and the cancel leaves nothing open.
+    _open = _swing_short_book_open(row)
+    if _open is not None and _open <= 0:
+        conn.execute("DELETE FROM real_positions_swing_short WHERE symbol = ?", (symbol,))
+        conn.commit()
+        kotak_real_orders.clear_exit_in_flight(row["kotak_trading_symbol"], "B")
+        _why(conn, symbol, "short_cover", "closed_per_kotak", kotak_trading_symbol=row["kotak_trading_symbol"],
+             prev_state=f"short {row['qty']} (app row)",
+             new_state="order book shows the short already bought back; row removed, no order sent (B-2181)")
+        return
+    if _open is not None and _open < int(row["qty"]):
+        row = dict(row, qty=_open)  # never buy back more than the book says is short
     _why(conn, symbol, "short_cover", "intent", kotak_trading_symbol=row["kotak_trading_symbol"],
          prev_state=f"short {row['qty']} @ Rs{row['entry_price']:.2f}", new_state="market BUY-to-cover about to be sent")
     res = kotak_real_orders.place_real_short_cover(row["kotak_trading_symbol"], int(row["qty"]), product=SHORT_SWING_PRODUCT)
@@ -37554,6 +37850,7 @@ def _maybe_place_real_swing_short_exit(conn, symbol, reason: str = None):
         _why(conn, symbol, "short_cover", "failed", kotak_trading_symbol=row["kotak_trading_symbol"],
              prev_state=f"short {row['qty']}", new_state="still open (cover failed; stop re-placed by heal)",
              detail=res.get("detail"))
+        kotak_real_orders.clear_exit_in_flight(row["kotak_trading_symbol"], "B")
         # the stop was cancelled above: clear its id so the 5-min heal re-protects the position
         conn.execute("UPDATE real_positions_swing_short SET sl_order_id = NULL, sl_trigger_price = NULL WHERE symbol = ?", (symbol,))
         conn.commit()
@@ -40822,6 +41119,10 @@ def _flush_kotak_sends_on_shutdown():
     except Exception as e:  # noqa: BLE001 - shutdown must never raise
         print(f"[lease] B-1648 release failed (non-fatal; lease lapses in {instance_lease.TTL_S}s): {e}")
     _push_order_log_on_shutdown()
+    try:
+        _restart_git_stop_signal()  # B-2114: after the order log, which matters more
+    except Exception as e:  # noqa: BLE001 - shutdown must never raise
+        print(f"[restart-tracker] stop signal failed (non-fatal): {e}")
 
 
 ORDER_LOG_SHUTDOWN_PUSH_S = 20.0
@@ -41065,6 +41366,7 @@ async def _start_scheduler():
         if not os.environ.get("PYTEST_CURRENT_TEST"):  # the heartbeat stops with each test app, so it would alarm
             global _loop_heartbeat_ts
             _loop_heartbeat_ts = time.time()  # B-1361: the stamp dates from import; startup hydration made it look like a freeze
+            _blackbox_start()  # B-2114
             threading.Thread(target=_watchdog_loop, name="watchdog", daemon=True).start()  # B-1356
     asyncio.create_task(_sl_snapshot_loop())
     # Kotak Neo live tick feed (2026-09-04) - display data only, isolated
@@ -41269,7 +41571,7 @@ def scheduler_pipeline(recent: int = 10, next_n: int = 5):
     check_counts_today_rows = []
     try:  # B-1278: denominator for "x of N strategies tested" (wired viable tags; no per-symbol filter yet)
         _vv = _viability_once_switch()  # B-1655
-        _viable_tags = {t for t in _STRATEGY_TAG_TO_REGISTRY_NAME if _vv(t)}
+        _viable_tags = {t for t in _STRATEGY_TAG_TO_REGISTRY_NAME if _is_strategy_paper_viable(t, _vv)}
         _wired_viable_n = len(_viable_tags)
     except Exception:
         _viable_tags, _wired_viable_n = set(), None
@@ -42012,8 +42314,9 @@ def viable_strategy_names():
     if not r:
         return {"count": 0, "names": [], "label": None}
     admit = _slots_admit_map(_stack_slots(r[0], r[1]))  # B-1513: union of the enabled slots
-    names = sorted(admit)
-    return {"count": len(names), "names": names, "label": r[0], "slot_of": {n: admit[n] for n in names}}
+    names = sorted(n for n in admit if not _own_list_refusal(n))
+    return {"count": len(names), "names": names, "own_list_closed": len(admit) - len(names),  # B-2180
+            "label": r[0], "slot_of": {n: admit[n] for n in names}}
 
 
 @app.get("/strategy-viable-stack")
@@ -42068,6 +42371,7 @@ def _live_entry_gate_summary_build(conn) -> dict:
         "wiring_pfnet_floor": sr.PFNET_LIVE_FLOOR,
         "replay_owed_tags": len(REPLAY_OWED_TAGS),
         "replay_failed_tags": len(REPLAY_FAILED_TAGS),
+        "own_list": _own_list_summary(),  # B-2180
         "rejected_today": _viability_rejections_today(conn),
         "balance_rejected_today": _balance_rejections_today(conn),
         "checked_at": time.time(),
@@ -42142,8 +42446,8 @@ def _viability_rejections_today(conn, day: str | None = None) -> dict:
     by = {}
     try:
         for strat, side, sym, det in conn.execute(
-                "SELECT strategy, side, symbol, detail FROM real_trades WHERE day = ? AND status = 'skipped_strategy_not_viable'",
-                (day,)).fetchall():
+                "SELECT strategy, side, symbol, detail FROM real_trades WHERE day = ? AND status IN ('skipped_strategy_not_viable', ?)",
+                (day, OWN_LIST_SKIP_STATUS)).fetchall():
             r = by.setdefault((str(strat or "unknown"), "equity"), {"count": 0, "syms": set(), "sides": set(), "reasons": {}})
             r["count"] += 1; r["syms"].add(sym); r["sides"].add(side)
             _rn = re.search(r"viability_reason=(\S+)", str(det or ""))
@@ -42153,8 +42457,8 @@ def _viability_rejections_today(conn, day: str | None = None) -> dict:
         pass
     try:
         for leg, side, detail in conn.execute(
-                "SELECT leg_key, side, detail FROM real_fo_trades WHERE day = ? AND status = 'skipped_strategy_not_viable'",
-                (day,)).fetchall():
+                "SELECT leg_key, side, detail FROM real_fo_trades WHERE day = ? AND status IN ('skipped_strategy_not_viable', ?)",
+                (day, OWN_LIST_SKIP_STATUS)).fetchall():
             m = re.search(r"strategy_tag=(\S+)", str(detail or ""))
             r = by.setdefault((m.group(1) if m else "unknown", "fo"), {"count": 0, "syms": set(), "sides": set(), "reasons": {}})
             r["count"] += 1; r["syms"].add(str(leg).split(":")[0]); r["sides"].add(side)
@@ -42258,6 +42562,10 @@ def _viability_unlock_hint(conn, rejected: dict) -> dict:
         if tag in REPLAY_FAILED_TAGS:  # B-2175: no View 1 definition can open it; only a newer passing replay does
             e.update(replay_below_floor=True, fixable=False, needs={}, changes=[], reason="replay_below_floor",
                      note="its own replay through main.py ended at PFnet 1.00 or lower: closed until a newer replay passes")
+            per.append(e)
+            continue
+        if _own_list_refusal(tag):  # B-2180: no View 1 definition can open it; a newer run above 1.00 does
+            e.update(own_list_below_floor=True, fixable=False, needs={}, changes=[], reason=OWN_LIST_REASON, note=_own_list_refusal(tag))
             per.append(e)
             continue
         if crit is None:
@@ -42388,7 +42696,7 @@ def upstash_usage():
     fams, tot, ops = _upstash_usage_totals()
     lvl = _upstash_budget_level()
     return {"day": _upstash_usage_day or ist_now().strftime("%Y-%m-%d"),
-            "status": ("ok", "conserve", "critical")[lvl],
+            "status": ("ok", "conserve", "critical")[lvl], "limits": _upstash_limits(),
             "market_hours": _upstash_in_market_hours(),
             "total_bytes": tot, "daily_budget_bytes": _UPSTASH_DAILY_BYTES_BUDGET,
             "bytes_pct": round(100 * tot / _UPSTASH_DAILY_BYTES_BUDGET, 1),
@@ -43223,7 +43531,7 @@ def symbol_strategy_coverage(symbol: str):
         d = _reg.get(_STRATEGY_TAG_TO_REGISTRY_NAME[t])
         return d is None or bool(set(d.categories) & allowed)
 
-    wired = sorted(t for t in _STRATEGY_TAG_TO_REGISTRY_NAME if _is_strategy_viable_for_real_money(t) and _fits(t))
+    wired = sorted(t for t in _STRATEGY_TAG_TO_REGISTRY_NAME if _is_strategy_paper_viable(t, _is_strategy_viable_for_real_money) and _fits(t))
     day_ok = _symbol_strategy_scans_day == ist_now().strftime("%Y-%m-%d")
     tested = sorted(_symbol_strategy_scans.get(symbol, ())) if day_ok else []
     tested_set = set(tested)
@@ -43521,7 +43829,8 @@ def _strategy_scan_activity_compute(include_unwired: bool = False):
     # scanned live", never a fake 0.
     # 2026-10-11 user: "remove the unwired ones from the list - viable strategies table". Default is wired-only;
     # ?include_unwired=true restores the research view (rows with scan_wired=False).
-    covered = {r["registry_name"] for r in rows}
+    _own_closed = {t for t in _own_list_rows() if t in _STRATEGY_TAG_TO_REGISTRY_NAME and not _vv(t) and _is_strategy_paper_viable(t, _vv)}
+    covered = {r["registry_name"] for r in rows} | {_STRATEGY_TAG_TO_REGISTRY_NAME[t] for t in _own_closed}  # B-2180: listed below as gate closed
     seen = set(covered)
     for cat in (sr.TradeCategory if include_unwired else ()):
         for e in sr.viable_leaderboard(cat):
@@ -43555,7 +43864,7 @@ def _strategy_scan_activity_compute(include_unwired: bool = False):
                 rows[-1]["sl_rule"] = "stop per backtest cell (see tag/registry)"
     # wired + scanning today but the viability gate is closed right now: still shown, so scanning is visible
     for tag, registry_name in _STRATEGY_TAG_TO_REGISTRY_NAME.items():
-        if _strategy_scan_counts.get(tag, 0) <= 0 or _vv(tag):
+        if (_strategy_scan_counts.get(tag, 0) <= 0 and tag not in _own_closed) or _vv(tag):
             continue
         strat = _registry_entry(registry_name)
         cats = [c.value for c in strat.categories] if strat else []
@@ -43976,6 +44285,7 @@ def daily_summary(capital: float = 400000, daily_risk_pct: float = 2.0):
         "skipped_stop_not_below_price": "the strategy stop was not below the live price",
         "skipped_t1_restricted": "permanently avoided - T1/T2T same-day-sell restricted",
         "skipped_no_live_tick": "no live price tick available at entry time",
+        "skipped_error": "the option try stopped on an error (see the detail)",
         "skipped_insufficient_real_qty": "sized to 0 shares (daily loss cap / available capital too low)",
         "skipped_low_balance": "Kotak balance too low to buy even 1 share",
         "skipped_real_pnl_unknown": "could not confirm today's real P&L from Kotak, refused to trade blind",
@@ -46910,6 +47220,7 @@ async def _loop_heartbeat():
     global _loop_heartbeat_ts
     while True:
         _loop_heartbeat_ts = time.time()
+        _blackbox_beat(b"L")  # B-2114
         try:  # B-1359: the watchdog thread cannot read the anyio limiter itself, so the loop records it
             import anyio.to_thread
             _lim = anyio.to_thread.current_default_thread_limiter()
@@ -47147,6 +47458,7 @@ def _upstash_force_full_push() -> None:
 def _watchdog_loop(sleep=time.sleep, rounds=None):
     n = 0
     while rounds is None or n < rounds:
+        _blackbox_beat(b"W")  # B-2114
         try:
             _watchdog_day_hydrate()
         except Exception as e:  # noqa: BLE001
@@ -47168,6 +47480,11 @@ def _watchdog_loop(sleep=time.sleep, rounds=None):
             _restart_tracker_tick()  # B-1371
         except Exception as e:  # noqa: BLE001
             print(f"[restart-tracker] failed (non-fatal): {e}")
+        try:
+            _restart_git_tick()  # B-2114
+        except Exception as e:  # noqa: BLE001
+            _RESTART_GIT["error"] = f"{type(e).__name__}: {str(e)[:120]}"
+            print(f"[restart-tracker] git copy failed (non-fatal, retried): {_RESTART_GIT['error']}")
         try:
             _memory_guard_tick()  # B-1619
         except Exception as e:  # noqa: BLE001
@@ -47284,7 +47601,17 @@ def _memory_guard_tick(now=None, rss_mb=None, trim=None, pressure=None) -> dict 
 _RESTART_HEARTBEAT_KEY = "restart_tracker:heartbeat"
 _RESTART_EVENTS_KEY = "restart_tracker:events"
 _RESTART_HEARTBEAT_EVERY_SECONDS = 60
-_RESTART_EVENTS_CAP = 500
+_RESTART_EVENTS_CAP = 100  # B-2116: was 500 (166 KB a read, the largest Upstash key on 22-Dec); docs/render_restart_log.json keeps all
+_RESTART_EVENTS_DETAIL = 10  # the newest ones keep their thread stacks
+
+
+def _restart_events_trim(events: list) -> list:
+    """The last _RESTART_EVENTS_CAP events; older ones without thread stacks and empty fields."""
+    ev = events[-_RESTART_EVENTS_CAP:]
+    cut = len(ev) - _RESTART_EVENTS_DETAIL
+    return [e if i >= cut else {k: v for k, v in e.items() if v is not None and not k.endswith("_threads")} for i, e in enumerate(ev)]
+
+
 _BOOT_TS = time.time()
 _RESTART_STATE = {"boot_logged": False, "last_beat": 0.0, "peak_rss_now": 0.0, "last_event": None}
 
@@ -47314,6 +47641,8 @@ def _restart_cause(prev: dict | None, commit: str | None) -> str:
     rss = prev.get("rss_now_mb") or 0
     if rss and rss / RSS_LIMIT_MB * 100 >= 85:
         return "oom_suspect"
+    if prev.get("stop_signal_ist"):  # B-2114: Render asked it to stop (restart, move or manual), the bot did not die
+        return "stopped_by_platform"
     if (prev.get("loop_lag_s") or 0) >= _WATCHDOG_LOOP_LAG_WARN_SECONDS or (prev.get("threadpool_used") or 0) >= (prev.get("threadpool_total") or 10**9):
         return "freeze_suspect"
     return "platform_or_unknown"
@@ -47348,40 +47677,203 @@ def _restart_tracker_tick(now=None, get=None, put=None) -> dict | None:
     _RESTART_STATE["peak_rss_now"] = max(_RESTART_STATE["peak_rss_now"], rss_now)
     logged = None
     if not _RESTART_STATE["boot_logged"]:
-        raw = get(_RESTART_HEARTBEAT_KEY)
-        prev = json.loads(raw) if raw else None
+        if _RESTART_STATE.get("read") is None:
+            raw = get(_RESTART_HEARTBEAT_KEY)
+            raw_ev = get(_RESTART_EVENTS_KEY)
+            # B-2116: a write that fails is tried again with what was read, not by reading both keys again every pass
+            _RESTART_STATE["read"] = (json.loads(raw) if raw else None, json.loads(raw_ev) if raw_ev else [])
+        prev, events = _RESTART_STATE["read"]
         if prev and prev.get("boot_ts") == _BOOT_TS:
             prev = None  # our own beat (re-entry after a failed append); keep the boot logged once
         ev = _restart_event(prev, now, _render_commit())
-        raw_ev = get(_RESTART_EVENTS_KEY)
-        events = json.loads(raw_ev) if raw_ev else []
         if not any(e.get("boot_ts") == _BOOT_TS for e in events):
-            events = (events + [ev])[-_RESTART_EVENTS_CAP:]
+            events = _restart_events_trim(events + [ev])
             try:
                 put(_RESTART_EVENTS_KEY, json.dumps(events))
             except UpstashPausedForDay as e:  # B-1698: a refused write must not re-read both keys every minute
                 print(f"[restart-tracker] boot event not stored (Upstash paused): {e}")
         if get is _upstash_get:
             _RESTART_EVENTS_CACHE.update(ts=now, events=events)  # B-1568
-        _RESTART_STATE.update(boot_logged=True, last_event=ev)
+        _RESTART_STATE.update(boot_logged=True, last_event=ev, read=None)
         print(f"[restart-tracker] boot logged: cause={ev['cause_guess']} downtime_s_max={ev['downtime_s_max']} "
               f"prev_rss_now_mb={ev['prev_rss_now_mb']} prev_loop_lag_s={ev['prev_loop_lag_s']}")
         logged = ev
     if now - _RESTART_STATE["last_beat"] >= _RESTART_HEARTBEAT_EVERY_SECONDS or logged:
-        alarm = _WATCHDOG_STATE.get("last_alarm") or {}
-        beat = {"boot_ts": _BOOT_TS, "last_alive_ts": now, "commit": _render_commit(), "rss_now_mb": rss_now,
-                "peak_rss_mb": _process_rss_mb(), "loop_lag_s": round(now - _loop_heartbeat_ts, 1),
-                "watchdog_alarms": _WATCHDOG_STATE["alarms"],
-                "threadpool_used": _WATCHDOG_STATE.get("threadpool_used"),
-                "threadpool_total": _WATCHDOG_STATE.get("threadpool_total"),
-                "last_alarm": {k: alarm.get(k) for k in ("ts", "loop_lag_s", "rss_mb", "threadpool")} if alarm else None,
-                # B-1406: keep the frozen threads' app stacks across a restart (they were in-memory only, so a
-                # pre-deploy alarm could never be explained afterwards)
-                "first_alarm_threads": ((_WATCHDOG_STATE.get("first_alarm") or {}).get("threads") or [])[:8],
-                "last_alarm_threads": (alarm.get("threads") or [])[:8] if alarm else []}
-        put(_RESTART_HEARTBEAT_KEY, json.dumps(beat))
+        put(_RESTART_HEARTBEAT_KEY, json.dumps(_restart_beat(now, rss_now)))
         _RESTART_STATE["last_beat"] = now
     return logged
+
+
+def _restart_beat(now: float, rss_now: float) -> dict:
+    alarm = _WATCHDOG_STATE.get("last_alarm") or {}
+    return {"boot_ts": _BOOT_TS, "last_alive_ts": now, "commit": _render_commit(), "rss_now_mb": rss_now,
+            "peak_rss_mb": _process_rss_mb(), "loop_lag_s": round(now - _loop_heartbeat_ts, 1),
+            "watchdog_alarms": _WATCHDOG_STATE["alarms"],
+            "threadpool_used": _WATCHDOG_STATE.get("threadpool_used"),
+            "threadpool_total": _WATCHDOG_STATE.get("threadpool_total"),
+            "last_alarm": {k: alarm.get(k) for k in ("ts", "loop_lag_s", "rss_mb", "threadpool")} if alarm else None,
+            # B-1406: keep the frozen threads' app stacks across a restart (they were in-memory only, so a
+            # pre-deploy alarm could never be explained afterwards)
+            "first_alarm_threads": ((_WATCHDOG_STATE.get("first_alarm") or {}).get("threads") or [])[:8],
+            "last_alarm_threads": (alarm.get("threads") or [])[:8] if alarm else []}
+
+
+# B-2114 (22-Dec 16:07 IST: a restart on the same commit while every view was being loaded; nothing on record said why): the
+# heartbeat above lives in Upstash, which refuses it once the day's budget is spent and sleeps at night. A second, small copy
+# now goes to the state-sync branch (one file, no Upstash): at boot, every RESTART_GIT_EVERY_S while Upstash refuses it, at once when
+# memory passes 85%, and when Render sends its stop signal. The next process reads it and can tell four cases apart: a new
+# version, a stop asked by Render, memory near the limit, or a process that died without a stop signal.
+RESTART_GIT_PATH = "docs/tables/restart_heartbeat.json"
+RESTART_GIT_EVERY_S = 900
+RESTART_GIT_FIRST_S = 180  # a stopping old instance writes its last word first (deploy overlap)
+RESTART_GIT_EVENTS = 200
+_RESTART_GIT = {"read": False, "last_try": 0.0, "last_ok": 0.0, "events": [], "error": None}
+
+
+RESTART_BLACKBOX_PATH = "docs/tables/restart_blackbox.json"  # = restart_blackbox.PATH
+
+
+def _restart_git_io(doc: dict | None = None, sha: str | None = None, timeout: float = 8, path: str = RESTART_GIT_PATH) -> tuple:
+    """doc None: (stored doc, sha). Else store it over that sha. Raises on any failure (409 = someone wrote in between)."""
+    hdr = {"Authorization": f"Bearer {os.environ['GITHUB_SYNC_TOKEN']}", "Accept": "application/vnd.github+json"}
+    url = f"https://api.github.com/repos/{os.environ.get('GITHUB_SYNC_REPO', 'harshv0029/tv-paper-bot')}/contents/{path}"
+    if doc is None:
+        r = requests.get(url, params={"ref": _TRACKED_UNION_GIT_BRANCH}, headers=hdr, timeout=timeout)
+        if r.status_code == 404:
+            return {}, None
+        r.raise_for_status()
+        return json.loads(base64.b64decode(r.json().get("content") or "") or "{}"), r.json().get("sha")
+    body = {"message": "restart heartbeat", "branch": _TRACKED_UNION_GIT_BRANCH,
+            "content": base64.b64encode(json.dumps(doc).encode()).decode(), **({"sha": sha} if sha else {})}
+    requests.put(url, headers=hdr, json=body, timeout=timeout).raise_for_status()
+    return doc, None
+
+
+def _restart_git_cause(prev: dict, commit: str | None) -> str:
+    c = _restart_cause(prev, commit)
+    # the stop signal is always written here, so its absence says something
+    return "died_without_stop_signal" if c == "platform_or_unknown" else c
+
+
+def _restart_git_tick(now=None, io=None) -> dict | None:
+    """One pass on the watchdog thread. Returns the boot event on the pass that logs it. Raises to the caller's try."""
+    now = time.time() if now is None else now
+    if io is None:
+        if not os.environ.get("GITHUB_SYNC_TOKEN"):
+            return None
+        io = _restart_git_io
+    st, rss = _RESTART_GIT, _current_rss_mb() or 0.0
+    if now - _BOOT_TS < RESTART_GIT_FIRST_S or now - st["last_try"] < 60:
+        return None
+    high = rss / RSS_LIMIT_MB * 100 >= 85 and now - st["last_ok"] >= 300
+    upstash_down = _RESTART_STATE["last_beat"] < now - 3 * _RESTART_HEARTBEAT_EVERY_SECONDS
+    if st["read"] and not high and not (upstash_down and now - st["last_ok"] >= RESTART_GIT_EVERY_S):
+        return None
+    st["last_try"] = now
+    doc, sha = io()
+    events, logged = list(doc.get("events") or []), None
+    prev = doc.get("beat") or None
+    if prev and float(prev.get("boot_ts") or 0) > _BOOT_TS:
+        st["read"] = True
+        return None  # a newer instance owns the file
+    if not st["read"] and not any(e.get("boot_ts") == _BOOT_TS for e in events):
+        up = _RESTART_STATE.get("last_event") or {}
+        logged = dict(_restart_event(prev, now, _render_commit()), source="git")
+        if prev:
+            logged["cause_guess"] = _restart_git_cause(prev, _render_commit())
+            logged["prev_stop_signal_ist"] = prev.get("stop_signal_ist")
+            logged["last_seen_by"] = "git"
+        if up.get("downtime_s_max") is not None and up["downtime_s_max"] < (logged["downtime_s_max"] or float("inf")):
+            stop = logged.get("prev_stop_signal_ist")  # Upstash saw the old run later: its figures, plus the stop signal
+            logged.update({k: v for k, v in up.items() if k.startswith("prev_") or k == "downtime_s_max"}, last_seen_by="upstash")
+            if up.get("cause_guess") in ("deploy", "oom_suspect", "freeze_suspect"):
+                logged["cause_guess"] = up["cause_guess"]
+            logged["prev_stop_signal_ist"] = stop
+        try:
+            box = [x for x in (io(path=RESTART_BLACKBOX_PATH)[0].get("rows") or []) if float(x.get("boot_ts") or 0) == float((prev or {}).get("boot_ts") or -1)]
+            if box:  # the helper saw the previous run freeze or run out of memory
+                logged["blackbox"] = {k: box[-1].get(k) for k in ("reason", "ist", "rss_mb", "last_watchdog_ist", "last_loop_ist")}
+                logged["blackbox"]["stacks"] = str(box[-1].get("stacks") or "")[:1500]
+                if logged["cause_guess"] in ("died_without_stop_signal", "stopped_by_platform"):
+                    logged["cause_guess"] = box[-1]["reason"]
+        except Exception as e:  # noqa: BLE001
+            print(f"[restart-tracker] helper record not read (non-fatal): {e}")
+        events.append(logged)
+    io({"beat": _restart_beat(now, rss), "events": events[-RESTART_GIT_EVENTS:]}, sha)
+    st.update(read=True, last_ok=now, events=events[-RESTART_GIT_EVENTS:], error=None)
+    return logged
+
+
+# B-2114: the helper process of restart_blackbox.py (see there). The bot only writes a letter into a pipe that never blocks.
+_BLACKBOX: dict = {"proc": None, "beat_fd": None, "stack_file": None, "error": None}
+
+
+def _blackbox_start(force: bool = False) -> bool:
+    """Start it once, on Render only. The helper gets the GitHub token and nothing else. Never raises."""
+    if _BLACKBOX["proc"] is not None or not (force or (os.environ.get("RENDER") and os.environ.get("GITHUB_SYNC_TOKEN"))):
+        return False
+    try:
+        import faulthandler
+        import signal
+        import subprocess
+        beat_r, beat_w = os.pipe()
+        stack_r, stack_w = os.pipe()
+        for fd in (beat_w, stack_w):
+            os.set_blocking(fd, False)
+        env = {k: os.environ[k] for k in ("PATH", "GITHUB_SYNC_TOKEN", "GITHUB_SYNC_REPO", "SSL_CERT_FILE", "HTTPS_PROXY") if k in os.environ}
+        env["BLACKBOX_BRANCH"] = _TRACKED_UNION_GIT_BRANCH
+        here = os.path.dirname(os.path.abspath(__file__))
+        code = ("import sys; sys.path.insert(0, sys.argv[1]); import restart_blackbox as b; "
+                "b.main(int(sys.argv[2]), float(sys.argv[3]), float(sys.argv[4]), 0, int(sys.argv[5]))")
+        proc = subprocess.Popen([sys.executable, "-S", "-c", code, here, str(os.getpid()), str(RSS_LIMIT_MB), str(_BOOT_TS), str(stack_r)],
+                                stdin=beat_r, stdout=subprocess.DEVNULL, env=env, pass_fds=(stack_r,), start_new_session=True)
+        os.close(beat_r)
+        os.close(stack_r)
+        f = os.fdopen(stack_w, "wb", buffering=0)
+        faulthandler.register(signal.SIGUSR1, file=f, all_threads=True, chain=False)
+        import ctypes
+        libc = ctypes.CDLL(None)  # SIGUSR2 ends the bot in C, so it works in a frozen process too (restart_blackbox.end)
+        libc.signal.argtypes, libc.signal.restype = [ctypes.c_int, ctypes.c_void_p], ctypes.c_void_p
+        libc.signal(signal.SIGUSR2, ctypes.cast(libc._exit, ctypes.c_void_p))
+        _BLACKBOX.update(proc=proc, beat_fd=beat_w, stack_file=f, error=None)
+        print(f"[blackbox] helper process {proc.pid} started (B-2114)")
+        return True
+    except Exception as e:  # noqa: BLE001
+        _BLACKBOX["error"] = f"{type(e).__name__}: {str(e)[:120]}"
+        print(f"[blackbox] not started (non-fatal): {_BLACKBOX['error']}")
+        return False
+
+
+def _blackbox_beat(letter: bytes) -> None:
+    """b"W" watchdog thread, b"L" event loop. A full or closed pipe is ignored."""
+    fd = _BLACKBOX["beat_fd"]
+    if fd is not None:
+        try:
+            os.write(fd, letter)
+        except OSError:
+            pass
+
+
+def _restart_git_stop_signal(timeout_s: float = 6.0, io=None) -> bool:
+    """At Render's stop signal: say so in the file, bounded, before the process ends. Never raises."""
+    if io is None and not os.environ.get("GITHUB_SYNC_TOKEN"):
+        return False
+    done = {}
+
+    def _run():
+        try:
+            f = io or _restart_git_io
+            doc, sha = f()
+            if float((doc.get("beat") or {}).get("boot_ts") or 0) <= _BOOT_TS:
+                now = time.time()
+                f(dict(doc, beat=dict(_restart_beat(now, _current_rss_mb() or 0.0), stop_signal_ist=_ist_str(now))), sha)
+                done["ok"] = True
+        except Exception as e:  # noqa: BLE001
+            print(f"[restart-tracker] stop signal not stored (non-fatal): {e}")
+    t = threading.Thread(target=_run, daemon=True, name="restart-stop-signal")
+    t.start()
+    t.join(timeout_s)
+    return bool(done.get("ok"))
 
 
 def _restart_summary(events: list, now=None) -> dict:
@@ -47426,6 +47918,7 @@ def restart_history(limit: int = 100):
         return {"error": f"{type(e).__name__}: {str(e)[:160]}", "events": []}
     return {"boot_ist": _ist_str(_BOOT_TS), "uptime_min": round((time.time() - _BOOT_TS) / 60, 1),
             "commit": _render_commit(), "summary": _restart_summary(events),
+            "git_events": list(reversed(_RESTART_GIT["events"]))[:50], "git_error": _RESTART_GIT["error"],  # B-2114
             "events": list(reversed(events))[:max(1, min(int(limit), _RESTART_EVENTS_CAP))]}
 
 
@@ -54314,7 +54807,7 @@ def _fno_fut_open(conn, key, src: dict, legs_by_u: dict, now, now_ts: float) -> 
     if u not in nse_fo_chain.STOCK_FO_UNDERLYINGS:
         _fno_fut_skip(key, "skipped_no_fno", f"{u} has no stock futures + options")
         return 0
-    if not _is_strategy_viable_for_real_money(src.get("strategy"), check_switch=False):
+    if not _is_strategy_paper_viable(src.get("strategy")):  # B-2180: Views 8/9 are paper only
         _fno_fut_skip(key, "skipped_strategy_not_viable", f"{src.get('strategy')} fails the View 1 viability rule")
         return 0
     lg = legs_by_u.get(u) or {}

@@ -9,7 +9,13 @@ bar, values at bar t use bars <= t only), so stops and exits are the bot's own m
   consol tri_desc          flat bottom, falling top, close above the last 20 highs: the bot's own main.tri_desc_signal_on_last_bar
                            decides; ema=1 also closes on a close beyond the 13-bar average. Replayed before on 730 days only
                            (42 to 162 trades at 4h); the store gives more years.
-  baseline every_bar       CONTROL, not a strategy: enter whenever flat. A long rule is only worth something above this.
+  dow_swing fail / nonfail1 / nonfail2   B-2122 (Murphy, closes only, swing points = highest / lowest close of n bars each side,
+                           known n bars later). Short: fail = a lower high, then a close under the low between the two highs;
+                           nonfail1 = a higher high first, then that close; nonfail2 = after nonfail1, wait for a lower high and
+                           a close under the new low. Long = the same on the mirrored closes.
+  officer_exit short / long   B-2164: trade at the first open after a CEO / MD / CFO / auditor exit (events file of
+                           scripts/officer_exits_collect.py); below50=1 only if the close is under its 50-bar mean; long = control
+  baseline every_bar       CONTROL, not a strategy: enter whenever flat (vix=20: only while VIX is 20 or more). A long rule is only worth something above this.
 Shorts of the two O'Neil rules are the same rule on reciprocal prices, as in the research."""
 import numpy as np
 import pandas as pd
@@ -19,15 +25,18 @@ import book789 as _B
 HOLDS = {"chan_alexander": {"1d": (30,)}, "oneil_abnormal": {"1w": (12, 26), "1d": (20, 60)},
          "oneil_baseonbase": {"1w": (12, 26), "1d": (20, 60)},
          "consol": {"1d": (30,), "4h": (30,), "1h": (30,), "15m": (30,)},
+         "dow_swing": {"1w": (12,), "1d": (30,), "4h": (30,), "1h": (40,), "15m": (40,), "5m": (40,), "1m": (60,)},
+         "officer_exit": {"1d": (1, 3, 5, 10, 20)},
          "baseline": {"1w": (12, 26), "1d": (30,)},
          "lunar": {"15m": (25,), "5m": (75,), "1h": (6, 30), "1d": (3, 5)}}
 PARAMS = {"chan_alexander": ("zigzag", [{"x": 0.1}, {"x": 0.2}, {"x": 0.1, "vix": 20}, {"x": 0.2, "vix": 20}]),
           "oneil_abnormal": ("strength", [{"px": 2}, {"px": 3}, {"px": 5}]),
           "oneil_baseonbase": ("breakout", [{}]), "lunar": ("full_new", [{}]),
           "consol": ("tri_desc", [{"ema": 1}, {"ema": 0}]),
-          "baseline": ("every_bar", [{"side": "long"}, {"side": "short"}])}
-NEEDS_INDEX = ("oneil_abnormal",)
-NEEDS_VIX = ("chan_alexander",)
+          "dow_swing": ("closes", [{"kind": k, "n": n} for k in ("fail", "nonfail1", "nonfail2") for n in (3, 5, 10)]),
+          "officer_exit": ("open_after", [{"role": r, "below50": b, "side": d} for r in ("ceo", "md", "cfo", "auditor")
+                                          for b in (0, 1) for d in ("short", "long")]),
+          "baseline": ("every_bar", [{"side": "long"}, {"side": "short"}, {"side": "long", "vix": 20}])}
 CFG = {"1d": dict(base=40, vol=50, ma=200, bob=(20, 80)), "1w": dict(base=8, vol=10, ma=40, bob=(4, 16))}
 VOL_MULT, DEPTH_MAX, BOB_MAX_GAIN, IDX_DOWN = 1.5, 0.35, 0.25, 0.003
 SYNODIC, NEW_MOON = 29.530588, pd.Timestamp("2000-01-06")
@@ -88,7 +97,43 @@ def lunar(index):
     return ((phase >= 0.5) & (prev < 0.5)).astype(int) - (phase < prev).astype(int)
 
 
-def precompute(df, tf, fam, p, bench=None, vix=None, tri_desc=None):
+def dow_tops(c, n, kind):
+    """True at the close that completes a top (the short entry). A swing point at bar k is used from bar k + n on."""
+    m = len(c)
+    s = pd.Series(c)
+    top = (s == s.rolling(2 * n + 1, center=True).max()).to_numpy()
+    low = (s == s.rolling(2 * n + 1, center=True).min()).to_numpy()
+    out = np.zeros(m, bool)
+    highs, lows = [], []  # confirmed swing points: (bar, close)
+    used, wait = -1, None  # used = the later high of the last pattern taken; wait = bar of a nonfail1 break
+    for t in range(2 * n, m):
+        k = t - n
+        if top[k]:
+            highs.append((k, c[k]))
+        if low[k]:
+            lows.append((k, c[k]))
+        if len(highs) < 2:
+            continue
+        (k1, h1), (k2, h2) = highs[-2:]
+        between = [x for x in lows[-6:] if k1 < x[0] < k2]
+        if not between or k2 == used:
+            continue
+        level = min(x[1] for x in between)
+        if c[t] >= level:
+            continue
+        if kind == "nonfail2":
+            if wait is not None and k2 > wait and h2 < h1:  # lower high made after the first break, now a lower low
+                out[t], used, wait = True, k2, None
+            elif h2 > h1:
+                used, wait = k2, t
+        elif (h2 < h1) == (kind == "fail") and h2 != h1:
+            out[t], used = True, k2
+        else:
+            used = k2
+    return out
+
+
+def precompute(df, tf, fam, p, bench=None, vix=None, tri_desc=None, events=None):
     """df: Open/High/Low/Close/Volume, bar times as index. bench / vix: closes aligned to df.index (None = no trades for a
     rule that needs them, never a guess)."""
     h, lo, c, v = (df[x].to_numpy(float) for x in ("High", "Low", "Close", "Volume"))
@@ -97,8 +142,6 @@ def precompute(df, tf, fam, p, bench=None, vix=None, tri_desc=None):
     if fam == "chan_alexander":
         turn = zigzag(c, p["x"])
         xl, xs, sig = turn == -1, turn == 1, turn.copy()
-        if "vix" in p:
-            sig[~(np.asarray(np.nan if vix is None else vix, float) >= p["vix"]) | np.zeros(n, bool)] = 0
     elif fam == "oneil_abnormal" and bench is not None:
         b, x = np.asarray(bench, float), p["px"] / 100.0
         pc, pb = np.r_[np.nan, c[:-1]], np.r_[np.nan, b[:-1]]
@@ -107,6 +150,14 @@ def precompute(df, tf, fam, p, bench=None, vix=None, tri_desc=None):
     elif fam == "oneil_baseonbase":
         up, dn = base_on_base(h, lo, c, v, CFG[tf]), base_on_base(1 / lo, 1 / h, 1 / c, v, CFG[tf])
         sig = up.astype(int) - dn.astype(int)
+    elif fam == "dow_swing":
+        sig = dow_tops(1 / c, p["n"], p["kind"]).astype(int) - dow_tops(c, p["n"], p["kind"]).astype(int)
+    elif fam == "officer_exit":
+        opens = pd.DatetimeIndex(df.index) + pd.Timedelta(hours=9, minutes=15)
+        for ist, role in events or ():
+            i = int(opens.searchsorted(pd.Timestamp(ist), side="right")) - 1  # last bar already open when the news came
+            if role == p["role"] and 0 <= i < n and (not p["below50"] or c[i] < pd.Series(c).rolling(50).mean().iloc[i]):
+                sig[i] = 1 if p["side"] == "long" else -1
     elif fam == "baseline":
         sig[:] = 1 if p["side"] == "long" else -1
     elif fam == "lunar":
@@ -122,6 +173,8 @@ def precompute(df, tf, fam, p, bench=None, vix=None, tri_desc=None):
         if p["ema"]:
             ema, iema = (pd.Series(x).ewm(span=13, adjust=False).mean().to_numpy() for x in (c, 1 / c))
             xl, xs = c < ema, 1 / c < iema
+    if "vix" in p:  # entries only; no VIX value = no entry
+        sig[~(np.asarray(np.nan if vix is None else vix, float) >= p["vix"]) | np.zeros(n, bool)] = 0
     eod = np.zeros(n, bool)
     if tf in _B.INTRADAY:
         day = pd.DatetimeIndex(df.index).tz_convert("Asia/Kolkata")

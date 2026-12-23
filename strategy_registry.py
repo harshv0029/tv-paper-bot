@@ -40,7 +40,13 @@ changes which (up to MAX_STRATEGY_CHECKS_PER_SYMBOL_PER_CYCLE) strategies
 currently hold those slots.
 """
 from dataclasses import replace, dataclass, field
+import gc
 import math
+import os
+import pickle
+import subprocess
+import sys
+import tempfile
 from enum import Enum
 from typing import Callable, Optional
 
@@ -3434,7 +3440,58 @@ def _extend_with_sweeps():
         pass
 
 
-_extend_with_sweeps()
+# B-2068 (live 22-Dec: peak 1,849 MB of 2,048): building these ~126,000 rows parses hundreds of result files, and the memory of
+# that parsing stays in this process, mixed with the rows (about 590 MB for 170 MB of rows). On the server a short-lived child
+# process now builds them and hands over only the finished rows; its own memory goes back to the system when it ends. Same
+# rows, same order. Anything unexpected = the rows are built here, as before.
+CHILD_BUILD_TIMEOUT_S = 180
+_CHILD_CODE = ("import pickle, sys; sys.path.insert(0, sys.argv[1]); import strategy_registry as sr; "
+               "f = open(sys.argv[2], 'wb'); pickle.dump(sr.REGISTRY, f, 5); f.close()")
+
+
+def _child_build_wanted() -> bool:
+    flag = os.environ.get("REGISTRY_CHILD_BUILD")  # "1" on, "0" off; unset = on Render only (RENDER is set there)
+    return not os.environ.get("REGISTRY_IN_CHILD") and (flag == "1" or (flag is None and bool(os.environ.get("RENDER"))))
+
+
+def _rows_from_child() -> bool:
+    """True when REGISTRY now holds the rows a child process built. Never raises."""
+    if __name__ != "strategy_registry" or not _child_build_wanted():
+        return False
+    path = None
+    try:
+        fd, path = tempfile.mkstemp(suffix=".registry")
+        os.close(fd)
+        env = {k: v for k, v in os.environ.items() if k.startswith(("PYTHON", "LD_", "LC_", "MALLOC_")) or k in ("PATH", "HOME", "LANG")}
+        env["REGISTRY_IN_CHILD"] = "1"  # no keys or tokens go to the child
+        subprocess.run([sys.executable, "-c", _CHILD_CODE, os.path.dirname(os.path.abspath(__file__)), path], env=env,
+                       timeout=CHILD_BUILD_TIMEOUT_S, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        was_on = gc.isenabled()
+        gc.disable()  # one pass over a growing heap per few thousand rows costs more than the load
+        try:
+            with open(path, "rb") as f:
+                rows = pickle.load(f)
+        finally:
+            if was_on:
+                gc.enable()
+        if len(rows) < len(REGISTRY) or not all(type(r) is StrategyDef for r in rows):
+            raise ValueError(f"unexpected child result ({len(rows)} rows)")
+        REGISTRY[:] = rows
+        return True
+    except Exception as e:  # noqa: BLE001
+        print(f"[strategy_registry] child build failed ({type(e).__name__}: {str(e)[:120]}); building in this process")
+        return False
+    finally:
+        if path:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+
+
+BUILT_IN_CHILD = _rows_from_child()
+if not BUILT_IN_CHILD:
+    _extend_with_sweeps()
 
 _COMMODITY_MARKERS = ("mcx",)
 _CURRENCY_MARKERS = ("usdinr", "eurinr", "gbpinr", "jpyinr", "currency", "cds_")

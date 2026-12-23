@@ -37,7 +37,13 @@ jobs:
           for fam, r in list(d["families"].items())[:10]:
               print("  %s: %.2f MB, %d cmds" % (fam, (r["get_bytes"] + r["set_bytes"]) / 1e6, r["get_ops"] + r["set_ops"]))
           if d["status"] != "ok":
-              print("::error::Upstash daily usage is %s - the top family above is the hog" % d["status"].upper())
+              # B-2116: say which limit it is; the day's bytes above are only one of them
+              lims = d.get("limits") or []
+              over = [l for l in lims if l["level"]]
+              for l in lims:
+                  print("  limit: %s: %s of %s = %s%%" % (l["limit"], l["used"], l["allowed"], l["pct"]))
+              why = "; ".join("%s: %s%% (%s of %s)" % (l["limit"], l["pct"], l["used"], l["allowed"]) for l in over)
+              print("::error::Upstash is %s: %s" % (d["status"].upper(), why or "limit not named by the server"))
               sys.exit(1)
           PY
           python3 flag.py || exit 1

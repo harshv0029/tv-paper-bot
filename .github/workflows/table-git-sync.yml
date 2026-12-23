@@ -40,6 +40,7 @@ jobs:
                || ! jq -e '.rows' /tmp/$t.json > /dev/null; then
               echo "skip $t (fetch failed)"; continue
             fi
+            [ "$t" = real_order_events ] && python3 scripts/dedupe_table_rows.py /tmp/$t.json  # B-2183 exact copies
             f=docs/tables/$t.json
             if [ "$(jq '.rows|length' /tmp/$t.json)" = "0" ] && [ -f $f ] && [ "$(jq '.rows|length' $f)" != "0" ]; then
               echo "$t: server empty, keeping git copy"; continue

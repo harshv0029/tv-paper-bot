@@ -55,7 +55,7 @@ def test_buy_leg_tag_and_owner(monkeypatch):
     monkeypatch.setattr(main, "_log_real_fo_attempt", lambda *a, **k: seen.setdefault("log", a))
     main._maybe_place_buy_option_leg(MagicMock(), "TCS.NS", "t")
     # passed the switch gate (swing switch off did not stop it) and stopped at the session gate
-    assert "log" not in seen
+    assert seen["log"][1:] == ("TCS:CALL", "B", "skipped_market_closed")  # B-2064: that stop is now logged
 
 
 def test_buy_exit_closes_only_buy_leg():

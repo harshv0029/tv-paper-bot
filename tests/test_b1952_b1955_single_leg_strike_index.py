@@ -23,7 +23,7 @@ def _rows(expiries, strikes, lot=75, otype="CE"):
 
 @pytest.fixture
 def chain(monkeypatch):
-    today = dt.date.today()
+    today = nse_fo_chain.ist_today()  # the code compares expiries with the IST date; date.today() is the server's UTC date
     exps = [today, today + dt.timedelta(days=7)]
     state = {"prices": {}, "calls": [], "vol": {}, "oi": {}, "book": {}, "age": {}}
 

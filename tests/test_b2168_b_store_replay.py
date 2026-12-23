@@ -91,8 +91,9 @@ def _run(monkeypatch, frames, **k):
               book789_exit_reason=main.book789_exit_reason, oneil_weekly_from_daily=main.oneil_weekly_from_daily,
               tri_desc_signal_on_last_bar=main.tri_desc_signal_on_last_bar)
     a = dict(set="unwired", tf="1d", universe="full", families="chan_alexander", dirs="long,short", grid="base", tags="", cost=0.8,
-             start="2012-01-01", end="2015-12-31", oos_from="2014-01-01", max_stop_pct=4.6, min_turnover_cr=0.0, shard="0/1", limit=0)
-    return S.run(fake, NS(**{**a, **k}))
+             start="2012-01-01", end="2015-12-31", oos_from="2014-01-01", max_stop_pct=4.6, min_turnover_cr=0.0, shard="0/1", limit=0, dump="", events="")
+    fn = S.run_fast if k.pop("fast", False) else S.run
+    return fn(fake, NS(**{**a, **k}))
 
 
 def test_shards_add_up_and_cost_and_universe_work(monkeypatch):
@@ -129,3 +130,50 @@ def test_unfinished_week_is_not_used():
     d = d[d.index <= pd.Timestamp("2012-01-25")]  # a Wednesday
     w, _ = S.weekly(main, d)
     assert w.index[-1] == pd.Timestamp("2012-01-27") and (w.index <= pd.Timestamp("2012-01-25")).sum() == len(w) - 1
+
+
+def _legs(*pts, step=6):
+    """Closes moving in straight lines between the turning points."""
+    out = [float(pts[0])]
+    for a, b in zip(pts, pts[1:]):
+        out += list(np.linspace(a, b, step + 1)[1:])
+    return np.array(out)
+
+
+@pytest.mark.parametrize("kind,path,fires", [
+    ("fail", (90, 110, 100, 107, 95), True), ("nonfail1", (90, 110, 100, 107, 95), False),    # lower high, then the low breaks
+    ("fail", (90, 110, 100, 115, 95), False), ("nonfail1", (90, 110, 100, 115, 95), True),    # higher high first
+    ("nonfail2", (90, 110, 100, 115, 95), False), ("nonfail2", (90, 110, 100, 115, 95, 108, 85), True),
+    ("fail", (90, 110, 100, 107, 101, 120), False)])  # the low never breaks
+def test_dow_swings(kind, path, fires):
+    c = _legs(*path)
+    hit = np.flatnonzero(U.dow_tops(c, 3, kind))
+    assert bool(len(hit)) is fires and len(hit) <= 1
+    if fires:
+        level = path[4] if kind == "nonfail2" else path[2]
+        assert c[hit[0]] < level <= c[hit[0] - 1]  # the first close under the low
+
+
+def test_dump_holds_every_trade(monkeypatch, tmp_path):
+    fr = {"A.NS": bars(500, 7, "B", .02)}
+    f = str(tmp_path / "t.npz")
+    r = _run(monkeypatch, fr, dump=f)
+    z = np.load(f)
+    assert len(z["t"]) == sum(v["all"][0] for v in r["acc"].values()) and list(z["cols"]) == list(S.DUMP_COLS)
+    tag = str(z["tags"][0])
+    t = z["t"][z["t"][:, 0] == 0]
+    assert t[:, 4].mean() - 0.8 == pytest.approx({x["tag"]: x["metrics"] for x in S.summary(r["acc"], "1d")}[tag]["avg_net_pct"], abs=1e-3)
+    assert (t[:, 7] >= 0).all() and not (t[:, 8] < t[:, 7] - 1e-9).any()
+
+
+@pytest.mark.parametrize("fam,tf", [("dow_swing", "1d"), ("oneil_abnormal", "1d"), ("baseline", "1d")])
+def test_fast_path_equals_the_bots_own_functions(monkeypatch, fam, tf):
+    fr = {"A.NS": bars(500, 7, "B", .03), "B.NS": bars(420, 8, "B", .03), "^INDIAVIX": bars(500, 9, "B", .2), "^NSEI": bars(500, 10, "B", .01)}
+    fr["B.NS"].iloc[200, :4] *= 1.9  # a bad print
+    slow, fast = (_run(monkeypatch, fr, families=fam, tf=tf, grid="ext", fast=f) for f in (False, True))
+    assert slow["acc"].keys() == fast["acc"].keys() and len(slow["acc"]) >= 55
+    for key, bk in slow["acc"].items():
+        assert bk.keys() == fast["acc"][key].keys(), key
+        for b_, x in bk.items():
+            assert x[:8] == pytest.approx(fast["acc"][key][b_][:8], abs=1e-9), (key, b_)
+    assert slow["meta"]["bad_print_trades_dropped"] == fast["meta"]["bad_print_trades_dropped"] > 0

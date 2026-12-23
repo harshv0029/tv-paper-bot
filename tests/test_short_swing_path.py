@@ -342,7 +342,7 @@ def _seed_real_row(conn, sl_id="SL1"):
 def test_exit_cancels_sl_covers_and_logs_reason(monkeypatch):
     _fresh_db()
     fake = MagicMock()
-    fake.cancel_real_order.return_value = {"ok": True}
+    fake.cancel_all_open_buys.return_value = {"ok": True, "cancelled": ["SL1"], "remaining": []}  # B-2181: whole live book
     fake.place_real_short_cover.return_value = {"ok": True, "order_id": "C1", "qty": 3, "fill_price": 95.0}
     monkeypatch.setitem(__import__("sys").modules, "kotak_real_orders", fake)
     monkeypatch.setattr(main, "_kotak_symbol_still_open_short", lambda *_a, **_k: True)
@@ -352,7 +352,8 @@ def test_exit_cancels_sl_covers_and_logs_reason(monkeypatch):
         main._maybe_place_real_swing_short_exit(conn, "ABC.NS", reason="rule exit test")
         assert conn.execute("SELECT COUNT(*) FROM real_positions_swing_short").fetchone()[0] == 0
         ev = [dict(r) for r in conn.execute("SELECT leg, event, detail FROM real_order_events").fetchall()]
-    fake.cancel_real_order.assert_called_once_with("SL1")
+    fake.cancel_all_open_buys.assert_called_once_with("ABC-EQ", exit_qty=3, product=main.SHORT_SWING_PRODUCT)
+    assert any(e["event"] == "cancelled" and e["leg"] == "short_sl" for e in ev)
     assert fake.place_real_short_cover.call_args.kwargs["product"] == main.SHORT_SWING_PRODUCT
     assert any("rule exit test" in (e["detail"] or "") for e in ev if e["leg"] == "short_cover")
     assert not any("UNSTATED" in (e["detail"] or "") for e in ev)

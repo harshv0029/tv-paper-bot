@@ -973,6 +973,33 @@ def mis_book_net(kotak_trading_symbol: str, entry_side: str = "B") -> int | None
         return None
 
 
+def short_book_open(kotak_trading_symbol: str, product: str, qty: int, entered_today: bool) -> int | None:
+    """B-2181 (swing-short twin of mis_book_net): shares of a carried or same-day short still open per today's order
+    book, counting only rows of exactly this product (NRML and CNC share a class, so the class is not enough: a delivery
+    BUY of the same stock is not a cover). Entered today = filled SELLs - filled BUYs; carried in = qty - filled BUYs.
+    None when the book is unreadable, a filled row of the stock carries no product, or a same-day entry is not in it: the
+    caller then keeps its old behaviour."""
+    try:
+        rows = order_rows_from_report(_kotak_read("order_report"))
+        if rows is None:
+            return None
+        filled = {"B": 0.0, "S": 0.0}
+        for r in rows:
+            got = float(r.get("fldQty") or 0)
+            if r.get("trdSym") != kotak_trading_symbol or r.get("trnsTp") not in ("B", "S") or not got:
+                continue
+            if not r.get("prod"):
+                return None
+            if str(r["prod"]).upper() == str(product).upper():
+                filled[r["trnsTp"]] += got
+        if entered_today:
+            return int(round(filled["S"] - filled["B"])) if filled["S"] > 0 else None
+        return int(round(int(qty) - filled["B"]))
+    except Exception as e:  # noqa: BLE001
+        print(f"[REAL] B-2181 book read failed for {kotak_trading_symbol}: {e}")
+        return None
+
+
 def cancel_all_open_sells(kotak_trading_symbol: str, exit_qty: int = 0, product: str = None) -> dict:
     """B-1581: with exit_qty (the market close the caller sends next), runs under the symbol's stop lock and marks
     the close in flight first, so a concurrent protect pass cannot re-place a stop between this cancel and the
