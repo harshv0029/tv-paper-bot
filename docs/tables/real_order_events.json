@@ -180695,7 +180695,19 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band_mr__short__5m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2\", \"opened_at\": 1797997980.597141, \"day\": \"2026-12-23\", \"entry_price\": 711.5, \"stop_loss\": null, \"qty\": 11}}"
+  },
+  {
+   "id": 58688,
+   "ts": 1798000593.5717218,
+   "symbol": "MAHABANK.NS",
+   "kotak_trading_symbol": "MAHABANK-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"news_event__confirmed__short__1d__v1\", \"opened_at\": 1797998664.784626, \"day\": \"2026-12-23\", \"entry_price\": 88.52, \"stop_loss\": null, \"qty\": 79}}"
   }
  ],
- "synced_at_utc": "2026-12-23T04:26:22Z"
+ "synced_at_utc": "2026-12-23T04:36:46Z"
 }
