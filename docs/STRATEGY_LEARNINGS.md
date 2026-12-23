@@ -3511,6 +3511,7 @@ Same method for all: stored candles, next-open entry, the bot's own stops (0.5 t
 
 ## 2026-12-23 B-2195: chan_kalman same-day cells on the bot's own stocks
 - Registry PFnet 1.07 to 1.41 (at 0.8%, full NSE list) became 0.17 to 0.39 at 0.8% on our 251 stocks for cells with 30+ trades. The profit sat in thin
-  stocks we never trade. A PFnet counts for real money only when it is measured on the stocks the bot trades.
+  stocks we never trade. User decision 2026-12-23: the full NSE list stays the measure for every backtest and these
+  cells stay real; the own-stock number is information only.
 - The average gross move per trade was 0.03% with one position per stock: less than one tick of slippage on many names.
 - Profit-booking / exit takeaway: no exit variant tested here (stop 1.5 to 4 ATR) turned the signal profitable after cost; the entry has too small an edge.

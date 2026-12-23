@@ -815,3 +815,8 @@ User 2026-12-18: "Make it a thumb rule. Not to assume. But always pull or fetch 
 - **GTT suggestions (user 2026-12-22 12:43 IST: "I do not want backup if there is already a SL for any holding"):** never suggest or place a
   backup GTT stop for a holding that already has a stop on Kotak (two stops on the same shares can both sell). GTT is suggested only for buying a
   missed swing stock at a set price; no index/option GTT. The bot itself has no GTT orders (Kotak app only).
+
+## Backtest universe: always the full NSE list (user 2026-12-23, B-2195)
+User: "keep them real. because the whole nse set is broader term and broader data for backtesting. keep broader for all type of
+backtesting." **User 2026-12-23 (B-2195): "keep broader for all type of backtesting".** The full-NSE PFnet decides wiring and real entry. A result on
+only the bot's own ~250 stocks may be shown as information; it never closes a strategy unless the user says so for that case.
