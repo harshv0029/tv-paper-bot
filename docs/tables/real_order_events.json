@@ -180707,7 +180707,31 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"news_event__confirmed__short__1d__v1\", \"opened_at\": 1797998664.784626, \"day\": \"2026-12-23\", \"entry_price\": 88.52, \"stop_loss\": null, \"qty\": 79}}"
+  },
+  {
+   "id": 58689,
+   "ts": 1798000902.7082076,
+   "symbol": "IREDA.NS",
+   "kotak_trading_symbol": "IREDA-EQ",
+   "leg": "short_cover",
+   "event": "stale_row_cleared",
+   "order_id": null,
+   "prev_state": "short 56 (app row)",
+   "new_state": "no short at Kotak; row removed, no order sent",
+   "detail": "reason: short paper exit: exited_short_stop"
+  },
+  {
+   "id": 58690,
+   "ts": 1798000902.8783722,
+   "symbol": "IREDA.NS",
+   "kotak_trading_symbol": "IREDA-EQ",
+   "leg": "sl",
+   "event": "filled",
+   "order_id": "261223000085754",
+   "prev_state": "resting",
+   "new_state": "filled @ Rs120.51",
+   "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=B qty=56"
   }
  ],
- "synced_at_utc": "2026-12-23T04:36:46Z"
+ "synced_at_utc": "2026-12-23T04:42:39Z"
 }
