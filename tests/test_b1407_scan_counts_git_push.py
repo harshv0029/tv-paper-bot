@@ -56,6 +56,7 @@ def test_push_loop_flushes_memory_counts_only_after_restore(monkeypatch, tmp_pat
     main.init_db()
     monkeypatch.setattr(main, "_git_tier_push_side_branch", lambda n: False)
     monkeypatch.setattr(main, "_strategy_scan_counts", {"orb-range-short": 3})
+    monkeypatch.setattr(main, "_strategy_scan_counts_day", main.ist_now().strftime("%Y-%m-%d"))  # B-2199: counts belong to a day
     monkeypatch.setattr(main, "_git_tier_hydrated", set())
     main._git_tier_push_loop(sleep=lambda s: None, rounds=1)
     with main.closing(main.get_db()) as c:

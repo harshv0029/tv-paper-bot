@@ -94,6 +94,7 @@ import functools
 import json
 import corporate_actions  # B-1765
 import zigzag_vix_paper as _zzp  # B-2168: PAPER ONLY rule, own table, no order path
+import paper_hold as _phold  # B-2201: a paper-only holder never keeps a strategy allowed real money off a stock
 import book789  # B-1886: books 7/8/9 strategy families (UNWIRED research ports)
 book789_precompute, book789_stop, book789_exit_reason = book789.precompute, book789.stop_price, book789.exit_reason
 import book1012  # B-1893: books 10/11/12 strategy families (UNWIRED research ports)
@@ -342,6 +343,9 @@ class _EgressMeterMiddleware:
 
 
 app.add_middleware(_EgressMeterMiddleware)
+
+
+import strategy_remarks as _strategy_remarks_schema
 
 
 def get_db():
@@ -1414,6 +1418,7 @@ def init_db():
         conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_fno_fut_paper ON fno_fut_paper_trades "
                      "(tag, src_engine, symbol, src_entry_ts)")
         conn.execute(_zzp.DDL)  # B-2168: the zigzag VIX 20+ rule, PAPER ONLY (zigzag_vix_paper.py)
+        conn.execute(_phold.DDL)  # B-2201
         # B-2023: MCX intraday / swing / multi-day PAPER trades (mcx_intraday.py). Upstash generic mirror + restore.
         conn.execute(
             """
@@ -1596,6 +1601,7 @@ def init_db():
             )
             """
         )
+        conn.execute(_strategy_remarks_schema.SCHEMA)  # B-2200 (git tier: one file per day on state-sync)
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS swing_scan_log (
@@ -10462,7 +10468,14 @@ def _b2063_arm(df, symbol, today, today_open) -> None:
     sig_day = _b2063_first_session(df, today)
     if sig_day is None:
         return
-    tags = [t for t, cl in B2063_CELLS.items() if cl["part"] == "B" and b2063_daily_fired(df, cl, symbol, today_open)]
+    tags = []
+    for t, cl in B2063_CELLS.items():
+        if cl["part"] != "B":
+            continue
+        _record_strategy_scan(t)  # B-2200: the daily check is these 1h cells' scan; it was run but never counted
+        if b2063_daily_fired(df, cl, symbol, today_open):
+            tags.append(t)
+            _remark(t, "swing", "daily_signal_waiting_for_1h_trigger", symbol)
     if not tags:
         return
     h, l, c = (df[x].to_numpy(float) for x in ("High", "Low", "Close"))
@@ -15424,6 +15437,10 @@ def _auto_signal_core(
             if _gap_l is not None:
                 return _gap_l
 
+        if _phold.real_only():  # B-2201: second look at a stock held on paper; only the real-money cells above may enter
+            result["action_taken"] = "paper_hold_no_real_signal"
+            return result
+
         if _orb_wait is not None:  # B-1566: the ORB entry still waits for its opening range
             result.update(_orb_wait)
             return result
@@ -16133,7 +16150,7 @@ def _chan_long_try_entry(conn, symbol, df, ts_utc, last_close, today_str, interv
         return None
     _qs = ",".join("?" * len(CHAN_LONG_CELLS))
     if conn.execute(f"SELECT 1 FROM trades WHERE symbol = ? AND action = 'buy' AND ts >= ? AND strategy IN ({_qs})",
-                    (symbol, ist_midnight_epoch(ist_now()), *CHAN_LONG_CELLS)).fetchone():
+                    (symbol, ist_midnight_epoch(ist_now()), *CHAN_LONG_CELLS)).fetchone() and _phold.done_today(sys.modules[__name__], conn, symbol, require_real_tradability):
         return None
     if agg_blocked:
         # B-1378 (B-1252 pattern): fired, but the aggregate open-risk cap is closed: counted, no order, fall through.
@@ -16368,7 +16385,7 @@ def _chan_gap_long_try_entry(conn, symbol, df, ts_utc, last_close, today_str, in
         return None
     _qs = ",".join("?" * len(CHAN_GAP_LONG_CELLS))
     if conn.execute(f"SELECT 1 FROM trades WHERE symbol = ? AND action = 'buy' AND ts >= ? AND strategy IN ({_qs})",
-                    (symbol, ist_midnight_epoch(ist_now()), *CHAN_GAP_LONG_CELLS)).fetchone():
+                    (symbol, ist_midnight_epoch(ist_now()), *CHAN_GAP_LONG_CELLS)).fetchone() and _phold.done_today(sys.modules[__name__], conn, symbol, require_real_tradability):
         return None
     if agg_blocked:
         # B-1378 (B-1252 pattern): fired, but the aggregate open-risk cap is closed: counted, no order, fall through.
@@ -16804,6 +16821,9 @@ def _short_signal_core(
                 if _chan is not None:
                     return _chan
 
+        if _phold.real_only():  # B-2201
+            result["action_taken"] = "paper_hold_no_real_signal"
+            return result
         market_regime = _classify_market_regime(df, sma_fast, sma_slow, ma_type)
         result["market_regime"] = market_regime
         if market_regime not in ("range", "trend"):
@@ -18157,6 +18177,8 @@ def _is_strategy_wired(strategy_tag: str | None) -> bool:
     condition, registry PFnet >= floor (net of costs, before income tax), OR already in the explorer stack. No hold
     or replay-owed condition here; those, the explorer-stack criteria and the switch belong to real ENTRY only
     (_is_strategy_viable_for_real_money, the last step before a trade)."""
+    if not _phold.wired_here(sys.modules[__name__], strategy_tag):  # B-2201: stock held on paper, only real-money strategies enter
+        return False
     if _is_strategy_paper_viable(strategy_tag):
         return True
     registry_name = _STRATEGY_TAG_TO_REGISTRY_NAME.get(strategy_tag or "")
@@ -18924,6 +18946,26 @@ def _holding_strategy(trd_sym):
         return "kotak_untracked"
 
 
+def _strategy_of_todays_real_entry(conn, kotak_trading_symbol: str) -> str | None:
+    """B-2202: the strategy of this app's latest confirmed real entry today in this contract, buy or short. A trade closed
+    today shows the strategy that sent its order, never the paper holder of the same stock (YESBANK short, 2026-12-24)."""
+    try:
+        t0 = ist_midnight_epoch(ist_now())
+        row = conn.execute(
+            "SELECT strategy FROM real_trades WHERE kotak_trading_symbol = ? AND ts >= ? AND status = 'confirmed' "
+            "AND strategy IS NOT NULL ORDER BY ts DESC LIMIT 1", (kotak_trading_symbol, t0)).fetchone()
+        if row:
+            return row["strategy"]
+        ev = conn.execute(
+            "SELECT detail FROM real_order_events WHERE kotak_trading_symbol = ? AND ts >= ? AND event = 'confirmed' "
+            "AND leg IN ('entry', 'short_entry') AND detail LIKE '%signal from strategy %' ORDER BY ts DESC LIMIT 1",
+            (kotak_trading_symbol, t0)).fetchone()
+        m = re.search(r"signal from strategy (\S+)", str(ev["detail"])) if ev else None
+        return m.group(1) if m else None
+    except Exception:  # noqa: BLE001 - display only, the older lookup still answers
+        return None
+
+
 def _recover_strategy_for_untracked_position(conn, kotak_trading_symbol: str, side: str) -> str | None:
     """Best-effort recovery of which strategy actually placed a Kotak
     position this app no longer has a real_positions/real_positions_short
@@ -19142,11 +19184,167 @@ def _record_funnel_event(conn, kind, strategy=None, side=None, symbol=None, stat
         print(f"[entry_funnel] event record failed (non-fatal): {e}")
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# B-2200 (user 2026-12-24 "Log each remark so that u can investigate later. Why scanning not done. Or any issue."):
+# per day, strategy, engine and reason, why a wired strategy did not trade. RECORD ONLY: no entry, exit, stop, size or
+# viability code reads it. _remark() is a dict update that never raises; the table is written every 5 min by the
+# git-push thread (_remarks_tick) and kept in git, one file per day on state-sync (no Upstash). Read: /strategy-remarks.
+import functools
+import strategy_remarks as _srm
+
+_REMARK_TLS = threading.local()
+_REMARK_ENGINE: dict = {}  # tag -> engine
+_REMARK_PREFIXES = ("single_leg_mcx_ip_", "single_leg_idx_ip_", "single_leg_mcx_")
+
+
+def _remark_tag(tag):
+    t = str(tag or "")
+    for p in _REMARK_PREFIXES:
+        if t.startswith(p):
+            return t[len(p):]
+    return t or _srm.ALL
+
+
+def _remark_engine(tag, side=None) -> str:
+    """buy, short, swing, swing_short, news, index or commodity: the engine that owns this tag. Never raises."""
+    hit = _REMARK_ENGINE.get(tag)
+    if hit:
+        return hit
+    eng = "swing_short" if "__short__" in str(tag) else ("short" if str(side or "").upper().startswith("S") else "buy")
+    try:
+        if tag in _IDX_IP_REAL_CELLS:
+            eng = "index"
+        elif tag in _MCX_IP_REAL_CELLS or any(c[0] == tag for c in _MCX_DAILY_CELLS):
+            eng = "commodity"
+        elif tag in NEWS_TRADE_TAGS.values():
+            eng = "news"
+        elif tag in _FNO_MOMO_STATES:
+            eng = "view6"
+        elif tag in ("range_short_staged_ladder", "trend_down_momentum_short", RANGE_SHORT_STRATEGY_TAG,
+                     TREND_SHORT_STRATEGY_TAG, CHAN_GAP_SHORT_TAG):
+            eng = "short"
+        else:
+            e = _registry_entry(_STRATEGY_TAG_TO_REGISTRY_NAME.get(tag) or tag)
+            cats = _funnel_owner_cats(tag, [c.value for c in e.categories] if e else [], side or "B")
+            if "swing" in cats:
+                eng = "swing_short" if "__short__" in str(tag) else "swing"
+            elif "short_sell" in cats:
+                eng = "swing_short" if "__short__" in str(tag) else "short"
+        if tag != _srm.ALL and (eng not in ("buy", "short") or tag in _STRATEGY_TAG_TO_REGISTRY_NAME):
+            _REMARK_ENGINE[tag] = eng
+    except Exception:  # noqa: BLE001
+        pass
+    return eng
+
+
+def _remark(tag, engine, reason, symbol=None, detail=None, n: int = 1, side=None) -> None:
+    """Adds one remark in memory. Never raises and never touches the database (B-2200)."""
+    try:
+        tag = _remark_tag(tag)
+        _srm.note(ist_now().strftime("%Y-%m-%d"), tag, engine or _remark_engine(tag, side), reason,
+                  symbol if symbol is not None else _current_scan_symbol.get(), detail, n)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _remark_no_new_bar(tag, engine, symbol, tf) -> None:
+    """Looked at, but the last finished bar was judged on an earlier day and no newer one has come."""
+    if not _srm.scans_today(tag, ist_now().strftime("%Y-%m-%d")):
+        _remark(tag, engine, "no_new_bar_today", symbol, tf)
+
+
+def _remark_error(tag, engine, where, e, symbol=None) -> None:
+    _remark(tag, engine, f"error_{type(e).__name__}", symbol, f"{where}: {str(e)[:200]}")
+
+
+def _remark_attempt(symbol, side, status, detail, strategy, leg) -> None:
+    """One real-money entry attempt as a remark: the skipped_* status as it is, or real_order_placed / _failed."""
+    try:
+        if leg == "exit":
+            return
+        _REMARK_TLS.logged = getattr(_REMARK_TLS, "logged", 0) + 1
+        st = str(status or "")
+        if st.startswith("skipped"):
+            _remark(strategy, None, st, symbol, detail, side=side)
+        else:
+            _remark(strategy, None, "real_order_placed" if _is_placed_entry_status(st) else "real_order_failed", symbol,
+                    st, side=side)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _remark_fo_attempt(leg_key, side, status, detail) -> None:
+    """The same for a bought option leg. The tag comes from strategy_tag= in the detail, else from the running call."""
+    try:
+        if side != "B":
+            return
+        m = re.search(r"\b(?:strategy_)?tag=([^\s;,|]+)", str(detail or ""))
+        tag = m.group(1) if m else getattr(_REMARK_TLS, "fo_tag", None)
+        _remark_attempt(leg_key, "B", status, detail, tag or f"unknown_{leg_key}", None)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _remark_leg_tag(tag_pos):
+    """Wraps an option buy so that a skip row without a strategy name is still filed under the right strategy."""
+    def deco(fn):
+        @functools.wraps(fn)
+        def run(*a, **k):
+            old = getattr(_REMARK_TLS, "fo_tag", None)
+            _REMARK_TLS.fo_tag = (a[tag_pos] if len(a) > tag_pos else None) or old
+            try:
+                return fn(*a, **k)
+            finally:
+                _REMARK_TLS.fo_tag = old
+        return run
+    return deco
+
+
+def _remark_real_mirror(engine, tag_pos=None, state_table=None):
+    """Wraps a real-entry function: counts the paper trade it was called for and says so when it came back without
+    logging any reason. The wrapped call, its result and its exceptions are unchanged."""
+    def deco(fn):
+        @functools.wraps(fn)
+        def run(*a, **k):
+            before = getattr(_REMARK_TLS, "logged", 0)
+            tag, sym, old = None, None, getattr(_REMARK_TLS, "fo_tag", None)
+            try:
+                sym = a[1] if len(a) > 1 else k.get("symbol")
+                tag = (a[tag_pos] if tag_pos is not None and len(a) > tag_pos
+                       else k.get("strategy") or k.get("strategy_tag") or k.get("tag"))
+                _REMARK_TLS.fo_tag = tag
+            except Exception:  # noqa: BLE001
+                pass
+            err = None
+            try:
+                return fn(*a, **k)
+            except Exception as e:
+                err = e
+                raise
+            finally:
+                _REMARK_TLS.fo_tag = old
+                try:
+                    if tag is None and state_table:
+                        r = a[0].execute(f"SELECT strategy FROM {state_table} WHERE symbol = ?", (sym,)).fetchone()
+                        tag = r[0] if r else None
+                    if isinstance(sym, str):
+                        _remark(tag, engine, "paper_opened", sym)
+                        if err is not None:
+                            _remark_error(tag, engine, "real entry", err, sym)
+                        elif getattr(_REMARK_TLS, "logged", 0) == before:
+                            _remark(tag, engine, "no_real_order_real_trading_switch_off_or_not_covered", sym)
+                except Exception:  # noqa: BLE001
+                    pass
+        return run
+    return deco
+
+
 def _log_real_attempt(conn, symbol, side, status, kotak_trading_symbol=None, qty=None,
                        price_est=None, notional_inr=None, order_id=None, detail=None, raw_response=None,
                        strategy=None, leg=None):
     if status == "skipped_strategy_not_viable":
         status, detail = _own_list_skip(status, _stamp_viability_reason(detail, strategy), strategy)
+    _remark_attempt(symbol, side, status, detail, strategy, leg)  # B-2200
     _slot = None
     if leg != "exit" and strategy and _is_placed_entry_status(status):
         # B-1513: which View 1 viability slot admitted this real entry (stamped for View 4 / the audit trail)
@@ -19453,6 +19651,7 @@ def _log_real_fo_attempt(conn, leg_key, side, status, kotak_trading_symbol=None,
         _m = re.search(r"strategy_tag=(\S+)", str(detail or ""))
         _t = _m.group(1) if _m else None
         status, detail = _own_list_skip(status, _stamp_viability_reason(detail, _t), _t)
+    _remark_fo_attempt(leg_key, side, status, detail)  # B-2200
     if str(status).startswith("skipped_"):
         # B-1961 (2026-12-10: Upstash daily budget critical by 13:25 IST, real_fo_trades re-pushes ~77 MB): skipped_*
         # audit rows are capped at _REAL_FO_SKIP_DETAIL_MAX chars (head + tail kept, so a viability stamp at the end
@@ -19523,6 +19722,7 @@ def _describe_real_qty_sizing(paper_qty, max_by_cap, max_by_capital, qty):
     return f"paper signal called for {paper_qty}, capped to {qty} by " + " and ".join(binding)
 
 
+@_remark_real_mirror("short", state_table="signal_state_short")  # B-2200
 def _maybe_place_real_short_entry(conn, symbol: str):
     """Short mirror of _maybe_place_real_entry (2026-09-29, explicit user
     instruction to implement short selling; NOT gated on a separate kill
@@ -19673,6 +19873,8 @@ def _maybe_place_real_short_entry(conn, symbol: str):
         _log_real_attempt(conn, symbol, "S", "skipped_strategy_not_viable", kotak_trading_symbol=kotak_symbol,
                           strategy=strategy_tag,
                           detail=f"strategy {strategy_tag!r} no longer viable on the fresh stack re-check just before the order")
+        return
+    if _kotak_hold_stops_entry(conn, symbol, kotak_symbol, "MIS", "S", strategy_tag, ltp):  # B-2201: Kotak itself, just before the order
         return
 
     _close_why = _real_entry_stop_too_close("short", ltp, paper_row["stop_loss"] if paper_row else None)
@@ -20095,6 +20297,7 @@ def _real_entry_stop_too_close(side: str, ltp: float, stop) -> "str | None":
     return None
 
 
+@_remark_real_mirror("buy", state_table="signal_state")  # B-2200
 def _maybe_place_real_entry(conn, symbol: str):
     """Mirrors a paper "entered_long" as a REAL buy, ONLY when every gate
     holds. Called from _scheduler_loop right after _auto_signal_core
@@ -20240,6 +20443,8 @@ def _maybe_place_real_entry(conn, symbol: str):
     if not _is_strategy_viable_for_real_money(strategy_tag):
         _lra_tag(conn, symbol, "B", "skipped_strategy_not_viable", kotak_trading_symbol=kotak_symbol,
                           detail=f"strategy {strategy_tag!r} no longer viable on the fresh stack re-check just before the order")
+        return
+    if _kotak_hold_stops_entry(conn, symbol, kotak_symbol, INTRADAY_REAL_PRODUCT, "B", strategy_tag, ltp):  # B-2201: Kotak itself, just before the order
         return
 
     import kotak_real_orders
@@ -22664,6 +22869,7 @@ def _band_watch_loop(sleep=time.sleep, rounds=None):
         sleep(max(1.0, BAND_WATCH_EVERY_S - (time.time() - t0)))
 
 
+@_remark_real_mirror(None, 3)  # B-2200
 def _maybe_place_real_fo_option_entry(conn, symbol: str, spot: float, strategy_tag: str | None, right: str = "call",
                                       tag_col: str | None = None, pick: str | None = None, lots_fn=None,
                                       index_entry: float | None = None, index_stop: float | None = None):
@@ -22877,6 +23083,7 @@ def _real_fo_buy_contract(*args, **kwargs):
         return _real_fo_buy_contract_unlocked(*args, **kwargs)
 
 
+@_remark_leg_tag(4)  # B-2200
 def _real_fo_buy_contract_unlocked(conn, leg_key: str, fo_underlying: str, contract: dict, strategy_tag, tag_col: str,
                           reason: str, trail_dist: float | None = None, budget_inr: float | None = None,
                           extra_reserved_inr: float = 0.0, risk_pct: float | None = None,
@@ -23807,6 +24014,7 @@ def _run_mcx_daily_scan(conn, force: bool = False):
                 _current_scan_symbol.reset(_tok)
             df = fetch_ohlc(sym, "2y", "1d")
             if df is None or len(df) < 60:
+                _remark(tag, "commodity", "data_missing", sym, "under 60 daily bars")
                 continue
             is_short = "__short__" in tag
             fresh, on = _mcx_daily_flags(df, strat, params, short=is_short)
@@ -23825,6 +24033,7 @@ def _run_mcx_daily_scan(conn, force: bool = False):
                 _maybe_place_real_fo_option_entry(conn, sym, spot, tag, right, tag_col=own)
         except Exception as e:
             print(f"[MCX DAILY] {tag} failed (non-fatal): {e}")
+            _remark_error(tag, "commodity", "daily scan", e, sym)
     try:
         _persist_strategy_scan_counts(conn)  # B-1282: MCX counts survive a restart
     except Exception:
@@ -23994,6 +24203,7 @@ def _mcx_ip_table_ready() -> bool:
 
 def _mcx_ip_skip(tag: str, sig_ts: str, why: str, detail: str = "") -> None:
     _MCX_IP_DECIDED[(tag, sig_ts)] = why
+    _remark(tag, "commodity", why, (_MCX_IP_REAL_CELLS.get(tag) or {}).get("symbol"), detail)  # B-2200
     _MCX_IP_SKIPS.append({"ts": time.time(), "tag": tag, "signal_bar": sig_ts, "reason": why, "detail": detail[:160]})
     del _MCX_IP_SKIPS[:-300]
 
@@ -24083,6 +24293,7 @@ def _mcx_ip_step(conn, now=None, now_ts=None, frames=None) -> dict:
                     (sym, _mcx_ip.LIVE_FETCH[tf][1], _mcx_ip.LIVE_FETCH[tf][0]))
             except Exception as e:  # noqa: BLE001
                 _MCX_IP_HEALTH["fetch_errors"] += 1
+                _remark(None, "commodity", "data_fetch_failed", sym, f"{tf} {type(e).__name__}: {str(e)[:120]}")
                 frames[(sym, tf)] = None
                 print(f"[MCX_IP] fetch {sym} {tf} failed (non-fatal): {str(e)[:120]}")
         return frames[(sym, tf)]
@@ -24090,6 +24301,7 @@ def _mcx_ip_step(conn, now=None, now_ts=None, frames=None) -> dict:
     for cell in cells:
         tag, tf = cell["tag"], cell["tf"]
         if tag in _MCX_IP_HEALTH["broken_cells"]:
+            _remark(tag, "commodity", "cell_marked_broken")
             continue  # B-2038: logged once when marked
         try:
             if _MCX_IP_SPECS and (cell["family"], cell["variant"]) not in _MCX_IP_SPECS:
@@ -24097,14 +24309,18 @@ def _mcx_ip_step(conn, now=None, now_ts=None, frames=None) -> dict:
                 continue
             full = frame(cell["symbol"], tf)
             if full is None:
+                _remark(tag, "commodity", "data_missing", cell["symbol"], f"no {tf} bars")
                 continue
             comp = _mcx_ip_completed(full, tf, _ip_seen_until(cell["symbol"], tf, now_naive, (cell["symbol"], tf) in own))
             if len(comp) < sw.MIN_BARS:
+                _remark(tag, "commodity", "data_missing", cell["symbol"], f"too few {tf} bars")
                 continue
             seen = (str(comp.index[-1]), bool((full.index > comp.index[-1]).any()))
             if _MCX_IP_SEEN.get(tag) == seen:
+                _remark_no_new_bar(tag, "commodity", cell["symbol"], tf)
                 continue  # once per new completed bar (and once more when the entry bar opens)
             _MCX_IP_SEEN[tag] = seen
+            _remark(tag, "commodity", _srm.SCANNED, cell["symbol"])  # B-2200: one count per new bar judged
             if cell["family"] == "chan_gap":
                 daily = frame(cell["symbol"], "1d")
                 sw.CTX["daily"] = _mcx_ip_completed(daily, "1d", now_naive) if daily is not None else None
@@ -24147,15 +24363,20 @@ def _mcx_ip_step(conn, now=None, now_ts=None, frames=None) -> dict:
                  str(ebar), now_ts, e_real, _mcx_ip.to_real(st["stop"], cell["dir"]), json.dumps(st), sig_ts, e_real))
             _MCX_IP_DECIDED[(tag, sig_ts)] = "opened"
             _MCX_IP_HEALTH["opened"] += 1
+            _remark(tag, "commodity", "signal", cell["symbol"], f"paper opened, bar {sig_ts[11:16]}")
+            if not _REAL_OPTION_UNDERLYING.get(cell["symbol"]):
+                _remark(tag, "commodity", "no_real_leg_no_option_contract_for_symbol", cell["symbol"])
             out["opened"] += 1
             conn.commit()
             try:
                 _mcx_ip_real_open(conn, cell, ebar, now)
             except Exception as e:  # noqa: BLE001
                 print(f"[MCX_IP] real open {tag} failed (non-fatal): {e}")
+                _remark_error(tag, "commodity", "real open", e, cell["symbol"])
         except Exception as e:  # noqa: BLE001
             _MCX_IP_SEEN.pop(tag, None)  # re-evaluate this bar on the next pass
             _MCX_IP_HEALTH["last_error"] = f"{tag}: {str(e)[:160]}"
+            _remark_error(tag, "commodity", "scan", e, cell.get("symbol"))
             print(f"[MCX_IP] {tag} failed (non-fatal): {str(e)[:160]}")
             _MCX_IP_FAILS[tag] = _MCX_IP_FAILS.get(tag, 0) + 1
             if _MCX_IP_FAILS[tag] >= MCX_IP_BROKEN_AFTER:
@@ -24172,6 +24393,7 @@ def _mcx_ip_mark_broken(conn, tag: str, why: str) -> bool:
     if conn.execute(f"SELECT 1 FROM {_MCX_IP_TABLE} WHERE tag = ? AND status = 'open'", (tag,)).fetchone():
         return False
     _MCX_IP_HEALTH["broken_cells"][tag] = why[:200]
+    _remark(tag, "commodity", "cell_marked_broken", detail=why)
     print(f"[MCX_IP] B-2038 cell {tag} skipped from now on: {why[:200]}")
     return True
 
@@ -24208,6 +24430,7 @@ def _mcx_ip_tick(conn) -> None:
             _MCX_IP_DEFER["since"] = time.time()
         if time.time() - _MCX_IP_DEFER["since"] < MCX_IP_DEFER_MAX_S:
             _MCX_IP_HEALTH["deferred"] += 1
+            _remark(None, "commodity", "deferred_other_scan_running")
             return
     _MCX_IP_DEFER["since"] = 0.0
     _mcx_ip_last_pass_ts = time.time()
@@ -24215,11 +24438,13 @@ def _mcx_ip_tick(conn) -> None:
     try:
         if not _mcx_ip_table_ready():
             _MCX_IP_HEALTH["skipped_unhydrated"] += 1
+            _remark(None, "commodity", "paper_table_not_restored")
             return
         with _stage_rss("mcx_ip_pass"):  # B-2038: RSS before/after and seconds in /health stage_rss
             _mcx_ip_step(conn, now=now)
     except Exception as e:  # noqa: BLE001
         _MCX_IP_HEALTH["last_error"] = str(e)[:200]
+        _remark_error(None, "commodity", "whole pass", e)
         print(f"[MCX_IP] paper pass failed (non-fatal): {str(e)[:200]}")
     finally:
         _MCX_IP_HEALTH["pass_done_ts"] = time.time()
@@ -24684,6 +24909,7 @@ def _idx_ip_table_ready() -> bool:
 
 def _idx_ip_skip(tag: str, sig_ts: str, why: str, detail: str = "") -> None:
     _IDX_IP_DECIDED[(tag, sig_ts)] = why
+    _remark(tag, "index", why, (_IDX_IP_REAL_CELLS.get(tag) or {}).get("symbol"), detail)  # B-2200
     _IDX_IP_SKIPS.append({"ts": time.time(), "tag": tag, "signal_bar": sig_ts, "reason": why, "detail": detail[:160]})
     del _IDX_IP_SKIPS[:-300]
     print(f"[IDX_IP] {tag} signal {sig_ts}: {why} {detail[:120]}")
@@ -24822,6 +25048,7 @@ def _idx_ip_step(conn, now=None, now_ts=None, frames=None) -> dict:
                     _idx_ip_frame, (sym, _idx_ip.LIVE_FETCH[tf][1], _idx_ip.LIVE_FETCH[tf][0]))
             except Exception as e:  # noqa: BLE001
                 _IDX_IP_HEALTH["fetch_errors"] += 1
+                _remark(None, "index", "data_fetch_failed", sym, f"{tf} {type(e).__name__}: {str(e)[:120]}")
                 frames[(sym, tf)] = None
                 print(f"[IDX_IP] fetch {sym} {tf} failed (non-fatal): {str(e)[:120]}")
         return frames[(sym, tf)]
@@ -24829,6 +25056,7 @@ def _idx_ip_step(conn, now=None, now_ts=None, frames=None) -> dict:
     for cell in cells:
         tag, tf = cell["tag"], cell["tf"]
         if tag in _IDX_IP_HEALTH["broken_cells"]:
+            _remark(tag, "index", "cell_marked_broken")
             continue
         try:
             row = conn.execute(f"SELECT * FROM {_IDX_IP_TABLE} WHERE tag = ? AND status = 'open'", (tag,)).fetchone()
@@ -24858,11 +25086,14 @@ def _idx_ip_step(conn, now=None, now_ts=None, frames=None) -> dict:
                 _idx_ip_mark_broken(conn, tag, f"family/variant not in main.py: {cell['family']} {cell['variant']}")
                 continue
             if full is None or len(comp) < sw.MIN_BARS:
+                _remark(tag, "index", "data_missing", cell["symbol"], f"{'no' if full is None else 'too few'} {tf} bars")
                 continue
             seen = (str(comp.index[-1]), bool((full.index > comp.index[-1]).any()), row is None)
             if _IDX_IP_SEEN.get(tag) == seen:
+                _remark_no_new_bar(tag, "index", cell["symbol"], tf)
                 continue
             _IDX_IP_SEEN[tag] = seen
+            _remark(tag, "index", _srm.SCANNED, cell["symbol"])  # B-2200: one count per new bar judged
             if cell["family"] == "chan_gap":
                 daily = frame(cell["symbol"], "1d")
                 sw.CTX["daily"] = _idx_ip_completed(daily, "1d", now_naive) if daily is not None else None
@@ -24912,15 +25143,20 @@ def _idx_ip_step(conn, now=None, now_ts=None, frames=None) -> dict:
                  str(ebar), now_ts, e_real, _idx_ip.to_real(st["stop"], cell["dir"]), json.dumps(st), sig_ts, e_real))
             _IDX_IP_DECIDED[(tag, sig_ts)] = "opened"
             _IDX_IP_HEALTH["opened"] += 1
+            _remark(tag, "index", "signal", cell["symbol"], f"paper opened, bar {sig_ts[11:16]}")
+            if not _REAL_OPTION_UNDERLYING.get(cell["symbol"]):
+                _remark(tag, "index", "no_real_leg_no_option_contract_for_symbol", cell["symbol"])
             out["opened"] += 1
             conn.commit()
             try:
                 _idx_ip_real_open(conn, cell, ebar, now, e_real, _idx_ip.to_real(st["stop"], cell["dir"]))
             except Exception as e:  # noqa: BLE001
                 print(f"[IDX_IP] real open {tag} failed (non-fatal): {e}")
+                _remark_error(tag, "index", "real open", e, cell["symbol"])
         except Exception as e:  # noqa: BLE001
             _IDX_IP_SEEN.pop(tag, None)
             _IDX_IP_HEALTH["last_error"] = f"{tag}: {str(e)[:160]}"
+            _remark_error(tag, "index", "scan", e, cell.get("symbol"))
             print(f"[IDX_IP] {tag} failed (non-fatal): {str(e)[:160]}")
             _IDX_IP_FAILS[tag] = _IDX_IP_FAILS.get(tag, 0) + 1
             if _IDX_IP_FAILS[tag] >= IDX_IP_BROKEN_AFTER:
@@ -24936,6 +25172,7 @@ def _idx_ip_mark_broken(conn, tag: str, why: str) -> bool:
     if conn.execute(f"SELECT 1 FROM {_IDX_IP_TABLE} WHERE tag = ? AND status = 'open'", (tag,)).fetchone():
         return False
     _IDX_IP_HEALTH["broken_cells"][tag] = why[:200]
+    _remark(tag, "index", "cell_marked_broken", detail=why)
     print(f"[IDX_IP] cell {tag} skipped from now on: {why[:200]}")
     return True
 
@@ -24974,6 +25211,7 @@ def _idx_ip_tick(conn) -> None:
             _IDX_IP_DEFER["since"] = time.time()
         if time.time() - _IDX_IP_DEFER["since"] < IDX_IP_DEFER_MAX_S:
             _IDX_IP_HEALTH["deferred"] += 1
+            _remark(None, "index", "deferred_other_scan_running")
             return
     _IDX_IP_DEFER["since"] = 0.0
     _idx_ip_last_pass_ts = time.time()
@@ -24981,11 +25219,13 @@ def _idx_ip_tick(conn) -> None:
     try:
         if not _idx_ip_table_ready():
             _IDX_IP_HEALTH["skipped_unhydrated"] += 1
+            _remark(None, "index", "paper_table_not_restored")
             return
         with _stage_rss("idx_ip_pass"):
             _idx_ip_step(conn, now=now)
     except Exception as e:  # noqa: BLE001
         _IDX_IP_HEALTH["last_error"] = str(e)[:200]
+        _remark_error(None, "index", "whole pass", e)
         print(f"[IDX_IP] paper pass failed (non-fatal): {str(e)[:200]}")
     finally:
         _IDX_IP_HEALTH["pass_done_ts"] = time.time()
@@ -26644,7 +26884,8 @@ def get_real_trades_today():
             # genuinely unrecoverable row (no matching confirmed entry in
             # this app's own order log at all) still shows "real (Kotak)" -
             # an honest "not ours," not a guess.
-            strategy = _recover_strategy_for_untracked_position(conn, t["symbol"], "B") or "real (Kotak)"
+            strategy = (_strategy_of_todays_real_entry(conn, t["symbol"])
+                        or _recover_strategy_for_untracked_position(conn, t["symbol"], "B") or "real (Kotak)")
             invested_inr = (t.get("entry_price_native") or 0) * (t.get("qty") or 0)
             pnl_pct = round(100 * t["pnl_inr"] / invested_inr, 3) if invested_inr else None
             trades.append({
@@ -28605,6 +28846,10 @@ def _news_monitor_pass() -> dict:
         with closing(get_db()) as conn:
             return _news_exit_real_holdings(conn, now_ts)
     out["exited"] = _news_pass_stage("exit_holdings", _exit_stage, errors)
+    for _t in (*NEWS_TRADE_TAGS.values(), *(v["tag"] for v in NEWS_VARIANTS)):  # B-2200
+        _remark(_t, "news", _srm.SCANNED)
+    for _er in errors:
+        _remark(None, "news", "error_in_stage", detail=_er)
     if errors:
         out["errors"] = list(errors)
     _NEWS_PASS_STATE.update(finished_ts=time.time(), stage="done", result=out,
@@ -29676,6 +29921,7 @@ _GENERIC_MIRROR_TABLES = (
     "news_paper_variants",  # B-1867 View 5 variants (paper only)
     "pending_open_triggers",  # B-1512
     "pending_limit_entries",  # B-1949 resting swing limit entries
+    "paper_hold_release",  # B-2201 hand-over in progress (a few rows a day, seconds each)
     "fno_momo_paper_trades",  # B-1676 (paper only)
     "fno_momo_scan_log",  # B-1719 (paper only, git tier)
     "idxopt_futvol",  # B-1746 (paper only, git tier)
@@ -30021,7 +30267,11 @@ def _upstash_month_prior_estimate(day: str = None) -> tuple:
 
 
 def _upstash_today_budget() -> tuple:
-    """(bytes_budget, ops_budget) for today, cumulative over the month so far (B-1577). Never below 0."""
+    """(bytes_budget, ops_budget) for today, cumulative over the month so far (B-1577). Never below 0.
+    B-2197 (2026-12-24): the own meter gives 330 MB per recorded (trading) day, so the boots of 02 to 09-Dec left it at 0
+    for most of December and every write outside the real-money list was refused (paper books, option candles, View 6
+    viability), while Upstash's own figure had 3 GB left for 8 days. With Upstash's figure known, today's budget is the
+    even share of what is left of the month less the 5% reserve (B-1806), so the month still cannot run out."""
     used_b = sum(int(v[0]) for v in _upstash_month_prior.values())
     used_o = sum(int(v[1]) for v in _upstash_month_prior.values())
     est_b, est_o = _upstash_month_prior_estimate()  # B-1691
@@ -30029,6 +30279,9 @@ def _upstash_today_budget() -> tuple:
     n = len(_upstash_month_prior)
     b = min((n + 1) * _UPSTASH_DAILY_BYTES_BUDGET - used_b, int(keep * _UPSTASH_MONTHLY_BYTES) - est_b)
     o = min((n + 1) * _UPSTASH_DAILY_OPS_BUDGET - used_o, int(keep * _UPSTASH_MONTHLY_OPS) - est_o)
+    off = _upstash_official_parts()
+    if off:  # B-2197: the even share of what Upstash says is left; the own-meter pace is only the fallback
+        b, o = int(off[0][2]), int(off[1][2])
     return max(b, 0), max(o, 0)
 
 
@@ -30482,6 +30735,7 @@ def _upstash_pause_check(key: str) -> None:
         _UPSTASH_PAUSE["skipped"][fam] = _UPSTASH_PAUSE["skipped"].get(fam, 0) + 1
         raise UpstashPausedForDay(f"NSE closed day: Upstash write to {fam} skipped until the next trading day (B-1697)")
     if frac < _UPSTASH_PAUSE_FRAC:
+        _UPSTASH_PAUSE["paused"] = False  # B-2197: a pause before the first official read of the day has ended
         return
     if not _UPSTASH_PAUSE["paused"]:
         _UPSTASH_PAUSE.update(paused=True, since=time.time())
@@ -32340,6 +32594,7 @@ def _record_blocked_trigger(tag: str):
         _strategy_blocked_triggers.clear()
         _strategy_blocked_triggers["_day"] = day
     _strategy_blocked_triggers[tag] = _strategy_blocked_triggers.get(tag, 0) + 1
+    _remark(tag, None, "signal_blocked_viability_gate_closed")  # B-2200
     # B-1514: durable, rolling-24h copy (the in-memory counter resets at restart and at IST midnight). Buffered, not
     # written here: call sites sit inside scan loops that may hold their own write transaction.
     with _FUNNEL_PENDING_LOCK:
@@ -32516,6 +32771,7 @@ def _clear_swing_skipped(symbol):
 
 
 def _note_swing_skipped(symbol, why):
+    _remark(None, "swing", "data_missing", symbol, why)  # B-2200
     try:
         day = ist_now().strftime("%Y-%m-%d")
         if _swing_skipped_today["day"] != day:
@@ -32954,6 +33210,7 @@ def _record_intraday_strategy_scan(cfg: dict):
     Counter only; never raises, never touches order logic."""
     try:
         if cfg.get("strategy", "universal_score") == "universal_score" and not _intraday_engine_scan_enabled("orb-universal-score"):
+            _remark("orb-universal-score", "buy", "not_scanned_viability_gate_closed", cfg.get("symbol"))
             return  # B-1401: not scanned, so not counted
         _record_strategy_scan(cfg.get("strategy", "universal_score"))
     except Exception:
@@ -32971,6 +33228,8 @@ def _record_short_strategy_scans():
         for t, ot in zip(_INTRADAY_SHORT_SCAN_TAGS, (RANGE_SHORT_STRATEGY_TAG, TREND_SHORT_STRATEGY_TAG)):
             if _intraday_engine_scan_enabled(ot):  # B-1401: a non-viable engine is not scanned, so not counted
                 _record_strategy_scan(t)
+            else:
+                _remark(ot, "short", "not_scanned_viability_gate_closed")
     except Exception:
         pass
 
@@ -33006,7 +33265,8 @@ def _scan_cell(tag: str, sig_fn=None, count: bool = True, blocked: bool = False)
         return None
     try:
         sig = sig_fn()
-    except Exception:
+    except Exception as e:
+        _remark_error(tag, None, "signal check", e)
         return None
     if sig and blocked:
         try:
@@ -33020,6 +33280,7 @@ def _scan_cell(tag: str, sig_fn=None, count: bool = True, blocked: bool = False)
             if _k[1] is None or _k not in _strategy_entry_blocked_by_position_seen:
                 _strategy_entry_blocked_by_position_seen.add(_k)
                 _strategy_entry_blocked_by_position[tag] = _strategy_entry_blocked_by_position.get(tag, 0) + 1
+                _remark(tag, None, "blocked_by_position")  # B-2200: the stock is held, or was traded today by another strategy
         except Exception:
             pass
     return sig
@@ -33052,8 +33313,15 @@ def _scan_only_swing_long_cells(df, rs_percentile=None, count: bool = True, eval
     cells += [(t, lambda t=t: _oneil_scan_signal(df, t, symbol)) for t in ONEIL_SWING_CELLS]
     cells += [(t, lambda t=t: _oneil_daily_scan_signal(df, t, symbol)) for t in ONEIL_DAILY_CELLS]
     cells += [(t, lambda t=t: _book_daily_scan_signal(df, t, symbol)) for t in BOOK_DAILY_CELLS]  # B-1896
-    for tag, fn in cells:
-        _scan_cell(tag, fn if evaluate else None, count=count, blocked=evaluate)
+    out = [(tag, _scan_cell(tag, fn if evaluate else None, count=count, blocked=evaluate)) for tag, fn in cells]
+    if count:  # B-2199 (c): the B-2063 cells are checked on free stocks only, so say so on a held or done stock
+        for tag in B2063_CELLS:
+            _remark(tag, "swing", "not_checked_stock_already_held_or_traded_today", symbol)
+    late = {"minervini_vcp_be3r": 1, **{t: 0 for t in SWINGMINRR_TAGS}}  # B-2201: in the entry chain's own order (swingminrr before be3r)
+    order = [x for x in out if x[0] not in late]
+    vcp = sorted((x for x in out if x[0] in late), key=lambda x: late[x[0]])
+    at = next((i for i, x in enumerate(order) if x[0] == "minervini_vcp"), len(order))
+    return [x for x in order[:at] + vcp + order[at + 1:] if x[1] and x[0] != GAP_AND_GO_XROC_LIVE_TAG]  # xroc is exit-only, plain vcp never entered
 
 
 def _scan_only_short_swing_cells(df, symbol, blocked: bool):
@@ -33789,6 +34057,56 @@ def _kotak_product_net_qty(kotak_trading_symbol, product):
         return None
 
 
+def _kotak_net_from_rows(pos_rows, hold_rows, kotak_symbol, product) -> float:
+    """Net qty of one product from Kotak's own rows, the way _kotak_product_net_qty counts it."""
+    prod, net = "MIS" if str(product or "CNC").upper() == "MIS" else "CNC", 0.0
+    for r in pos_rows:
+        if isinstance(r, dict) and r.get("trdSym") == kotak_symbol and r.get("exSeg") == "nse_cm" \
+                and ("MIS" if str(r.get("prod") or "").upper() in ("MIS", "INTRADAY") else "CNC") == prod:
+            net += float(r.get("flBuyQty", 0) or 0) - float(r.get("flSellQty", 0) or 0)
+    for r in hold_rows if prod == "CNC" else ():
+        if isinstance(r, dict) and r.get("exchangeSegment") == "nse_cm" and f"{r.get('symbol')}-{r.get('series') or 'EQ'}" == kotak_symbol:
+            net += float(r.get("quantity", 0) or 0)
+    return net
+
+
+def _kotak_hold_stops_entry(conn, symbol, kotak_symbol, product, side, strategy, price) -> bool:
+    """B-2201 (user 2026-12-24 "Holding should be checked on real money account like Kotak just before execution"): the last look before a
+    real equity order goes out. Read from Kotak now, never from a copy: positions, holdings (delivery only), then the order book for an
+    order of the same product, buy or sell, that still waits (stops do not count). Anything Kotak cannot tell = no order. True = no entry; the reason is logged."""
+    status, why = None, ""
+    try:
+        import kotak_neo
+        import kotak_real_orders as _kro
+        got = {}
+        for what in ("positions", "holdings", "order_report") if str(product).upper() != "MIS" else ("positions", "order_report"):
+            reply = getattr(kotak_neo, what)()
+            got[what] = _kro.order_rows_from_report(reply)  # an error reply is None, never "nothing held"
+            if got[what] is None and isinstance(reply, dict) and reply.get("data") is None \
+                    and any(x in json.dumps(reply, default=str).lower() for x in ("no holding", "no position")):
+                got[what] = []  # Kotak's words for an empty account
+            if got[what] is None:
+                status, why = "skipped_kotak_unreadable", f"Kotak {what} could not be read"
+                break
+        if status is None:
+            net = _kotak_net_from_rows(got["positions"], got.get("holdings", ()), kotak_symbol, product)
+            if abs(net) > 1e-9:
+                status, why = "skipped_already_open", f"held at Kotak: {str(product).upper()} net qty {net:g}"
+        for o in got["order_report"] if status is None else ():
+            if (isinstance(o, dict) and o.get("trdSym") == kotak_symbol and _kotak_prod_ok(o, product)
+                    and str(o.get("prcTp", "")).upper() not in ("SL", "SL-M")
+                    and str(o.get("ordSt", "")).strip().lower() not in _kro._TERMINAL_ORDER_STATUSES
+                    and not _kro.is_triggered_stop_row(o, str(o.get("trnsTp")))):
+                status, why = "skipped_already_open", f"an order for this stock still waits at Kotak (side {o.get('trnsTp')})"
+                break
+    except Exception as e:  # noqa: BLE001 - unknown is never "flat"
+        status, why = "skipped_kotak_unreadable", f"Kotak could not be read ({type(e).__name__})"
+    if status:
+        _log_real_attempt(conn, symbol, side, status, kotak_trading_symbol=kotak_symbol, price_est=price, strategy=strategy,
+                          detail=f"B-2201 last check before the order: {why}")
+    return status is not None
+
+
 def _db_rows_for_product(conn, symbol, product):
     """B-2026: this app's real rows for the symbol that hold the SAME Kotak product (MIS: intraday buy rows with
     product MIS + intraday shorts; CNC: swing long/short + legacy CNC intraday rows). Returns the first table or None."""
@@ -34079,6 +34397,7 @@ def _dp_charge_verdict(strategy, qty, price) -> dict | None:
 _SWING_QTY_TLS = threading.local()
 
 
+@_remark_real_mirror(None, 5)  # B-2200
 def _maybe_place_real_swing_entry(conn, symbol, paper_qty, paper_entry_price, paper_stop_loss, strategy):
     """Mirrors a paper swing "gap_and_go" entry as a REAL buy, ONLY when
     every gate holds. Called from _run_swing_scan right after the paper
@@ -34316,6 +34635,8 @@ def _maybe_place_real_swing_entry(conn, symbol, paper_qty, paper_entry_price, pa
         _log_real_attempt(conn, symbol, "B", "skipped_strategy_not_viable", kotak_trading_symbol=kotak_symbol,
                           strategy=strategy, detail=f"strategy {strategy!r} no longer viable on the fresh stack re-check just before the order")
         return
+    if _kotak_hold_stops_entry(conn, symbol, kotak_symbol, "CNC", "B", strategy, ltp):  # B-2201: Kotak itself, just before the order
+        return
 
     import kotak_real_orders
     if paper_stop_loss:
@@ -34376,6 +34697,7 @@ def _swing_long_entry_filled(conn, symbol, kotak_symbol, result, paper_stop_loss
         _unwind_unrecorded_equity_entry(conn, symbol, kotak_symbol, real_qty, "B", "CNC", result["order_id"],
                                         f"position row not written: {_row_err}", strategy)
         return
+    _after_fill(_phold.on_fill, sys.modules[__name__], conn, symbol, strategy)  # B-2201: a filled limit takes the row from the paper holder
     _after_fill(
         _log_real_attempt,
         conn, symbol, "B", "confirmed", kotak_trading_symbol=kotak_symbol,
@@ -34576,6 +34898,7 @@ def _retry_pending_real_swing_orders(conn):
     a missing protective stop must be handled regardless of current
     price - gating either on price would work against the entire point
     of risk control."""
+    _phold.resolve(sys.modules[__name__], conn)  # B-2201: a hand-over cut off by a restart, whatever the switches say
     if not is_real_swing_trading_enabled():
         return
     if not _nse_equity_market_open_now():
@@ -34593,7 +34916,7 @@ def _retry_pending_real_swing_orders(conn):
     ).fetchall()
     _queued = _open_trigger_symbols_queued(conn)  # B-1512: the open-event queue owns these until it resolves them
     for row in open_paper:
-        if row["symbol"] in _queued:
+        if row["symbol"] in _queued or row["symbol"] in _phold.BUSY:  # B-2201: that entry is being placed right now
             continue
         has_real = conn.execute(
             "SELECT 1 FROM real_positions_swing WHERE symbol = ?", (row["symbol"],)
@@ -35030,6 +35353,7 @@ def _run_swing_scan_pass(conn):
     slot for that symbol that day; a symbol simply doesn't get a look
     from the others until it's flat again."""
     today = ist_now().strftime("%Y-%m-%d")
+    _phold.resolve(sys.modules[__name__], conn)  # B-2201
     _done_syms = {r[0] for r in conn.execute("SELECT symbol FROM swing_done_today WHERE day = ?", (today,)).fetchall()}
 
     if is_real_swing_trading_enabled():
@@ -35099,9 +35423,11 @@ def _run_swing_scan_pass(conn):
         try:  # B-1274 stage 2 / B-1275: scan-only evaluation of every cell for a held / done-today symbol (no order, no row)
             _blocked_pre = symbol in _done_syms or conn.execute(
                 "SELECT 1 FROM signal_state_swing WHERE symbol = ?", (symbol,)).fetchone() is not None
-            _scan_only_swing_long_cells(df, rs_pct.get(symbol), count=_blocked_pre, evaluate=_blocked_pre, symbol=symbol)
+            _fired = _scan_only_swing_long_cells(df, rs_pct.get(symbol), count=_blocked_pre, evaluate=_blocked_pre, symbol=symbol)
         except Exception:
-            pass
+            _blocked_pre = False
+        if _blocked_pre and _phold.swing_daily(sys.modules[__name__], conn, symbol, df, _fired, capital, today) == "released":
+            continue  # B-2201: held on paper only; the real entry went through and owns the stock now
         if symbol in _done_syms:
             continue  # B-419: this symbol already entered/exited today; a repeat pass must not flip it again
         pos = conn.execute(
@@ -35589,48 +35915,58 @@ def _run_swing_scan_pass(conn):
                         _island_swing_try_entry(conn, symbol, df, capital, risk_pct, today, fx)
                     except Exception as e:
                         print(f"[SWING] island entry eval failed for {symbol} (non-fatal): {e}")
+                        _remark_error(None, "swing", "island entry eval", e, symbol)
                     try:  # chan_shape LONG 1d (6 pooled cells), viable-only scan, checked after island
                         _chan_shape_try_entry(conn, symbol, df, capital, risk_pct, today, fx)
                     except Exception as e:
                         print(f"[SWING] chan_shape entry eval failed for {symbol} (non-fatal): {e}")
+                        _remark_error(None, "swing", "chan_shape entry eval", e, symbol)
                     try:  # B-983 pl1d LONG 1d (starc fade full-universe, gap runaway), appended last of this chain
                         _pl1d_try_entry(conn, symbol, df, capital, risk_pct, today, fx)
                     except Exception as e:
                         print(f"[SWING] pl1d entry eval failed for {symbol} (non-fatal): {e}")
+                        _remark_error(None, "swing", "pl1d entry eval", e, symbol)
                     try:  # B-1467 chan_kalman v1 band LONG 1d, after pl1d (one position per symbol)
                         if not conn.execute("SELECT 1 FROM signal_state_swing WHERE symbol = ?", (symbol,)).fetchone():
                             _chan_kalman_1d_try_entry(conn, symbol, df, capital, risk_pct, today, fx)
                     except Exception as e:
                         print(f"[SWING] chan_kalman 1d entry eval failed for {symbol} (non-fatal): {e}")
+                        _remark_error(None, "swing", "chan_kalman 1d entry eval", e, symbol)
                     try:  # B-1469 Minervini lab cells (8% hard stop, 30/40-bar hold), after chan_kalman 1d
                         if not conn.execute("SELECT 1 FROM signal_state_swing WHERE symbol = ?", (symbol,)).fetchone():
                             _minervini_lab_live_try_entry(conn, symbol, df, capital, risk_pct, today, fx)
                     except Exception as e:
                         print(f"[SWING] minervini lab entry eval failed for {symbol} (non-fatal): {e}")
+                        _remark_error(None, "swing", "minervini lab entry eval", e, symbol)
                     try:  # gaps fade LONG 1d (exhaust / common), checked after island, i.e. LAST of all
                         _gapfade_try_entry(conn, symbol, df, capital, risk_pct, today, fx)
                     except Exception as e:
                         print(f"[SWING] gapfade entry eval failed for {symbol} (non-fatal): {e}")
+                        _remark_error(None, "swing", "gapfade entry eval", e, symbol)
                     try:  # O'Neil 1w LONG cells (resampled from the daily bars), checked after gapfade, i.e. LAST of all
                         if not conn.execute("SELECT 1 FROM signal_state_swing WHERE symbol = ?", (symbol,)).fetchone():
                             _oneil_swing_try_entry(conn, symbol, df, capital, risk_pct, today, fx)
                     except Exception as e:
                         print(f"[SWING] oneil entry eval failed for {symbol} (non-fatal): {e}")
+                        _remark_error(None, "swing", "oneil entry eval", e, symbol)
                     try:  # B-1463 O'Neil ext 1d LONG (leaders first high), after the 1w cells, i.e. LAST of all
                         if not conn.execute("SELECT 1 FROM signal_state_swing WHERE symbol = ?", (symbol,)).fetchone():
                             _oneil_daily_try_entry(conn, symbol, df, capital, risk_pct, today, fx)
                     except Exception as e:
                         print(f"[SWING] oneil 1d entry eval failed for {symbol} (non-fatal): {e}")
+                        _remark_error(None, "swing", "oneil 1d entry eval", e, symbol)
                     try:  # B-1896 books 7-12 1d LONG cells (return-per-day order), after O'Neil 1d, i.e. LAST of all
                         if not conn.execute("SELECT 1 FROM signal_state_swing WHERE symbol = ?", (symbol,)).fetchone():
                             _book_daily_try_entry(conn, symbol, df, capital, risk_pct, today, fx)
                     except Exception as e:
                         print(f"[SWING] book 1d entry eval failed for {symbol} (non-fatal): {e}")
+                        _remark_error(None, "swing", "book 1d entry eval", e, symbol)
                     try:  # B-2063 O'Neil entry-trigger cells (Part A enters here; Part B is armed for the 1h pass), LAST
                         if not conn.execute("SELECT 1 FROM signal_state_swing WHERE symbol = ?", (symbol,)).fetchone():
                             _b2063_daily_try_entry(conn, symbol, df, capital, risk_pct, today, fx)
                     except Exception as e:
                         print(f"[SWING] b2063 1d entry eval failed for {symbol} (non-fatal): {e}")
+                        _remark_error(None, "swing", "b2063 1d entry eval", e, symbol)
             continue
         # WIRE-NEXT: swingminrr VCP-based long tags (registry-viable ones only) take the VCP signal first; if none
         # is viable/sized the existing minervini_vcp_be3r path below runs exactly as before.
@@ -35639,6 +35975,7 @@ def _run_swing_scan_pass(conn):
                 continue
         except Exception as e:
             print(f"[SWING] swingminrr entry eval failed for {symbol} (non-fatal): {e}")
+            _remark_error(None, "swing", "swingminrr entry eval", e, symbol)
         entry_price = vcp_signal["entry_price"]
         stop_loss = vcp_signal["stop_loss"]
         qty = _swing_position_size(conn, capital, risk_pct, entry_price, stop_loss)
@@ -36062,6 +36399,7 @@ def _run_month_effect_short_pass(conn, dfs, capital, today, done_syms=(), fetch1
             _month_effect_short_try_entry(conn, symbol, df15, capital, cfg["risk_pct"], today, 1.0)
         except Exception as e:
             print(f"[SWING SHORT] month-effect scan failed for {symbol} (non-fatal): {e}")
+            _remark_error(None, "swing_short", "month-effect scan", e, symbol)
 
 
 def _sector_fade_short_exit(df, pos):
@@ -36488,6 +36826,7 @@ def _run_short_swing_1h_pass(conn, symbols, capital, today, done_syms, fetch=Non
             _swingminrr_gate_short_try_entry(conn, symbol, df, capital, cfg["risk_pct"], today, 1.0)
         except Exception as e:
             print(f"[SWING SHORT 1h] scan failed for {symbol} (non-fatal): {e}")
+            _remark_error(None, "swing_short", "scan", e, symbol)
 
 
 # ---- B-984: macddiv LONG 1h in the SWING engine (it holds up to 30 hourly bars = overnight CNC long) -------------------
@@ -36935,28 +37274,30 @@ def _brk20_long_1h_try_entry(conn, symbol, df1h, capital, risk_pct, fx=1.0) -> s
 
 def _scan_only_1h_long_cells(df1h, count: bool, evaluate: bool):
     """The 1h long-swing cells (macddiv, envelope, cup-cheat) on an already-fetched hourly frame."""
+    fired = []  # B-2201
     for t in MACDDIV_LONG_LIVE_CELLS:
-        _scan_cell(t, (lambda t=t: macddiv_long_cell_signal(df1h, t)) if evaluate else None, count=count, blocked=evaluate)
+        fired.append((t, _scan_cell(t, (lambda t=t: macddiv_long_cell_signal(df1h, t)) if evaluate else None, count=count, blocked=evaluate)))
     for t in ENVELOPE_LONG_LIVE_CELLS:
-        _scan_cell(t, (lambda t=t: envelope_fade_entry_signal(df1h, t)) if evaluate else None, count=count, blocked=evaluate)
+        fired.append((t, _scan_cell(t, (lambda t=t: envelope_fade_entry_signal(df1h, t)) if evaluate else None, count=count, blocked=evaluate)))
     for t in CUP_CHEAT_LONG_LIVE_CELLS:
-        _scan_cell(t, (lambda t=t: cup_cheat_3c_entry_signal(df1h, t)) if evaluate else None, count=count, blocked=evaluate)
+        fired.append((t, _scan_cell(t, (lambda t=t: cup_cheat_3c_entry_signal(df1h, t)) if evaluate else None, count=count, blocked=evaluate)))
     for t in CHAN_KALMAN_1H_CELLS:
-        _scan_cell(t, (lambda t=t: chan_kalman_1h_long_entry_signal(df1h, t)) if evaluate else None, count=count, blocked=evaluate)
+        fired.append((t, _scan_cell(t, (lambda t=t: chan_kalman_1h_long_entry_signal(df1h, t)) if evaluate else None, count=count, blocked=evaluate)))
     for t in BRK20_1H_LONG_CELLS:
-        _scan_cell(t, (lambda t=t: brk20_1h_long_entry_signal(df1h, t)) if evaluate else None, count=count, blocked=evaluate)
+        fired.append((t, _scan_cell(t, (lambda t=t: brk20_1h_long_entry_signal(df1h, t)) if evaluate else None, count=count, blocked=evaluate)))
     df4h = _island_4h_completed_bars(df1h) if evaluate else None  # B-1600 (b): the 4h island cells on the same 1h frame
     for t in ISLAND_TFS_LONG_4H_TAGS:
-        _scan_cell(t, (lambda t=t: _island_long_4h_signal(df4h, t)) if evaluate else None, count=count, blocked=evaluate)
+        fired.append((t, _scan_cell(t, (lambda t=t: _island_long_4h_signal(df4h, t)) if evaluate else None, count=count, blocked=evaluate)))
     for t in PL1D_TFS_LONG_4H_TAGS:  # B-1605
-        _scan_cell(t, (lambda t=t: _pl1d_long_4h_signal(df4h, t)) if evaluate else None, count=count, blocked=evaluate)
+        fired.append((t, _scan_cell(t, (lambda t=t: _pl1d_long_4h_signal(df4h, t)) if evaluate else None, count=count, blocked=evaluate)))
     for t in ISLAND_TFS_LONG_1H_TAGS:  # B-1600 (e)
-        _scan_cell(t, (lambda t=t: _island_long_1h_signal(df1h, t)) if evaluate else None, count=count, blocked=evaluate)
+        fired.append((t, _scan_cell(t, (lambda t=t: _island_long_1h_signal(df1h, t)) if evaluate else None, count=count, blocked=evaluate)))
     if BOOK_BARS_CELLS:  # B-1896 A3: books 7-12 1h/4h long cells (one long 1h fetch per symbol, cached by fetch_ohlc)
         sym = _current_scan_symbol.get() if evaluate else None
         frames = _book_bars_frames(sym, df1h) if (evaluate and sym) else None
         for t in BOOK_BARS_CELLS:
-            _scan_cell(t, (lambda t=t: _book_bars_scan_signal(frames, t, sym)) if evaluate else None, count=count, blocked=evaluate)
+            fired.append((t, _scan_cell(t, (lambda t=t: _book_bars_scan_signal(frames, t, sym)) if evaluate else None, count=count, blocked=evaluate)))
+    return [x for x in fired if x[1]]
 
 
 def _with_held_1h_long_symbols(conn, symbols: list) -> list:
@@ -37333,20 +37674,26 @@ def _run_long_swing_1h_pass(conn, symbols, capital, today, done_syms, fetch=None
     still-forming bar dropped. Never raises per symbol."""
     fetch = fetch or fetch_ohlc
     for symbol in _scan_visit(symbols):
+        _tok = _df_scan = None  # B-2201: _tok is set while a stock held only on paper gets its real attempt through the entry chain below
         try:
             pos = conn.execute("SELECT * FROM signal_state_swing WHERE symbol = ?", (symbol,)).fetchone()
             if (pos is not None and pos["strategy"] not in MACDDIV_LONG_LIVE_CELLS and pos["strategy"] not in ENVELOPE_LONG_LIVE_CELLS and pos["strategy"] not in CUP_CHEAT_LONG_LIVE_CELLS and pos["strategy"] not in CHAN_KALMAN_1H_CELLS and pos["strategy"] not in BRK20_1H_LONG_CELLS
                                     and pos["strategy"] not in SWING_LONG_4H_TAGS and pos["strategy"] not in ISLAND_TFS_LONG_1H_TAGS and pos["strategy"] not in BOOK_BARS_CELLS) \
                     or (pos is None and symbol in done_syms):
+                _fired = None
                 try:  # B-1275: another engine's position / done today: every 1h cell still scanned + trigger evaluated, no order
                     _df_scan = _swing_1h_long_frame(fetch, symbol)  # B-2016: one download per symbol
                     if _df_scan is not None and len(_df_scan) >= 60:
-                        _scan_only_1h_long_cells(_df_scan, count=True, evaluate=True)
+                        _fired = _scan_only_1h_long_cells(_df_scan, count=True, evaluate=True)
                 except Exception:
                     pass
-                continue
-            df = _swing_1h_long_frame(fetch, symbol)  # B-2016: ONE 1h download per symbol per pass, shared by every 1h cell
+                _tok = _phold.hourly_begin(sys.modules[__name__], conn, symbol, _fired)
+                if _tok is None:
+                    continue
+                pos = None
+            df = _df_scan if _tok else _swing_1h_long_frame(fetch, symbol)  # B-2016: ONE 1h download per symbol per pass, shared by every 1h cell
             if df is None or len(df) < 60:
+                _remark(None, "swing", "data_missing_1h", symbol, "under 60 hourly bars")
                 continue
             if pos is None:
                 _scan_only_1h_long_cells(df, count=False, evaluate=False)  # marks cells the first-fire chain below may not reach
@@ -37371,8 +37718,10 @@ def _run_long_swing_1h_pass(conn, symbols, capital, today, done_syms, fetch=None
                     ex = _macddiv_long_1h_exit(df, pos)
                 if ex:
                     _macddiv_long_1h_close_paper(conn, symbol, pos, ex[1], ex[0])
-                _scan_only_1h_long_cells(df, count=True, evaluate=True)  # B-1275: managed symbol still scanned (no entry)
-                continue
+                _fired = _scan_only_1h_long_cells(df, count=True, evaluate=True)  # B-1275: managed symbol still scanned (no entry)
+                _tok = None if ex else _phold.hourly_begin(sys.modules[__name__], conn, symbol, _fired)  # B-2201
+                if _tok is None:
+                    continue
             cfg = NSE_STOCK_PARAM_OVERRIDES.get(symbol, NSE_STOCK_DEFAULT_PARAMS)
             if _macddiv_long_1h_try_entry(conn, symbol, df, capital, cfg["risk_pct"]) is None:
                 if _envelope_long_1h_try_entry(conn, symbol, df, capital, cfg["risk_pct"]) is None:  # B-1264
@@ -37386,6 +37735,9 @@ def _run_long_swing_1h_pass(conn, symbols, capital, today, done_syms, fetch=None
                                                 _b2063_1h_try_entry(conn, symbol, df, capital, cfg["risk_pct"])  # B-2063 Part B: LAST
         except Exception as e:
             print(f"[SWING LONG 1h] scan failed for {symbol} (non-fatal): {e}")
+            _remark_error(None, "swing", "scan", e, symbol)
+        finally:
+            _phold.end(sys.modules[__name__], conn, _tok)
 
 
 for _t in SWINGMINRR_SHORT_1H_CELLS:
@@ -37474,8 +37826,9 @@ def _run_chan_gap_short_scan(conn=None):
         entered = []
         for sym in picks:
             sig, d5 = cands[sym]
-            if conn.execute("SELECT 1 FROM signal_state_short WHERE symbol = ?", (sym,)).fetchone() or \
-                    conn.execute("SELECT 1 FROM signal_state WHERE symbol = ? AND status = 'long'", (sym,)).fetchone():
+            _held = conn.execute("SELECT 1 FROM signal_state_short WHERE symbol = ?", (sym,)).fetchone() or \
+                conn.execute("SELECT 1 FROM signal_state WHERE symbol = ? AND status = 'long'", (sym,)).fetchone()
+            if _held and not _phold.may_release(sys.modules[__name__], conn, "short", sym):  # B-2201
                 continue
             if _likely_lower_circuit_locked(d5, today_str):
                 continue
@@ -37489,6 +37842,7 @@ def _run_chan_gap_short_scan(conn=None):
                                       True)  # B-1452: real-mirrored, floors at 1 (real leg sizes from Kotak Net)
             if qty <= 0:
                 continue
+            _tok = _phold.begin(sys.modules[__name__], conn, "short", sym) if _held else None  # B-2201: held on paper only
             conn.execute(
                 "INSERT INTO signal_state_short "
                 "(symbol, day, status, entry_price, stop_loss, initial_stop_loss, target, qty, entry_ts, fx_to_inr, interval, "
@@ -37506,6 +37860,8 @@ def _run_chan_gap_short_scan(conn=None):
                     _maybe_place_real_short_entry(real_conn, sym)
             except Exception as e:
                 print(f"[CHAN_GAP] real short mirror failed for {sym} (paper kept, backcheck/auto-heal covers): {e}")
+            if _phold.end(sys.modules[__name__], conn, _tok) == "kept":
+                entered.remove(sym)
         print(f"[CHAN_GAP] short scan {today_str}: {seen} with open print, {len(cands)} signals, entered {entered}")
         return f"entered:{len(entered)}"
     finally:
@@ -37571,6 +37927,7 @@ def _run_short_swing_pass(conn, dfs, capital, today, done_syms):
             _tasuki_short_try_entry(conn, symbol, df, capital, cfg["risk_pct"], today, 1.0)
         except Exception as e:
             print(f"[SWING SHORT] scan failed for {symbol} (non-fatal): {e}")
+            _remark_error(None, "swing_short", "scan", e, symbol)
     try:
         _run_month_effect_short_pass(conn, dfs, capital, today, done_syms)
     except Exception as e:
@@ -37622,6 +37979,7 @@ def _ensure_resting_short_sl(kotak_symbol, qty, trigger_price, product=None):
     return res
 
 
+@_remark_real_mirror(None, 5)  # B-2200
 def _maybe_place_real_swing_short_entry(conn, symbol, paper_qty, paper_entry_price, paper_stop_loss, strategy):
     """Mirrors a paper short-swing entry as a REAL sell-to-open, ONLY when every gate holds. Shares
     is_real_swing_trading_enabled (no new switch). NO TRADE WITHOUT A STOP: the BUY-stop is placed right after the
@@ -37725,6 +38083,8 @@ def _maybe_place_real_swing_short_entry(conn, symbol, paper_qty, paper_entry_pri
     if not _is_strategy_viable_for_real_money(strategy):
         _log_real_attempt(conn, symbol, "S", "skipped_strategy_not_viable", kotak_trading_symbol=kotak_symbol,
                           price_est=ltp, strategy=strategy, detail="entry-time viability re-check failed (B-962)")
+        return
+    if _kotak_hold_stops_entry(conn, symbol, kotak_symbol, SHORT_SWING_PRODUCT, "S", strategy, ltp):  # B-2201
         return
     _px_s = float(_limit_px) if _limit_px is not None else float(ltp)
     qty, _fit_why = _real_entry_risk_fit(  # B-1964: realised + open SL risk + this entry <= daily cap
@@ -38387,7 +38747,8 @@ def _run_sector_rotation_cell(conn, dfs: dict, capital, today: str, tag: str = S
         _record_symbol_strategy_scan(tag)
     risk_pct = NSE_STOCK_DEFAULT_PARAMS["risk_pct"]
     for sym in sector_rotation_picks(dfs, L=SECTOR_ROT_CELL_L.get(tag, SECTOR_ROT_L), N=n):
-        if conn.execute("SELECT 1 FROM signal_state_swing WHERE symbol = ?", (sym,)).fetchone():
+        _held = conn.execute("SELECT 1 FROM signal_state_swing WHERE symbol = ?", (sym,)).fetchone()
+        if _held and not (_is_strategy_viable_for_real_money(tag) and _phold.may_release(sys.modules[__name__], conn, "swing", sym)):  # B-2201
             continue
         df = dfs[sym]
         entry_price = float(df["Close"].iloc[-1])
@@ -38395,6 +38756,9 @@ def _run_sector_rotation_cell(conn, dfs: dict, capital, today: str, tag: str = S
         if not atr_v or atr_v <= 0:
             continue
         stop_loss = entry_price - SECTOR_ROT_ATR_MULT * atr_v
+        if _held:
+            _phold.swing_enter(sys.modules[__name__], conn, sym, tag, entry_price, stop_loss, float(atr_v), today, risk_pct, capital)
+            continue
         qty = _swing_position_size(conn, capital, risk_pct, entry_price, stop_loss)
         if qty <= 0:
             continue
@@ -38614,6 +38978,7 @@ def _run_pattern_cell_entries_inner(conn, dfs: dict, capital, today: str):
     # Rank today's candidates by the quality (list position = PFnet order) of the best cell each symbol matches, so the
     # per-day cap goes to the strongest signals, not to whichever symbols happen to be scanned first.
     ranked = []
+    held_hit = {}  # B-2201
     fresh_by_sym = {}
     for sym, df in _scan_visit_items(dfs.items()):
         for _c in _PATTERN_LIVE_CELLS:  # B-1274 stage 2: per-symbol marks (counter bumped once per pass above)
@@ -38621,7 +38986,12 @@ def _run_pattern_cell_entries_inner(conn, dfs: dict, capital, today: str):
                 _record_symbol_strategy_scan(_c[0])
         if conn.execute("SELECT 1 FROM signal_state_swing WHERE symbol = ?", (sym,)).fetchone():
             try:  # B-1275: held symbol still gets its triggers evaluated (scan-only); a second entry stays blocked
-                _pattern_fresh_cached(sym, df, today, _computed)
+                _fr = _pattern_fresh_cached(sym, df, today, _computed)
+                _hit = next(((_i, _c) for _i, _c in enumerate(_PATTERN_LIVE_CELLS) if _fr.get(_c[1]) and ("_etf__" in _c[0]) == (sym in ETF_SYMBOLS)
+                             and _is_strategy_viable_for_real_money(_c[0])), None)
+                if _hit and _phold.may_release(sys.modules[__name__], conn, "swing", sym):  # B-2201: held on paper only
+                    ranked.append((_hit[0], sym))
+                    held_hit[sym] = _hit[1]
             except Exception:
                 pass
             continue  # one swing position per symbol
@@ -38629,6 +38999,7 @@ def _run_pattern_cell_entries_inner(conn, dfs: dict, capital, today: str):
             fresh_by_sym[sym] = _pattern_fresh_cached(sym, df, today, _computed)
         except Exception as e:
             print(f"[PATTERN] signal eval failed for {sym}: {e}")
+            _remark_error(None, "swing", "signal eval", e, sym)
             continue
         _etf_sym = sym in ETF_SYMBOLS
         for _i, (_tag, _rule, _h, _k) in enumerate(_PATTERN_LIVE_CELLS):
@@ -38639,6 +39010,12 @@ def _run_pattern_cell_entries_inner(conn, dfs: dict, capital, today: str):
         df = dfs[sym]
         if opened >= PATTERN_MAX_NEW_PER_DAY:
             break
+        if sym in held_hit:  # B-2201: only the real entry counts; refused = the paper holder stays
+            tag, _rule, _hold, k = held_hit[sym]
+            _px, atr_v = float(df["Close"].iloc[-1]), _compute_atr_value(df, 14)
+            if atr_v and atr_v > 0:
+                opened += _phold.swing_enter(sys.modules[__name__], conn, sym, tag, _px, _px - k * atr_v, float(atr_v), today, risk_pct, capital) == "released"
+            continue
         is_etf = sym in ETF_SYMBOLS
         fresh = fresh_by_sym[sym]
         for tag, rule, hold, k in _PATTERN_LIVE_CELLS:  # first matching cell wins (listed best-first)
@@ -40221,6 +40598,8 @@ def _restore_strategy_scan_counts(conn):
 
 def _persist_strategy_scan_counts(conn):
     today = ist_now().strftime("%Y-%m-%d")
+    if _strategy_scan_counts_day != today:
+        return  # B-2199: the counters still hold an earlier day (no scan yet today); writing them made every day start with all older days' counts
     for tag, n in list(_strategy_scan_counts.items()):
         conn.execute("INSERT OR REPLACE INTO strategy_scan_counts (day, tag, n) VALUES (?, ?, ?)", (today, tag, n))
     conn.commit()
@@ -40237,14 +40616,17 @@ def _run_swing_scan(conn):
     except Exception as e:
         print(f"[SWING] scan-count restore failed (non-fatal): {e}")
     if not is_nse_trading_day():
+        _remark(None, "swing", "market_closed")
         return  # B-1291: NSE holiday - no new swing entries (exits/SL sync run elsewhere)
     first_pass = not conn.execute("SELECT 1 FROM swing_scan_log WHERE scan_date = ?", (today,)).fetchone()
     if not first_pass and (not _nse_equity_market_open_now() or time.time() - _swing_last_pass_ts < SWING_PASS_INTERVAL_SEC):
         return
     if not _switch_allows_entries(conn):
+        _remark(None, "swing", "all_trading_switch_off")
         return  # ALL TRADING OFF: no new swing entries; scan not consumed, runs after resume
     if _nse_equity_market_open_now() and not _swing_feed_warm():
         print("[SWING] pass deferred: Kotak live feed not warm yet (B-1561)")
+        _remark(None, "swing", "deferred_live_prices_not_ready")
         return  # B-1561: not consumed - the next tick retries once prices are flowing
     if first_pass:
         conn.execute("INSERT INTO swing_scan_log (scan_date) VALUES (?)", (today,))
@@ -40579,7 +40961,7 @@ def _scan_equity_symbol_sync(symbol: str, cfg, scheduler_capital_inr, live_daily
         _record_intraday_strategy_scan(cfg)  # B-423: counter only, no order logic
         _sync_visit_strategy_count(symbol, 1)
         try:
-            result = _timed_call("long_engine", _auto_signal_core,
+            _long_kw = dict(
                 symbol=cfg["symbol"], capital=scheduler_capital_inr,
                 daily_risk_pct=live_daily_risk_pct,
                 risk_per_trade_pct=cfg["risk_pct"],
@@ -40617,6 +40999,7 @@ def _scan_equity_symbol_sync(symbol: str, cfg, scheduler_capital_inr, live_daily
                 # (indices/commodities/US) has no real gate to replicate.
                 require_real_tradability=cfg["symbol"].endswith(".NS"),
             )
+            result = _timed_call("long_engine", _auto_signal_core, **_long_kw)
             _scheduler_last_results[cfg["symbol"]] = {"checked_at_utc": time.time(), **result}
             if result.get("open_position") or str(result.get("action_taken", "")).startswith("exited_"):
                 _scan_only_intraday_cells(cfg["symbol"], "long")  # B-1274 stage 2: entry chain was skipped for a held symbol
@@ -40653,6 +41036,10 @@ def _scan_equity_symbol_sync(symbol: str, cfg, scheduler_capital_inr, live_daily
             except Exception as e:
                 print(f"[real_orders] unexpected error for {cfg['symbol']}: {e}")
 
+            if not str(result.get("action_taken", "")).startswith(("entered_", "exited_")):  # B-2201: held on paper only
+                _phold.intraday(sys.modules[__name__], "buy", cfg["symbol"], lambda: _auto_signal_core(**_long_kw),
+                                lambda: _real_on_thread(_maybe_place_real_entry, cfg["symbol"]))
+
             # RANGE-regime short mirror (2026-09-29, explicit user
             # instruction to implement short selling). Own try/except,
             # same isolation principle as every other block here - a
@@ -40665,7 +41052,7 @@ def _scan_equity_symbol_sync(symbol: str, cfg, scheduler_capital_inr, live_daily
             _record_short_strategy_scans()  # B-423: counter only
             _sync_visit_strategy_count(cfg["symbol"], len(_INTRADAY_SHORT_SCAN_TAGS))
             try:
-                short_result = _timed_call("short_engine", _short_signal_core,
+                _short_kw = dict(
                     symbol=cfg["symbol"], capital=scheduler_capital_inr,
                     daily_risk_pct=live_daily_risk_pct, risk_per_trade_pct=cfg["risk_pct"],
                     stop_pct=cfg["stop_pct"], rr=live_rr,
@@ -40677,6 +41064,7 @@ def _scan_equity_symbol_sync(symbol: str, cfg, scheduler_capital_inr, live_daily
                     max_hold_minutes=live_max_hold_minutes, ma_type=cfg.get("ma_type", "ema"),
                     require_real_tradability=cfg["symbol"].endswith(".NS"),
                 )
+                short_result = _timed_call("short_engine", _short_signal_core, **_short_kw)
                 short_action = short_result.get("action_taken", "")
                 if short_action == "holding_short" or short_action.startswith("exited_short_"):
                     _scan_only_intraday_cells(cfg["symbol"], "short")  # B-1274 stage 2: entry chain was skipped for a held symbol
@@ -40702,6 +41090,9 @@ def _scan_equity_symbol_sync(symbol: str, cfg, scheduler_capital_inr, live_daily
                     # short's resting SL was only ever re-checked on the
                     # 5-min reconcile pass, not this ~30s tick).
                     _real_on_thread(_maybe_sync_real_stop_loss_short, cfg["symbol"])
+                if not short_action.startswith(("entered_", "exited_")):  # B-2201: held on paper only
+                    _phold.intraday(sys.modules[__name__], "short", cfg["symbol"], lambda: _short_signal_core(**_short_kw),
+                                    lambda: _real_on_thread(_maybe_place_real_short_entry, cfg["symbol"]))
             except Exception as e:
                 print(f"[real_short_orders] unexpected error for {cfg['symbol']}: {e}")
 
@@ -40728,6 +41119,7 @@ def _scan_equity_symbol_sync(symbol: str, cfg, scheduler_capital_inr, live_daily
                 print(f"[real_fo_orders] unexpected error for {cfg['symbol']}: {e}")
         except Exception as e:
             _scheduler_last_error = f"{cfg['symbol']}: {e}"
+            _remark_error(None, "buy", "intraday scan", e, cfg["symbol"])
             _scheduler_last_results[cfg["symbol"]] = {
                 "checked_at_utc": time.time(), "symbol": cfg["symbol"],
                 "status": "error", "detail": str(e),
@@ -44075,7 +44467,7 @@ def _strategy_scan_activity_compute(include_unwired: bool = False):
             "win_rate_pct": strat.metrics.win_rate_pct if strat and strat.metrics else None,
             **_sl_fields(tag, registry_name),
             "instrument": _instrument(tag, [c.value for c in strat.categories] if strat else []),
-            "scans_today": _strategy_scan_counts.get(tag, 0),
+            "scans_today": _strategy_scan_counts.get(tag, 0) or _srm.scans_today(tag, now_ist.strftime("%Y-%m-%d")),
             "scans_last_30s": _strategy_scans_in_last_seconds(tag),
             "successful_entries_today": entries_today.get(tag, 0),
             "closed_today": closed_today.get(tag, [0, 0])[1],
@@ -44140,7 +44532,7 @@ def _strategy_scan_activity_compute(include_unwired: bool = False):
             "n_trades": strat.metrics.n_trades if strat and strat.metrics else None,
             "win_rate_pct": strat.metrics.win_rate_pct if strat and strat.metrics else None,
             **_sl_fields(tag, registry_name), "instrument": _instrument(tag, cats),
-            "scans_today": _strategy_scan_counts.get(tag, 0),
+            "scans_today": _strategy_scan_counts.get(tag, 0) or _srm.scans_today(tag, now_ist.strftime("%Y-%m-%d")),
             "scans_last_30s": _strategy_scans_in_last_seconds(tag),
             "blocked_triggers_today": _strategy_blocked_triggers.get(tag, 0) if _strategy_blocked_triggers.get("_day") == now_ist.strftime("%Y-%m-%d") else 0,
             "successful_entries_today": 0, "closed_today": 0, "win_rate_today_pct": None,
@@ -48264,7 +48656,7 @@ def _queue_open_trigger(conn, engine, symbol, strategy, entry_price, stop_loss, 
         day = n.date()
         if _tick_open_override(n, "nse"):
             pass  # a tick-proven (unlisted) session is today's session
-        elif not (_nse_calendar_trading_day(day) and mins <= close_min):
+        elif not (_nse_calendar_trading_day(day) and mins < close_min):  # B-2204: 15:30 is closed, so the next session
             for _ in range(10):  # otherwise the next calendar session
                 day = day + dt.timedelta(days=1)
                 if _nse_calendar_trading_day(day):
@@ -48943,8 +49335,210 @@ def _git_tier_push_loop(sleep=_git_tier_push_wait, rounds=None):
                 _git_tier_push_side_branch(name)
             except Exception as e:  # noqa: BLE001
                 print(f"[table_mirror] git push loop {name} failed (non-fatal): {e}")
+        _remarks_tick()  # B-2200: writes and pushes the strategy remarks (never raises)
         n += 1
         sleep(_GIT_TIER_PUSH_EVERY_SECONDS)
+
+
+# ---- B-2200 strategy remarks: write, git copy (state-sync, one file per day), read ----
+_REMARK_GIT_DIR = "docs/tables/strategy_remarks"
+_REMARK_HOLD_FOR_RESTORE_S = 1800  # sums wait in memory this long for the git restore, then are written anyway
+_remark_boot_ts = time.time()
+_remark_push_hash: dict = {}
+_REMARK_ALIASES = {"orb-universal-score": "universal_score", "orb-swing-gap-and-go": "gap_and_go",
+                   RANGE_SHORT_STRATEGY_TAG: "range_short_staged_ladder",
+                   TREND_SHORT_STRATEGY_TAG: "trend_down_momentum_short"}  # the engine counts its scans under this name
+
+
+def _remarks_git_restore() -> bool:
+    """After a wiped disk: the last KEEP_DAYS day files come back from state-sync. Today is merged always (higher count
+    wins), an older day only when the local table has none of it. Raises on a network error (tried again next minute)."""
+    repo = os.environ.get("GITHUB_SYNC_REPO", "harshv0029/tv-paper-bot")
+    today = ist_now().date()
+    n = 0
+    with closing(get_db()) as conn:
+        _srm.ensure(conn)
+        have = {r[0] for r in conn.execute(f"SELECT DISTINCT day FROM {_srm.TABLE}")}
+        for back in range(_srm.KEEP_DAYS + 1):
+            day = (today - dt.timedelta(days=back)).isoformat()
+            if back and day in have:
+                continue
+            r = requests.get(f"https://raw.githubusercontent.com/{repo}/{_TRACKED_UNION_GIT_BRANCH}/{_REMARK_GIT_DIR}/{day}.json",
+                             timeout=6)
+            if r.status_code == 404:
+                continue
+            r.raise_for_status()
+            got = (r.json() or {}).get("rows") or []
+            n += _srm.merge_in(conn, _srm.unpack(got, day) if not back else [{"day": day, "count": 1, **g} for g in got])
+        _srm.seed_scans(conn, today.isoformat())
+    _srm.STATE["restored"] = True
+    if n:
+        print(f"[remarks] B-2200: {n} row(s) restored from git")
+    return True
+
+
+def _remarks_git_push(day: str) -> bool:
+    """Writes one day's file to state-sync when it changed: the git copy and the local rows merged, higher count wins."""
+    token = os.environ.get("GITHUB_SYNC_TOKEN")
+    if not token or not _srm.STATE["restored"]:
+        return False
+    with closing(get_db()) as conn:
+        _srm.ensure(conn)
+        local = [dict(r) for r in conn.execute(f"SELECT * FROM {_srm.TABLE} WHERE day = ? ORDER BY tag, engine, reason", (day,))]
+    digest = hashlib.sha256(json.dumps(local, default=str).encode()).hexdigest()
+    if not local or digest == _remark_push_hash.get(day):
+        return False
+    body = _srm.git_text(day, _redact_account_ids(_srm.pack(_srm.unpack(local, day))))
+    hdr = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
+    url = f"https://api.github.com/repos/{os.environ.get('GITHUB_SYNC_REPO', 'harshv0029/tv-paper-bot')}/contents/{_REMARK_GIT_DIR}/{day}.json"
+    cur = requests.get(url, params={"ref": _TRACKED_UNION_GIT_BRANCH}, headers=hdr, timeout=10)
+    payload = {"message": f"strategy_remarks {day} {len(local)} row(s)", "branch": _TRACKED_UNION_GIT_BRANCH,
+               "content": base64.b64encode(body.encode()).decode()}
+    if cur.status_code == 200:
+        payload["sha"] = cur.json().get("sha")
+    elif cur.status_code != 404:
+        cur.raise_for_status()
+    requests.put(url, headers=hdr, json=payload, timeout=20).raise_for_status()
+    _remark_push_hash[day] = digest
+    _srm.STATE.update(last_push_ts=time.time(), last_push_bytes=len(body))
+    return True
+
+
+def _remarks_tick(now_ts=None) -> None:
+    """Called every 60 s by the git-push thread, never by a scan. Restore once, write every 5 min, push every 30 min."""
+    try:
+        now_ts = time.time() if now_ts is None else now_ts
+        st = _srm.STATE
+        if not st["restored"] and _GIT_TIER_RETRY_IN_LOOP:
+            try:
+                _remarks_git_restore()
+            except Exception as e:  # noqa: BLE001
+                st["last_error"] = f"restore {type(e).__name__}: {str(e)[:100]}"
+                if now_ts - _remark_boot_ts < _REMARK_HOLD_FOR_RESTORE_S:
+                    return
+        if now_ts - (st["last_flush_ts"] or 0) < _srm.FLUSH_EVERY_S:
+            return
+        today = ist_now().date()
+        _srm.flush(get_db, today.isoformat(), (today - dt.timedelta(days=_srm.KEEP_DAYS)).isoformat())
+        if now_ts - (st["last_push_ts"] or 0) >= _srm.GIT_PUSH_EVERY_S:
+            for back in (1, 0):  # yesterday too: its last minutes
+                _remarks_git_push((today - dt.timedelta(days=back)).isoformat())
+    except Exception as e:  # noqa: BLE001
+        _srm.STATE["push_errors"] += 1
+        _srm.STATE["last_error"] = f"tick {type(e).__name__}: {str(e)[:100]}"
+        print(f"[remarks] write or push failed (non-fatal): {e}")
+
+
+_REMARK_WIRED: dict = {"ts": 0.0, "tags": {}}
+
+
+def _remarks_wired_tags() -> dict:
+    """Every strategy that should be looked at, with its engine: share, index, commodity, news and Views 6 to 9."""
+    if _REMARK_WIRED["tags"] and time.time() - _REMARK_WIRED["ts"] < 1800:
+        return _REMARK_WIRED["tags"]
+    out = {}
+    for t, name in list(_STRATEGY_TAG_TO_REGISTRY_NAME.items()):
+        e = _registry_entry(name)  # the wiring condition only (no database read per tag, which took 38 s)
+        if e is not None and e.is_wired():
+            out[t] = _remark_engine(t)
+    out.update({c[0]: "commodity" for c in _MCX_DAILY_CELLS})
+    out.update({t: "news" for t in NEWS_TRADE_TAGS.values()})
+    out.update({v["tag"]: "news" for v in NEWS_VARIANTS})
+    out.update({v["tag"]: "view6" for v in FNO_MOMO_VARIANTS})
+    out.update({t: "index_swing_options" for t in IDXOPT_TAGS})
+    out.update({v["tag"]: "view7" for v in _fml.VARIANTS})
+    out.update({v["tag"]: "view8_9" for v in _ffh.VARIANTS})
+    out.update({t: "view8_9" for t in _oiw.RULES})
+    _REMARK_WIRED.update(ts=time.time(), tags=out)
+    return out
+
+
+_REMARK_ENGINE_STOPS = ("paper_table_not_restored", "all_trading_switch_off", "deferred_live_prices_not_ready",
+                        "deferred_other_scan_running", "data_fetch_failed")
+
+
+def _remark_not_scanned_why(tag: str, engine: str, day: str, engine_rows: list, now=None) -> tuple:
+    """(reason, detail) for a wired strategy no engine reported that day."""
+    now = now or ist_now()
+    d = dt.date.fromisoformat(day)
+    commodity = engine == "commodity"
+    if (d.weekday() >= 5 or day in (globals().get("MCX_FULL_HOLIDAYS") or MCX_FULL_HOLIDAYS_2026)) if commodity else not is_nse_trading_day(d):
+        return "market_closed", None
+    if day == now.strftime("%Y-%m-%d") and now.hour * 60 + now.minute < (9 * 60 if commodity else 9 * 60 + 15):
+        return "market_not_open_yet", None
+    if tag in _REMARK_ALIASES:
+        return "not_scanned_old_name", f"the engine counts it as {_REMARK_ALIASES[tag]}"
+    if tag in {c[0] for c in _PATTERN_LIVE_CELLS_FALLBACK} and tag not in {c[0] for c in _PATTERN_LIVE_CELLS}:
+        return "not_scanned_exit_only", "exit only: not in docs/pattern_live_cells.json"
+    stops = [r for r in engine_rows if r["reason"] in _REMARK_ENGINE_STOPS]
+    if stops:
+        top = max(stops, key=lambda r: r["count"])
+        return "not_scanned_" + top["reason"], top.get("detail")
+    return "not_scanned_no_engine_reported_it", None
+
+
+def _strategy_remarks_all(conn, day: str) -> list:
+    """Stored remarks of the day, plus one line for every wired strategy without one: scanned with no signal, or not
+    scanned and why. So no strategy is silent."""
+    rows = _srm.rows(conn, day)
+    scans = {r["tag"]: r["n"] for r in conn.execute("SELECT tag, n FROM strategy_scan_counts WHERE day = ?", (day,))}
+    if day == ist_now().strftime("%Y-%m-%d") and day == _strategy_scan_counts_day:
+        for t, n in list(_strategy_scan_counts.items()):
+            scans[t] = max(scans.get(t, 0), n)
+    by_engine, other = {}, set()
+    for r in rows:
+        if r["tag"] == _srm.ALL:
+            by_engine.setdefault(r["engine"], []).append(r)
+        elif r["reason"] == _srm.SCANNED:
+            scans[r["tag"]] = max(scans.get(r["tag"], 0), r["count"])
+        else:
+            other.add(r["tag"])
+    first = conn.execute(f"SELECT MIN(day) FROM {_srm.TABLE}").fetchone()[0]
+    out = [r for r in rows if r["reason"] != _srm.SCANNED]
+    for tag, eng in _remarks_wired_tags().items():
+        n = scans.get(tag, 0)
+        base = {"day": day, "tag": tag, "engine": eng, "symbols": 0, "first_ts": None, "last_ts": None, "last_symbol": None}
+        if n:
+            if tag not in other:
+                out.append({**base, "reason": "scanned_no_signal", "count": n, "detail": None})
+        elif tag not in other:
+            why, det = (("no_remarks_kept_for_that_day", None) if (not rows and (first is None or day < first))
+                        else _remark_not_scanned_why(tag, eng, day, by_engine.get(eng, [])))
+            out.append({**base, "reason": why, "count": 0, "detail": det})
+    for r in out:
+        r["scans"] = scans.get(r["tag"], 0)
+    return out
+
+
+@app.get("/strategy-remarks")
+def strategy_remarks_endpoint(day: str = "", tag: str = "", reason: str = "", engine: str = "", limit: int = 200):
+    """B-2200: why wired strategies did not trade on a day (default today, IST). tag, reason and engine match any part.
+    Summary = strategies and count per engine and reason. No prices, money figures, order or account ids."""
+    day = day or ist_now().strftime("%Y-%m-%d")
+    try:
+        day = dt.date.fromisoformat(day).isoformat()
+    except ValueError:
+        raise HTTPException(status_code=400, detail="day must be YYYY-MM-DD")
+    with closing(get_db()) as conn:
+        rows = _strategy_remarks_all(conn, day)
+    summary: dict = {}
+    for r in rows:
+        s = summary.setdefault((r["engine"], r["reason"]), {"engine": r["engine"], "reason": r["reason"], "tags": 0, "count": 0})
+        s["tags"] += r["tag"] != _srm.ALL
+        s["count"] += int(r["count"] or 0)
+    hit = [r for r in rows if tag in r["tag"] and reason in r["reason"] and engine in r["engine"]]
+    if not (tag or reason or engine):  # the plain list leaves the "all is normal" lines to the summary
+        hit = [r for r in hit if r["reason"] != "scanned_no_signal"]
+    hit.sort(key=lambda r: (-(r["count"] or 0), r["engine"], r["tag"]))
+    ist = dt.timezone(dt.timedelta(hours=5, minutes=30))
+    lim = max(1, min(int(limit), 5000))
+    out = [{**{k: r[k] for k in ("tag", "engine", "reason", "count", "scans", "symbols", "last_symbol", "detail")},
+            **{k + "_ist": dt.datetime.fromtimestamp(r[k + "_ts"], ist).strftime("%H:%M") if r[k + "_ts"] else None
+               for k in ("first", "last")}} for r in hit[:lim]]
+    return {"day": day, "wired": len(_remarks_wired_tags()), "matched": len(hit), "shown": len(out),
+            "summary": sorted(summary.values(), key=lambda s: (s["engine"], -s["tags"], -s["count"])), "rows": out,
+            "store": {k: _srm.STATE[k] for k in ("restored", "last_flush_rows", "flush_errors", "note_errors", "push_errors",
+                                                 "last_push_bytes", "last_error")}}
 
 
 def _git_tier_push_status() -> dict:
@@ -49109,13 +49703,18 @@ def fo_option_candles_export_endpoint(day: str, underlying: str = "", chunk_from
     lo, hi = fo_candle_journal._day_bounds(day)
     cols = fo_candle_journal.COLUMNS
     with closing(get_db()) as conn:
+        n_local = int(conn.execute("SELECT COUNT(*) FROM fo_option_candles WHERE bucket_start_ts >= ? AND "
+                                   "bucket_start_ts < ?", (lo, hi)).fetchone()[0])
+        size = fo_candle_journal.ROWS_PER_CHUNK
+        # B-2197: a local day is paged like an Upstash day (it can hold 200k+ rows; read whole, that is ~200 MB of dicts)
+        limit = chunk_n * size if chunk_n > 0 else -1
         rows = [dict(r) for r in conn.execute(
-            f"SELECT {','.join(cols)} FROM fo_option_candles WHERE bucket_start_ts >= ? AND bucket_start_ts < ?",
-            (lo, hi)).fetchall()]
+            f"SELECT {','.join(cols)} FROM fo_option_candles WHERE bucket_start_ts >= ? AND bucket_start_ts < ? "
+            "ORDER BY bucket_start_ts, instrument_token LIMIT ? OFFSET ?",
+            (lo, hi, limit, max(0, chunk_from) * size)).fetchall()] if n_local else []
     source, page = "local", {}
-    if rows:
-        if chunk_from > 0:  # B-1899: a local day answers whole on page 0; later pages are empty
-            rows = []
+    if n_local:
+        page = {"chunks_total": -(-n_local // size), "complete": True}
     else:
         if _upstash_offhours_zero():
             return {"day": day, "source": "none", "count": 0, "rows": [],
@@ -54120,6 +54719,7 @@ def _fno_v6_reentry_cooldown_skip(conn, leg_key: str, tag: str, now_ts: float, k
     return True
 
 
+@_remark_leg_tag(1)  # B-2200
 def _fno_v6_real_entry(conn, tag: str, variant: dict, cand: dict, why: str = "", now=None, now_ts=None):
     """Real mirror of one View 6 paper entry (see the block comment). Never raises; returns a status string."""
     try:
@@ -54583,6 +55183,9 @@ FNO_MOMO_SCAN_LOG_KEEP_DAYS = 10  # B-1719: on-disk window; git history keeps ev
 
 def _fno_momo_scan_log(conn, tag: str, day: str, scan: dict) -> None:
     """B-1719: persists one scan (never raises: the log must not stop the paper step)."""
+    _remark(tag, "index_swing_options" if tag in IDXOPT_TAGS else "view6",
+            "paper_opened" if scan.get("entered") else (scan.get("skip") or "no_candidate"),
+            (scan.get("candidate") or {}).get("contract"))  # B-2200
     try:
         cand = scan.get("candidate") or {}
         cand_s = {k: cand.get(k) for k in ("contract", "underlying", "option_type", "lastPrice", "pChange", "rank")
@@ -54644,6 +55247,7 @@ def _fno_momo_tick_hook() -> None:
     try:
         if not _fno_momo_table_ready():  # B-1684 (1): never write before the restore
             _FNO_MOMO_HEALTH["skipped_unhydrated"] += 1
+            _remark(None, "view6", "paper_table_not_restored")
             return
         if not _fno_momo_due():  # B-1684 (2): outside the window only the cheap EOD sweep runs
             with closing(get_db()) as conn:
@@ -54685,8 +55289,10 @@ def _fno_momo_tick_hook() -> None:
                     _tv = time.time()
                     try:
                         _fno_momo_step(conn, snapshot=snap, variant=v, quote=_fno_contract_ltp)
+                        _remark(v["tag"], "view6", _srm.SCANNED if snap.get("ok") else "option_snapshot_failed")
                     except Exception as e:  # noqa: BLE001
                         _FNO_MOMO_HEALTH["last_error"] = f"{v['gate']}: {str(e)[:200]}"
+                        _remark_error(v["tag"], "view6", "paper pass", e)
                         print(f"[FNO_MOMO] paper pass {v['gate']} failed (non-fatal): {str(e)[:200]}")
                     _fno_variant_time_note(v, time.time() - _tv, _gate_s)
             _lap("momo_variants")
@@ -54760,6 +55366,8 @@ def _fno_ml_chains(now_ts: float) -> dict:
 
 def _fno_ml_skip(tag: str, why: str, now_ts: float) -> None:
     _FNO_ML_STATE.setdefault(tag, {}).update(last_skip=why, last_ts=now_ts)
+    _u, _, _rest = str(why).partition(" ")  # B-2200: "NIFTY skipped_x" -> symbol + reason
+    _remark(tag, "view7", _rest if _u.isupper() and _rest else why, _u if _u.isupper() and _rest else None)
 
 
 def _fno_ml_open(conn, var: dict, u: str, legs: list, why: str, now_ts: float, day: str, meta: dict) -> dict:
@@ -54875,6 +55483,7 @@ def _fno_ml_step(conn, now=None, now_ts=None, chains=None, pct=None) -> list:
             straddle[u] = (v, hi, span, rows, atm)
             _fml.hist_add(_FNO_ML_PREM_HIST.setdefault(u, []), now_ts, v)
     for var in _fml.VARIANTS:
+        _remark(var["tag"], "view7", _srm.SCANNED)  # B-2200
         if var["structure"] == "dspread" or var.get("iv") or _fno_ml_open_row(conn, var["tag"]) is not None:
             continue
         tag = var["tag"]
@@ -54987,6 +55596,7 @@ def _fno_ml_tick(conn, snap=None, due=True) -> None:
     try:
         if not _fno_ml_table_ready():
             _FNO_ML_HEALTH["skipped_unhydrated"] += 1
+            _remark(None, "view7", "paper_table_not_restored")
             return
         if not due:
             _fno_ml_eod_sweep(conn)
@@ -54995,6 +55605,7 @@ def _fno_ml_tick(conn, snap=None, due=True) -> None:
         _ivp.view7_enter(sys.modules[__name__], conn, snap)  # B-2078 / B-2079 (never raises)
     except Exception as e:  # noqa: BLE001
         _FNO_ML_HEALTH["last_error"] = str(e)[:200]
+        _remark_error(None, "view7", "paper pass", e)
         print(f"[FNO_ML] paper pass failed (non-fatal): {str(e)[:200]}")
     finally:
         _FNO_ML_HEALTH["pass_done_ts"] = time.time()
@@ -55017,7 +55628,16 @@ FNO_FUT_INTRADAY_EOD_MIN = 15 * 60 + 20
 _FNO_FUT_HEALTH: dict = {"pass_started_ts": None, "pass_done_ts": None, "opened": 0, "closed": 0, "last_error": None,
                          "skipped_unhydrated": 0}
 _FNO_FUT_DECIDED: dict = {}  # source key -> reason (opened / skipped_*), so each paper entry is judged once
-_FNO_FUT_SKIPS: list = []    # recent skip records (never silent), newest last, capped
+class _FnoFutSkips(list):
+    """B-2200: every Views 8/9 skip goes through append, from three modules, so the remark is taken here."""
+    def append(self, rec):
+        list.append(self, rec)
+        _remark(rec.get("strategy") or _FNO_FUT_NOW.get("tag") or f"engine_{rec.get('engine')}", "view8_9",
+                rec.get("reason"), rec.get("symbol"), rec.get("detail"))
+
+
+_FNO_FUT_NOW: dict = {"tag": None}  # strategy of the paper trade being mirrored right now (for the remark only)
+_FNO_FUT_SKIPS: list = _FnoFutSkips()    # recent skip records (never silent), newest last, capped
 
 
 def _fno_fut_table_ready() -> bool:
@@ -55252,7 +55872,10 @@ def _fno_fut_step(conn, now=None, now_ts=None, allow_open: bool = True, snap=Non
                            opx or (float(row["opt_last"]) if row["opt_last"] is not None else None))
             out["closed"] += 1
     in_window = allow_open and FNO_FUT_OPEN_START_MIN <= mins <= FNO_FUT_OPEN_END_MIN
+    for _v in (_ffh.VARIANTS if in_window else ()):
+        _remark(_v["tag"], "view8_9", _srm.SCANNED)  # B-2200
     if in_window and not _fno_fut_git_ready():
+        _remark(None, "view8_9", "paper_table_not_restored")
         _FNO_FUT_HEALTH["waiting_git_restore"] = _FNO_FUT_HEALTH.get("waiting_git_restore", 0) + 1
     elif in_window:
         legs = None
@@ -55265,10 +55888,19 @@ def _fno_fut_step(conn, now=None, now_ts=None, allow_open: bool = True, snap=Non
                 continue
             if legs is None:
                 legs = _fno_fut_legs()
-            out["opened"] += _fno_fut_open(conn, key, src, legs, now, now_ts)
+            _FNO_FUT_NOW["tag"] = src.get("strategy")
+            try:
+                _n_open = _fno_fut_open(conn, key, src, legs, now, now_ts)
+            finally:
+                _FNO_FUT_NOW["tag"] = None
+            out["opened"] += _n_open
+            if _n_open:
+                _remark(src.get("strategy"), "view8_9", "paper_opened", key[1])
         out["opened"] += _ivp.view8_enter(sys.modules[__name__], conn, snap, now, now_ts)  # B-2080 / B-2081
     if _fno_fut_git_ready():  # B-2123: own 09:16-10:30 IST window, so the entry is as near the open as the feed allows
         out["opened"] += _oiw.enter(sys.modules[__name__], conn, now, now_ts)
+        for _t in (_oiw.RULES if 9 * 60 + 16 <= mins <= 10 * 60 + 30 else ()):
+            _remark(_t, "view8_9", _srm.SCANNED)  # B-2200
     conn.commit()
     _FNO_FUT_HEALTH["opened"] += out["opened"]
     return out
@@ -55281,6 +55913,7 @@ def _fno_fut_tick(conn, due: bool = True, snap=None) -> None:
     try:
         if not _fno_fut_table_ready():
             _FNO_FUT_HEALTH["skipped_unhydrated"] += 1
+            _remark(None, "view8_9", "paper_table_not_restored")
             return
         now = ist_now()
         mins = now.hour * 60 + now.minute
@@ -55289,6 +55922,7 @@ def _fno_fut_tick(conn, due: bool = True, snap=None) -> None:
         _fno_fut_step(conn, now=now, allow_open=due, snap=snap)
     except Exception as e:  # noqa: BLE001
         _FNO_FUT_HEALTH["last_error"] = str(e)[:200]
+        _remark_error(None, "view8_9", "paper pass", e)
         print(f"[FNO_FUT] paper pass failed (non-fatal): {str(e)[:200]}")
     finally:
         _FNO_FUT_HEALTH["pass_done_ts"] = time.time()
@@ -55509,7 +56143,9 @@ def _idxopt_step(conn, now=None, now_ts=None, bars_by_sym=None, quote=None, chai
             bars = (bars_by_sym or {}).get(sym) if bars_by_sym is not None else _idxopt_hourly(
                 fetch_ohlc(sym, "60d", "1h"), now)
             if not bars or len(bars["close"]) < 30:
+                _remark(v["tag"], "index_swing_options", "data_missing", sym, "hourly bars")
                 continue
+            _remark(v["tag"], "index_swing_options", _srm.SCANNED, sym)
             bar_end, fired = _idxopt_signal_bar(bars, v["trigger"])
             if not fired or not (0 <= (now - bar_end).total_seconds() <= IDXOPT_FRESH_S):
                 continue
@@ -55571,6 +56207,7 @@ def _idxopt_tick(conn) -> None:
         _IDXOPT_STATE["last_pass_ts"] = time.time()
     except Exception as e:  # noqa: BLE001
         _IDXOPT_STATE["last_error"] = str(e)[:200]
+        _remark_error(None, "index_swing_options", "paper pass", e)
         print(f"[IDXOPT] paper pass failed (non-fatal): {str(e)[:200]}")
 
 

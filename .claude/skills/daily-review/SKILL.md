@@ -97,6 +97,22 @@ before anything else. New points the user adds go to the end of this list.
    (no no-op rows, B-1916).
 4. Daily tables continuous: View 6 / View 7 daily P&L tables show every trading day from day 1 to today (B-1917).
 
+## 2c. Coverage: who traded real money, who never did, and why (user 2026-12-24, required in every 16:00 report)
+User: "Why can't you think like all these while doing :20 scan and day end scan of issues / Keep both - strategy list and symbol list and
+index list - part of 4pm report."
+1. Save five live answers with `scripts/diag.sh <path> <dir>/<name>.log`: `/entry-funnel?rejects=1` funnel, `/paper-swing-open-positions`
+   paper, `/symbol-check-counts-today` scans, `/index-intraday-paper` index, `/mcx-intraday-paper?limit=500` mcx.
+2. `git fetch origin main state-sync`, then `python3 .claude/skills/daily-review/coverage.py --live <dir> --out <dir>/out` (about 10 s).
+3. The report always carries three lists, short in the text and the full CSVs sent with SendUserFile:
+   - Strategies: how many traded, trades / won / lost each, how many are allowed but never traded, grouped by reason.
+   - NIFTY 200 stocks: the same per stock, and the reason for every stock with zero real entries.
+   - Indices and commodities: real contract days, won / lost, allowed rules, paper trades, and the reason if zero.
+4. Compare with the day before (`docs/daily_reviews/`). Investigate, do not only list: any reason that grew, any allowed strategy blocked by
+   a paper-only holding, a paper trade with no real one, a rule or stock with no scan count, and any fall in order attempts by allowed
+   strategies. "Not a miss", "verdict ok" or a green status in the bot's own output is a claim to check, not an answer.
+5. Each cause found gets its own backlog row the same day, with the fix built or the question put to the user. From B-2200 on, read
+   `/strategy-remarks` first for the reasons.
+
 ## 3. Heal (inside the rules only)
 - Allowed: bug fixes with tests on `claude/confident-fermi-mlqbka`, full suite green + `ast.parse`, commit, push;
   dispatching diagnostic / reconcile / audit workflows; backlog + learnings entries.

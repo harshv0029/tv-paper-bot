@@ -200,6 +200,8 @@
 <!-- B-1497 (user 2026-11-06): the symbols the decision tree counts, and the viable strategies the definition counts -->
 <div class="box" id="symListBox" style="margin-top:12px"><h2>Symbols in the decision tree <span class="n mono" id="symListN"></span></h2>
   <div class="mono" id="symList" style="font-size:10.5px;line-height:1.6;word-break:break-word">loading…</div></div>
+<div class="box" id="rmkBox" style="margin-top:12px;overflow-x:auto"><details id="rmkD"><summary style="cursor:pointer"><b>Why strategies did not trade today</b> <span class="n mono" id="rmkN">(open to load)</span></summary>
+  <table class="mono" style="width:100%;border-collapse:collapse;font-size:11.5px;margin-top:6px"><thead><tr style="text-align:left;border-bottom:1px solid #8884"><th>Engine</th><th>Reason</th><th>Strategies</th><th>Times</th></tr></thead><tbody id="rmkB"></tbody></table></details></div>
 <div class="box" id="viaListBox" style="margin-top:12px"><h2>Viable strategies (active definition) <span class="n mono" id="viaListN"></span></h2>
   <div class="mono" id="viaList" style="font-size:10.5px;line-height:1.6;word-break:break-word">loading…</div></div>
 
@@ -984,6 +986,20 @@
     } catch (e) { $("viaList").innerHTML = `<span class="down">could not read /viable-strategy-names (${esc(e.message)})</span>`; }
   }
   pollViaNames(); setInterval(pollViaNames, 60000);
+/* B-2200: loaded only when opened, never on page load */
+(() => {
+  const d = document.getElementById("rmkD"), n = document.getElementById("rmkN"), b = document.getElementById("rmkB");
+  const e = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  if (d) d.addEventListener("toggle", async () => {
+    if (!d.open) return;
+    n.textContent = "loading…";
+    try {
+      const j = await (await fetch("/strategy-remarks?limit=1", {cache: "no-store"})).json();
+      n.textContent = j.day + " · " + j.wired + " wired";
+      b.innerHTML = j.summary.map(r => `<tr><td>${e(r.engine)}</td><td>${e(r.reason).replace(/_/g, " ")}</td><td>${r.tags || "whole engine"}</td><td>${r.count}</td></tr>`).join("");
+    } catch (x) { n.textContent = "could not load"; }
+  });
+})();
 </script>
 </body>
 </html>
