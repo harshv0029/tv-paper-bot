@@ -87,13 +87,13 @@ def run_trade(m, df, k, sig, dates, cost, band=None):
         hit = bc.band_hit(band, df, j, stop0, "long", ep)
         if hit:
             g = (hit[0] - ep) / ep
-            return {"gross": g, "net": g - cost, "held": j - k, "reason": hit[1], "entry_i": k + 1}, j
+            return {"gross": g, "net": g - cost, "held": j - k, "reason": hit[1], "entry_i": k + 1, "exit_i": j, "stop0": stop0}, j
         reason, px = m.brk20_min_rr_exit_reason(df.iloc[:j + 1], fill_day, ep, stop0, "long")
         if reason:
             g = (px - ep) / ep
-            return {"gross": g, "net": g - cost, "held": j - k, "reason": "island_" + reason, "entry_i": k + 1}, j
+            return {"gross": g, "net": g - cost, "held": j - k, "reason": "island_" + reason, "entry_i": k + 1, "exit_i": j, "stop0": stop0}, j
     g = (float(df["Close"].iloc[-1]) - ep) / ep
-    return {"gross": g, "net": g - cost, "held": n - 1 - k, "reason": "data_end_forced_close", "entry_i": k + 1}, n - 1
+    return {"gross": g, "net": g - cost, "held": n - 1 - k, "reason": "data_end_forced_close", "entry_i": k + 1, "exit_i": n - 1, "stop0": stop0}, n - 1
 
 
 def replay_symbol(m, df, tags, cost, split_ts=None, band_cap="off"):

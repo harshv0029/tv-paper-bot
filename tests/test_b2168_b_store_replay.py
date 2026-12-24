@@ -177,3 +177,48 @@ def test_fast_path_equals_the_bots_own_functions(monkeypatch, fam, tf):
         for b_, x in bk.items():
             assert x[:8] == pytest.approx(fast["acc"][key][b_][:8], abs=1e-9), (key, b_)
     assert slow["meta"]["bad_print_trades_dropped"] == fast["meta"]["bad_print_trades_dropped"] > 0
+
+
+def test_halves_are_purged_and_embargoed(monkeypatch):
+    """B-1890 (2): a trade open at the cutoff, or opened less than one hold after it, is in neither half; all of them stay pooled."""
+    fr = {"A.NS": bars(500, 7, "B", .02), "B.NS": bars(500, 8, "B", .02), "^INDIAVIX": bars(500, 9, "B", .02)}
+    slow, fast = (_run(monkeypatch, fr, families="baseline", oos_from="2013-01-01", fast=f)["acc"] for f in (False, True))
+    left = 0
+    for tag, bk in slow.items():
+        n = [bk.get(b, [0])[0] for b in ("all", "is", "oos")]
+        assert n == [fast[tag].get(b, [0])[0] for b in ("all", "is", "oos")]
+        assert n[1] + n[2] < n[0] and n[1] and n[2]
+        left += n[0] - n[1] - n[2]
+    assert left >= 2 * len(slow)
+
+
+def test_b617_flag_rule_equals_the_research_detector_both_ways():
+    import elder_indicators_research as er
+    import elder_patterns_research as ep
+    rng = np.random.default_rng(5)
+    c = 100 * np.exp(np.cumsum(rng.normal(0, 0.012, 4000)))
+    o = c * (1 + rng.normal(0, 0.002, 4000))
+    df = pd.DataFrame({"Open": o, "High": np.maximum(o, c) * 1.002, "Low": np.minimum(o, c) * 0.998, "Close": c, "Volume": 1e6},
+                      index=pd.date_range("2016-01-01", periods=4000, freq="B"))
+    for k in (5, 8):
+        r = U.precompute(df, "1d", "flag_ema", {"k": k})
+        lg, xl = ep.d_flag(er.prep(df), k)
+        sh, xs = ep.d_flag(ep.flip(er.prep(df)), k)
+        want = lg.fillna(False).to_numpy(int) - sh.fillna(False).to_numpy(int)
+        assert (r["sig"] == want).all() and (want == 1).any() and (want == -1).any()
+        assert (r["xl"] == xl.to_numpy(bool)).all() and (r["xs"] == xs.to_numpy(bool)).all()
+        assert not U.precompute(df, "1d", "flag", {"k": k})["xl"].any()
+
+
+def test_b740_ema_dip_rule_equals_the_research_flags():
+    import elder_indicators_research as er
+    import elder_invalidation_research as ei
+    rng = np.random.default_rng(6)
+    c = 100 * np.exp(np.cumsum(rng.normal(0, 0.012, 1500)))
+    df = pd.DataFrame({"Open": c, "High": c * 1.004, "Low": c * 0.996, "Close": c, "Volume": 1e6}, index=pd.date_range("2016-01-01", periods=1500, freq="B"))
+    d = er.prep(df)
+    r, sig, fl = U.precompute(df, "1d", "ema_dip", {}), er.v_ema13(d, 13), ei.flags(d)
+    for name, side, x in (("long", 1, "xl"), ("short", -1, "xs")):
+        rising = np.asarray(fl[name]["macd"], bool)
+        assert ((r["sig"] == side) == (np.asarray(sig[name], bool) & rising)).all() and (r["sig"] == side).any()
+        assert (r[x] == ~rising).all()

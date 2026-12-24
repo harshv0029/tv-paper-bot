@@ -14,14 +14,17 @@ ROWS = {s.name: s for s in sr.REGISTRY if s.source in set(b.SOURCES.values())}
 
 
 def test_rows_match_the_full_table():
-    with gzip.open(b._CELLS, "rt") as f:
-        cells = {r["tag"]: r for r in csv.DictReader(f)}
-    best = json.load(open(b._BEST))["rows"]
-    assert len(cells) > 50000 and len(best) > 800 and {r[0] for r in best} <= cells.keys()
-    assert {r[0] for r in best} == set(ROWS)
-    for r in best:
-        c = cells[r[0]]
-        assert (int(c["n"]), c["pfnet"]) == (r[2], "" if r[3] is None else str(r[3]))
+    names = set()
+    for (best_file, cells_file), least in zip(b.DAYS.values(), ((50000, 800), (5000, 80))):
+        with gzip.open(cells_file, "rt") as f:
+            cells = {r["tag"]: r for r in csv.DictReader(f)}
+        best = json.load(open(best_file))["rows"]
+        assert len(cells) > least[0] and len(best) > least[1] and {r[0] for r in best} <= cells.keys()
+        names |= {r[0] for r in best}
+        for r in best:
+            c = cells[r[0]]
+            assert (int(c["n"]), c["pfnet"]) == (r[2], "" if r[3] is None else str(r[3]))
+    assert names == set(ROWS)
 
 
 def test_the_best_cell_is_not_sold_as_the_rule():
@@ -34,4 +37,4 @@ def test_grammar_and_no_real_entry():
     assert all(GRAMMAR.match(n) for n in ROWS), [n for n in ROWS if not GRAMMAR.match(n)][:3]
     assert not ROWS.keys() & set(main._STRATEGY_TAG_TO_REGISTRY_NAME.values())
     assert all(s.entry_fn is None for s in ROWS.values())
-    assert not any(n.startswith("baseline__") for n in ROWS)
+    assert not any(n.startswith(("baseline__", "control__")) for n in ROWS)

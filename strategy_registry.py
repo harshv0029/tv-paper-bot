@@ -347,6 +347,8 @@ QUALITY_MAX_HOLD_HRS = 75.0
 
 def is_quality_viable(s: "StrategyDef", floor: float = PFNET_LIVE_FLOOR) -> bool:
     m = s.metrics
+    if (s.notes or "").startswith("FORMULA-PRICED"):
+        return False  # B-2194: option premiums worked out from a formula, no real quote; never listed as viable
     if VIABLE_STACK_ACTIVE:
         return bool(m is not None and s.name in VIABLE_OVERRIDES)
     return bool(m is not None and m.pfnet is not None and effective_pfnet(s) > floor  # B-1700: at real cost
@@ -3444,8 +3446,23 @@ def _extend_with_sweeps():
     except Exception:
         pass
     try:
+        import strategy_registry_b1536 as _b1536  # gap rules on the full NSE list (paper only, share_paper.py)
+        REGISTRY.extend(_b1536.build())
+    except Exception:
+        pass
+    try:
+        import strategy_registry_b2194 as _b2194  # option sellers and credit spreads (paper only, share_paper.py)
+        REGISTRY.extend(_b2194.build())
+    except Exception:
+        pass
+    try:
         import strategy_registry_c20261223 as _c1223  # market ideas and spread pairs of 23-Dec-2026 (no real entry)
         REGISTRY.extend(_c1223.build())
+    except Exception:
+        pass
+    try:
+        import strategy_registry_b2186 as _b2186  # stored-data runs of 23-Dec (B-617, B-725, B-740, B-742, B-760, B-1453; not wired)
+        REGISTRY.extend(_b2186.build())
     except Exception:
         pass
 

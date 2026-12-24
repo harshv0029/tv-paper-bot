@@ -34,7 +34,7 @@ def pivots(x, hi=True, k=PIV):
     return out
 
 
-def run(o, h, l, c, a, cost, side, bf, rr):
+def run(o, h, l, c, a, cost, side, bf, rr, where=None):
     """side +1 long (morning star), -1 short (evening star, mirrored by flipping the series)."""
     if side == -1:
         o, h, l, c = 1 / o, 1 / l, 1 / h, 1 / c  # reciprocal mirror keeps ratios; flips highs/lows
@@ -86,6 +86,8 @@ def run(o, h, l, c, a, cost, side, bf, rr):
         if x is None:
             j = end - 1; x = c[j]
         rets.append(x / e - 1 - cost); held.append(j - fill + 1)
+        if where is not None:
+            where.append((i, fill, j, x / e - 1, sl))  # signal bar, entry bar, exit bar, return before cost, first stop
         i = j + 1
     return rets, held
 

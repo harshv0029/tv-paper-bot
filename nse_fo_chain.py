@@ -393,8 +393,17 @@ def select_nse_future(underlying: str):
     return {
         "underlying": underlying, "kotak_trading_symbol": row["pTrdSymbol"],
         "instrument_token": str(row["pSymbol"]), "exchange_segment": _UNDERLYING_TO_SEGMENT[underlying.upper()],
-        "lot_size": int(row["lLotSize"]), "expiry": exp.strftime("%Y-%m-%d"), "dte": dte,
+        "lot_size": int(row["lLotSize"]), "expiry": exp.strftime("%Y-%m-%d"), "dte": dte, "tick_size": _row_tick(row),
     }, None
+
+
+def _row_tick(row):
+    """Price step of a scrip-master row in rupees (dTickSize / 10^lPrecision, as kotak_real_orders._tick_size_for), or None."""
+    try:
+        t = float(row["dTickSize"]) / 10 ** int(row.get("lPrecision") or 2)
+        return t if t > 0 else None
+    except (KeyError, TypeError, ValueError):
+        return None
 
 
 SINGLE_LEG_STRIKE_BAND = 10  # B-1952 (user 2026-12-10): the bought strike is at most 10 strikes away from ATM

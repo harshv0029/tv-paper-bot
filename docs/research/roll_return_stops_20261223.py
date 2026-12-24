@@ -1,5 +1,6 @@
 """B-2151, second step: buy the stock futures with the highest roll return on the first session of each month, with the bot's own stops and
-exits (55 pairs), against buying every stock future that day. usage: python3 docs/research/roll_return_stops_20261223.py fut.pkl out.json"""
+exits (55 pairs), against buying every stock future that day. fut.pkl = futures_series_20261223.build(min_days=30), so newly listed
+futures count as they do live. usage: python3 docs/research/roll_return_stops_20261223.py fut.pkl out.json"""
 import json
 import os
 import pickle

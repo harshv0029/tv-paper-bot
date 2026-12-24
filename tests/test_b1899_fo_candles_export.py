@@ -93,3 +93,20 @@ def test_fetch_script_joins_pages_and_drops_incomplete():
     assert F.fetch_day("d", get=lambda d, s, n: pages.get(s), page=2) is None
     local = {"source": "local", "chunks_total": None, "rows": [9]}
     assert F.fetch_day("d", get=lambda d, s, n: local if s == 0 else None)["count"] == 1
+
+
+def test_local_day_is_paged_b2197(db, monkeypatch):
+    monkeypatch.setattr(fo_candle_journal, "ROWS_PER_CHUNK", 2)
+    lo, _ = fo_candle_journal._day_bounds("2026-12-07")
+    with closing(main.get_db()) as c:
+        for i in range(5):
+            _bar(c, lo + 4 * 3600 + 300 * i)
+    a, b, z = (main.fo_option_candles_export_endpoint("2026-12-07", chunk_from=f, chunk_n=2) for f in (0, 2, 4))
+    assert (a["count"], b["count"], z["count"]) == (4, 1, 0) and a["chunks_total"] == 3 and a["source"] == "local"
+    assert main.fo_option_candles_export_endpoint("2026-12-07")["count"] == 5
+
+
+def test_export_never_commits_b2197():
+    import pathlib
+    y = (pathlib.Path(main.__file__).parent / ".github/workflows/fo-candles-export.yml").read_text()
+    assert "git commit" not in y and "gh release upload market-data-v1" in y

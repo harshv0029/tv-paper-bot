@@ -9,6 +9,12 @@ bar, values at bar t use bars <= t only), so stops and exits are the bot's own m
   consol tri_desc          flat bottom, falling top, close above the last 20 highs: the bot's own main.tri_desc_signal_on_last_bar
                            decides; ema=1 also closes on a close beyond the 13-bar average. Replayed before on 730 days only
                            (42 to 162 trades at 4h); the store gives more years.
+  flag / flag_ema breakout   B-617 (Elder): a pole of 4 ATR in 10 bars, then a drift against it for k bars, then a close beyond the
+                           drift's highest high (scripts/elder_patterns_research.d_flag); short = the same on reciprocal prices.
+                           flag_ema also closes when the close is under a falling 13-bar average
+  ema_dip macd            B-740 (Elder): the 13-bar average rises, the bar dips under it, and the MACD histogram rises; closed as soon as
+                           the histogram stops rising (the entry signal is gone). Short = reciprocal prices.
+  brk20_plain breakout    B-740 control: close beyond the last 20 highs, no rule exit
   dow_swing fail / nonfail1 / nonfail2   B-2122 (Murphy, closes only, swing points = highest / lowest close of n bars each side,
                            known n bars later). Short: fail = a lower high, then a close under the low between the two highs;
                            nonfail1 = a higher high first, then that close; nonfail2 = after nonfail1, wait for a lower high and
@@ -28,6 +34,9 @@ HOLDS = {"chan_alexander": {"1d": (30,)}, "oneil_abnormal": {"1w": (12, 26), "1d
          "oneil_baseonbase": {"1w": (12, 26), "1d": (20, 60)},
          "consol": {"1d": (30,), "4h": (30,), "1h": (30,), "15m": (30,)},
          "dow_swing": {"1w": (12,), "1d": (30,), "4h": (30,), "1h": (40,), "15m": (40,), "5m": (40,), "1m": (60,)},
+         "flag": {"1w": (12,), "1d": (30,), "4h": (30,), "1h": (40,), "15m": (40,), "5m": (40,)},
+         "ema_dip": {"1d": (30,), "4h": (30,), "1h": (40,), "15m": (40,)}, "brk20_plain": {"1d": (30,), "4h": (30,), "1h": (40,)},
+         "flag_ema": {"1w": (12,), "1d": (30,), "4h": (30,), "1h": (40,), "15m": (40,), "5m": (40,)},
          "officer_exit": {"1d": (1, 3, 5, 10, 20)},
          "baseline": {"1w": (12, 26), "1d": (30,)},
          "lunar": {"15m": (25,), "5m": (75,), "1h": (6, 30), "1d": (3, 5)}, **_I.HOLDS}
@@ -36,6 +45,8 @@ PARAMS = {"chan_alexander": ("zigzag", [{"x": 0.1}, {"x": 0.2}, {"x": 0.1, "vix"
           "oneil_baseonbase": ("breakout", [{}]), "lunar": ("full_new", [{}]),
           "consol": ("tri_desc", [{"ema": 1}, {"ema": 0}]),
           "dow_swing": ("closes", [{"kind": k, "n": n} for k in ("fail", "nonfail1", "nonfail2") for n in (3, 5, 10)]),
+          "flag": ("breakout", [{"k": 5}, {"k": 8}]), "flag_ema": ("breakout", [{"k": 5}, {"k": 8}]),
+          "ema_dip": ("macd", [{}]), "brk20_plain": ("breakout", [{}]),
           "officer_exit": ("open_after", [{"role": r, "below50": b, "side": d} for r in ("ceo", "md", "cfo", "auditor")
                                           for b in (0, 1) for d in ("short", "long")]),
           "baseline": ("every_bar", [{"side": "long"}, {"side": "short"}, {"side": "long", "vix": 20}]), **_I.PARAMS}
@@ -135,6 +146,29 @@ def dow_tops(c, n, kind):
     return out
 
 
+def flag(h, lo, c, k, pole_atr=4.0):
+    """True where the bar closes out of a bull flag (short: pass 1/low, 1/high, 1/close). ATR = Wilder, as in the research."""
+    H, L, C = pd.Series(h), pd.Series(lo), pd.Series(c)
+    tr = pd.concat([H - L, (H - C.shift()).abs(), (L - C.shift()).abs()], axis=1).max(axis=1)
+    pole = (C.shift(k) - C.shift(k + 10)) >= pole_atr * tr.ewm(alpha=1 / 14, adjust=False).mean()
+    return np.asarray(pole & (C.shift(1) <= C.shift(k)) & (C > H.shift(1).rolling(k).max()), bool)
+
+
+def ema_dip(h, lo, c, short=False):
+    """(entry, MACD histogram no longer rising). short: h, lo, c are the real prices; the mirror runs on 1/price."""
+    C = pd.Series(1 / c if short else c)
+    H, L, R = pd.Series(h), pd.Series(lo), pd.Series(c)
+    e = R.ewm(span=13, adjust=False).mean()
+    if short:
+        ent = (e < e.shift(1)) & (H >= e) & (R < e * 1.015)
+    else:
+        ent = (e > e.shift(1)) & (L <= e) & (R > e * 0.985)
+    m = C.ewm(span=12, adjust=False).mean() - C.ewm(span=26, adjust=False).mean()
+    hist = m - m.ewm(span=9, adjust=False).mean()
+    up = hist > hist.shift(1)
+    return np.asarray(ent & up, bool), np.asarray(~up, bool)
+
+
 def precompute(df, tf, fam, p, bench=None, vix=None, tri_desc=None, events=None, breadth=None):
     """df: Open/High/Low/Close/Volume, bar times as index. bench / vix: closes aligned to df.index (None = no trades for a
     rule that needs them, never a guess)."""
@@ -154,6 +188,16 @@ def precompute(df, tf, fam, p, bench=None, vix=None, tri_desc=None, events=None,
         sig = up.astype(int) - dn.astype(int)
     elif fam == "dow_swing":
         sig = dow_tops(1 / c, p["n"], p["kind"]).astype(int) - dow_tops(c, p["n"], p["kind"]).astype(int)
+    elif fam == "ema_dip":
+        (up, xl), (dn, xs) = ema_dip(h, lo, c), ema_dip(h, lo, c, short=True)
+        sig = up.astype(int) - dn.astype(int)
+    elif fam == "brk20_plain":
+        sig = (c > pd.Series(h).rolling(20).max().shift(1).to_numpy()).astype(int) - (c < pd.Series(lo).rolling(20).min().shift(1).to_numpy())
+    elif fam in ("flag", "flag_ema"):
+        sig = flag(h, lo, c, p["k"]).astype(int) - flag(1 / lo, 1 / h, 1 / c, p["k"]).astype(int)
+        if fam == "flag_ema":
+            e, i_e = (pd.Series(x).ewm(span=13, adjust=False).mean().to_numpy() for x in (c, 1 / c))
+            xl, xs = (c < e) & (e < np.r_[np.nan, e[:-1]]), (1 / c < i_e) & (i_e < np.r_[np.nan, i_e[:-1]])
     elif fam == "officer_exit":
         opens = pd.DatetimeIndex(df.index) + pd.Timedelta(hours=9, minutes=15)
         for ist, role in events or ():

@@ -76,7 +76,7 @@ def test_gate_is_wired_into_every_equity_entry_engine_and_no_exit_path():
                      ("_maybe_place_real_swing_short_entry", '_news_gate_entry(conn, symbol, "S", "short", strategy)')):
         b = body(fn)
         assert call in b and b.index(call) < b.index("_is_strategy_viable_for_real_money"), fn
-    assert src.count("_news_gate_entry(") == 5  # the definition + the four entry engines; no exit / SL / heal path
+    assert src.count("_news_gate_entry(") == 6  # the definition, the four entry engines, the futures version of a short (B-2193); no exit / SL path
     for fn in ("_maybe_place_real_exit", "_maybe_place_real_short_exit", "_maybe_place_real_swing_exit"):
         assert "_news" not in body(fn), fn  # exits never consult the news; the news pass calls them from outside
 

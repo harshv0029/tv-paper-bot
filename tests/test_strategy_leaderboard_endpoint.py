@@ -100,3 +100,8 @@ def test_swing_leaderboard_is_not_capped_at_five_when_more_qualify():
     result = main.strategy_leaderboard()
     all_swing_viable = [s for s in sr.strategies_by_category(sr.TradeCategory.SWING) if sr.is_quality_viable(s)]
     assert len(result["swing"]) == len(all_swing_viable)
+
+
+def test_formula_priced_sellers_are_never_listed_as_viable_b2194():
+    rows = [s for s in sr.REGISTRY if (s.notes or "").startswith("FORMULA-PRICED")]
+    assert len(rows) > 1000 and not any(sr.is_quality_viable(s) for s in rows)

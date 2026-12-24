@@ -54,7 +54,7 @@ def test_names_follow_the_grammar():
     x = _stock(1400)
     x.o = x.o + 0
     b = {k: getattr(x, k) for k in "ohlc"}
-    b.update(atr=x.atr, bad=np.zeros(x.n, bool), tv=np.full(x.n, 5.0), year=np.full(x.n, 2020), late=np.arange(x.n) > 700, end=np.full(x.n, x.n - 1),
+    b.update(atr=x.atr, bad=np.zeros(x.n, bool), tv=np.full(x.n, 5.0), year=np.full(x.n, 2020), late=np.arange(x.n) > 700, end=np.full(x.n, x.n - 1), start=np.zeros(x.n, int),
              sym=np.zeros(x.n, int), eod=np.zeros(x.n, bool), xl=np.zeros(x.n, bool), xs=np.zeros(x.n, bool))
     b.update({"n" + k: -b[k] for k in "ohlc"})
     sigs = {}
@@ -62,4 +62,4 @@ def test_names_follow_the_grammar():
     acc = I.score_all(b, sigs, "1d", 30, pairs=[(1.0, "fixed"), (2.5, "trail")], say=lambda *a, **k: None)
     assert "gapforce__go_mr__long__1d__atr1d0_exitfixed_fnone_hold30__v1" in acc and len(acc) > 20
     t = acc["gapforce__go_mr__long__1d__atr1d0_exitfixed_fnone_hold30__v1"]
-    assert t["is"][0] + t["oos"][0] == t["all"][0] > 10
+    assert t["is"][0] + t["oos"][0] <= t["all"][0] and t["is"][0] > 5 and t["oos"][0] > 5  # purged at the cutoff (B-1890)

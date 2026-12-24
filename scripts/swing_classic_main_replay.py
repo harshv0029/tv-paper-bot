@@ -103,7 +103,8 @@ def replay_symbol(m, df, family, tag, cost, band_cap="off", symbol=None):
             if band and i > pos["idx"]:
                 strat_stop = m._swing_strategy_stop_level(tag, pos["stop"], pos["atr"], pos["rmc"])
                 hit = bc.resting_stop_exit(band_cap, "long", strat_stop, prevc[i], opens[i], lows[i], highs[i],
-                                             entry_price=pos["ep"])
+                                             entry_price=pos["ep"],
+                                             before=(highs[i - 1], lows[i - 1]))
                 if hit:
                     out.append(_fin(pos, hit[0], i, hit[1], cost))
                     pos = None
@@ -133,7 +134,7 @@ def replay_symbol(m, df, family, tag, cost, band_cap="off", symbol=None):
 
 def _fin(pos, xp, i, reason, cost):
     g = (xp - pos["ep"]) / pos["ep"]
-    return {"gross": g, "net": g - cost, "held": i - pos["idx"], "reason": reason}
+    return {"gross": g, "net": g - cost, "held": i - pos["idx"], "reason": reason, "exit_i": i, "stop0": pos["stop"]}
 
 
 def prepare_oneil(m, frames, fetch=None):

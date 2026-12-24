@@ -1,5 +1,6 @@
 """B-1899: fetch one IST day of 5m option bars from /fo-option-candles-export in pages of PAGE chunks (an Upstash day
-read whole took > 120 s). Writes docs/backtest_data/fo_option_candles/<day>.json.gz only when every page came back.
+read whole took > 120 s). Writes $OUT_DIR/<day>.json.gz only when every page came back;
+the workflow puts it on the market-data-v1 release (B-2197), never in git.
 One retry per page (each attempt makes Render read Upstash again: B-1902 budget). usage: fo_candles_fetch.py <day>"""
 import gzip
 import json
@@ -10,6 +11,7 @@ import urllib.request
 
 BASE = os.environ.get("BOT_URL", "https://tv-paper-bot-gdan.onrender.com")
 AUTH = {"Authorization": "Bearer " + os.environ["KOTAK_NEO_API_TOKEN"]} if os.environ.get("KOTAK_NEO_API_TOKEN") else {}  # B-2108
+OUT_DIR = os.environ.get("OUT_DIR", "docs/backtest_data/fo_option_candles")
 PAGE = int(os.environ.get("PAGE_CHUNKS", "3"))
 
 
@@ -33,7 +35,7 @@ def fetch_day(day, get=_get, page=PAGE):
     out = dict(first)
     rows = list(first.get("rows") or [])
     total = first.get("chunks_total") or 0
-    if first.get("source") == "upstash":
+    if first.get("source") in ("upstash", "local"):  # B-2197: a local day is paged too
         for start in range(page, int(total), page):
             pg = get(day, start, page)
             if not pg or not pg.get("complete", True):
@@ -50,8 +52,8 @@ def main(day):
         return 1
     print(f"{day}: {res['count']} rows from {res.get('source')} ({res.get('chunks_total')} chunks)")
     if res["count"] > 0:
-        os.makedirs("docs/backtest_data/fo_option_candles", exist_ok=True)
-        with gzip.open(f"docs/backtest_data/fo_option_candles/{day}.json.gz", "wt", compresslevel=9) as f:
+        os.makedirs(OUT_DIR, exist_ok=True)
+        with gzip.open(f"{OUT_DIR}/{day}.json.gz", "wt", compresslevel=9) as f:
             json.dump(res, f)
     return 0
 

@@ -33,7 +33,7 @@ def joined(series, split="2024-01-01"):
         x.atr = U.atr14(x.h, x.l, x.c)
         z = np.zeros(x.n, bool)
         for k, v in {**{k: getattr(x, k) for k in "ohlc"}, "atr": x.atr, "bad": g.bad.to_numpy(bool), "tv": np.full(x.n, 99.0), "year": g.date.dt.year,
-                     "late": g.date >= split, "end": np.full(x.n, base + x.n - 1), "sym": np.full(x.n, q), "eod": z, "xl": z, "xs": z}.items():
+                     "late": g.date >= split, "end": np.full(x.n, base + x.n - 1), "start": np.full(x.n, base), "sym": np.full(x.n, q), "eod": z, "xl": z, "xs": z}.items():
             part.setdefault(k, []).append(np.asarray(v))
         base += x.n
         xs.append(x)
