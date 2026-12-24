@@ -278743,5 +278743,21 @@
     "detail": "strategy 'macddiv__line_any__long__1h__atr3_w5__nonovl__v2' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=replay_below_floor paper_qty_forced_1",
     "raw_response": null,
     "strategy": "macddiv__line_any__long__1h__atr3_w5__nonovl__v2"
+  },
+  {
+    "id": 5765,
+    "ts": 1798110314.172131,
+    "day": "2026-12-24",
+    "symbol": "POLYCAB.NS",
+    "kotak_trading_symbol": null,
+    "side": "B",
+    "qty": null,
+    "price_est": null,
+    "notional_inr": null,
+    "status": "skipped_market_closed",
+    "order_id": null,
+    "detail": "paper_qty_forced_1",
+    "raw_response": null,
+    "strategy": "macddiv__hist_any__long__1h__atr3_w5__nonovl__v2"
   }
 ]
