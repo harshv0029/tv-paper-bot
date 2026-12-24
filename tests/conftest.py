@@ -562,3 +562,16 @@ def _b1987_b1983_isolation(monkeypatch):
         kotak_neo.invalidate_session()
     except Exception:
         pass
+
+
+@pytest.fixture(autouse=True)
+def _b2201_kotak_hold(request, monkeypatch):
+    """B-2201: the last look at Kotak before a real order says "nothing held, no order waiting". Tests of the look itself
+    (tests/test_b2201_*.py) use the real one."""
+    if "test_b2201" in request.node.module.__name__:
+        return
+    try:
+        import main
+        monkeypatch.setattr(main, "_kotak_hold_stops_entry", lambda *a, **k: False)
+    except Exception:
+        pass
