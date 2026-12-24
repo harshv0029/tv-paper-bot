@@ -181211,7 +181211,55 @@
    "prev_state": "short 6",
    "new_state": "no position, 6 @ Rs1072.50",
    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 58731,
+   "ts": 1798087198.673386,
+   "symbol": "UNITDSPR.NS",
+   "kotak_trading_symbol": "UNITDSPR-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 6 @ Rs1323.80",
+   "new_state": "cancel resting SL/target, then market SELL to be sent to Kotak",
+   "detail": "reason: intraday paper exit: exited_state_exit"
+  },
+  {
+   "id": 58732,
+   "ts": 1798087204.4278884,
+   "symbol": "UNITDSPR.NS",
+   "kotak_trading_symbol": "UNITDSPR-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261224000049065",
+   "prev_state": "resting",
+   "new_state": "cancelled (position exiting)",
+   "detail": "reason: intraday paper exit: exited_state_exit"
+  },
+  {
+   "id": 58733,
+   "ts": 1798087209.4462287,
+   "symbol": "UNITDSPR.NS",
+   "kotak_trading_symbol": "UNITDSPR-EQ",
+   "leg": "exit",
+   "event": "confirmed",
+   "order_id": "261224000186119",
+   "prev_state": "long 6 @ Rs1323.80",
+   "new_state": "closed, 6 @ Rs1320.00",
+   "detail": "reason: intraday paper exit: exited_state_exit"
+  },
+  {
+   "id": 58734,
+   "ts": 1798087264.7194452,
+   "symbol": "ADANIGREEN.NS",
+   "kotak_trading_symbol": "ADANIGREEN-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band_mr__short__15m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2\", \"opened_at\": 1798085341.6408813, \"day\": \"2026-12-24\", \"entry_price\": 1093.92, \"stop_loss\": null, \"qty\": 6}}"
   }
  ],
- "synced_at_utc": "2026-12-24T04:22:35Z"
+ "synced_at_utc": "2026-12-24T04:41:36Z"
 }
