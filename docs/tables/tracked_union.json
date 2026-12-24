@@ -17,22 +17,6 @@
    "symbol": "ABCAPITAL.NS"
   },
   {
-   "day": "2026-12-24",
-   "entry_order_id": "261224000095333",
-   "entry_price": 1290.7,
-   "first_seen_day": "2026-12-24",
-   "is_short": 1,
-   "kotak_trading_symbol": "ADANIENSOL-EQ",
-   "opened_at": 1798085196.233491,
-   "owner": "short",
-   "qty": 4,
-   "sl_trigger_price": 1333.8,
-   "source": "position",
-   "stop_loss": null,
-   "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2",
-   "symbol": "ADANIENSOL.NS"
-  },
-  {
    "day": "2026-12-22",
    "entry_order_id": "261222000014047",
    "entry_price": 1644.2,
