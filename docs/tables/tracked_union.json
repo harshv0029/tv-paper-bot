@@ -33,6 +33,22 @@
    "symbol": "ICICIGI.NS"
   },
   {
+   "day": "2026-12-24",
+   "entry_order_id": "261224000471671",
+   "entry_price": 19.96,
+   "first_seen_day": "2026-12-24",
+   "is_short": 1,
+   "kotak_trading_symbol": "YESBANK-EQ",
+   "opened_at": 1798096615.522198,
+   "owner": "short",
+   "qty": 266,
+   "sl_trigger_price": 20.21,
+   "source": "position",
+   "stop_loss": null,
+   "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2",
+   "symbol": "YESBANK.NS"
+  },
+  {
    "day": "2026-11-09",
    "entry_order_id": "261109000519865",
    "entry_price": 1207.5,
