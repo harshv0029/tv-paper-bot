@@ -3525,3 +3525,14 @@ silver and crude prices. Entries at any time of the day, not strategy signals, s
 - The first candle price can be a stale quote: buying at it made flat options look profitable (+3%). Use the bar's close and a tick count.
 - Profit-booking / exit takeaway: the 3% stop with a 1% trail lost most per rupee risked in every group. A trail as wide as the option's
   last 10-minute range moved index options from -0.53R to +0.11R. Repeat on real signals before any change.
+
+## 2026-12-24 Daily review: 2,757 daily swing rules could never enter (B-2213)
+- "Scanned, no signal" was wrong: the rules were scanned with a frame whose date they could not read. A rule that never fires in weeks while its
+  backtest fires daily is a fault to look for, not a quiet market. Tests used date-indexed frames; the live fetch returns a row-numbered one.
+- Compare live signal counts with the backtest's rate per rule, and build test frames in the shape the live fetch returns.
+- Day: 5 real trades, +Rs 151 before charges; both winners were 15-minute chan_kalman shorts, exited by signal.
+- Profit-booking / exit takeaway: daily swing exits read the unfinished candle, so an exit can fire on a price the close never confirms.
+
+## 2026-12-24 View 5 news daily learning
+- No real news trade, 530 headlines. VEDL long (buyback) opened on paper only. Record: long 14 closed 14% won, short 4 closed 25% won.
+- Profit-booking / exit takeaway: news entries still lose after costs; nothing here supports loosening the news entry rule.
