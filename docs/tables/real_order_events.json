@@ -181175,7 +181175,43 @@
    "prev_state": "none",
    "new_state": "resting BUY trigger Rs1125.20",
    "detail": "reason: resting buy-stop placed so the open short is protected"
+  },
+  {
+   "id": 58728,
+   "ts": 1798086096.5149224,
+   "symbol": "ADANIGREEN.NS",
+   "kotak_trading_symbol": "ADANIGREEN-EQ",
+   "leg": "short_cover",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "short 6",
+   "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+   "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 58729,
+   "ts": 1798086101.3775299,
+   "symbol": "ADANIGREEN.NS",
+   "kotak_trading_symbol": "ADANIGREEN-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261224000102424",
+   "prev_state": "resting",
+   "new_state": "cancelled (position covering)",
+   "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 58730,
+   "ts": 1798086106.1845837,
+   "symbol": "ADANIGREEN.NS",
+   "kotak_trading_symbol": "ADANIGREEN-EQ",
+   "leg": "short_cover",
+   "event": "confirmed",
+   "order_id": "261224000140748",
+   "prev_state": "short 6",
+   "new_state": "no position, 6 @ Rs1072.50",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-24T04:09:55Z"
+ "synced_at_utc": "2026-12-24T04:22:35Z"
 }
