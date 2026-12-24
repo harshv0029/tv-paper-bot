@@ -16,10 +16,17 @@ endpoint, parse only the needed keys, no long output. Skip entirely if today is 
 4. `/scheduler-status`: last_error, tick age (tick older than 10 min = stalled).
 5. Last 2 h of GitHub Actions: failed deploy-gate, kotak-reconcile, journal-sync runs.
 
+6. Missed trades (user 2026-12-24, every hourly run): `/entry-funnel?rejects=1` plus `/index-intraday-paper` and `/mcx-intraday-paper?limit=500`,
+   then `coverage.py` from the daily-review skill (same three file names; its TODAY and ORDER ATTEMPTS lines are enough). Ask: did an allowed
+   strategy signal and not get a real order, and why? Is a paper-only holding blocking it? Did an engine open paper trades with no real
+   one? Did attempts by allowed strategies fall against earlier days? Is an engine scanning nothing, or are saves refused
+   (`/upstash-usage` paused_for_day)? The bot being healthy does not answer these.
+
 ## 2. Classify
 - RED: unprotected position; scheduler stalled; restart in the last hour in market hours; rss_pct >= 85;
   mirror/Upstash auth alarm; reconcile failing.
 - AMBER: rss_pct 70-85 and rising; repeated watchdog alarms; loop_lag_s > 30; a failed Actions run.
+- AMBER too: an allowed strategy lost a real entry for a cause that is not a money, risk or viability rule, or a check in step 6 has no answer.
 - GREEN: none of the above. Then reply in 1-2 lines plus the footer and stop.
 
 ## 3. Mitigate (inside the rules only)
