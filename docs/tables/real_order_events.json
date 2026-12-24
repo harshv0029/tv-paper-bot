@@ -181379,7 +181379,55 @@
       "prev_state": null,
       "new_state": "no real short row in this app; no order sent",
       "detail": "reason: short paper exit: exited_short_state_exit"
+    },
+    {
+      "id": 58745,
+      "ts": 1798102387.8114123,
+      "symbol": "NATGASMINI:CALL",
+      "kotak_trading_symbol": "NATGASMINI21JAN27330CE",
+      "leg": "fo_entry",
+      "event": "confirmed",
+      "order_id": "261224000647727",
+      "prev_state": null,
+      "new_state": "confirmed",
+      "detail": "reason: call bought on viable setup strategy_tag=order_block__order_block_ng__long__1d__atr4d0_t3r__v1 index signal on NG=F, spot 318.3 | B-1952 strike 330.0 fits budget Rs21763 = 50% of free cash Rs43526 + open legs Rs0, minus open legs; spread 0.4% (bid 13.95 ask 14.0); trailing SL follows"
+    },
+    {
+      "id": 58746,
+      "ts": 1798102392.5075521,
+      "symbol": "NATGASMINI:CALL",
+      "kotak_trading_symbol": "NATGASMINI21JAN27330CE",
+      "leg": "fo_sl",
+      "event": "sl_placed",
+      "order_id": "261224000647989",
+      "prev_state": null,
+      "new_state": "sl_placed",
+      "detail": "reason: initial protective SL right after entry | trailing SL trigger 13.55 (peak 13.95, ltp 13.95)"
+    },
+    {
+      "id": 58747,
+      "ts": 1798102846.8265333,
+      "symbol": "NATGASMINI:CALL",
+      "kotak_trading_symbol": "NATGASMINI21JAN27330CE",
+      "leg": "fo_sl",
+      "event": "sl_modified",
+      "order_id": "261224000647989",
+      "prev_state": null,
+      "new_state": "sl_modified",
+      "detail": "reason: trailing sync | trailing SL trigger 13.95 (peak 14.1, ltp 14.1)"
+    },
+    {
+      "id": 58748,
+      "ts": 1798102872.530091,
+      "symbol": "NATGASMINI:CALL",
+      "kotak_trading_symbol": "NATGASMINI21JAN27330CE",
+      "leg": "fo_exit",
+      "event": "closed_per_kotak",
+      "order_id": null,
+      "prev_state": null,
+      "new_state": "closed_per_kotak",
+      "detail": "reason: Kotak positions show no open qty (trailing SL hit or position closed at Kotak)"
     }
   ],
-  "synced_at_utc": "2026-12-24T08:42:36Z"
+  "synced_at_utc": "2026-12-24T09:36:39Z"
 }

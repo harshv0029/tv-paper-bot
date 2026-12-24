@@ -311398,7 +311398,29 @@
       "taken": 0,
       "reason": "real entry: strategy below PFnet floor",
       "hard_gate": 1
+    },
+    {
+      "id": 28310,
+      "ts": 1798102449.1072185,
+      "day": "2026-12-24",
+      "strategy_tag": "gapfade__common_fade_nb4_si__short__1d__atr0d5_be0d5r__v1",
+      "symbol": "SI=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28311,
+      "ts": 1798102453.6269524,
+      "day": "2026-12-24",
+      "strategy_tag": "stochastic_oversold_reversal__rule_gc__long__1d__atr4d0_t2r__v1",
+      "symbol": "GC=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
     }
   ],
-  "synced_at_utc": "2026-12-24T08:42:29Z"
+  "synced_at_utc": "2026-12-24T09:36:32Z"
 }
