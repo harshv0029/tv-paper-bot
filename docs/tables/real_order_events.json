@@ -181355,7 +181355,19 @@
    "prev_state": "resting",
    "new_state": "filled @ Rs20.21",
    "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=B qty=266"
+  },
+  {
+   "id": 58743,
+   "ts": 1798098629.2647204,
+   "symbol": "YESBANK.NS",
+   "kotak_trading_symbol": "YESBANK-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2\", \"opened_at\": 1798096615.522198, \"day\": \"2026-12-24\", \"entry_price\": 19.96, \"stop_loss\": null, \"qty\": 266}}"
   }
  ],
- "synced_at_utc": "2026-12-24T07:32:29Z"
+ "synced_at_utc": "2026-12-24T07:50:48Z"
 }
