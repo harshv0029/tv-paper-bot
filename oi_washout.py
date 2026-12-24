@@ -18,7 +18,12 @@ fno_oi_b2165_expiry_20261222.py): FIRST close under the lowest low of the previo
 B-2151: third variant, same engine, own open trades. On the first session of a month the 10 stock futures with the highest roll return
 (near contract dear against the next one, per year) are bought on the next trading day. Stop 4 x ATR, no breakeven step, out near the
 close of the 20th trading day (docs/research/roll_return_stops_20261223.py: PFnet 1.26 at 0.35% cost on 604 trades 2021-2026, 0.98 for
-buying every stock future that day)."""
+buying every stock future that day).
+
+B-2218 (B-2022 daily discovery, 24-Dec-2026): fourth and fifth variant, the drift around the monthly expiry. Of the stock futures that lost
+more than 0.5 ATR14 x sqrt(20) in 20 days, the 20 weakest are (a) bought the day after the monthly expiry, (b) sold short four trading days
+before the expiry day. Both: stop 4 x ATR, breakeven at 0.5R, out near the close of the 5th trading day (docs/research/
+expiry_drift_20261224.py: PFnet 2.76 on 1,120 trades and 1.76 on 1,127 at 0.10% cost)."""
 from __future__ import annotations
 
 import datetime as dt
@@ -32,16 +37,21 @@ ENGINE = "oi_washout"
 TAG = "oi_washout_fut__w5_t10__long__1d__atr4d0_be0d5_h10__v1"
 TAG_BRK = "fno_oi_brk__brk55dnoidn5_stk__long__1d__atr1d5_be0d5_h3__v1"
 TAG_ROLL = "rollreturn__highest_mr__long__1d__atr4d0_exitfixed_f1day_hold20_n10_c0d35__v1"
-VARIANTS = tuple({"view": 8, "tag": t, "hedge": None} for t in (TAG, TAG_BRK, TAG_ROLL)) + tuple(
+TAG_EXP_L = "expiry_fut__exp0_weak20__long__1d__atr4d0_be0d5_h5__v1"
+TAG_EXP_S = "expiry_fut__expm5_weak20__short__1d__atr4d0_be0d5_h5__v1"
+VARIANTS = tuple({"view": 8, "tag": t, "hedge": None} for t in (TAG, TAG_BRK, TAG_ROLL, TAG_EXP_L, TAG_EXP_S)) + tuple(
     {"view": r["view"], "tag": t, "hedge": r["hedge"]} for t, r in fut_combos.RULES.items())  # B-2194: Views 8 and 9
 WINDOW, OI_DROP, PX_ATR = 5, 0.10, 0.5
 BRK_DAYS, BRK_OI_DROP = 55, 0.05
 ROLL_TOP, ROLL_MIN_LEFT, ROLL_MAX = 10, 3, 1.0  # stocks bought; days the near contract must have left (more than); yearly return seen as a bad print
 ATR_K, BE_R, HOLD_DAYS = 4.0, 0.5, 10
+WEAK_DAYS, WEAK_ATR, WEAK_TOP, PRE_EXPIRY = 20, 0.5, 20, 5  # B-2218
 # tag -> key of its signals in the list, stop in ATR, trading days held, name of the source strategy, R at which the stop moves to entry
 RULES = {TAG: {"key": "signals", "atr_k": ATR_K, "hold": HOLD_DAYS, "src": "oi_washout_w5_t10", "be": BE_R},
          TAG_BRK: {"key": "breakdowns", "atr_k": 1.5, "hold": 3, "src": "brk55_dn_oidn5", "be": BE_R},
          TAG_ROLL: {"key": "rolls", "atr_k": 4.0, "hold": 20, "src": "roll_return_top10", "be": None},
+         TAG_EXP_L: {"key": "expiry_long", "atr_k": 4.0, "hold": 5, "src": "expiry_weak20_long", "be": BE_R},
+         TAG_EXP_S: {"key": "expiry_short", "atr_k": 4.0, "hold": 5, "src": "expiry_weak20_short", "be": BE_R, "side": -1, "days_to_exp": PRE_EXPIRY},
          **fut_combos.RULES}
 OPEN_FROM_MIN, OPEN_TO_MIN = 9 * 60 + 16, 10 * 60 + 30
 DAY_END_MIN, EXPIRY_MIN = 15 * 60 + 20, 15 * 60 + 15
@@ -82,6 +92,8 @@ def compute(cash, oi, day) -> dict:
         k = x["c"].iloc[-1] / c.iloc[-1]
         row = {"sym": s, "close": round(float(x["c"].iloc[-1]), 4), "atr": round(float(atr * k), 4),
                "oi_chg_pct": round(float(doi * 100), 2), "move_atr": round(float(move), 3)}
+        if len(x) > WEAK_DAYS:  # B-2218
+            row["move20_atr"] = round(float((c.iloc[-1] / c.iloc[-1 - WEAK_DAYS] - 1) / (atr / c.iloc[-1] * math.sqrt(WEAK_DAYS))), 3)
         rows[s] = row
         if abs(doi) < 1.5 and doi < -OI_DROP and move < -PX_ATR:
             fired[s] = row
@@ -109,6 +121,22 @@ def roll_returns(fut, day):
             if abs(v) < ROLL_MAX:
                 out[s] = v
     return dict(sorted(out.items(), key=lambda kv: -kv[1]))
+
+
+def expiry_lists(rows, day, front) -> dict:
+    """B-2218: {"expiry_long": [...], "expiry_short": [...]} for `day`, weakest stock first. front = the nearest monthly expiry on `day`.
+    The short list is made 5 to 7 weekdays before the expiry (a holiday may lie between); the live side, which knows the exchange
+    calendar, trades it only when exactly 5 trading days are left."""
+    import numpy as np
+    day, front = f"{day:%Y-%m-%d}", f"{front:%Y-%m-%d}"
+    key = ("expiry_long" if day == front else
+           "expiry_short" if PRE_EXPIRY <= np.busday_count(day, front) <= PRE_EXPIRY + 2 else None)
+    weak = sorted((r for r in rows.values() if r.get("move20_atr") is not None and r["move20_atr"] < -WEAK_ATR), key=lambda r: r["move20_atr"])
+    out = {"expiry_long": [], "expiry_short": []}
+    if key:
+        out[key] = [dict(r, front_exp=front, why=f"{r['move20_atr']} ATR in 20 days, weak rank {i}, monthly expiry {front}")
+                    for i, r in enumerate(weak[:WEAK_TOP], 1)]
+    return out
 
 
 # ---------------------------------------------------------------- live side
@@ -153,7 +181,8 @@ def payload(m, now, now_ts):
 def status() -> dict:
     p = _ST["payload"] or {}
     return {"asked_day": _ST["day"], "signal_date": p.get("signal_date"), "signals": len(p.get("signals") or []),
-            "breakdowns": len(p.get("breakdowns") or []), "rolls": len(p.get("rolls") or []), "judged": p.get("judged"), "judged_brk": p.get("judged_brk"), "last_error": None if p else _ST["error"]}
+            "breakdowns": len(p.get("breakdowns") or []), "rolls": len(p.get("rolls") or []),
+            "expiry_long": len(p.get("expiry_long") or []), "expiry_short": len(p.get("expiry_short") or []), "judged": p.get("judged"), "judged_brk": p.get("judged_brk"), "last_error": None if p else _ST["error"]}
 
 
 def _epoch(day: str) -> int:  # 15:30 IST of the signal day
@@ -212,6 +241,9 @@ def _enter(m, conn, now, now_ts, mins) -> int:
                 _note(m, now_ts, u, "skipped_future_not_in_feed" if not fut or lot <= 0 else "skipped_future_no_price")
             continue
         _ST["done"].add(done)
+        if rule.get("days_to_exp") and held_days(m, p["signal_date"], dt.date.fromisoformat(s["front_exp"])) - 1 != rule["days_to_exp"]:
+            _note(m, now_ts, u, "skipped_not_the_entry_day", f"{tag}: expiry {s['front_exp']}")  # B-2218: a holiday week, listed on more than one day
+            continue
         exp = str(fut.get("expiry"))[:10]
         if mins > OPEN_TO_MIN:
             _note(m, now_ts, u, "skipped_too_late_for_open_entry")

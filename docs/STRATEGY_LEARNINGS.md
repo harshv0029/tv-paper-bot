@@ -3536,3 +3536,14 @@ silver and crude prices. Entries at any time of the day, not strategy signals, s
 ## 2026-12-24 View 5 news daily learning
 - No real news trade, 530 headlines. VEDL long (buyback) opened on paper only. Record: long 14 closed 14% won, short 4 closed 25% won.
 - Profit-booking / exit takeaway: news entries still lose after costs; nothing here supports loosening the news entry rule.
+
+## 2026-12-24 B-2022 daily discovery run 5: the drift around the monthly expiry (View 8), 18,700 cells, two wired on paper
+- Data: 277 F&O names, Jan-2021 to Dec-2026, 71 monthly expiries. Entry at the next open, 0.10% futures cost, cash bars as price path.
+- HOLDS: stocks weak over 20 days, bought the day after the expiry and held 5 days: PFnet 3.21 on 3,631 trades, above 2 in every year, 76% of
+  expiries positive, 2.60 without the five best. The same weak stocks bought at any other time: 0.75 to 1.0 a week earlier, 0.9 a week later.
+- HOLDS, weaker: the same kind of stock sold short 4 trading days before the expiry: 2.06, but 2024 lost (0.53) and t is only 2.2.
+- Wired with the 20 weakest a month: long 2.76 (2.35 at 0.35% cost; 2021-23 3.72, 2024-26 2.19), 0.33% a day; short 1.76 (1.51; 1.93 / 1.63), 0.18% a day.
+- FAILS as an idea of its own: rollover above or below its 3-month average. High and low rollover both win after a fall (2.7 and 3.8): the
+  expiry and the fall do the work, not the rollover figure that brokers publish.
+- Caution: all trades of a month start on one day, so there are 70 independent results, not 3,631. Worst month -6.5% a trade.
+- Profit-booking / exit takeaway: the gain comes in days 3 to 5 and is flat after; time exit on day 5 with a wide 4 ATR stop. A 2% trail cuts it to 1.5.

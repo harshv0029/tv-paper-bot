@@ -48,7 +48,8 @@ def build(fno, cash, day=None):
     rolls = [dict(r["rows"][s], roll_pct=round(100 * roll[s], 2), rank=i, since_expiry=since) for i, s in enumerate(top, 1) if s in r["rows"]]
     return {"schema": 1, "tag": W.TAG, "signal_date": f"{day:%Y-%m-%d}", "judged": r["judged"], "missing": r["missing"], "bars_filled": filled,
             "made_utc": f"{dt.datetime.now(dt.timezone.utc):%Y-%m-%dT%H:%M:%SZ}", "signals": sig, "breakdowns": brk, "rolls": rolls,
-            "judged_brk": r["judged_brk"]}
+            "judged_brk": r["judged_brk"],
+            **{k: [dict(x, since_expiry=since) for x in v] for k, v in W.expiry_lists(r["rows"], day, front[day]).items()}}  # B-2218
 
 
 def combos(fno, idx, day=None):
@@ -85,7 +86,8 @@ def main(argv=None):
     total = p["judged"] + len(p["missing"])
     print(f"{p['signal_date']}: {len(p['signals'])} signals {[s['sym'] for s in p['signals']]}; {len(p['breakdowns'])} breakdowns "
           f"{[s['sym'] for s in p['breakdowns']]} ({p['judged_brk']} stocks with 55 days of prices); "
-          f"{len(p['rolls'])} roll-return buys {[s['sym'] for s in p['rolls']]} (first session of a month only); judged {p['judged']} of {total}; "
+          f"{len(p['rolls'])} roll-return buys {[s['sym'] for s in p['rolls']]} (first session of a month only); "
+          f"{len(p['expiry_long'])} expiry buys, {len(p['expiry_short'])} expiry shorts; judged {p['judged']} of {total}; "
           f"missing {p['missing'][:15]}; "
           f"{p['bars_filled']} price bars filled from the exchange file")
     if not total or p["judged"] < MIN_JUDGED * total:
