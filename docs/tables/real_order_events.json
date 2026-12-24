@@ -181403,7 +181403,19 @@
    "prev_state": null,
    "new_state": "sl_placed",
    "detail": "reason: initial protective SL right after entry | trailing SL trigger 13.55 (peak 13.95, ltp 13.95)"
+  },
+  {
+   "id": 58747,
+   "ts": 1798102846.8265333,
+   "symbol": "NATGASMINI:CALL",
+   "kotak_trading_symbol": "NATGASMINI21JAN27330CE",
+   "leg": "fo_sl",
+   "event": "sl_modified",
+   "order_id": "261224000647989",
+   "prev_state": null,
+   "new_state": "sl_modified",
+   "detail": "reason: trailing sync | trailing SL trigger 13.95 (peak 14.1, ltp 14.1)"
   }
  ],
- "synced_at_utc": "2026-12-24T08:55:32Z"
+ "synced_at_utc": "2026-12-24T09:01:12Z"
 }
