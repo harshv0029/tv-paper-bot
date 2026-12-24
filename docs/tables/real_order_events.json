@@ -181115,7 +181115,19 @@
    "prev_state": "no position",
    "new_state": "long 6 @ Rs1323.80",
    "detail": "reason: paper long entry signal from strategy chan_kalman__band__long__5m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2 passed the PFnet gate"
+  },
+  {
+   "id": 58723,
+   "ts": 1798084362.6575334,
+   "symbol": "UNITDSPR.NS",
+   "kotak_trading_symbol": "UNITDSPR-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261224000049065",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs1287.50",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
   }
  ],
- "synced_at_utc": "2026-12-24T03:52:46Z"
+ "synced_at_utc": "2026-12-24T03:53:32Z"
 }
