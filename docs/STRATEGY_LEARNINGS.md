@@ -3515,3 +3515,13 @@ Same method for all: stored candles, next-open entry, the bot's own stops (0.5 t
   cells stay real; the own-stock number is information only.
 - The average gross move per trade was 0.03% with one position per stock: less than one tick of slippage on many names.
 - Profit-booking / exit takeaway: no exit variant tested here (stop 1.5 to 4 ATR) turned the signal profitable after cost; the entry has too small an edge.
+
+## 2026-12-24: option entry checks and the option stop, tested on stored option prices (B-2208, B-2209)
+Data: 5-minute option candles of 9 days (23,669 entries, most from 16-Nov), the 23-Dec minute tape, and 15-minute / 1-hour gas, gold,
+silver and crude prices. Entries at any time of the day, not strategy signals, so these compare rules, not profit.
+- Waiting for movement before a commodity buy: no gain (1,450 daily signals: +0.134% at 09:00, best waiting rule +0.133%).
+- An option that had not moved by its cost: much worse on 23-Dec index prices, not worse on stock options. Not a general filter.
+- Strikes near the price lost less than far ones with today's stop on index and stock options; no difference on modelled commodity options.
+- The first candle price can be a stale quote: buying at it made flat options look profitable (+3%). Use the bar's close and a tick count.
+- Profit-booking / exit takeaway: the 3% stop with a 1% trail lost most per rupee risked in every group. A trail as wide as the option's
+  last 10-minute range moved index options from -0.53R to +0.11R. Repeat on real signals before any change.
