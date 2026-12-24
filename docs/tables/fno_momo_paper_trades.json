@@ -217280,8 +217280,8 @@
    "entry_price": 126.45,
    "peak_price": 126.45,
    "stop_price": 120.1275,
-   "last_price": 120.75,
-   "last_ts": 1798084418.1750083,
+   "last_price": 122.2,
+   "last_ts": 1798084479.3581333,
    "entry_pchange": 16.44,
    "open_reason": "NIFTY ATM +-10 leg (best 1.85% 5-min rise of the passing legs), 141142 contracts, index -0.35% / NIFTY -0.35%, gate fast_v3 on atm10_top5; OI long_buildup, IV 10.79%, delta -0.4855, theta -10.2666/day (8.1% of premium); 5m 1.85% / 15m 1.85% / 1h None%, IV vs index median 10.79%, 5.26 days to expiry, OI change 12038.0 (since 09:16 IST)",
    "close_ts": null,
@@ -217294,7 +217294,7 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 67557.0, \"oi_change\": 12038.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:16 IST\", \"iv_pct\": 10.79, \"delta\": -0.4855, \"gamma\": 0.001211, \"theta_per_day\": -10.2666, \"vega_per_vol_pt\": 12.1682, \"theta_frac\": 0.0812, \"days_to_expiry\": 5.26, \"chg15_pct\": 1.85, \"chg5_pct\": 1.85, \"chg60_pct\": null}, \"index_pct\": -0.35, \"nifty_pct\": -0.35, \"rank\": 22, \"gate\": \"fast_v3\"}",
    "trough_price": 120.75,
-   "price_path": "[[1798084340.4,126.45],[1798084415.1,120.75],[1798084418.2,120.75]]"
+   "price_path": "[[1798084340.4,126.45],[1798084415.1,120.75],[1798084418.2,120.75],[1798084463.8,120.75],[1798084479.4,122.2]]"
   },
   {
    "tag": "fno_atm10top5_momo__fast5m_idxconfirm_delta_ivrel__long_opt__5m__trail5_tgt12_hold30__v1",
@@ -217307,8 +217307,8 @@
    "entry_price": 126.45,
    "peak_price": 126.45,
    "stop_price": 120.1275,
-   "last_price": 120.75,
-   "last_ts": 1798084418.1794622,
+   "last_price": 122.2,
+   "last_ts": 1798084480.1694121,
    "entry_pchange": 16.44,
    "open_reason": "NIFTY ATM +-10 leg (best 1.85% 5-min rise of the passing legs), 141142 contracts, index -0.35% / NIFTY -0.35%, gate fast_v3 on atm10_top5; OI long_buildup, IV 10.79%, delta -0.4855, theta -10.2666/day (8.1% of premium); 5m 1.85% / 15m 1.85% / 1h None%, IV vs index median 10.79%, 5.26 days to expiry, OI change 12038.0 (since 09:16 IST)",
    "close_ts": null,
@@ -217321,7 +217321,7 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 67557.0, \"oi_change\": 12038.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:16 IST\", \"iv_pct\": 10.79, \"delta\": -0.4855, \"gamma\": 0.001211, \"theta_per_day\": -10.2666, \"vega_per_vol_pt\": 12.1681, \"theta_frac\": 0.0812, \"days_to_expiry\": 5.26, \"chg15_pct\": 1.85, \"chg5_pct\": 1.85, \"chg60_pct\": null}, \"index_pct\": -0.35, \"nifty_pct\": -0.35, \"rank\": 22, \"gate\": \"fast_v3\"}",
    "trough_price": 120.75,
-   "price_path": "[[1798084341.7,126.45],[1798084415.1,120.75],[1798084418.2,120.75]]"
+   "price_path": "[[1798084341.7,126.45],[1798084415.1,120.75],[1798084418.2,120.75],[1798084463.8,120.75],[1798084480.2,122.2]]"
   },
   {
    "tag": "fno_atm10top5_momo__fast5m_idxconfirm_delta_ivrel_lev40__long_opt__5m__trail2_hold15__v1",
@@ -217361,8 +217361,8 @@
    "entry_price": 126.45,
    "peak_price": 126.45,
    "stop_price": 120.1275,
-   "last_price": 120.75,
-   "last_ts": 1798084418.1827796,
+   "last_price": 122.2,
+   "last_ts": 1798084480.170741,
    "entry_pchange": 16.44,
    "open_reason": "NIFTY ATM +-10 leg (best 1.85% 5-min rise of the passing legs), 141142 contracts, index -0.35% / NIFTY -0.35%, gate fast_v3 on atm10_top5; OI long_buildup, IV 10.79%, delta -0.4855, theta -10.2667/day (8.1% of premium); 5m 1.85% / 15m 1.85% / 1h None%, IV vs index median 10.79%, 5.26 days to expiry, OI change 12038.0 (since 09:16 IST)",
    "close_ts": null,
@@ -217375,7 +217375,7 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 67557.0, \"oi_change\": 12038.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:16 IST\", \"iv_pct\": 10.79, \"delta\": -0.4855, \"gamma\": 0.001211, \"theta_per_day\": -10.2667, \"vega_per_vol_pt\": 12.1681, \"theta_frac\": 0.0812, \"days_to_expiry\": 5.26, \"chg15_pct\": 1.85, \"chg5_pct\": 1.85, \"chg60_pct\": null}, \"index_pct\": -0.35, \"nifty_pct\": -0.35, \"rank\": 22, \"gate\": \"fast_v3\"}",
    "trough_price": 120.75,
-   "price_path": "[[1798084342.6,126.45],[1798084415.1,120.75],[1798084418.2,120.75]]"
+   "price_path": "[[1798084342.6,126.45],[1798084415.1,120.75],[1798084418.2,120.75],[1798084463.8,120.75],[1798084480.2,122.2]]"
   },
   {
    "tag": "fno_atm10top5_momo__fast5m_idxconfirm_delta_ivrel_lev40__long_opt__5m__trail5_tgt12_hold30__v1",
@@ -217388,8 +217388,8 @@
    "entry_price": 126.45,
    "peak_price": 126.45,
    "stop_price": 120.1275,
-   "last_price": 120.75,
-   "last_ts": 1798084418.1845863,
+   "last_price": 122.2,
+   "last_ts": 1798084480.1724374,
    "entry_pchange": 16.44,
    "open_reason": "NIFTY ATM +-10 leg (best 1.85% 5-min rise of the passing legs), 141142 contracts, index -0.35% / NIFTY -0.35%, gate fast_v3 on atm10_top5; OI long_buildup, IV 10.79%, delta -0.4855, theta -10.2667/day (8.1% of premium); 5m 1.85% / 15m 1.85% / 1h None%, IV vs index median 10.79%, 5.26 days to expiry, OI change 12038.0 (since 09:16 IST)",
    "close_ts": null,
@@ -217402,7 +217402,7 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 67557.0, \"oi_change\": 12038.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:16 IST\", \"iv_pct\": 10.79, \"delta\": -0.4855, \"gamma\": 0.001211, \"theta_per_day\": -10.2667, \"vega_per_vol_pt\": 12.1681, \"theta_frac\": 0.0812, \"days_to_expiry\": 5.26, \"chg15_pct\": 1.85, \"chg5_pct\": 1.85, \"chg60_pct\": null}, \"index_pct\": -0.35, \"nifty_pct\": -0.35, \"rank\": 22, \"gate\": \"fast_v3\"}",
    "trough_price": 120.75,
-   "price_path": "[[1798084342.9,126.45],[1798084415.1,120.75],[1798084418.2,120.75]]"
+   "price_path": "[[1798084342.9,126.45],[1798084415.1,120.75],[1798084418.2,120.75],[1798084463.8,120.75],[1798084480.2,122.2]]"
   },
   {
    "tag": "fno_atm10top5_momo__trendday_nobreadth_pullback5m_delta_ivrel__long_opt__5m__trail2_hold15__v1",
@@ -217577,8 +217577,8 @@
    "entry_price": 157.0,
    "peak_price": 157.0,
    "stop_price": 138.16,
-   "last_price": 148.05,
-   "last_ts": 1798084418.1875854,
+   "last_price": 145.5,
+   "last_ts": 1798084480.1746795,
    "entry_pchange": -0.1,
    "open_reason": "FINNIFTY ATM +-10 leg (best -0.44% 5-min rise of the passing legs), 39 contracts, index -0.26% / NIFTY -0.35%, gate pullback_v4 on atm10_top5; OI long_unwinding, IV 12.72%, delta -0.4679, theta -13.9607/day (8.9% of premium); 5m -0.44% / 15m -0.44% / 1h None%, IV vs index median 13.65%, 5.26 days to expiry, OI change -1.0 (since 09:16 IST)",
    "close_ts": null,
@@ -217590,8 +217590,8 @@
    "observed_exit_price": null,
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 201.0, \"oi_change\": -1.0, \"oi_build\": \"long_unwinding\", \"oi_change_basis\": \"since 09:16 IST\", \"iv_pct\": 12.72, \"delta\": -0.4679, \"gamma\": 0.00092, \"theta_per_day\": -13.9607, \"vega_per_vol_pt\": 13.5057, \"theta_frac\": 0.0889, \"days_to_expiry\": 5.26, \"chg15_pct\": -0.44, \"chg5_pct\": -0.44, \"chg60_pct\": null}, \"index_pct\": -0.26, \"nifty_pct\": -0.35, \"rank\": 16, \"gate\": \"pullback_v4\"}",
-   "trough_price": 148.05,
-   "price_path": "[[1798084343.5,157.0],[1798084416.4,148.05],[1798084418.2,148.05]]"
+   "trough_price": 145.5,
+   "price_path": "[[1798084343.5,157.0],[1798084416.4,148.05],[1798084418.2,148.05],[1798084463.8,148.05],[1798084480.2,145.5]]"
   },
   {
    "tag": "fno_mostactive_momo__trendday_pullback5m_delta_ivrel_alldte__long_opt__5m__trail5_tgt12_hold15__v1",
@@ -217631,8 +217631,8 @@
    "entry_price": 157.0,
    "peak_price": 157.0,
    "stop_price": 138.16,
-   "last_price": 148.05,
-   "last_ts": 1798084418.1910074,
+   "last_price": 145.5,
+   "last_ts": 1798084480.408619,
    "entry_pchange": -0.1,
    "open_reason": "FINNIFTY ATM +-10 leg (best -0.44% 5-min rise of the passing legs), 39 contracts, index -0.26% / NIFTY -0.35%, gate pullback_v4 on atm10_top5; OI long_unwinding, IV 12.72%, delta -0.4679, theta -13.9607/day (8.9% of premium); 5m -0.44% / 15m -0.44% / 1h None%, IV vs index median 13.65%, 5.26 days to expiry, OI change -1.0 (since 09:16 IST)",
    "close_ts": null,
@@ -217644,8 +217644,8 @@
    "observed_exit_price": null,
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 201.0, \"oi_change\": -1.0, \"oi_build\": \"long_unwinding\", \"oi_change_basis\": \"since 09:16 IST\", \"iv_pct\": 12.72, \"delta\": -0.4679, \"gamma\": 0.00092, \"theta_per_day\": -13.9607, \"vega_per_vol_pt\": 13.5057, \"theta_frac\": 0.0889, \"days_to_expiry\": 5.26, \"chg15_pct\": -0.44, \"chg5_pct\": -0.44, \"chg60_pct\": null}, \"index_pct\": -0.26, \"nifty_pct\": -0.35, \"rank\": 16, \"gate\": \"pullback_v4\"}",
-   "trough_price": 148.05,
-   "price_path": "[[1798084343.5,157.0],[1798084416.4,148.05],[1798084418.2,148.05]]"
+   "trough_price": 145.5,
+   "price_path": "[[1798084343.5,157.0],[1798084416.4,148.05],[1798084418.2,148.05],[1798084463.8,148.05],[1798084480.4,145.5]]"
   },
   {
    "tag": "fno_mostactive_momo__trendday_nobreadth_pullback5m_delta_ivrel_alldte_0930to1430__long_opt__5m__trail12_tgt12_hold15__v1",
@@ -217658,8 +217658,8 @@
    "entry_price": 157.0,
    "peak_price": 157.0,
    "stop_price": 138.16,
-   "last_price": 148.05,
-   "last_ts": 1798084418.1928804,
+   "last_price": 145.5,
+   "last_ts": 1798084480.4097567,
    "entry_pchange": -0.1,
    "open_reason": "FINNIFTY ATM +-10 leg (best -0.44% 5-min rise of the passing legs), 39 contracts, index -0.26% / NIFTY -0.35%, gate pullback_v4 on atm10_top5; OI long_unwinding, IV 12.72%, delta -0.4679, theta -13.9607/day (8.9% of premium); 5m -0.44% / 15m -0.44% / 1h None%, IV vs index median 13.65%, 5.26 days to expiry, OI change -1.0 (since 09:16 IST)",
    "close_ts": null,
@@ -217671,8 +217671,8 @@
    "observed_exit_price": null,
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 201.0, \"oi_change\": -1.0, \"oi_build\": \"long_unwinding\", \"oi_change_basis\": \"since 09:16 IST\", \"iv_pct\": 12.72, \"delta\": -0.4679, \"gamma\": 0.00092, \"theta_per_day\": -13.9607, \"vega_per_vol_pt\": 13.5057, \"theta_frac\": 0.0889, \"days_to_expiry\": 5.26, \"chg15_pct\": -0.44, \"chg5_pct\": -0.44, \"chg60_pct\": null}, \"index_pct\": -0.26, \"nifty_pct\": -0.35, \"rank\": 16, \"gate\": \"pullback_v4\"}",
-   "trough_price": 148.05,
-   "price_path": "[[1798084343.5,157.0],[1798084416.4,148.05],[1798084418.2,148.05]]"
+   "trough_price": 145.5,
+   "price_path": "[[1798084343.5,157.0],[1798084416.4,148.05],[1798084418.2,148.05],[1798084463.8,148.05],[1798084480.4,145.5]]"
   },
   {
    "tag": "fno_mostactive_momo__fast5m_idxconfirm_delta_ivrel__long_opt__5m__trail2_hold15__v1",
@@ -218333,8 +218333,8 @@
    "entry_price": 126.45,
    "peak_price": 126.45,
    "stop_price": 120.1275,
-   "last_price": 120.75,
-   "last_ts": 1798084418.2016215,
+   "last_price": 122.2,
+   "last_ts": 1798084480.4117799,
    "entry_pchange": 16.44,
    "open_reason": "ATM+0 NIFTY (ATM 25450.0) best score 2.4667 of all ATM +-10 legs, 141142 contracts, index -0.35% / NIFTY -0.35%, gate atmchain_v1; OI long_buildup, IV 10.79%, delta -0.4855, theta -10.2672/day (8.1% of premium); 5m 1.85% / 15m 1.85% / 1h None%, IV vs index median 10.79%, 5.26 days to expiry, OI change 12038.0 (since 09:16 IST)",
    "close_ts": null,
@@ -218347,7 +218347,7 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 67557.0, \"oi_change\": 12038.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:16 IST\", \"iv_pct\": 10.79, \"delta\": -0.4855, \"gamma\": 0.001211, \"theta_per_day\": -10.2672, \"vega_per_vol_pt\": 12.1678, \"theta_frac\": 0.0812, \"days_to_expiry\": 5.26, \"chg15_pct\": 1.85, \"chg5_pct\": 1.85, \"score\": 2.4667, \"leverage\": 97.66}, \"index_pct\": -0.35, \"nifty_pct\": -0.35, \"rank\": 0, \"gate\": \"atmchain_v1\"}",
    "trough_price": 120.75,
-   "price_path": "[[1798084364.0,126.45],[1798084416.5,120.75],[1798084418.2,120.75]]"
+   "price_path": "[[1798084364.0,126.45],[1798084416.5,120.75],[1798084418.2,120.75],[1798084463.8,120.75],[1798084480.4,122.2]]"
   },
   {
    "tag": "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_lev40_cmb_niftyonly__long_opt__5m__trail5_hold60__v1",
@@ -218360,8 +218360,8 @@
    "entry_price": 126.45,
    "peak_price": 126.45,
    "stop_price": 120.1275,
-   "last_price": 120.75,
-   "last_ts": 1798084418.202756,
+   "last_price": 122.2,
+   "last_ts": 1798084480.4133923,
    "entry_pchange": 16.44,
    "open_reason": "ATM+0 NIFTY (ATM 25450.0) best score 2.4667 of all ATM +-10 legs, 141142 contracts, index -0.35% / NIFTY -0.35%, gate atmchain_v1; OI long_buildup, IV 10.79%, delta -0.4855, theta -10.2672/day (8.1% of premium); 5m 1.85% / 15m 1.85% / 1h None%, IV vs index median 10.79%, 5.26 days to expiry, OI change 12038.0 (since 09:16 IST)",
    "close_ts": null,
@@ -218374,7 +218374,7 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 67557.0, \"oi_change\": 12038.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:16 IST\", \"iv_pct\": 10.79, \"delta\": -0.4855, \"gamma\": 0.001211, \"theta_per_day\": -10.2672, \"vega_per_vol_pt\": 12.1678, \"theta_frac\": 0.0812, \"days_to_expiry\": 5.26, \"chg15_pct\": 1.85, \"chg5_pct\": 1.85, \"score\": 2.4667, \"leverage\": 97.66}, \"index_pct\": -0.35, \"nifty_pct\": -0.35, \"rank\": 0, \"gate\": \"atmchain_v1\"}",
    "trough_price": 120.75,
-   "price_path": "[[1798084364.0,126.45],[1798084416.5,120.75],[1798084418.2,120.75]]"
+   "price_path": "[[1798084364.0,126.45],[1798084416.5,120.75],[1798084418.2,120.75],[1798084463.8,120.75],[1798084480.4,122.2]]"
   },
   {
    "tag": "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_lev40_cmb_niftyonly__long_opt__5m__trail8_hold60__v1",
@@ -218387,8 +218387,8 @@
    "entry_price": 126.45,
    "peak_price": 126.45,
    "stop_price": 116.334,
-   "last_price": 120.75,
-   "last_ts": 1798084418.20394,
+   "last_price": 122.2,
+   "last_ts": 1798084480.4173317,
    "entry_pchange": 16.44,
    "open_reason": "ATM+0 NIFTY (ATM 25450.0) best score 2.4667 of all ATM +-10 legs, 141142 contracts, index -0.35% / NIFTY -0.35%, gate atmchain_v1; OI long_buildup, IV 10.79%, delta -0.4855, theta -10.2672/day (8.1% of premium); 5m 1.85% / 15m 1.85% / 1h None%, IV vs index median 10.79%, 5.26 days to expiry, OI change 12038.0 (since 09:16 IST)",
    "close_ts": null,
@@ -218401,7 +218401,7 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 67557.0, \"oi_change\": 12038.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:16 IST\", \"iv_pct\": 10.79, \"delta\": -0.4855, \"gamma\": 0.001211, \"theta_per_day\": -10.2672, \"vega_per_vol_pt\": 12.1678, \"theta_frac\": 0.0812, \"days_to_expiry\": 5.26, \"chg15_pct\": 1.85, \"chg5_pct\": 1.85, \"score\": 2.4667, \"leverage\": 97.66}, \"index_pct\": -0.35, \"nifty_pct\": -0.35, \"rank\": 0, \"gate\": \"atmchain_v1\"}",
    "trough_price": 120.75,
-   "price_path": "[[1798084364.1,126.45],[1798084416.5,120.75],[1798084418.2,120.75]]"
+   "price_path": "[[1798084364.1,126.45],[1798084416.5,120.75],[1798084418.2,120.75],[1798084463.8,120.75],[1798084480.4,122.2]]"
   },
   {
    "tag": "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_cmb_all__long_opt__5m__trail3_hold20__v1",
@@ -218657,8 +218657,8 @@
    "entry_price": 126.45,
    "peak_price": 126.45,
    "stop_price": 120.1275,
-   "last_price": 120.75,
-   "last_ts": 1798084418.2053509,
+   "last_price": 122.2,
+   "last_ts": 1798084480.4253588,
    "entry_pchange": 16.44,
    "open_reason": "ATM+0 NIFTY (ATM 25450.0) best score 2.4667 of all ATM +-10 legs, 141142 contracts, index -0.35% / NIFTY -0.35%, gate atmchain_v1; OI long_buildup, IV 10.79%, delta -0.4855, theta -10.2672/day (8.1% of premium); 5m 1.85% / 15m 1.85% / 1h None%, IV vs index median 10.79%, 5.26 days to expiry, OI change 12038.0 (since 09:16 IST)",
    "close_ts": null,
@@ -218671,7 +218671,7 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 67557.0, \"oi_change\": 12038.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:16 IST\", \"iv_pct\": 10.79, \"delta\": -0.4855, \"gamma\": 0.001211, \"theta_per_day\": -10.2672, \"vega_per_vol_pt\": 12.1678, \"theta_frac\": 0.0812, \"days_to_expiry\": 5.26, \"chg15_pct\": 1.85, \"chg5_pct\": 1.85, \"score\": 2.4667, \"leverage\": 97.66}, \"index_pct\": -0.35, \"nifty_pct\": -0.35, \"rank\": 0, \"gate\": \"atmchain_v1\"}",
    "trough_price": 120.75,
-   "price_path": "[[1798084365.5,126.45],[1798084416.6,120.75],[1798084418.2,120.75]]"
+   "price_path": "[[1798084365.5,126.45],[1798084416.6,120.75],[1798084418.2,120.75],[1798084463.8,120.75],[1798084480.4,122.2]]"
   },
   {
    "tag": "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_cmb_niftyonly__long_opt__5m__trail5_hold60__v1",
@@ -218684,8 +218684,8 @@
    "entry_price": 126.45,
    "peak_price": 126.45,
    "stop_price": 120.1275,
-   "last_price": 120.75,
-   "last_ts": 1798084418.206482,
+   "last_price": 122.2,
+   "last_ts": 1798084480.4273803,
    "entry_pchange": 16.44,
    "open_reason": "ATM+0 NIFTY (ATM 25450.0) best score 2.4667 of all ATM +-10 legs, 141142 contracts, index -0.35% / NIFTY -0.35%, gate atmchain_v1; OI long_buildup, IV 10.79%, delta -0.4855, theta -10.2672/day (8.1% of premium); 5m 1.85% / 15m 1.85% / 1h None%, IV vs index median 10.79%, 5.26 days to expiry, OI change 12038.0 (since 09:16 IST)",
    "close_ts": null,
@@ -218698,7 +218698,7 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 67557.0, \"oi_change\": 12038.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:16 IST\", \"iv_pct\": 10.79, \"delta\": -0.4855, \"gamma\": 0.001211, \"theta_per_day\": -10.2672, \"vega_per_vol_pt\": 12.1678, \"theta_frac\": 0.0812, \"days_to_expiry\": 5.26, \"chg15_pct\": 1.85, \"chg5_pct\": 1.85, \"score\": 2.4667, \"leverage\": 97.66}, \"index_pct\": -0.35, \"nifty_pct\": -0.35, \"rank\": 0, \"gate\": \"atmchain_v1\"}",
    "trough_price": 120.75,
-   "price_path": "[[1798084365.5,126.45],[1798084416.6,120.75],[1798084418.2,120.75]]"
+   "price_path": "[[1798084365.5,126.45],[1798084416.6,120.75],[1798084418.2,120.75],[1798084463.8,120.75],[1798084480.4,122.2]]"
   },
   {
    "tag": "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_cmb_niftyonly__long_opt__5m__trail8_hold60__v1",
@@ -218711,8 +218711,8 @@
    "entry_price": 126.45,
    "peak_price": 126.45,
    "stop_price": 116.334,
-   "last_price": 120.75,
-   "last_ts": 1798084418.209668,
+   "last_price": 122.2,
+   "last_ts": 1798084480.4304678,
    "entry_pchange": 16.44,
    "open_reason": "ATM+0 NIFTY (ATM 25450.0) best score 2.4667 of all ATM +-10 legs, 141142 contracts, index -0.35% / NIFTY -0.35%, gate atmchain_v1; OI long_buildup, IV 10.79%, delta -0.4855, theta -10.2672/day (8.1% of premium); 5m 1.85% / 15m 1.85% / 1h None%, IV vs index median 10.79%, 5.26 days to expiry, OI change 12038.0 (since 09:16 IST)",
    "close_ts": null,
@@ -218725,7 +218725,7 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 67557.0, \"oi_change\": 12038.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:16 IST\", \"iv_pct\": 10.79, \"delta\": -0.4855, \"gamma\": 0.001211, \"theta_per_day\": -10.2672, \"vega_per_vol_pt\": 12.1678, \"theta_frac\": 0.0812, \"days_to_expiry\": 5.26, \"chg15_pct\": 1.85, \"chg5_pct\": 1.85, \"score\": 2.4667, \"leverage\": 97.66}, \"index_pct\": -0.35, \"nifty_pct\": -0.35, \"rank\": 0, \"gate\": \"atmchain_v1\"}",
    "trough_price": 120.75,
-   "price_path": "[[1798084365.5,126.45],[1798084416.6,120.75],[1798084418.2,120.75]]"
+   "price_path": "[[1798084365.5,126.45],[1798084416.6,120.75],[1798084418.2,120.75],[1798084463.8,120.75],[1798084480.4,122.2]]"
   },
   {
    "tag": "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_lev40_c3_all__long_opt__5m__trail5_hold90__v1",
@@ -218811,7 +218811,7 @@
   {
    "tag": "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_lev40_c3_all__long_opt__5m__trail10_hold120__v1",
    "day": "2026-12-24",
-   "status": "open",
+   "status": "closed",
    "contract": "SENSEX 82600 PE 24-Dec-2026",
    "underlying": "SENSEX",
    "option_type": "PE",
@@ -218819,21 +218819,21 @@
    "entry_price": 139.3,
    "peak_price": 139.3,
    "stop_price": 125.37,
-   "last_price": 126.35,
-   "last_ts": 1798084418.217216,
+   "last_price": 125.05,
+   "last_ts": 1798084480.4384987,
    "entry_pchange": 29.46,
    "open_reason": "ATM-1 SENSEX (ATM 82700.0) best score 73.5767 of all ATM +-10 legs, 500477 contracts, index -0.27% / NIFTY -0.35%, gate atmchain_v1; OI long_buildup, IV 23.4%, delta -0.3866, theta -378.2226/day (271.5% of premium); 5m 51.0% / 15m 67.73% / 1h None%, IV vs index median 23.52%, 0.26 days to expiry, OI change 34359.0 (since 09:15 IST)",
-   "close_ts": null,
-   "close_price": null,
-   "close_reason": null,
-   "gross_pct": null,
-   "net_pct": null,
-   "stop_at_exit": null,
-   "observed_exit_price": null,
-   "observed_net_pct": null,
+   "close_ts": 1798084480.4384987,
+   "close_price": 125.05,
+   "close_reason": "trailing_sl",
+   "gross_pct": -10.2297,
+   "net_pct": -11.0297,
+   "stop_at_exit": 125.37,
+   "observed_exit_price": 125.05,
+   "observed_net_pct": -11.0297,
    "entry_meta": "{\"metrics\": {\"oi\": 88167.0, \"oi_change\": 34359.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:15 IST\", \"iv_pct\": 23.4, \"delta\": -0.3866, \"gamma\": 0.000748, \"theta_per_day\": -378.2226, \"vega_per_vol_pt\": 8.3703, \"theta_frac\": 2.7152, \"days_to_expiry\": 0.26, \"chg15_pct\": 67.73, \"chg5_pct\": 51.0, \"score\": 73.5767, \"leverage\": 229.63}, \"index_pct\": -0.27, \"nifty_pct\": -0.35, \"rank\": -1, \"gate\": \"atmchain_v1\"}",
-   "trough_price": 126.35,
-   "price_path": "[[1798084365.8,139.3],[1798084416.6,126.35],[1798084418.2,126.35]]"
+   "trough_price": 125.05,
+   "price_path": "[[1798084365.8,139.3],[1798084416.6,126.35],[1798084418.2,126.35],[1798084463.8,126.35],[1798084480.4,125.05]]"
   },
   {
    "tag": "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_lev40_c3_niftyonly__long_opt__5m__trail5_hold90__v1",
@@ -218846,8 +218846,8 @@
    "entry_price": 126.45,
    "peak_price": 126.45,
    "stop_price": 120.1275,
-   "last_price": 120.75,
-   "last_ts": 1798084418.2205138,
+   "last_price": 122.2,
+   "last_ts": 1798084480.8918827,
    "entry_pchange": 16.44,
    "open_reason": "ATM+0 NIFTY (ATM 25450.0) best score 2.4667 of all ATM +-10 legs, 141142 contracts, index -0.35% / NIFTY -0.35%, gate atmchain_v1; OI long_buildup, IV 10.79%, delta -0.4855, theta -10.2672/day (8.1% of premium); 5m 1.85% / 15m 1.85% / 1h None%, IV vs index median 10.79%, 5.26 days to expiry, OI change 12038.0 (since 09:16 IST)",
    "close_ts": null,
@@ -218860,7 +218860,7 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 67557.0, \"oi_change\": 12038.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:16 IST\", \"iv_pct\": 10.79, \"delta\": -0.4855, \"gamma\": 0.001211, \"theta_per_day\": -10.2672, \"vega_per_vol_pt\": 12.1678, \"theta_frac\": 0.0812, \"days_to_expiry\": 5.26, \"chg15_pct\": 1.85, \"chg5_pct\": 1.85, \"score\": 2.4667, \"leverage\": 97.66}, \"index_pct\": -0.35, \"nifty_pct\": -0.35, \"rank\": 0, \"gate\": \"atmchain_v1\"}",
    "trough_price": 120.75,
-   "price_path": "[[1798084365.8,126.45],[1798084416.6,120.75],[1798084418.2,120.75]]"
+   "price_path": "[[1798084365.8,126.45],[1798084416.6,120.75],[1798084418.2,120.75],[1798084463.8,120.75],[1798084480.9,122.2]]"
   },
   {
    "tag": "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_lev40_c3_niftyonly__long_opt__5m__trail8_hold90__v1",
@@ -218873,8 +218873,8 @@
    "entry_price": 126.45,
    "peak_price": 126.45,
    "stop_price": 116.334,
-   "last_price": 120.75,
-   "last_ts": 1798084418.223448,
+   "last_price": 122.2,
+   "last_ts": 1798084480.8933,
    "entry_pchange": 16.44,
    "open_reason": "ATM+0 NIFTY (ATM 25450.0) best score 2.4667 of all ATM +-10 legs, 141142 contracts, index -0.35% / NIFTY -0.35%, gate atmchain_v1; OI long_buildup, IV 10.79%, delta -0.4855, theta -10.2672/day (8.1% of premium); 5m 1.85% / 15m 1.85% / 1h None%, IV vs index median 10.79%, 5.26 days to expiry, OI change 12038.0 (since 09:16 IST)",
    "close_ts": null,
@@ -218887,7 +218887,7 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 67557.0, \"oi_change\": 12038.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:16 IST\", \"iv_pct\": 10.79, \"delta\": -0.4855, \"gamma\": 0.001211, \"theta_per_day\": -10.2672, \"vega_per_vol_pt\": 12.1678, \"theta_frac\": 0.0812, \"days_to_expiry\": 5.26, \"chg15_pct\": 1.85, \"chg5_pct\": 1.85, \"score\": 2.4667, \"leverage\": 97.66}, \"index_pct\": -0.35, \"nifty_pct\": -0.35, \"rank\": 0, \"gate\": \"atmchain_v1\"}",
    "trough_price": 120.75,
-   "price_path": "[[1798084365.8,126.45],[1798084416.6,120.75],[1798084418.2,120.75]]"
+   "price_path": "[[1798084365.8,126.45],[1798084416.6,120.75],[1798084418.2,120.75],[1798084463.8,120.75],[1798084480.9,122.2]]"
   },
   {
    "tag": "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_lev40_c3_niftyonly__long_opt__5m__trail8_hold120__v1",
@@ -218900,8 +218900,8 @@
    "entry_price": 126.45,
    "peak_price": 126.45,
    "stop_price": 116.334,
-   "last_price": 120.75,
-   "last_ts": 1798084418.2265306,
+   "last_price": 122.2,
+   "last_ts": 1798084480.8964403,
    "entry_pchange": 16.44,
    "open_reason": "ATM+0 NIFTY (ATM 25450.0) best score 2.4667 of all ATM +-10 legs, 141142 contracts, index -0.35% / NIFTY -0.35%, gate atmchain_v1; OI long_buildup, IV 10.79%, delta -0.4855, theta -10.2672/day (8.1% of premium); 5m 1.85% / 15m 1.85% / 1h None%, IV vs index median 10.79%, 5.26 days to expiry, OI change 12038.0 (since 09:16 IST)",
    "close_ts": null,
@@ -218914,7 +218914,7 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 67557.0, \"oi_change\": 12038.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:16 IST\", \"iv_pct\": 10.79, \"delta\": -0.4855, \"gamma\": 0.001211, \"theta_per_day\": -10.2672, \"vega_per_vol_pt\": 12.1678, \"theta_frac\": 0.0812, \"days_to_expiry\": 5.26, \"chg15_pct\": 1.85, \"chg5_pct\": 1.85, \"score\": 2.4667, \"leverage\": 97.66}, \"index_pct\": -0.35, \"nifty_pct\": -0.35, \"rank\": 0, \"gate\": \"atmchain_v1\"}",
    "trough_price": 120.75,
-   "price_path": "[[1798084365.9,126.45],[1798084416.6,120.75],[1798084418.2,120.75]]"
+   "price_path": "[[1798084365.9,126.45],[1798084416.6,120.75],[1798084418.2,120.75],[1798084463.8,120.75],[1798084480.9,122.2]]"
   },
   {
    "tag": "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_lev40_c3_niftyonly__long_opt__5m__trail10_hold120__v1",
@@ -218927,8 +218927,8 @@
    "entry_price": 126.45,
    "peak_price": 126.45,
    "stop_price": 113.805,
-   "last_price": 120.75,
-   "last_ts": 1798084418.2306972,
+   "last_price": 122.2,
+   "last_ts": 1798084480.8983324,
    "entry_pchange": 16.44,
    "open_reason": "ATM+0 NIFTY (ATM 25450.0) best score 2.4667 of all ATM +-10 legs, 141142 contracts, index -0.35% / NIFTY -0.35%, gate atmchain_v1; OI long_buildup, IV 10.79%, delta -0.4855, theta -10.2673/day (8.1% of premium); 5m 1.85% / 15m 1.85% / 1h None%, IV vs index median 10.79%, 5.26 days to expiry, OI change 12038.0 (since 09:16 IST)",
    "close_ts": null,
@@ -218941,7 +218941,7 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 67557.0, \"oi_change\": 12038.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:16 IST\", \"iv_pct\": 10.79, \"delta\": -0.4855, \"gamma\": 0.001211, \"theta_per_day\": -10.2673, \"vega_per_vol_pt\": 12.1678, \"theta_frac\": 0.0812, \"days_to_expiry\": 5.26, \"chg15_pct\": 1.85, \"chg5_pct\": 1.85, \"score\": 2.4667, \"leverage\": 97.66}, \"index_pct\": -0.35, \"nifty_pct\": -0.35, \"rank\": 0, \"gate\": \"atmchain_v1\"}",
    "trough_price": 120.75,
-   "price_path": "[[1798084366.1,126.45],[1798084416.6,120.75],[1798084418.2,120.75]]"
+   "price_path": "[[1798084366.1,126.45],[1798084416.6,120.75],[1798084418.2,120.75],[1798084463.8,120.75],[1798084480.9,122.2]]"
   },
   {
    "tag": "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_lev40_c3_dte1__long_opt__5m__trail5_hold90__v1",
@@ -219027,7 +219027,7 @@
   {
    "tag": "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_lev40_c3_dte1__long_opt__5m__trail10_hold120__v1",
    "day": "2026-12-24",
-   "status": "open",
+   "status": "closed",
    "contract": "SENSEX 82600 PE 24-Dec-2026",
    "underlying": "SENSEX",
    "option_type": "PE",
@@ -219035,21 +219035,21 @@
    "entry_price": 139.3,
    "peak_price": 139.3,
    "stop_price": 125.37,
-   "last_price": 126.35,
-   "last_ts": 1798084418.2341552,
+   "last_price": 125.05,
+   "last_ts": 1798084480.9012692,
    "entry_pchange": 29.46,
    "open_reason": "ATM-1 SENSEX (ATM 82700.0) best score 73.5767 of all ATM +-10 legs, 500477 contracts, index -0.27% / NIFTY -0.35%, gate atmchain_v1; OI long_buildup, IV 23.4%, delta -0.3866, theta -378.2422/day (271.5% of premium); 5m 51.0% / 15m 67.73% / 1h None%, IV vs index median 23.52%, 0.26 days to expiry, OI change 34359.0 (since 09:15 IST)",
-   "close_ts": null,
-   "close_price": null,
-   "close_reason": null,
-   "gross_pct": null,
-   "net_pct": null,
-   "stop_at_exit": null,
-   "observed_exit_price": null,
-   "observed_net_pct": null,
+   "close_ts": 1798084480.9012692,
+   "close_price": 125.05,
+   "close_reason": "trailing_sl",
+   "gross_pct": -10.2297,
+   "net_pct": -11.0297,
+   "stop_at_exit": 125.37,
+   "observed_exit_price": 125.05,
+   "observed_net_pct": -11.0297,
    "entry_meta": "{\"metrics\": {\"oi\": 88167.0, \"oi_change\": 34359.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:15 IST\", \"iv_pct\": 23.4, \"delta\": -0.3866, \"gamma\": 0.000748, \"theta_per_day\": -378.2422, \"vega_per_vol_pt\": 8.37, \"theta_frac\": 2.7153, \"days_to_expiry\": 0.26, \"chg15_pct\": 67.73, \"chg5_pct\": 51.0, \"score\": 73.5767, \"leverage\": 229.63}, \"index_pct\": -0.27, \"nifty_pct\": -0.35, \"rank\": -1, \"gate\": \"atmchain_v1\"}",
-   "trough_price": 126.35,
-   "price_path": "[[1798084366.9,139.3],[1798084416.6,126.35],[1798084418.2,126.35]]"
+   "trough_price": 125.05,
+   "price_path": "[[1798084366.9,139.3],[1798084416.6,126.35],[1798084418.2,126.35],[1798084463.8,126.35],[1798084480.9,125.05]]"
   },
   {
    "tag": "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_c3_all__long_opt__5m__trail5_hold90__v1",
@@ -219135,7 +219135,7 @@
   {
    "tag": "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_c3_all__long_opt__5m__trail10_hold120__v1",
    "day": "2026-12-24",
-   "status": "open",
+   "status": "closed",
    "contract": "SENSEX 82600 PE 24-Dec-2026",
    "underlying": "SENSEX",
    "option_type": "PE",
@@ -219143,21 +219143,21 @@
    "entry_price": 139.3,
    "peak_price": 139.3,
    "stop_price": 125.37,
-   "last_price": 126.35,
-   "last_ts": 1798084418.2365994,
+   "last_price": 125.05,
+   "last_ts": 1798084480.9040196,
    "entry_pchange": 29.46,
    "open_reason": "ATM-1 SENSEX (ATM 82700.0) best score 73.5767 of all ATM +-10 legs, 500477 contracts, index -0.27% / NIFTY -0.35%, gate atmchain_v1; OI long_buildup, IV 23.4%, delta -0.3866, theta -378.2497/day (271.5% of premium); 5m 51.0% / 15m 67.73% / 1h None%, IV vs index median 23.52%, 0.26 days to expiry, OI change 34359.0 (since 09:15 IST)",
-   "close_ts": null,
-   "close_price": null,
-   "close_reason": null,
-   "gross_pct": null,
-   "net_pct": null,
-   "stop_at_exit": null,
-   "observed_exit_price": null,
-   "observed_net_pct": null,
+   "close_ts": 1798084480.9040196,
+   "close_price": 125.05,
+   "close_reason": "trailing_sl",
+   "gross_pct": -10.2297,
+   "net_pct": -11.0297,
+   "stop_at_exit": 125.37,
+   "observed_exit_price": 125.05,
+   "observed_net_pct": -11.0297,
    "entry_meta": "{\"metrics\": {\"oi\": 88167.0, \"oi_change\": 34359.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:15 IST\", \"iv_pct\": 23.4, \"delta\": -0.3866, \"gamma\": 0.000748, \"theta_per_day\": -378.2497, \"vega_per_vol_pt\": 8.37, \"theta_frac\": 2.7154, \"days_to_expiry\": 0.26, \"chg15_pct\": 67.73, \"chg5_pct\": 51.0, \"score\": 73.5767, \"leverage\": 229.63}, \"index_pct\": -0.27, \"nifty_pct\": -0.35, \"rank\": -1, \"gate\": \"atmchain_v1\"}",
-   "trough_price": 126.35,
-   "price_path": "[[1798084367.3,139.3],[1798084416.6,126.35],[1798084418.2,126.35]]"
+   "trough_price": 125.05,
+   "price_path": "[[1798084367.3,139.3],[1798084416.6,126.35],[1798084418.2,126.35],[1798084463.8,126.35],[1798084480.9,125.05]]"
   },
   {
    "tag": "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_c3_niftyonly__long_opt__5m__trail5_hold90__v1",
@@ -219170,8 +219170,8 @@
    "entry_price": 126.45,
    "peak_price": 126.45,
    "stop_price": 120.1275,
-   "last_price": 120.75,
-   "last_ts": 1798084418.2377145,
+   "last_price": 122.2,
+   "last_ts": 1798084480.9052014,
    "entry_pchange": 16.44,
    "open_reason": "ATM+0 NIFTY (ATM 25450.0) best score 2.4667 of all ATM +-10 legs, 141142 contracts, index -0.35% / NIFTY -0.35%, gate atmchain_v1; OI long_buildup, IV 10.79%, delta -0.4855, theta -10.2673/day (8.1% of premium); 5m 1.85% / 15m 1.85% / 1h None%, IV vs index median 10.79%, 5.26 days to expiry, OI change 12038.0 (since 09:16 IST)",
    "close_ts": null,
@@ -219184,7 +219184,7 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 67557.0, \"oi_change\": 12038.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:16 IST\", \"iv_pct\": 10.79, \"delta\": -0.4855, \"gamma\": 0.001211, \"theta_per_day\": -10.2673, \"vega_per_vol_pt\": 12.1678, \"theta_frac\": 0.0812, \"days_to_expiry\": 5.26, \"chg15_pct\": 1.85, \"chg5_pct\": 1.85, \"score\": 2.4667, \"leverage\": 97.66}, \"index_pct\": -0.35, \"nifty_pct\": -0.35, \"rank\": 0, \"gate\": \"atmchain_v1\"}",
    "trough_price": 120.75,
-   "price_path": "[[1798084367.4,126.45],[1798084416.6,120.75],[1798084418.2,120.75]]"
+   "price_path": "[[1798084367.4,126.45],[1798084416.6,120.75],[1798084418.2,120.75],[1798084463.8,120.75],[1798084480.9,122.2]]"
   },
   {
    "tag": "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_c3_niftyonly__long_opt__5m__trail8_hold90__v1",
@@ -219197,8 +219197,8 @@
    "entry_price": 126.45,
    "peak_price": 126.45,
    "stop_price": 116.334,
-   "last_price": 120.75,
-   "last_ts": 1798084418.2388813,
+   "last_price": 122.2,
+   "last_ts": 1798084480.906251,
    "entry_pchange": 16.44,
    "open_reason": "ATM+0 NIFTY (ATM 25450.0) best score 2.4667 of all ATM +-10 legs, 141142 contracts, index -0.35% / NIFTY -0.35%, gate atmchain_v1; OI long_buildup, IV 10.79%, delta -0.4855, theta -10.2673/day (8.1% of premium); 5m 1.85% / 15m 1.85% / 1h None%, IV vs index median 10.79%, 5.26 days to expiry, OI change 12038.0 (since 09:16 IST)",
    "close_ts": null,
@@ -219211,7 +219211,7 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 67557.0, \"oi_change\": 12038.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:16 IST\", \"iv_pct\": 10.79, \"delta\": -0.4855, \"gamma\": 0.001211, \"theta_per_day\": -10.2673, \"vega_per_vol_pt\": 12.1678, \"theta_frac\": 0.0812, \"days_to_expiry\": 5.26, \"chg15_pct\": 1.85, \"chg5_pct\": 1.85, \"score\": 2.4667, \"leverage\": 97.66}, \"index_pct\": -0.35, \"nifty_pct\": -0.35, \"rank\": 0, \"gate\": \"atmchain_v1\"}",
    "trough_price": 120.75,
-   "price_path": "[[1798084367.4,126.45],[1798084416.6,120.75],[1798084418.2,120.75]]"
+   "price_path": "[[1798084367.4,126.45],[1798084416.6,120.75],[1798084418.2,120.75],[1798084463.8,120.75],[1798084480.9,122.2]]"
   },
   {
    "tag": "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_c3_niftyonly__long_opt__5m__trail8_hold120__v1",
@@ -219224,8 +219224,8 @@
    "entry_price": 126.45,
    "peak_price": 126.45,
    "stop_price": 116.334,
-   "last_price": 120.75,
-   "last_ts": 1798084418.239935,
+   "last_price": 122.2,
+   "last_ts": 1798084480.907375,
    "entry_pchange": 16.44,
    "open_reason": "ATM+0 NIFTY (ATM 25450.0) best score 2.4667 of all ATM +-10 legs, 141142 contracts, index -0.35% / NIFTY -0.35%, gate atmchain_v1; OI long_buildup, IV 10.79%, delta -0.4855, theta -10.2673/day (8.1% of premium); 5m 1.85% / 15m 1.85% / 1h None%, IV vs index median 10.79%, 5.26 days to expiry, OI change 12038.0 (since 09:16 IST)",
    "close_ts": null,
@@ -219238,7 +219238,7 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 67557.0, \"oi_change\": 12038.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:16 IST\", \"iv_pct\": 10.79, \"delta\": -0.4855, \"gamma\": 0.001211, \"theta_per_day\": -10.2673, \"vega_per_vol_pt\": 12.1678, \"theta_frac\": 0.0812, \"days_to_expiry\": 5.26, \"chg15_pct\": 1.85, \"chg5_pct\": 1.85, \"score\": 2.4667, \"leverage\": 97.66}, \"index_pct\": -0.35, \"nifty_pct\": -0.35, \"rank\": 0, \"gate\": \"atmchain_v1\"}",
    "trough_price": 120.75,
-   "price_path": "[[1798084367.4,126.45],[1798084416.6,120.75],[1798084418.2,120.75]]"
+   "price_path": "[[1798084367.4,126.45],[1798084416.6,120.75],[1798084418.2,120.75],[1798084463.8,120.75],[1798084480.9,122.2]]"
   },
   {
    "tag": "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_c3_niftyonly__long_opt__5m__trail10_hold120__v1",
@@ -219251,8 +219251,8 @@
    "entry_price": 126.45,
    "peak_price": 126.45,
    "stop_price": 113.805,
-   "last_price": 120.75,
-   "last_ts": 1798084418.2411976,
+   "last_price": 122.2,
+   "last_ts": 1798084480.9083958,
    "entry_pchange": 16.44,
    "open_reason": "ATM+0 NIFTY (ATM 25450.0) best score 2.4667 of all ATM +-10 legs, 141142 contracts, index -0.35% / NIFTY -0.35%, gate atmchain_v1; OI long_buildup, IV 10.79%, delta -0.4855, theta -10.2673/day (8.1% of premium); 5m 1.85% / 15m 1.85% / 1h None%, IV vs index median 10.79%, 5.26 days to expiry, OI change 12038.0 (since 09:16 IST)",
    "close_ts": null,
@@ -219265,7 +219265,7 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 67557.0, \"oi_change\": 12038.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:16 IST\", \"iv_pct\": 10.79, \"delta\": -0.4855, \"gamma\": 0.001211, \"theta_per_day\": -10.2673, \"vega_per_vol_pt\": 12.1678, \"theta_frac\": 0.0812, \"days_to_expiry\": 5.26, \"chg15_pct\": 1.85, \"chg5_pct\": 1.85, \"score\": 2.4667, \"leverage\": 97.66}, \"index_pct\": -0.35, \"nifty_pct\": -0.35, \"rank\": 0, \"gate\": \"atmchain_v1\"}",
    "trough_price": 120.75,
-   "price_path": "[[1798084367.5,126.45],[1798084416.6,120.75],[1798084418.2,120.75]]"
+   "price_path": "[[1798084367.5,126.45],[1798084416.6,120.75],[1798084418.2,120.75],[1798084463.8,120.75],[1798084480.9,122.2]]"
   },
   {
    "tag": "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_c3_dte1__long_opt__5m__trail5_hold90__v1",
@@ -219351,7 +219351,7 @@
   {
    "tag": "fno_atm10top5_momo__mom5m15m_idxdir_delta_ivatm_c3_dte1__long_opt__5m__trail10_hold120__v1",
    "day": "2026-12-24",
-   "status": "open",
+   "status": "closed",
    "contract": "SENSEX 82600 PE 24-Dec-2026",
    "underlying": "SENSEX",
    "option_type": "PE",
@@ -219359,21 +219359,21 @@
    "entry_price": 139.3,
    "peak_price": 139.3,
    "stop_price": 125.37,
-   "last_price": 126.35,
-   "last_ts": 1798084418.2423427,
+   "last_price": 125.05,
+   "last_ts": 1798084480.9096515,
    "entry_pchange": 29.46,
    "open_reason": "ATM-1 SENSEX (ATM 82700.0) best score 73.5767 of all ATM +-10 legs, 500477 contracts, index -0.27% / NIFTY -0.35%, gate atmchain_v1; OI long_buildup, IV 23.4%, delta -0.3866, theta -378.2546/day (271.5% of premium); 5m 51.0% / 15m 67.73% / 1h None%, IV vs index median 23.52%, 0.26 days to expiry, OI change 34359.0 (since 09:15 IST)",
-   "close_ts": null,
-   "close_price": null,
-   "close_reason": null,
-   "gross_pct": null,
-   "net_pct": null,
-   "stop_at_exit": null,
-   "observed_exit_price": null,
-   "observed_net_pct": null,
+   "close_ts": 1798084480.9096515,
+   "close_price": 125.05,
+   "close_reason": "trailing_sl",
+   "gross_pct": -10.2297,
+   "net_pct": -11.0297,
+   "stop_at_exit": 125.37,
+   "observed_exit_price": 125.05,
+   "observed_net_pct": -11.0297,
    "entry_meta": "{\"metrics\": {\"oi\": 88167.0, \"oi_change\": 34359.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:15 IST\", \"iv_pct\": 23.4, \"delta\": -0.3866, \"gamma\": 0.000748, \"theta_per_day\": -378.2546, \"vega_per_vol_pt\": 8.3699, \"theta_frac\": 2.7154, \"days_to_expiry\": 0.26, \"chg15_pct\": 67.73, \"chg5_pct\": 51.0, \"score\": 73.5767, \"leverage\": 229.63}, \"index_pct\": -0.27, \"nifty_pct\": -0.35, \"rank\": -1, \"gate\": \"atmchain_v1\"}",
-   "trough_price": 126.35,
-   "price_path": "[[1798084367.6,139.3],[1798084416.6,126.35],[1798084418.2,126.35]]"
+   "trough_price": 125.05,
+   "price_path": "[[1798084367.6,139.3],[1798084416.6,126.35],[1798084418.2,126.35],[1798084463.8,126.35],[1798084480.9,125.05]]"
   },
   {
    "tag": "fno_mostactive_momo__top3_max_gain_c4_niftypost__long_opt__5m__trail3_hold15__v1",
@@ -219413,8 +219413,8 @@
    "entry_price": 153.6,
    "peak_price": 153.6,
    "stop_price": 145.92,
-   "last_price": 148.05,
-   "last_ts": 1798084418.2437844,
+   "last_price": 148.15,
+   "last_ts": 1798084480.9166188,
    "entry_pchange": 17.52,
    "open_reason": "NIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 166624 contracts, index -0.35% / NIFTY -0.35%, gate basic on atm10_top5; OI long_buildup, IV 10.88%, delta -0.5454, theta -10.0257/day (6.5% of premium)",
    "close_ts": null,
@@ -219427,7 +219427,7 @@
    "observed_net_pct": null,
    "entry_meta": "{\"metrics\": {\"oi\": 205054.0, \"oi_change\": 24244.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:16 IST\", \"iv_pct\": 10.88, \"delta\": -0.5454, \"gamma\": 0.001194, \"theta_per_day\": -10.0257, \"vega_per_vol_pt\": 12.0968, \"theta_frac\": 0.0653, \"days_to_expiry\": 5.26}, \"index_pct\": -0.35, \"nifty_pct\": -0.35, \"rank\": 24, \"gate\": \"basic\"}",
    "trough_price": 148.05,
-   "price_path": "[[1798084368.0,153.6],[1798084416.6,148.05],[1798084418.2,148.05]]"
+   "price_path": "[[1798084368.0,153.6],[1798084416.6,148.05],[1798084418.2,148.05],[1798084463.9,148.05],[1798084480.9,148.15]]"
   },
   {
    "tag": "fno_atm10top5_greeks__c5_d20_35_dte4_8_oiany_ivany__long_opt__5m__trail3arm1r_hold15__v1",
@@ -219754,5 +219754,5 @@
    "price_path": "[[1798084368.2,126.45],[1798084416.7,120.75]]"
   }
  ],
- "synced_at_utc": "2026-12-24T03:53:48Z"
+ "synced_at_utc": "2026-12-24T03:55:25Z"
 }
