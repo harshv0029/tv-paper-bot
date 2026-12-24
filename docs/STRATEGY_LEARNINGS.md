@@ -3547,3 +3547,10 @@ silver and crude prices. Entries at any time of the day, not strategy signals, s
   expiry and the fall do the work, not the rollover figure that brokers publish.
 - Caution: all trades of a month start on one day, so there are 70 independent results, not 3,631. Worst month -6.5% a trade.
 - Profit-booking / exit takeaway: the gain comes in days 3 to 5 and is flat after; time exit on day 5 with a wide 4 ATR stop. A 2% trail cuts it to 1.5.
+
+## 2026-12-24 night: the option stop repeated on the bot's own entries (B-2208), corrects the result of the afternoon
+- 530 index option entries (383 of them from 23-Dec): every stop width loses. Today's 3% / 1%: -1.00 R, about -Rs 206 a lot. Trail as wide as the
+  10-minute range: -0.47 R but -Rs 384 a lot. The +0.11 R of the afternoon came from entries at any time of day and does not hold.
+- Lesson: a stop test on random entries says nothing about our trades. Test exits on the entries the strategy really makes.
+- Stock options: 16 entries on one day, no verdict. Commodity options: no stored prices yet.
+- Profit-booking / exit takeaway: a wider stop makes each loss larger in rupees; it cannot rescue entries without an edge. Work on the entries.
