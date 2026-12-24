@@ -104,6 +104,28 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           MARKET_DATA_REPO: ${{ github.repository }}
         run: python scripts/fii_dii_collect.py --publish
+  officer_exits:  # B-2164: dated CEO / MD / CFO / auditor exits for a later test. A release asset, never a commit
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /market_history.py
+            /scripts/market_history_collect.py
+            /scripts/fii_dii_collect.py
+            /scripts/officer_exits_collect.py
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q pandas numpy requests
+      - name: Collect officer exits
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MARKET_DATA_REPO: ${{ github.repository }}
+        run: python scripts/officer_exits_collect.py --publish
   oi_washout:  # B-2123: next day's View 8 paper list, from the day's F&O file and closes. A release asset, never a commit
     needs: collect
     if: always() && !cancelled()  # a failed intraday dataset does not matter here; the script checks its own two datasets

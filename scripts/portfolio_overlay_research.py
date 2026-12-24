@@ -46,6 +46,7 @@ import heapq
 import json
 import os
 import sys
+import zlib
 
 import numpy as np
 import pandas as pd
@@ -208,13 +209,20 @@ def build_corr_inputs(rets_raw):
     return out, cal
 
 
+def entry_order(trades):
+    """Trades by entry time; trades of the same moment in a fixed random order (hash of moment and stock). B-2186: they used to be
+    ordered by exit time, so a full book always took the trades that would be stopped out first: PFnet 0.04 for every capped
+    cell of the v1 rows (runs 38193834873 and 44928192937)."""
+    return sorted(trades, key=lambda t: (t[0], zlib.crc32(f"{t[0]}|{t[8] if len(t) > 8 else (t[5], t[6])}".encode())))
+
+
 def simulate_portfolio(trades, K=10, risk=0.01, cap=0.10, policy=None, regime=None, corr=None):
     """trades sorted by entry time. Returns dict(final_mult, max_dd_pct, taken(list of trades)).
     corr (B-746): {"max": 0.7, "cal": sorted secs, "rets": {sym: aligned list}, "win": 120}; a trade is skipped when
     |corr| with any currently-held symbol (trailing `win` daily bars before entry, no look-ahead) exceeds max."""
     policy = policy or {}
     eq, peak, maxdd = 1.0, 1.0, 0.0
-    heap, openp, taken = [], 0, []
+    heap, openp, taken, money = [], 0, [], []
     closed, paper, eqhist = [], [], [1.0]
     sw = sl = 0
     block_lvl, block_start_eq, block_n = 0, 1.0, 0
@@ -281,10 +289,12 @@ def simulate_portfolio(trades, K=10, risk=0.01, cap=0.10, policy=None, regime=No
         heapq.heappush(heap, (t[1], seq, pnl if take else 0.0, t[2], take, tsym))
         if take:
             openp += 1
+            money.append(pnl)
             held_syms.append(tsym)
             taken.append(t)
     settle(float("inf"))
-    return {"final_mult": round(eq, 3), "max_dd_pct": round(100 * maxdd, 2), "taken": taken}
+    pm = pf_of(money) if money else np.nan  # profit factor in rupees: the only place where a SIZING rule can show up
+    return {"final_mult": round(eq, 3), "max_dd_pct": round(100 * maxdd, 2), "taken": taken, "pfnet_money": round(float(pm), 3) if pm == pm else None}
 
 
 POLICIES = (
@@ -337,13 +347,14 @@ def make_regime_fn(series):
 
     def f(sec):
         o = pd.Timestamp(sec, unit="s").date().toordinal()
-        i = np.searchsorted(keys, o, side="right") - 1
+        i = np.searchsorted(keys, o, side="left") - 1  # the day BEFORE the entry: its close is known at the open (B-2186)
         return days[int(keys[i])] if i >= 0 else False
     return f
 
 
 # ------------------------------------------------------------------ merge stage
-def merge(path, json_out=None, idx_df=None):
+def merge(path, json_out=None, idx_df=None, only=None):
+    """only = 'brk20' / 'dip': just that base entry (a 1h merge of the full universe holds millions of trades)."""
     streams, fetched, universe, rets_raw = {}, 0, 0, {}
     for f in sorted(glob.glob(os.path.join(path, "**", "collect_*.json"), recursive=True)):
         d = json.load(open(f))
@@ -351,19 +362,25 @@ def merge(path, json_out=None, idx_df=None):
         universe += d["universe"]
         rets_raw.update(d.get("rets") or {})
         for k, v in d["streams"].items():
+            if only and not k.startswith(only + "|"):
+                continue
             streams.setdefault(k, []).extend(v)
     corr_rets, corr_cal = build_corr_inputs(rets_raw)
     regimes = index_regimes(idx_df) if idx_df is not None and len(idx_df) > 300 else {}
     rows = []
 
+    capped = {p for p, _ in POLICIES} | {"bootdd"}
+
     def add(base, direction, am, overlay, params, st, extra=None):
         tag = er.make_tag("pfovl", f"{base}_{overlay}", direction, _MERGE_TF, {**params, "atr": float(am)})
+        if overlay in capped or overlay.startswith("gate_"):   # rule changed in B-2186: entry order, gate day
+            tag = tag[:-len("__v1")] + "__v2"
         rows.append({"tag": tag, **st, **(extra or {}), "universe": universe})
 
     for key, tr in sorted(streams.items()):
         base, direction, am = key.split("|")
         am = float(am)
-        tr.sort(key=lambda t: (t[0], t[1]))
+        tr = entry_order(tr)
         r = [t[2] for t in tr]
         st = stats(tr)
         lo, hi = boot_ci(r)
@@ -404,7 +421,7 @@ def merge(path, json_out=None, idx_df=None):
             if pname == "rp1.0":
                 base_run = res
             add(base, direction, am, pname, {"k": spec.get("K", 10)}, stats(res["taken"]),
-                {"final_mult": res["final_mult"], "max_dd_pct": res["max_dd_pct"]})
+                {"final_mult": res["final_mult"], "max_dd_pct": res["max_dd_pct"], "pfnet_money": res["pfnet_money"]})
         # B-556 bootstrap p95 drawdown per risk level, B-528 worst-run drawdown
         if base_run and len(base_run["taken"]) > 100:
             tk = base_run["taken"]
@@ -450,7 +467,7 @@ def _merge_main(args):
         idx = er.prep(raw)
     except Exception as ex:
         print("INDEX FETCH FAILED (regime gates skipped):", ex, file=sys.stderr)
-    merge(args.dir, args.json, idx)
+    merge(args.dir, args.json, idx, args.only)
 
 
 def main(argv=None):
@@ -466,6 +483,7 @@ def main(argv=None):
     m_ = sub.add_parser("merge")
     m_.add_argument("--dir", required=True)
     m_.add_argument("--json")
+    m_.add_argument("--only", choices=("brk20", "dip"), help="merge one base entry only (less memory)")
     m_.add_argument("--interval", default="1d", help="B-1598: candle size of the collected shards (tags carry it; was hardcoded 1d)")
     args = ap.parse_args(argv)
     if args.cmd == "collect":

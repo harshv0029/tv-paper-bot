@@ -54,7 +54,7 @@ def test_index_list_equals_stock_wired_set_minus_counted_unsupported(monkeypatch
 def test_view1_derived_from_the_stock_row_never_stored(monkeypatch):
     cells = json.load(open("docs/index_intraday_cells.json"))["cells"]
     assert cells and not any("view1" in k for c in cells for k in c)  # no stored viability flag
-    c = cells[0]
+    c = next(c for c in cells if not main._own_list_refusal(c.get("stock_tag")))  # B-2180 closes the share cell only
     assert main._STRATEGY_TAG_TO_REGISTRY_NAME[c["tag"]] == c["registry_name"]  # the stock registry row
     import strategy_registry_index_ip as rip
     assert not any(r.name == c["tag"] for r in rip.build())  # no second registry row for a same-as-stocks cell

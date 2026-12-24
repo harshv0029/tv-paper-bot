@@ -67,6 +67,12 @@
   <tbody id="rtrades"><tr><td colspan="13" class="empty">loading…</td></tr></tbody>
 </table></div>
 
+<details id="ixp" style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">NIFTY / SENSEX paper trades <span class="dim mono" id="ixhead">tap to load</span></summary>
+<div class="dim" style="font-size:11px;margin:6px 0">Paper trades on the index itself, always sold the same day. Net % is after the 0.8% cost. Variants that made the same trade share one row. No order reads this table.</div>
+<div class="wrap" style="overflow:auto;max-height:70vh"><table class="sortable" id="ixtable">
+  <thead><tr><th>Entry (IST)</th><th>Index</th><th>Side</th><th>Bars</th><th class="num">Variants</th><th class="num">Entry</th><th class="num">Last / Exit</th><th>Exit (IST)</th><th>Reason</th><th class="num">Net %</th></tr></thead>
+  <tbody id="ixrows"><tr><td colspan="10" class="empty">loading…</td></tr></tbody></table></div></details>
+
 <div class="grid" id="indices"></div>
 
 <h2>India VIX <span class="dim mono" id="vixhead"></span>
@@ -391,6 +397,40 @@
   G("orejMToday").onclick = () => setMode("today");
   setMode(mode);
   setInterval(poll, 30000);
+})();
+
+// B-2096: index paper trades (display only). Nothing is asked from the server until the block is opened.
+(function () {
+  const box = document.getElementById("ixp"), head = document.getElementById("ixhead"), body = document.getElementById("ixrows");
+  const COST = 0.8, sym = r => r.sym === "sensex" ? "SENSEX" : "NIFTY", at = s => s ? String(s).slice(5, 16) : "–";
+  let last = 0;
+  function rows(d) {
+    const g = new Map();
+    for (const r of [...(d.open || []), ...(d.closed || [])]) {
+      const k = [r.status, r.sym, r.direction, r.tf, r.entry_bar_ts, r.entry_px, r.exit_bar_ts, r.exit_px, r.status === "open" ? r.last_px : "", r.close_reason].join("|");
+      g.has(k) ? g.get(k).tags.push(r.tag) : g.set(k, {r, tags: [r.tag]});
+    }
+    return [...g.values()];
+  }
+  function draw(d) {
+    const s = d.summary || {}, gs = rows(d);
+    head.textContent = `${(d.open || []).length} open · ${s.closed || 0} closed · ${s.win_pct == null ? "–" : s.win_pct + "%"} won · average ${s.closed ? (s.sum_net_pct / s.closed).toFixed(2) + "%" : "–"} net per trade`;
+    body.innerHTML = gs.map(({r, tags}) => {
+      const open = r.status === "open", px = open ? r.last_px : r.exit_px, e = num(r.entry_px), x = num(px);
+      const net = open ? (e && x ? (r.direction === "short" ? e / x - 1 : x / e - 1) * 100 - COST : null) : r.net_pct;
+      return `<tr><td class="mono">${esc(at(r.entry_bar_ts))}</td><td>${sym(r)}</td><td>${esc(r.direction)}</td><td>${esc(r.tf)}</td>` +
+        `<td class="num" title="${esc(tags.slice(0, 40).join("\n"))}">${tags.length}</td><td class="num">${f2(r.entry_px)}</td><td class="num">${f2(px)}</td>` +
+        `<td class="mono">${open ? "open" : esc(at(r.exit_bar_ts))}</td><td>${esc(open ? "" : String(r.close_reason || "").replace(/^idx_/, "").replace(/_/g, " "))}</td><td class="num">${pct(net)}</td></tr>`;
+    }).join("") || '<tr><td colspan="10" class="empty">no trades yet</td></tr>';
+  }
+  function load() {
+    if (!box.open || Date.now() - last < 55000) return;
+    last = Date.now();
+    fetch("/index-intraday-paper?limit=200").then(r => r.ok ? r.json() : Promise.reject("HTTP " + r.status)).then(draw)
+      .catch(e => { last = 0; head.textContent = "not loaded: " + e; });
+  }
+  box.addEventListener("toggle", load);
+  setInterval(load, 60000);
 })();
 
 // B-2176: Nifty commentary (display only; three blocks of at most 9 lines, rebuilt on the server once a minute)

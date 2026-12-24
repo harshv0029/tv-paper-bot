@@ -3399,3 +3399,119 @@ Profit-booking / exit takeaway: a trail only limits a loss once the broker holds
 - Lesson: one high number is not evidence. osc div_class 1d (3 ATR) shows 2.433 in one run and 0.958 in the run a day earlier; its neighbours lose. Compare a setting with its earlier run and its sibling stops before wiring.
 - Real size: 12 stocks carried a 2% risk setting from a September paper sweep; real size is now capped at 1% (B-2169, built, not deployed).
 - Profit-booking / exit takeaway: none new; choose exits after the main.py replay of each family.
+
+## 2026-12-23 B-2191: option buyer or option seller, the same view traded two ways (user)
+- Same direction: buying a CE and selling a PE both want a rise; buying a PE and selling a CE both want a fall. They are not the same
+  trade. The buyer's loss is the premium and time works against the position; the seller's gain is the premium, time works for the
+  position, and the loss without a stop is many times the gain. At the same strike both break-evens sit one premium away from it.
+- What decides the side: is the market moving more or less than options price in? A quiet day pays the seller, a fast one-way day the
+  buyer. IV against realised movement is context only: "IV below realised" as a buy gate failed here (PFnet 0.87, 2026-12-21).
+- Money: a sold option blocks margin, not just the premium. Real sizing has two tests, margin inside half the free cash and loss at
+  the stop inside 1% of it. The second is usually the tighter one for a small account, and a bought hedge leg lowers both.
+- View 7 paper, 02 to 22-Dec-2026: 389 closed trades, every one a debit structure (premium paid), win 25%, PFnet 0.69 on % of capital.
+- Profit-booking / exit takeaway: a sold option needs its stop at the exchange from the first minute; book part of the premium early
+  rather than waiting for the last rupee, because the remaining gain shrinks while the loss stays open.
+
+### 2026-12-23 IST: View 6 paper record, filters and exits (B-1722, B-1723, B-1724, B-1726, B-1681, B-1751)
+18 days, 1,187 / 734 separate entries with the 2% / 5% trail, prices really seen at the exit, 0.8% cost. All entries: PFnet 0.79 / 0.82 (0.63 / 0.67 without the best day). Cheap IV is better than dear IV (up to 0.9 of the day's median: 2.03 / 2.43 on 87 / 40 trades; over 1.1: 0.48 / 0.26). Long build-up is the best open-interest state, short covering and long unwinding the worst. VIX level or direction the day before adds nothing. No group stays above 1 without its best day.
+A price "15 minutes later" exists only for contracts some variant still held, so losers vanish from that sample; the first numbers built on it were far too good.
+Profit-booking / exit takeaway: a wider and longer exit beats the tight one on the same entry (5% trail +0.81 points against 2%, 8% trail with 60 minutes +1.01), but not enough to make the entries pay.
+
+### 2026-12-23 IST: parked View 6 grids (B-1926, B-2039)
+The _cmb_ grid shows PFnet 1.40 over 1,054 paper trades, but these are 227 different entries on 13 days: 1.19 without the best day, 0.89 without the best two. c3 0.94, c4 0.96, c6 1.15 on 2 days, all other tags 0.81. Count different entries and days, never rows.
+Profit-booking / exit takeaway: the best _cmb_ cells use a 3% trail with a 20 minute limit; two strong days carry the result, so no real money yet.
+
+### 2026-12-23 IST: researched rules replayed with the bot's own exits (B-1599, B-1536, B-1586, B-1587, B-1665, B-1667, B-1668)
+Stored bars, full NSE list, 1d from 2016 and 4h from 2024, every stop width x exit. Almost every rule that was above 1 in its own research harness fails here: rising triangle, quiet bar, trend channel, gap rules, VWMA band and time-series momentum are under 1 after 2024. The famous momentum figure of 3.03 at 4h is wrong: 0.76. A 20-bar break with room looks huge (up to 4.4) only in stocks trading under Rs1 crore a day; on liquid stocks it is 0.6 to 1.0. April and February windows are 11 events, not an edge.
+One rule holds in both halves, on both candles and on liquid stocks: buy when RSI 14 climbs back over 20, 4 ATR stop, 1R target (4h 1.24, 1d 1.25). Buying any stock with a wide stop and a 30-day hold made about 1.33 on the bot's list, so a long rule is only worth something above that.
+Profit-booking / exit takeaway: after a washout a 1R target with a wide 4 ATR stop beats trailing; tight stops turn the same entries into losers. Always read the result by traded value a day before believing it.
+
+### 2026-12-23 IST: lunar shorts (B-1593, B-792)
+Same code, more data: 15m 1.33 falls to 0.51, 5m 1.29 to 0.46. The first test covered 60 days with about two new moons.
+Profit-booking / exit takeaway: for calendar rules count the events, not the trades; thousands of trades on two dates are two observations.
+
+### 2026-12-23 IST: chan_kalman real shorts against longs (B-2010)
+33 real shorts, 29-Oct to 18-Dec: average +0.37% before cost, PF 1.61 at 0.1% cost, 1.13 at 0.3%, 0.46 at 0.8%. 14 longs: -0.14%, PF 0.63 at 0.1%. Most exits are priced from 5m bars, only 6 are exact fills.
+Profit-booking / exit takeaway: the short side earns about 0.3% a trade after real intraday cost; one bad fill or 0.3% of slippage takes it all, so slippage (B-1703) decides this strategy.
+
+### 2026-12-23 IST: entries the account could not afford (B-1756)
+11 entries blocked by money on 27-Nov: -1.3% the same day, +0.2% after 5 sessions, -2.3% after 17, net of 0.8%.
+Profit-booking / exit takeaway: nothing was missed; the money limit did not cost profit that day.
+
+### 2026-12-23 IST: news by finding day (B-2187)
+Day 1: 11 closed trades, -1.53% on average; day 2: 2 trades, +0.45%; variants 0.19 against 0.88. No day 3 yet. Far too few to say the 28-day pause earns money.
+Profit-booking / exit takeaway: news trades were mostly stopped or faded within hours; the entry is late, the exit is not the problem.
+
+### 2026-12-23 IST: index late-day and breadth rules (B-1588, B-1535)
+Following a 1% NIFTY day from 15:15 IST to the close: PF 0.61 before cost on 136 days. Breadth signals on NIFTY pay only as 20-day longs with 2 to 5 trades a year.
+Profit-booking / exit takeaway: the last 15 minutes give a little back after a big day; do not add in the direction of the move at 15:15.
+
+## 2026-12-23: what the stored candles say about the book ideas (queue B)
+Same method for all: stored candles, next-open entry, the bot's own stops (0.5 to 4 ATR) and 11 exits, one trade per stock at a time, 0.8% cost for shares, both directions. All cells: docs/backtest_data/store_replay_20261223_cells.csv.gz.
+
+### Breakouts (B-2126, B-2141, B-2144, B-2140, B-2143, B-2146, B-2148, B-2135)
+- Plain daily breakouts of the 20 or 55-day high lose (0.82 / 0.86). No filter from the books brings them over 1.00 since 2024: distance, two closes, Friday close, volume, one heavy and one quiet week, second try after a stop-out.
+- What does lift a base breakout: no undercut inside the base (1.74) and a handle that does not drift up (1.68). Both gains sit in stocks trading under Rs 10 crore a day; on the bot's own list 1.23 and 0.98.
+- Base number and years since listing do not help. Late bases were not worse than early ones.
+- Weekly breakouts look good until 2023 (1.2 to 1.4) and are flat since.
+- Profit-booking / exit takeaway: any fixed profit target on a breakout is worse than none; a round number is no special target.
+
+### Exits on our own wired daily rules (B-1705, B-2138, B-2145, B-2157)
+- Moving the stop to breakeven at +1, 2, 3 or 4% lowers PFnet from 1.10 to 0.85, 0.93, 0.99, 1.02. Selling on a new high with low volume, on the largest one-day fall, or on a new high from a base under the 200-day average also lowers it.
+- Stops scaled to the last 20 or 50 results are worse in 93 of 94 rules, because they end up tight.
+- Profit-booking / exit takeaway: leave the wide stop alone. The few big winners pay for everything, and each early-exit idea cuts them.
+
+### Market timing (B-2133, B-2162, B-2137, B-1958, B-2132)
+- Buying after the share of stocks above their 150-day average climbs back over 20% pays (1.72), but on 12 days in 11 years. Same family as the VIX 20+ rule: all of them are one bet, buying after a panic.
+- After a crash the industries that fell least did better than those that fell most (1.37 against 0.87).
+- January says nothing about the year. April was the best month for most indices.
+- Bought index options lose in nearly every VIX band when bought blindly; on the side of the opening gap they paid 1.11 to 1.16.
+- Profit-booking / exit takeaway: after a panic the longer hold did better (median PFnet 1.59 at 5 days, 1.72 at 20, 1.96 at 60).
+
+### Futures, pairs and baskets (B-2118, B-2131, B-2149 to B-2153, B-2161, B-2166, B-2117)
+- One modest find: the 10 stock futures with the highest roll return each month, 1.26 at 0.35% cost against 0.98 for all of them (B-2151, paper in View 8).
+- Pairs, group pairs, calendar spreads and the daily reversal basket die on cost or fill: the open-gap basket shows 3 to 5 on paper prices and under 1.00 from 10:15 IST.
+- Open interest adds nothing to the Herrick index; tightening on flat open interest hurts.
+- Profit-booking / exit takeaway: two legs pay the cost twice; the best pair rule with a stop makes 0.6% gross on one leg in 33 days, too little.
+
+### After a split (B-2139)
+- The median stock falls 3% in 5 days and 5% in 20 days after a split takes effect. Our daily long rules score 0.83 in that window against 1.11 otherwise.
+- Profit-booking / exit takeaway: a run-up into a split is a reason to take the strategy's normal exit, not to add.
+
+### Real fills against paper (B-1703)
+- Short entries fill 0.12% worse than the paper price, covers 0.02%, long exits 0.11%. Fills of resting stops could not be measured.
+- Profit-booking / exit takeaway: a 5-minute scalp needs well over 0.17% per round trip to be real.
+
+### 2026-12-23 IST: portfolio overlay cells were measured with a look-ahead fault (B-2188)
+- When the book was full, trades of the same day were taken in order of their exit time, so the fund always held the trades that were stopped out first: PFnet 0.04 to 0.07 for every capped or sized `pfovl__*` cell (1d run 38193834873, 4h run 44928192937). The index gates also read the entry day's own close.
+- Fixed in scripts/portfolio_overlay_research.py (random but fixed order inside a day, gate from the day before); re-run cells carry `__v2`. Do not quote the capped v1 cells.
+- A pure sizing rule cannot lift the profit factor above that of its best group of trades: it only re-weights them. It is judged on money, final value and drawdown.
+- Profit-booking / exit takeaway: none from the old rows; use the v2 rows.
+
+### 2026-12-23 IST: skipped against taken signals (B-547, B-558)
+- 653 different signals logged 21-Oct to 22-Dec. Net of 0.8%, no stop, per stock and day: skipped longs PFnet 0.57 after 5 days (n 340), taken longs 1.13 (n 42). The viability gate turns away the weaker signals. Taken shorts 0.15 (n 11).
+- Longs logged 09:15 to 09:45 did worse (0.49, n 100) than later ones (0.66, n 292).
+- Profit-booking / exit takeaway: taken longs peak at +6.0% on average inside 10 days and earn 0.2% after 5 days and 1.1% after 10: the early days carry the cost, so a very short time stop gives the edge away.
+
+### 2026-12-23 IST: O'Neil market rules, peers and rotation (B-503, B-510, B-511, B-513, B-514, B-627)
+- Market-top warnings (advance/decline divergence, up against down volume, equal weight or midcap lagging, defensive leadership, bear-market legs) do not make a tradable NIFTY short: none passes with 30 or more trades. Buying NIFTY on any day and holding 60 days scores 1.33, so a long rule has to beat that.
+- Industry laggards after a peer breakout: 1.08 at best against 1.03 without the breakout, under 1.00 in 2024 to 2026.
+- Held book of 20 leaders, quarterly: selling the weakest third of the last 63 days made 24 to 29% a year, random selling 18 to 27%, selling the strongest 13 to 18%, keeping everything 11 to 12% (today's stock list, drawdowns of 40% and more).
+- Profit-booking / exit takeaway: sell what has gone nowhere, not what has gone up. Taking profits in the best holdings was the worst of the three selling rules in every setting.
+
+### 2026-12-23 IST: two-leg spreads (B-443, B-444)
+- Gold-silver, NIFTY-BANKNIFTY, NIFTY-SENSEX and NIFTY against a 50-stock basket all fail at 0.35% for the pair; the basket spread loses even before cost.
+- Profit-booking / exit takeaway: exits at the mean come too rarely (12 to 43 days on average) to pay for two legs.
+
+### 2026-12-23 IST: stored-data runs, part 1 (B-617, B-725, B-740, B-742, B-760, B-566, B-950, B-1453)
+- Flag breakout: daily long PFnet up to 1.83 (n 1084), short up to 1.68, but the profit is in stocks that trade under Rs 1 crore a day (3.0). In stocks over 10 crore the tight-stop cells lose (0.84), and trades since 2024 are under 1.00. Not a live candidate until the bot's own list is measured.
+- The same trap in the opening-gap decile short: 3.27 under 1 crore, 1.06 over 10 crore, and 0.58 there when sold at 09:20 instead of at the opening price.
+- Always read the traded-value split before calling a pooled PFnet above 1.00 a pass.
+- Profit-booking / exit takeaway: leaving because the entry signal vanished costs more than it saves (20-day breakout long 1.28 to 1.50 with stop and 30-day limit only, 0.68 to 0.85 with a signal-loss exit). Adding to winners and widening the stop change nothing (0.81 and 0.84).
+
+## 2026-12-23 B-2195: chan_kalman same-day cells on the bot's own stocks
+- Registry PFnet 1.07 to 1.41 (at 0.8%, full NSE list) became 0.17 to 0.39 at 0.8% on our 251 stocks for cells with 30+ trades. The profit sat in thin
+  stocks we never trade. User decision 2026-12-23: the full NSE list stays the measure for every backtest and these
+  cells stay real; the own-stock number is information only.
+- The average gross move per trade was 0.03% with one position per stock: less than one tick of slippage on many names.
+- Profit-booking / exit takeaway: no exit variant tested here (stop 1.5 to 4 ATR) turned the signal profitable after cost; the entry has too small an edge.

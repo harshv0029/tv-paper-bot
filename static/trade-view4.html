@@ -608,7 +608,7 @@
         (cp.total_market_inr != null ? `<br>At market: positions ${inr(cp.market_value_inr)} · <b>Total ${inr(cp.total_market_inr)}</b>` +
           (cp.net_deposited_inr ? ` · Net deposited ${inr(cp.net_deposited_inr)} <span class="dim">(in ${inr(cp.deposits_inr)} − out ${inr(cp.payouts_inr)}, to ${esc(cp.fund_flows_last_date || "-")})</span>` +
             ` · <b style="color:${cp.gain_vs_deposits_inr < 0 ? "#d33" : "#2a2"}">${cp.gain_vs_deposits_inr < 0 ? "Loss" : "Gain"} ${inr(Math.abs(cp.gain_vs_deposits_inr))} (${Number(cp.gain_vs_deposits_pct).toFixed(2)}%)</b>` +
-            (cp.gain_unverified ? ` <b style="color:#d80" title="Gain above 10% of net deposits: check for a deposit missing from docs/real_fund_flows.json">⚠ check deposits</b>` : "") : "") +
+            (cp.gain_unverified ? ` <b style="color:#d80" title="Gain above 10% of net deposits (a deposit may be missing from docs/real_fund_flows.json), or the margin of an open intraday trade is unknown">⚠ not certain</b>` : "") : "") +
           (cp.unpriced_positions ? ` <span class="dim">(${cp.unpriced_positions} position(s) at entry price: no live price)</span>` : "") : "");
     } catch (e) { failMark("slFail", "/real-positions-sl-today", e); }
   }
@@ -970,6 +970,8 @@
         ` · 3. Real entry needs the definition loaded: ${g.requires_explorer_stack ? (g.stack_active ? ok(true, "loaded (" + g.active_names + " strategies)") : ok(false, "NOT loaded")) : "no"}<br>` +
         `4. Scanning/wiring floor: PFnet ≥ ${g.wiring_pfnet_floor} · 5. Replay-owed tags (blocked from real money until replayed): ${g.replay_owed_tags}` +
         (g.replay_failed_tags != null ? ` · failed their own replay (closed to real money): ${g.replay_failed_tags}` : "") +
+        (g.own_list ? (g.own_list.error ? ` · <span class="down">own-list PFnet file not usable: ${esc(g.own_list.error)}</span>` :
+          ` · PFnet 1.00 or lower on the bot's own ${g.own_list.stocks} stocks at ${g.own_list.cost_pct}% cost (paper only): ${g.own_list.closed} of ${g.own_list.cells}, run ${esc(g.own_list.run_date)}`) : "") +
         ` · 6. Every entry carries a stop-loss<br>` + rejHtml(g.rejected_today, g.balance_rejected_today) + unlockHtml(g.unlock_hint) + `<span class="dim">checked ${ist(Date.now())} IST · backup: ${d.mirror && d.mirror.last_restore ? d.mirror.last_restore : "-"}</span>`;
     } catch (e) { $("viaTxt").innerHTML = `<span class="down">could not read /strategy-viable-stack (${e.message})</span>`; }
   }
@@ -977,7 +979,7 @@
   async function pollViaNames() {  // B-1497
     try {
       const d = await getJSON("/viable-strategy-names");
-      $("viaListN").textContent = `${d.count} strategies`;
+      $("viaListN").textContent = `${d.count} strategies` + (d.own_list_closed ? ` (${d.own_list_closed} more are paper only: PFnet 1.00 or lower on the bot's own stocks)` : "");
       $("viaList").innerHTML = (d.names || []).map((x, i) => `${i + 1}. ${esc(x)}`).join(" · ") || '<span class="dim">none - no real entry can open</span>';
     } catch (e) { $("viaList").innerHTML = `<span class="down">could not read /viable-strategy-names (${esc(e.message)})</span>`; }
   }

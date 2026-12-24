@@ -224,6 +224,7 @@ def test_session_live_window():
     assert main._mcx_session_live(dt.datetime(2026, 12, 17, 9, 0)) is True
     assert main._mcx_session_live(dt.datetime(2026, 12, 17, 8, 59)) is False
     assert main._mcx_session_live(dt.datetime(2026, 12, 19, 12, 0)) is False  # Saturday
+    assert main._mcx_session_live(dt.datetime(2026, 12, 25, 12, 0)) is False  # B-2035: Christmas, MCX shut all day
     assert main._mcx_session_live(dt.datetime(2026, 12, 17, 23, 45)) is False
 
 

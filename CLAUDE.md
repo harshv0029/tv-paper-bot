@@ -43,6 +43,7 @@ full file wins.
   source_ref set to the working branch. Real-exit fixes are shown to the user before deploy.
 - A commit to main restarts Render (~8-11 min). Batch merges.
 - ONE production deploy per day, at 08:30 IST, outside market hours (user 2026-12-02 "Make it a discipline").
+- Everything queued for a trading day is committed and pushed by 08:29 IST and ships in that day's 08:30 IST deploy (user 2026-12-23).
 - At most 2 production deploys per IST day, 08:30 included (user 2026-12-18, B-2056); a 3rd "deploy X" queues for the next 08:30.
   Exempt: outage auto-deploy and a protection fix the user says to ship now.
   The user's "deploy X" queues X in `docs/DEPLOY_QUEUE.md`; the 08:30 IST scheduled task deploys the queue once.
@@ -102,6 +103,8 @@ full file wins.
 - Wiring: pooled PFnet > 1.00 (strict) is the only wiring condition. Wire every variant
   that can enter. The user's View 1 viability definition gates real entry. Order variants
   by return per day. Never store a viability flag; derive it from the raw metrics.
+- **User 2026-12-23 (B-2195): "keep broader for all type of backtesting".** The full-NSE PFnet decides wiring and real entry. A result on
+  only the bot's own ~250 stocks may be shown as information; it never closes a strategy unless the user says so for that case.
 - Every backtest runs on the full NSE universe (`_load_nse_universe_from_file()`, not
   `NSE_FULL_UNIVERSE`). Call the real `main.py` functions. Test both directions, every
   candle size (1m/5m/15m/1h/4h, plus 1d where it fits) and the ATR/param sweep. For fixed

@@ -79,7 +79,7 @@ def merge(path, json_out=None, is_pct=60):
         base, direction, am = key.split("|")
         if base != BASE:
             continue
-        tr.sort(key=lambda t: (t[0], t[1]))
+        tr = po.entry_order(tr)
         win, cut = windows(tr, is_pct)
         cuts[key] = cut
         for oname, params in OVERLAYS.items():

@@ -79,6 +79,9 @@ scan_sections, bar_sweep.prefetch), build and test an optimisation (fewer fetche
 dropping work for non-viable strategies) and open a backlog row. Note `boot_ist`: a restart resets the day's counts.
 Never change an entry, exit or sizing rule to save time.
 
+Usage limits (B-1902): one line each for `/health render_egress` (day_mb, month_pace_mb of 25,600; counted since `since_ist`)
+and `/upstash-usage` (month_used_pct, budget_level); over pace = AMBER, over the plan = RED with the top paths / key families.
+
 ## 2d. User agenda (user 2026-12-08, required every run; answer EVERY point below, numbered, in the final message)
 The final message opens with an "Agenda" section that answers each point by number, with numbers and IST times,
 before anything else. New points the user adds go to the end of this list.

@@ -1,0 +1,11 @@
+{
+ "pairs": 320,
+ "signals_that_differ": {
+  "first bars after the look-back fills": 268,
+  "average volume of the look-back is zero": 434
+ },
+ "per_pair": {
+  "ATR equal": 320,
+  "same trades on main.py's signals": 320
+ }
+}

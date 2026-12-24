@@ -37,6 +37,9 @@ endpoint, parse only the needed keys, no long output. Skip entirely if today is 
   sizing or exits, a new kill switch, tuning off one result. Build, push, and list under "Input required" with
   the evidence and the expected impact, so the user can say "deploy X".
 
+- Usage limits (B-1902): `/health render_egress` level AMBER (month pace over 25 GB) or RED (over it) and `/upstash-usage`
+  `month_used_bytes` over `month_allowed_to_date_bytes` = AMBER, over `month_limit_bytes` = RED; name the top paths / families.
+
 ## 4. Record
 - One backlog row per new finding (never fold); learnings entry when there is a lesson.
 - Re-check later by arming send_later when a fix or heal is in flight.

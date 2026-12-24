@@ -111,6 +111,7 @@ def test_mirrored_and_restored_after_wipe(monkeypatch):
     monkeypatch.setattr(main, "_upstash_set", lambda k, v: store.__setitem__(k, v))
     monkeypatch.setattr(main, "sync_generic_tables_external", REAL_SYNC)
     monkeypatch.setattr(main, "_news_market_reacting", lambda *a, **k: (False, "no"))
+    monkeypatch.setattr(main, "_news_pause_seeded", [True])  # B-2187: before the news history is back nothing opens
     main._generic_mirror_hydrated.clear()
     main._generic_mirror_last_hash.clear()
     with closing(main.get_db()) as c:
