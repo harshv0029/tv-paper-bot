@@ -311178,7 +311178,227 @@
       "taken": 0,
       "reason": "option entry: strategy below PFnet floor",
       "hard_gate": 1
+    },
+    {
+      "id": 28290,
+      "ts": 1798083910.9186494,
+      "day": "2026-12-24",
+      "strategy_tag": "macddiv__hist_any__long__1h__atr3_w5__nonovl__v2",
+      "symbol": "IPCALAB.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28291,
+      "ts": 1798083926.826265,
+      "day": "2026-12-24",
+      "strategy_tag": "main__supertrend_nifty__long__1d__atr6_h20__v1",
+      "symbol": "^NSEI",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28292,
+      "ts": 1798083933.7306933,
+      "day": "2026-12-24",
+      "strategy_tag": "main__supertrend_nifty__long__1d__atr4_h20__v1",
+      "symbol": "^NSEI",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28293,
+      "ts": 1798084174.569376,
+      "day": "2026-12-24",
+      "strategy_tag": "volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1",
+      "symbol": "POWERINDIA.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28294,
+      "ts": 1798084197.714245,
+      "day": "2026-12-24",
+      "strategy_tag": "sector_rotation__momentum_n200__long__1d__atr6d0_h20_l1_n5__v1",
+      "symbol": "BLUESTARCO.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28295,
+      "ts": 1798084347.7815933,
+      "day": "2026-12-24",
+      "strategy_tag": "donchian_breakout__ng__short__1d__atrnone__v1",
+      "symbol": "NG=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28296,
+      "ts": 1798084351.261022,
+      "day": "2026-12-24",
+      "strategy_tag": "chan_kalman__band__long__5m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2",
+      "symbol": "UNITDSPR.NS",
+      "direction": "long",
+      "taken": 1,
+      "reason": "real long entry placed",
+      "hard_gate": 0
+    },
+    {
+      "id": 28297,
+      "ts": 1798084606.3231475,
+      "day": "2026-12-24",
+      "strategy_tag": "bollinger_mean_reversion__ng__long__1d__atrnone__v1",
+      "symbol": "NG=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28298,
+      "ts": 1798084716.3127584,
+      "day": "2026-12-24",
+      "strategy_tag": "keltner_channel_breakout__ng__short__1d__atrnone__v1",
+      "symbol": "NG=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28299,
+      "ts": 1798084786.3161707,
+      "day": "2026-12-24",
+      "strategy_tag": "supertrend__ng__short__1d__atrnone__v1",
+      "symbol": "NG=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28300,
+      "ts": 1798085197.409707,
+      "day": "2026-12-24",
+      "strategy_tag": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2",
+      "symbol": "ADANIENSOL.NS",
+      "direction": "short",
+      "taken": 1,
+      "reason": "real short entry placed",
+      "hard_gate": 0
+    },
+    {
+      "id": 28301,
+      "ts": 1798085342.8369656,
+      "day": "2026-12-24",
+      "strategy_tag": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2",
+      "symbol": "ADANIGREEN.NS",
+      "direction": "short",
+      "taken": 1,
+      "reason": "real short entry placed",
+      "hard_gate": 0
+    },
+    {
+      "id": 28302,
+      "ts": 1798086930.3439875,
+      "day": "2026-12-24",
+      "strategy_tag": "sweep_engulf_retracement_v1__rule_si__long__4h__atr4d0_base__v1",
+      "symbol": "SI=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28303,
+      "ts": 1798086949.5122507,
+      "day": "2026-12-24",
+      "strategy_tag": "volume_profile_poc__poc_cl__long__4h__atr4d0_base__v1",
+      "symbol": "CL=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28304,
+      "ts": 1798087735.8725653,
+      "day": "2026-12-24",
+      "strategy_tag": "combo__hammer_hanging_x_willr14_extreme_reversal_pool_sensex__long__1d__atr6_h10__v1",
+      "symbol": "^BSESN",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28305,
+      "ts": 1798087736.363591,
+      "day": "2026-12-24",
+      "strategy_tag": "main__supertrend_sensex__long__1d__atr6_h20__v1",
+      "symbol": "^BSESN",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28306,
+      "ts": 1798087741.1366305,
+      "day": "2026-12-24",
+      "strategy_tag": "main__supertrend_sensex__long__1d__atr4_h20__v1",
+      "symbol": "^BSESN",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28307,
+      "ts": 1798087741.6136675,
+      "day": "2026-12-24",
+      "strategy_tag": "hammer__hanging_sensex__long__1d__atr6_h20__v1",
+      "symbol": "^BSESN",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28308,
+      "ts": 1798096616.5829096,
+      "day": "2026-12-24",
+      "strategy_tag": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2",
+      "symbol": "YESBANK.NS",
+      "direction": "short",
+      "taken": 1,
+      "reason": "real short entry placed",
+      "hard_gate": 0
+    },
+    {
+      "id": 28309,
+      "ts": 1798096779.122837,
+      "day": "2026-12-24",
+      "strategy_tag": "volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1",
+      "symbol": "TATACAP.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
     }
   ],
-  "synced_at_utc": "2026-12-23T16:43:54Z"
+  "synced_at_utc": "2026-12-24T08:42:29Z"
 }
