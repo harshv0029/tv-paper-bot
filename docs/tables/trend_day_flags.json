@@ -5423,7 +5423,31 @@
       "ema_slow_prev": 387.4422,
       "adx": 38.5651,
       "computed_ts": 1798021665.436096
+    },
+    {
+      "day": "2026-12-24",
+      "symbol": "NATIONALUM.NS",
+      "state": "sideways",
+      "bars": 495,
+      "close": 296.9,
+      "ema_fast": 302.603,
+      "ema_slow": 312.8606,
+      "ema_slow_prev": 319.6332,
+      "adx": 14.1818,
+      "computed_ts": 1798051330.6168807
+    },
+    {
+      "day": "2026-12-24",
+      "symbol": "BOSCHLTD.NS",
+      "state": "up",
+      "bars": 495,
+      "close": 2736.75,
+      "ema_fast": 2759.9245,
+      "ema_slow": 2596.3207,
+      "ema_slow_prev": 2465.2091,
+      "adx": 44.7153,
+      "computed_ts": 1798051331.925181
     }
   ],
-  "synced_at_utc": "2026-12-23T16:44:21Z"
+  "synced_at_utc": "2026-12-24T03:00:42Z"
 }
