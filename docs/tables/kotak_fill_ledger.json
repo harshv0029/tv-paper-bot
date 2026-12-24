@@ -2822,6 +2822,18 @@
   },
   {
    "day": "2026-12-24",
+   "trdsym": "ADANIENSOL-EQ",
+   "prod": "MIS",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 4.0,
+   "sell_amt": 5162.8,
+   "updated_at": 1798085211.8411958
+  },
+  {
+   "day": "2026-12-24",
    "trdsym": "UNITDSPR-EQ",
    "prod": "MIS",
    "source": "kotak_positions",
@@ -2830,8 +2842,8 @@
    "buy_amt": 7942.8,
    "sell_qty": 0.0,
    "sell_amt": 0.0,
-   "updated_at": 1798084899.3411398
+   "updated_at": 1798085211.8411958
   }
  ],
- "synced_at_utc": "2026-12-24T04:02:54Z"
+ "synced_at_utc": "2026-12-24T04:08:17Z"
 }
