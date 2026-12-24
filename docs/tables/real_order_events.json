@@ -181427,7 +181427,31 @@
    "prev_state": null,
    "new_state": "closed_per_kotak",
    "detail": "reason: Kotak positions show no open qty (trailing SL hit or position closed at Kotak)"
+  },
+  {
+   "id": 58749,
+   "ts": 1798106626.6324859,
+   "symbol": "ABCAPITAL.NS",
+   "kotak_trading_symbol": null,
+   "leg": "sl",
+   "event": "cleared_no_live_sl_at_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "none",
+   "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
+  },
+  {
+   "id": 58750,
+   "ts": 1798106626.636941,
+   "symbol": "ICICIGI.NS",
+   "kotak_trading_symbol": null,
+   "leg": "sl",
+   "event": "cleared_no_live_sl_at_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "none",
+   "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
   }
  ],
- "synced_at_utc": "2026-12-24T09:02:41Z"
+ "synced_at_utc": "2026-12-24T10:03:52Z"
 }
