@@ -33,6 +33,22 @@
    "symbol": "ICICIGI.NS"
   },
   {
+   "day": "2026-12-24",
+   "entry_order_id": "261224000048132",
+   "entry_price": 1323.8,
+   "first_seen_day": "2026-12-24",
+   "is_short": 0,
+   "kotak_trading_symbol": "UNITDSPR-EQ",
+   "opened_at": 1798084347.969783,
+   "owner": "intraday",
+   "qty": 6,
+   "sl_trigger_price": null,
+   "source": "position",
+   "stop_loss": null,
+   "strategy": "chan_kalman__band__long__5m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2",
+   "symbol": "UNITDSPR.NS"
+  },
+  {
    "day": "2026-11-09",
    "entry_order_id": "261109000519865",
    "entry_price": 1207.5,
