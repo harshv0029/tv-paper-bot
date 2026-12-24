@@ -311420,7 +311420,40 @@
       "taken": 0,
       "reason": "option entry: strategy below PFnet floor",
       "hard_gate": 1
+    },
+    {
+      "id": 28312,
+      "ts": 1798129969.0618863,
+      "day": "2026-12-24",
+      "strategy_tag": "elder_b3__div_class_mr_kb_oscmacdh_gc__long__4h__atr4d0_t3r__v1",
+      "symbol": "GC=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28313,
+      "ts": 1798129969.5128412,
+      "day": "2026-12-24",
+      "strategy_tag": "elder_b3__div_class_mr_kb_oscmacdh_si__long__4h__atr4d0_t3r__v1",
+      "symbol": "SI=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28314,
+      "ts": 1798129971.0193212,
+      "day": "2026-12-24",
+      "strategy_tag": "book_dp_sweep_reclaim__swp_10_cl__long__4h__atr4d0_be0d5r__v1",
+      "symbol": "CL=F",
+      "direction": "long",
+      "taken": 0,
+      "reason": "option entry: strategy below PFnet floor",
+      "hard_gate": 1
     }
   ],
-  "synced_at_utc": "2026-12-24T09:36:32Z"
+  "synced_at_utc": "2026-12-24T16:49:45Z"
 }
