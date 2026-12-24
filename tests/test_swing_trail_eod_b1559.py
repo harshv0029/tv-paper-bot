@@ -4,6 +4,7 @@ import datetime as dt
 import time
 from contextlib import closing
 
+import pandas as pd
 import pytest
 
 import main
@@ -80,3 +81,33 @@ def test_window_is_15_10_to_15_14_ist_on_trading_days(monkeypatch, hm, ok):
 def test_not_on_a_holiday(monkeypatch):
     monkeypatch.setattr(main, "is_nse_trading_day", lambda d=None: False)
     assert main._swing_trail_eod_due(dt.datetime(2026, 11, 12, 15, 11, tzinfo=IST)) is False
+
+
+# --- B-1560: on the day of the buy, only prices traded after the buy count for the peak ---
+def _bars(day, prices):
+    t0 = pd.Timestamp(f"{day} 09:15", tz="Asia/Kolkata")
+    return pd.DataFrame({"Date": [t0 + pd.Timedelta(minutes=30 * i) for i in range(len(prices))], "Close": prices})
+
+
+@pytest.mark.parametrize("bought_min,peak", [(0, 1300.0), (100, 1255.0), (600, None)])
+def test_morning_high_before_the_buy_is_not_our_peak(db, monkeypatch, bought_min, peak):
+    now = dt.datetime(2026, 11, 9, 15, 10, tzinfo=IST)
+    monkeypatch.setattr(main, "ist_now", lambda: now)
+    monkeypatch.setattr(main, "_swing_long_trail_rule", lambda c, s, st, d: ("ltp", 0.5))
+    # 09:15 1300 (high of the day), 09:45 1290, 10:15 1240, 10:45 1238, 11:15 1255, 11:45 1250
+    monkeypatch.setattr(main, "fetch_ohlc", lambda s, r, i: _bars("2026-11-09", [1300.0, 1290, 1240, 1238, 1255, 1250]))
+    opened = dt.datetime(2026, 11, 9, 9, 15, tzinfo=IST).timestamp() + bought_min * 60
+    with closing(main.get_db()) as c:
+        c.execute("UPDATE real_positions_swing SET opened_at = ?", (opened,))
+        main._swing_trail_eod_update(c)
+    assert _peak() == peak
+
+
+def test_the_day_after_the_buy_the_whole_day_counts(db, monkeypatch):
+    monkeypatch.setattr(main, "ist_now", lambda: dt.datetime(2026, 11, 10, 15, 10, tzinfo=IST))
+    monkeypatch.setattr(main, "_swing_long_trail_rule", lambda c, s, st, d: ("ltp", 0.5))
+    monkeypatch.setattr(main, "fetch_ohlc", lambda s, r, i: _bars("2026-11-10", [1300.0, 1290, 1240]))
+    with closing(main.get_db()) as c:
+        c.execute("UPDATE real_positions_swing SET opened_at = ?", (dt.datetime(2026, 11, 9, 15, 0, tzinfo=IST).timestamp(),))
+        main._swing_trail_eod_update(c)
+    assert _peak() == 1300.0

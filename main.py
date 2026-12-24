@@ -39593,7 +39593,7 @@ def _swing_trail_eod_update(conn) -> list:
     peak, so the overnight gap risk starts from today's trailed level. Returns the peak updates. Never raises."""
     out = []
     try:
-        rows = conn.execute("SELECT r.symbol, s.strategy, s.entry_day, s.entry_price FROM real_positions_swing r "
+        rows = conn.execute("SELECT r.symbol, r.opened_at, s.strategy, s.entry_day, s.entry_price FROM real_positions_swing r "
                             "JOIN signal_state_swing s ON s.symbol = r.symbol").fetchall()
     except Exception as e:  # noqa: BLE001
         print(f"[REAL SWING] B-1559 15:10 trail read failed (non-fatal): {e}")
@@ -39604,7 +39604,12 @@ def _swing_trail_eod_update(conn) -> list:
             rule = _swing_long_trail_rule(conn, sym, row["strategy"], row["entry_day"])
             if rule is None:
                 continue
-            ltp, day_peak = _swing_live_ltp_peak(sym)
+            # B-1560: bought today: only prices traded after the buy count. The morning high before the buy was never ours;
+            # replayed with it, the starc fade falls from PFnet 0.99 to 0.55 (0.5R trail) and 1.19 to 1.03 (1R).
+            _since = float(row["opened_at"] or 0)
+            _today_ist = ist_now().strftime("%Y-%m-%d")
+            _bought_today = _since > 0 and pd.Timestamp(_since, unit="s", tz="Asia/Kolkata").strftime("%Y-%m-%d") == _today_ist
+            ltp, day_peak = _swing_live_ltp_peak(sym, _since) if _bought_today else _swing_live_ltp_peak(sym)
             today = ltp if rule[0] == "chand" else day_peak
             if not today or today <= 0:
                 continue
@@ -39702,8 +39707,9 @@ SWING_LTP_TRAIL_EVERY_N_TICKS = 10  # ~5 min at the 30s tick, same cadence as th
 SWING_LTP_TRAIL_SYMBOLS = ("RVNL.NS", "DRREDDY.NS")  # user, 2026-10-07: these two trail 1R off the peak live price
 
 
-def _swing_live_ltp_peak(symbol: str) -> tuple[float | None, float | None]:
-    """(latest price, highest 1-minute close today) from the freshest 1m bars.
+def _swing_live_ltp_peak(symbol: str, since: float | None = None) -> tuple[float | None, float | None]:
+    """(latest price, highest 1-minute close today) from the freshest 1m bars; with `since` (epoch) only bars that start
+    after it count (B-1560).
     The peak is a max over 1m closes polled every ~5 min, so it can understate
     a sub-minute spike - it never overstates the price actually traded."""
     try:
@@ -39711,6 +39717,11 @@ def _swing_live_ltp_peak(symbol: str) -> tuple[float | None, float | None]:
         if df is None or len(df) == 0:
             return None, None
         closes = df["Close"].astype(float)
+        if since:
+            ts = pd.to_datetime(df["Date"])
+            ts = ts.dt.tz_convert("UTC") if ts.dt.tz is not None else ts.dt.tz_localize("UTC")
+            after = closes[(ts >= pd.Timestamp(since, unit="s", tz="UTC")).to_numpy()]
+            return float(closes.iloc[-1]), (float(after.max()) if len(after) else None)
         return float(closes.iloc[-1]), float(closes.max())
     except Exception as e:
         print(f"[SWING LTP TRAIL] price fetch failed for {symbol}: {e}")
