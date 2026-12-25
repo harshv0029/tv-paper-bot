@@ -3554,3 +3554,9 @@ silver and crude prices. Entries at any time of the day, not strategy signals, s
 - Lesson: a stop test on random entries says nothing about our trades. Test exits on the entries the strategy really makes.
 - Stock options: 16 entries on one day, no verdict. Commodity options: no stored prices yet.
 - Profit-booking / exit takeaway: a wider stop makes each loss larger in rupees; it cannot rescue entries without an edge. Work on the entries.
+
+## 2026-12-25: rules proved on the bot's own 200 stocks rarely hold on the full NSE list (B-2219, B-2213)
+- 47 real-money rules tested on about 200 stocks: 9 still meet View 1 on the full NSE list. All 29 O'Neil hourly rules fail (0.64 to 1.15); sector rotation 0.88 to 0.92.
+- 229 daily pattern rules: 159 above PFnet 1 on the full list, only 4 meet View 1.
+- Small samples inflated the result most: hourly O'Neil cells with 36 to 200 trades showed 1.25 to 2.68.
+- Profit-booking / exit takeaway: no exit variant (fixed, trailing 2% / 5%, breakeven, 1.5R / 3R target) rescued the hourly O'Neil entries on the full list, so the entry, not the exit, is what fails.

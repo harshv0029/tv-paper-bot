@@ -161,7 +161,7 @@ Total rows: 1969 | closed: 1789 | not closed: 180
 | B-2209 | P1 | OPEN | User 2026-12-24 (about 15:05 IST): "Today's entry into Nat gas option was not volatile | open:, needs, waiting |
 | B-2210 | P1 | BUILT | User 2026-12-24 (15:09 IST): "Keep addition and storing data so that ur next investigation is more productive" | waiting |
 | B-2218 | P1 | OPEN | 2026-12-24 17:00 IST daily discovery (B-2022 grant: paper only, no ask needed) | open: |
-| B-2219 | P1 | OPEN | 2026-12-25 per-category check for B-2195 (full NSE decides) | owed, open: |
+| B-2219 | P1 | OPEN | 2026-12-25 per-category check for B-2195 (full NSE decides) | owed, open:, needs |
 | B-311 | P2 | PARKED | User deferred 'later' | blocked, owner |
 | B-851 | P2 | OPEN | Reproducibility of Elder MACD/gap cells: re-run 38208431466 (7059 fetched) vs 38177547622 (7049): all 120 t... | needs |
 | B-870 | P2 | DONE-ON-BRANCH | 2026-10-12 IST, 4h candle owed note (B-16/B-341/B-424..B-452): yfinance has no 4h, so 4h needs a 1h resample | owed, needs |
