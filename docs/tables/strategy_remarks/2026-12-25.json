@@ -1,5 +1,5 @@
 {"day": "2026-12-25", "rows": [
-{"count":858,"engine":"buy","first_ts":1798137299,"last_symbol":"GC=F","last_ts":1798222502,"reason":"not_scanned_viability_gate_closed","symbols":6,"tag":"orb-universal-score"},
+{"count":864,"engine":"buy","first_ts":1798137299,"last_symbol":"GC=F","last_ts":1798223104,"reason":"not_scanned_viability_gate_closed","symbols":6,"tag":"orb-universal-score"},
 {"detail":"5m HTTPException: 404: No data for symbol='CL=F' period='5d' interval='5m'.","engine":"commodity","first_ts":1798195042,"last_symbol":"CL=F","last_ts":1798195042,"reason":"data_fetch_failed","symbols":1,"tag":"*"},
 {"detail":"no 5m bars","engine":"commodity","first_ts":1798195042,"last_symbol":"CL=F","last_ts":1798195042,"reason":"data_missing","symbols":1,"tag":"book_afml_sadf__mom_2_0_cl__long__5m__atr4d0_be0d5r__v1"},
 {"detail":"no 5m bars","engine":"commodity","first_ts":1798195043,"last_symbol":"CL=F","last_ts":1798195043,"reason":"data_missing","symbols":1,"tag":"book_dp_sweep_reclaim__ign_10_cl__short__5m__atr4d0_t3r__v1"},
@@ -136,8 +136,8 @@
 {"detail":"strategy_tag=bollinger_mean_reversion__ng__long__1d__atrnone__v1 viability_reason=below_floor","engine":"commodity","first_ts":1798170913,"last_symbol":"NATGASMINI:CALL","last_ts":1798170913,"reason":"skipped_strategy_not_viable","symbols":1,"tag":"bollinger_mean_reversion__ng__long__1d__atrnone__v1"},
 {"detail":"strategy_tag=keltner_channel_breakout__ng__short__1d__atrnone__v1 viability_reason=below_floor","engine":"commodity","first_ts":1798173302,"last_symbol":"NATGASMINI:PUT","last_ts":1798173302,"reason":"skipped_strategy_not_viable","symbols":1,"tag":"keltner_channel_breakout__ng__short__1d__atrnone__v1"},
 {"detail":"strategy_tag=supertrend__ng__short__1d__atrnone__v1 viability_reason=below_floor","engine":"commodity","first_ts":1798174501,"last_symbol":"NATGASMINI:PUT","last_ts":1798174501,"reason":"skipped_strategy_not_viable","symbols":1,"tag":"supertrend__ng__short__1d__atrnone__v1"},
-{"count":60,"detail":"eNqllMFugzAQRH8l4pxDiDOq1J9ZpcEJlShG4CSHqv8eciNKAXvmBhJPzzNe9rdo/X0wf/NtNDuF9vxdPR+H0ASzJrQXs7IyG/YWy25n9X58uZXF56Y8bDepsLO462D1BwPjaR5hlwwPdegjfe4pnX/wKZ148v7HV9PEq59OHGvfHpuGucZF1rEsBC84L4S8EPJCyIvcvMS8L8O8GYqZzQwlM5TMUDLn3HN3/XL0jzwL82YoZjZz4jb+H4ZSGJTCoBSWPyTsNpinBTckN507f1LYfTJPO56G5E5srffHU6R3yjwtuCG56dw50/JOQ2oNUmuQWiOmhV0uC7hih2bnsxMjw26YBdwJODT7a3V/D02EEF4=","engine":"news","reason":"scanned_packed","tag":"*"},
-{"count":858,"engine":"short","first_ts":1798137299,"last_symbol":"GC=F","last_ts":1798222502,"reason":"not_scanned_viability_gate_closed","symbols":6,"tag":"orb-range-short"},
-{"count":858,"engine":"short","first_ts":1798137299,"last_symbol":"GC=F","last_ts":1798222502,"reason":"not_scanned_viability_gate_closed","symbols":6,"tag":"orb-trend-short"},
-{"count":143,"engine":"swing","first_ts":1798137295,"last_ts":1798222499,"reason":"market_closed","tag":"*"}
+{"count":60,"detail":"eNqllEEOgjAURK9iXLsQm4mJl/lRqWKClEDVhfHu6g6jYDuzg4SX15l+/n3e+Ftv/uqbaLYPzeFUvh/7UAezOjRHs6I061cWi3Zp1er1ci3mm1mBxSwVdhaXLaxaMzDe5hfskuG+Cl2kzz2k8w8+pBNP3p19OUz899OB49+327pmrnGSdSwLwQvOCyEvhLwQ8iI3LzHv0zBvhmJmM0PJDCUzlMw599xedo7+kUdh3gzFzGZO3Ma/YSiFQSkMSmH5Q8Jug3FacENy07nzJ4XdJ+O042lI7sTWOr/dR3qnjNOCG5Kbzp0zLd80pNYgtQapNWJa2OUygSt2aHY+OzEy7IaZwJ2AQ7N/Vvd4AvljEJo=","engine":"news","reason":"scanned_packed","tag":"*"},
+{"count":864,"engine":"short","first_ts":1798137299,"last_symbol":"GC=F","last_ts":1798223104,"reason":"not_scanned_viability_gate_closed","symbols":6,"tag":"orb-range-short"},
+{"count":864,"engine":"short","first_ts":1798137299,"last_symbol":"GC=F","last_ts":1798223104,"reason":"not_scanned_viability_gate_closed","symbols":6,"tag":"orb-trend-short"},
+{"count":144,"engine":"swing","first_ts":1798137295,"last_ts":1798223099,"reason":"market_closed","tag":"*"}
 ]}
