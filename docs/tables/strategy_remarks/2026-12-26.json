@@ -1,7 +1,7 @@
 {"day": "2026-12-26", "rows": [
-{"count":294,"engine":"buy","first_ts":1798223703,"last_symbol":"GC=F","last_ts":1798252502,"reason":"not_scanned_viability_gate_closed","symbols":6,"tag":"orb-universal-score"},
-{"count":60,"detail":"eNqllMFuwjAQRH8Fce6B4I6Q+jMrSkxTKcRR4sIB8e+FW1Cb4J25JVKenme82eu6i5fR4jl22eyQuuN3/XgcU5vM2tR9mVW12bi1XPUba7b3l3O1/li9v61K2WB508OaHcHi4b2zoZQdmzRk9tBT2H3qKVx27OEU62naV19ODC8+3bctcX2LaCBR8FZQVvBZwWcFnxXOrP4RX2ZpLwQvmRdCXgh5IeR13G//8xnYH3eWpb0QvGTesq37PwuhKwhdQejKPRvkzz8P82YoZjaze0DI7TEPBxqGYi4rbIj7Q2Y3yDzMm6GY2cyOIfkLQykMSmFQCvMPCblKFmjBDclN5/ZPCrlPFujA05DcT63dfgGfmATi","engine":"news","reason":"scanned_packed","tag":"*"},
-{"count":294,"engine":"short","first_ts":1798223703,"last_symbol":"GC=F","last_ts":1798252502,"reason":"not_scanned_viability_gate_closed","symbols":6,"tag":"orb-range-short"},
-{"count":294,"engine":"short","first_ts":1798223703,"last_symbol":"GC=F","last_ts":1798252502,"reason":"not_scanned_viability_gate_closed","symbols":6,"tag":"orb-trend-short"},
-{"count":49,"engine":"swing","first_ts":1798223699,"last_ts":1798252499,"reason":"market_closed","tag":"*"}
+{"count":312,"engine":"buy","first_ts":1798223703,"last_symbol":"GC=F","last_ts":1798254302,"reason":"not_scanned_viability_gate_closed","symbols":6,"tag":"orb-universal-score"},
+{"count":60,"detail":"eNqllMFuwjAQRH8FceZAsEZI/ZkVJS6plMZR4sIB8e+FWxBN8M7cEilPzzPe7HXdxcto8Ry7bHZM3dd3/XgcU5vM2tSdzKrabNxZrvqtNbv7y7laf6ywWZWywfK2hzV7gsXDe2dDKTs2acjsoaew+9RTuOzYw0+sp2nffTkxvPn00LbE9S2igUTBW0FZwWcFnxV8Vjiz+kd8maW9ELxkXgh5IeSFkNdxv/3vZ2B/3FmW9kLwknnLtu7/LISuIHQFoSv3bJA//zzMm6GY2czuASG3xzwcaBiKuaywIR6Omd0g8zBvhmJmMzuG5BWGUhiUwqAU5h8ScpUs0IIbkpvO7Z8Ucp8s0IGnIbmfWrv9AUScBR4=","engine":"news","reason":"scanned_packed","tag":"*"},
+{"count":312,"engine":"short","first_ts":1798223703,"last_symbol":"GC=F","last_ts":1798254302,"reason":"not_scanned_viability_gate_closed","symbols":6,"tag":"orb-range-short"},
+{"count":312,"engine":"short","first_ts":1798223703,"last_symbol":"GC=F","last_ts":1798254302,"reason":"not_scanned_viability_gate_closed","symbols":6,"tag":"orb-trend-short"},
+{"count":52,"engine":"swing","first_ts":1798223699,"last_ts":1798254299,"reason":"market_closed","tag":"*"}
 ]}
