@@ -115,6 +115,10 @@ def add_ledger(rows, ledger):
         f = [x for x in ledger if x.get("day") == r["exit_day"] and x.get("trdsym") == r["kotak_trading_symbol"]
              and x.get("source") == "kotak_positions"]
         q, a = (sum(float(x.get(f"{side}_{p}") or 0) for x in f) for p in ("qty", "amt"))
+        for k in rows:  # what is left of the day's fills after the exits whose own price is known (SIEMENS 17-Dec: two in a day)
+            if (k is not r and k.get("exit_price") and k.get("source") != "log + ledger"
+                    and (k["exit_day"], k["kotak_trading_symbol"], k["direction"]) == (r["exit_day"], r["kotak_trading_symbol"], r["direction"])):
+                q, a = q - float(k["qty"]), a - float(k["qty"]) * float(k["exit_price"])
         if q > 0 and a > 0:
             r.update(exit_price=round(a / q, 4), source="log + ledger")
 

@@ -799,6 +799,14 @@ User 2026-12-18: "Every alaram or thread must be using this chat only / No separ
 - 2026-12-18 audit: 6 enabled scheduled tasks already fire here; the poke-only "Deploy Gate Agent - manual invoke" (bound to another session) was disabled.
 - "Thread" in bot code (e.g. the idx-ip engine thread) is a Python worker inside the bot, not a chat; the bot's own alarms go to Telegram as before.
 
+## Validate every question for all trade categories (B-2211, user 2026-12-24, thumb rule)
+User 2026-12-24: "When u raise any qs then it must be validated for all the category of trades. So make it a thumb rule."
+- Before a question, issue, finding or proposal goes to the user, check it in the engine code and the data of every category: buy,
+  short sell, swing, swing short, bidirectional, futures, single leg options (index, stock, commodity, View 6), multi leg options,
+  commodity, currency. Paper-only categories count too.
+- The message carries the result per category: affected, not affected (why), or not verified (what is missing).
+- Trigger: the natural gas option question (B-2209) was raised for commodity options only; the same movement gap exists in the others.
+
 ## Never assume; fetch before replying (B-2047, user 2026-12-18, thumb rule)
 User 2026-12-18: "Make it a thumb rule. Not to assume. But always pull or fetch info before replying. No need to hallucinate."
 - Before stating any fact (live bot state, P&L, capital, counts, cause of an issue, what code does, account deposits), fetch it from

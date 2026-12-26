@@ -3,6 +3,7 @@ restore, and no path to a real order."""
 import ast
 import datetime as dt
 import json
+import math
 import os
 
 import pandas as pd
@@ -207,6 +208,62 @@ def test_both_variants_can_hold_the_same_stock(env):
 
 def test_a_list_made_before_b2165_still_works(env):
     assert "breakdowns" not in env["list"] and step(9)["tag"] == W.TAG and W.status()["breakdowns"] == 0
+    assert W.status()["rolls"] == 0  # and before B-2151
+
+
+# ---------------------------------------------------------------- B-2151 roll return
+def _curve(gaps, day="2026-12-01", near="2026-12-29", nxt="2027-01-25"):
+    """Stock futures on the last day of November and on `day`: next contract dearer by gaps[sym] percent."""
+    out = []
+    for d in ("2026-11-30", day):
+        for s, g in gaps.items():
+            for e, px in ((near, 100.0), (nxt, 100.0 * (1 + g / 100))):
+                out.append((s, pd.Timestamp(d), pd.Timestamp(e), px))
+    return pd.DataFrame(out, columns=["sym", "date", "exp", "settle"])
+
+
+def test_roll_return_ranks_the_near_contract_against_the_next():
+    f = _curve({"A": 0.5, "B": -1.0, "C": 0.0, "BAD": -20.0})
+    r = W.roll_returns(f, "2026-12-01")
+    assert list(r) == ["B", "C", "A"]  # BAD is over 100% a year: a wrong print
+    assert r["B"] == pytest.approx(math.log(1 / 0.99) * 365 / 27) and r["C"] == 0
+    assert W.roll_returns(f, "2026-11-30") == {}  # no earlier session in the data: not judged
+    later = pd.concat([f, _curve({"A": 0.5, "B": -1.0}, day="2026-12-02")]).drop_duplicates()
+    assert W.roll_returns(later, "2026-12-02") == {}  # not the first session of the month
+    soon = _curve({"A": 0.5}, near="2026-12-04")
+    assert W.roll_returns(soon, "2026-12-01") == {}  # 3 days left: only one contract counts
+
+
+def test_the_list_carries_the_ten_highest(monkeypatch):
+    fno, cash = _frames()
+    monkeypatch.setattr(W, "roll_returns", lambda f, day: {**{f"S{i}": 0.5 - i / 100 for i in range(9)}, "AAA": 0.1, "ZZZ": 0.0})
+    p = G.build(fno, cash)
+    assert [(s["sym"], s["rank"], s["roll_pct"]) for s in p["rolls"]] == [("AAA", 10, 10.0)] and p["rolls"][0]["atr"] > 0  # the others have no share price here
+
+
+def test_roll_return_trade_runs_twenty_days_without_a_breakeven_step(env):
+    env["fut"]["expiry"] = "2027-01-25"
+    env["list"].update(signals=[], rolls=[dict(SIG, roll_pct=6.5, rank=2)])
+    r = step(9)
+    assert r["tag"] == W.TAG_ROLL and json.loads(r["state"])["risk"] == 20.0 and "roll return 6.5% a year, rank 2" in r["open_reason"]
+    env["px"]["F1"] = 440.0  # two R up at the close: the stop still stays 4 ATR under the entry
+    assert step(9, 15, 21)["status"] == "open"
+    env["px"]["F1"] = 390.0
+    assert step(10)["status"] == "open" and "be_day" not in json.loads(step(10, 15, 21)["state"])
+    env["px"]["F1"] = 380.0
+    assert step(11)["close_reason"] == "stop_4atr"
+
+
+def test_roll_return_trade_ends_on_the_twentieth_day(env):
+    env["fut"]["expiry"] = "2027-02-23"
+    env["list"].update(signals=[], rolls=[dict(SIG, roll_pct=6.5, rank=2)])
+    step(9)
+    d, n = dt.date(2026, 12, 9), 1
+    while n < 20:
+        d += dt.timedelta(days=1)
+        n += bool(main._nse_regular_trading_day(d))
+    assert step(d.day, 15, 19, month=d.month)["status"] == "open"
+    assert step(d.day, 15, 21, month=d.month)["close_reason"] == "time_20d"
 
 
 # ---------------------------------------------------------------- contract roll
@@ -269,11 +326,11 @@ def test_no_open_before_the_archive_is_restored(env, monkeypatch):
 def test_view_8_shows_it(env):
     step(9)
     d = main.fno_fut_paper(view=8)
-    assert {W.TAG, W.TAG_BRK} <= {v["tag"] for v in d["variants"]} and d["oi_washout"]["signals"] == 1 and "oi_washout_fut" in d["rule"]
+    assert {W.TAG, W.TAG_BRK, W.TAG_ROLL} <= {v["tag"] for v in d["variants"]} and d["oi_washout"]["signals"] == 1 and "oi_washout_fut" in d["rule"]
     assert W.TAG not in [v["tag"] for v in main.fno_fut_paper(view=9)["variants"]]
 
 
-@pytest.mark.parametrize("tag", [W.TAG, W.TAG_BRK])
+@pytest.mark.parametrize("tag", [W.TAG, W.TAG_BRK, W.TAG_ROLL])
 def test_registered_as_paper_only(tag):
     import strategy_registry as sr
     s = next(x for x in sr.REGISTRY if x.name == tag)

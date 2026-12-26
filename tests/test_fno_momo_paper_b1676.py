@@ -41,6 +41,7 @@ CE_NAME = "NIFTY 25500 CE 27-Nov-2026"
 
 @pytest.fixture(autouse=True)
 def db(monkeypatch):
+    monkeypatch.setattr(main, "_FNO_VIEW_REFRESH", {"thread": None, "last_error": None, "started_ts": 0.0, "result": None})
     fd, path = tempfile.mkstemp(suffix=".db")
     os.close(fd)
     monkeypatch.setattr(main, "DB_PATH", path)
@@ -694,6 +695,20 @@ def test_view_cold_cache_answers_loading_instead_of_hanging(monkeypatch):
     r = main._fno_view_snapshot()
     assert r["loading"] is True and r["ok"] is False and "loading" in r["errors"]["snapshot"]
     gate.set(); main._FNO_VIEW_REFRESH["thread"].join(5)
+
+
+def test_b1918_a_failed_fetch_is_not_repeated_by_every_page_load(monkeypatch):
+    calls = []
+    monkeypatch.setattr(main, "_FNO_BY_INDEX_CACHE", {"ts": 0.0, "data": None})
+    monkeypatch.setattr(main, "_FNO_VIEW_REFRESH", {"thread": None, "last_error": None, "started_ts": 0.0, "result": None})
+    monkeypatch.setattr(main, "_fno_by_index_snapshot", lambda: calls.append(1) or {"ok": False, "groups": {}, "errors": {"x": "no data"}})
+    a = main._fno_view_snapshot()
+    b = main._fno_view_snapshot()
+    assert calls == [1] and a["errors"] == b["errors"] == {"x": "no data"}
+    main._FNO_VIEW_REFRESH["started_ts"] -= 61  # a minute later it tries again
+    main._fno_view_snapshot()
+    assert calls == [1, 1]
+    assert main.FNO_VIEW_WAIT_S <= 8  # the page limit is 10 s, its other calls included
 
 
 # ---- B-1686: one strategy = strict sentiment + OI/Greeks ------------------------------------------------------------

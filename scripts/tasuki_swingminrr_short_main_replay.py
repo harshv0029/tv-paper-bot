@@ -66,7 +66,7 @@ def replay_symbol(m, df, tag, spec, cost, fill="signal_close", band_cap="off"):
             hit = bc.band_hit(band, df, k, pos["stop0"], "short", pos["ep"])
             if hit:
                 g = -(hit[0] - pos["ep"]) / pos["ep"]
-                out.append({"gross": g, "net": g - cost, "held": k - pos["sig"], "reason": hit[1]})
+                out.append({"gross": g, "net": g - cost, "held": k - pos["sig"], "reason": hit[1], "exit_i": k, "stop0": pos["stop0"]})
                 pos, blocked = None, k
         if pos is not None and k > pos["sig"]:
             bars = df.iloc[pos["sig"] + 1:k + 1]
@@ -78,7 +78,7 @@ def replay_symbol(m, df, tag, spec, cost, fill="signal_close", band_cap="off"):
                 res = m.swingminrr_gate_short_exit_reason(bars, pos["stop0"], target=tgt)
             if res:
                 g = -(res[1] - pos["ep"]) / pos["ep"]
-                out.append({"gross": g, "net": g - cost, "held": k - pos["sig"], "reason": res[0]})
+                out.append({"gross": g, "net": g - cost, "held": k - pos["sig"], "reason": res[0], "exit_i": k, "stop0": pos["stop0"]})
                 pos, blocked = None, k
         if pos is None and k > blocked:
             sub = df.iloc[max(0, k + 1 - WINDOW):k + 1]
@@ -105,7 +105,7 @@ def replay_symbol(m, df, tag, spec, cost, fill="signal_close", band_cap="off"):
                     pos = {"ep": ep, "stop0": stop, "sig": k}
     if pos is not None:
         g = -(closes[-1] - pos["ep"]) / pos["ep"]
-        out.append({"gross": g, "net": g - cost, "held": n - 1 - pos["sig"], "reason": "data_end_forced_close"})
+        out.append({"gross": g, "net": g - cost, "held": n - 1 - pos["sig"], "reason": "data_end_forced_close", "exit_i": n - 1, "stop0": pos["stop0"]})
     return out
 
 

@@ -4,7 +4,8 @@
     python3 scripts/run_on_store.py build 1d 1h 5m idx1d            # once: per-symbol arrays in --bars DIR
     python3 scripts/run_on_store.py run elder_pyramid_research.py --family adds --interval 1h --out out
 
-`--only REGEX` keeps only the variants whose name matches. `run` replaces main.fetch_ohlc by a reader of the stored bars and then runs the harness unchanged, so the rules, the cost and
+`--only REGEX` keeps only the variants whose name matches; `--live-list` replays just the stocks the bot scans.
+`run` replaces main.fetch_ohlc by a reader of the stored bars and then runs the harness unchanged, so the rules, the cost and
 the tags stay the harness's own. 4h is resampled from 1h by the harness itself; 15m is resampled from 5m when only 5m is built.
 Daily calls honour the period asked for (5y, 10y ...); intraday calls get every stored bar (longer than Yahoo's 60d / 730d).
 A symbol the store does not hold raises, as a failed Yahoo fetch does. Research only: never imported by the live bot."""
@@ -148,6 +149,10 @@ def run(script, argv):
         k = argv.index("--only")
         only = re.compile(argv[k + 1])
         del argv[k:k + 2]
+    if "--live-list" in argv:                  # the stocks the bot itself scans, instead of every NSE stock
+        argv.remove("--live-list")
+        names = [x for x in main.NSE_FULL_UNIVERSE if x.endswith(".NS")]
+        main._load_nse_universe_from_file = lambda *a, **k: list(names)
     sys.argv = [path] + argv
     if only is not None:                       # just the variants whose name matches (harnesses with a variant_specs table)
         import importlib

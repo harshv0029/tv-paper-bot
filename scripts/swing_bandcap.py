@@ -35,7 +35,11 @@ TRAIL_PARAM = {"tr0d5": "trailr0d5", "tr1": "trailr1", "tr1d5": "trailr1d5", "tr
                "be1": "trailbe1r", "be2": "trailbe2r",
                "lt0d5": "trailltp0d5r", "lt1": "trailltp1r", "lt1d5": "trailltp1d5r", "lt2": "trailltp2r"}
 TRAIL_MODES = tuple(f"live_{k}" for k in TRAIL_RULES)
-MODES = ("off", "live") + TRAIL_MODES
+# B-1560: ltNe = ltN with the ENTRY bar's own high in the peak too (the live rule since B-1559: at 15:10 IST every day, the
+# entry day included, today's highest price joins the peak). Asked for by name; not part of the "trail" set.
+EOD_RULES = {f"{k}e": ("ltpe", n) for k, n in (("lt0d5", 0.5), ("lt1", 1.0), ("lt1d5", 1.5), ("lt2", 2.0))}
+EOD_MODES = tuple(f"live_{k}" for k in EOD_RULES)
+MODES = ("off", "live") + TRAIL_MODES + EOD_MODES
 BE_COST = 0.008  # == main.ROUND_TRIP_COST_PCT / 100 (asserted in tests/test_swing_trail_overlay_b1484.py)
 _TRAIL_STATE: dict = {}  # (side, entry) -> {"stop0", "first_prev", "peak"}; reset_trail() before every replay pass
 
@@ -46,10 +50,10 @@ def reset_trail():
 
 def trail_rule(mode):
     m = normalize_mode(mode)
-    return TRAIL_RULES[m[5:]] if m.startswith("live_") else None
+    return {**TRAIL_RULES, **EOD_RULES}[m[5:]] if m.startswith("live_") else None
 
 
-def trailed_stop(mode, side, strat_stop, prev_close, entry_price, bar_high=None, bar_low=None):
+def trailed_stop(mode, side, strat_stop, prev_close, entry_price, bar_high=None, bar_low=None, before=None):
     """The strategy stop raised (long) / lowered (short) by the trail rule of a live_<trail> mode; strat_stop unchanged
     otherwise. Stateful per trade, keyed by (side, entry price); the FIRST prev_close seen for a trade is never used (on
     1h bars it is the session before the entry day, on daily bars it is the entry bar itself and the peak starts at the
@@ -65,6 +69,9 @@ def trailed_stop(mode, side, strat_stop, prev_close, entry_price, bar_high=None,
     if st is None:
         st = _TRAIL_STATE[key] = {"stop0": float(strat_stop), "first_prev": prev_close, "peak": ep, "pk_ltp": ep,
                                   "pend_hi": None, "pend_lo": None}
+        if rule[0] == "ltpe" and before is not None:  # before = (high, low) of the bar before the first one checked = entry bar
+            hi, lo = before
+            st["pk_ltp"] = max(ep, float(hi)) if side == "long" else min(ep, float(lo))
     else:
         if prev_close is not None and np.isfinite(prev_close) and prev_close != st["first_prev"]:
             st["peak"] = max(st["peak"], float(prev_close)) if side == "long" else min(st["peak"], float(prev_close))
@@ -79,7 +86,7 @@ def trailed_stop(mode, side, strat_stop, prev_close, entry_price, bar_high=None,
     if r <= 0:
         return strat_stop
     kind, nmul = rule
-    if kind == "ltp":
+    if kind in ("ltp", "ltpe"):
         kind, st = "chand", dict(st, peak=st["pk_ltp"])
     if side == "long":
         lvl = st["peak"] - nmul * r if kind == "chand" else (ep * (1 + BE_COST) if st["peak"] >= ep + nmul * r else None)
@@ -122,7 +129,7 @@ def resting_trigger(strat_stop: float, prev_close: float, side: str = "long"):
     return (ce, True) if ce < float(strat_stop) else (float(strat_stop), False)
 
 
-def resting_stop_exit(mode, side, strat_stop, prev_close, bar_open, bar_low, bar_high, entry_price=None):
+def resting_stop_exit(mode, side, strat_stop, prev_close, bar_open, bar_low, bar_high, entry_price=None, before=None):
     """None when off / no prev close / not triggered; else (fill_price, reason). Long: triggered when low <= trigger,
     filled at min(open, trigger) (a gap below fills at the open). Short mirror on the high. B-1484: a live_<trail> mode
     first applies trailed_stop (needs entry_price); reason trail_stop_hit when the trail set the level."""
@@ -130,7 +137,7 @@ def resting_stop_exit(mode, side, strat_stop, prev_close, bar_open, bar_low, bar
         return None
     if strat_stop is None or not np.isfinite(strat_stop):
         return None
-    eff = trailed_stop(mode, side, strat_stop, prev_close, entry_price, bar_high, bar_low)
+    eff = trailed_stop(mode, side, strat_stop, prev_close, entry_price, bar_high, bar_low, before)
     trailed = eff != float(strat_stop)
     trig, banded = resting_trigger(eff, prev_close, side)
     why = "band_floor_stop_hit" if banded else ("trail_stop_hit" if trailed else "resting_stop_hit")
@@ -172,7 +179,8 @@ def band_hit(band, df, j, strat_stop, side="long", entry_price=None):
     if band is None:
         return None
     return resting_stop_exit(band[0], side, strat_stop, band[1][j], float(df["Open"].iloc[j]),
-                             float(df["Low"].iloc[j]), float(df["High"].iloc[j]), entry_price)
+                             float(df["Low"].iloc[j]), float(df["High"].iloc[j]), entry_price,
+                             (float(df["High"].iloc[j - 1]), float(df["Low"].iloc[j - 1])) if j else None)
 
 
 def band_tag(tag: str, mode) -> str:
@@ -182,7 +190,7 @@ def band_tag(tag: str, mode) -> str:
     m = normalize_mode(mode)
     if m == "off":
         return tag
-    new = [BAND_PARAM] + ([TRAIL_PARAM[m[5:]]] if m.startswith("live_") else [])
+    new = [BAND_PARAM] + ([TRAIL_PARAM[m[5:]] if m in TRAIL_MODES else TRAIL_PARAM[m[5:-1]] + "eod"] if m.startswith("live_") else [])
     parts = tag.split("__")
     if len(parts) >= 6:
         toks = [t for t in parts[4].split("_") if t]

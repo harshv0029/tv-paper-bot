@@ -11,6 +11,7 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import market_history as mh  # noqa: E402
+import fut_combos as FC  # noqa: E402
 import oi_washout as W  # noqa: E402
 
 MIN_JUDGED = 0.80
@@ -42,9 +43,26 @@ def build(fno, cash, day=None):
     exps = [d for d in cal if front[d] == d]  # an expiry day is its own nearest expiry
     since = sum(d > exps[-1] for d in cal) if exps else None
     sig, brk = ([dict(r[k][s], since_expiry=since) for s in sorted(r[k])] for k in ("signals", "breakdowns"))
+    roll = W.roll_returns(f, day)
+    top = [s for s in roll][:W.ROLL_TOP]
+    rolls = [dict(r["rows"][s], roll_pct=round(100 * roll[s], 2), rank=i, since_expiry=since) for i, s in enumerate(top, 1) if s in r["rows"]]
     return {"schema": 1, "tag": W.TAG, "signal_date": f"{day:%Y-%m-%d}", "judged": r["judged"], "missing": r["missing"], "bars_filled": filled,
-            "made_utc": f"{dt.datetime.now(dt.timezone.utc):%Y-%m-%dT%H:%M:%SZ}", "signals": sig, "breakdowns": brk,
-            "judged_brk": r["judged_brk"]}
+            "made_utc": f"{dt.datetime.now(dt.timezone.utc):%Y-%m-%dT%H:%M:%SZ}", "signals": sig, "breakdowns": brk, "rolls": rolls,
+            "judged_brk": r["judged_brk"],
+            **{k: [dict(x, since_expiry=since) for x in v] for k, v in W.expiry_lists(r["rows"], day, front[day]).items()}}  # B-2218
+
+
+def combos(fno, idx, day=None):
+    """B-2194: the wired combinations that fire on the list's day. Empty with a reason when NIFTY or VIX has no close for that day."""
+    f = fno[fno["typ"].isin(["STF", "IDF"])]
+    day = pd.Timestamp(day) if day else f.loc[f["typ"] == "STF", "date"].max()
+    n, v = (idx[idx["sym"] == s].set_index("ts")["c"].sort_index() for s in ("^NSEI", "^INDIAVIX"))
+    if n.index.max() < day or v.index.max() < day:
+        return {}, f"NIFTY to {n.index.max():%d-%b}, VIX to {v.index.max():%d-%b}, list day {day:%d-%b}"
+    f = f[f["date"] <= day]
+    ser = FC.series(f[(f["typ"] == "STF") | f["sym"].isin(["NIFTY", "BANKNIFTY"])], min_days=62)
+    idx_s = {s: ser.pop(s) for s in ("NIFTY", "BANKNIFTY") if s in ser}
+    return FC.todays(ser, idx_s, n[n.index <= day], v[v.index <= day], day), None
 
 
 def main(argv=None):
@@ -55,13 +73,21 @@ def main(argv=None):
     a = ap.parse_args(argv)
     end = dt.date.fromisoformat(a.day) if a.day else dt.date.today()
     start = f"{end - dt.timedelta(days=120)}"
-    fno = mh.load("fno_nse", None, start, f"{end}")
+    fno_long = mh.load("fno_nse", None, f"{end - dt.timedelta(days=500)}", f"{end}")
+    fno = fno_long[fno_long["date"] >= pd.Timestamp(start)]
     names = sorted(fno.loc[fno["typ"] == "STF", "sym"].unique())
     cash = mh.load("1d", [s + ".NS" for s in names], start, f"{end}")
     p = build(fno, cash, a.day)
+    try:  # B-2194: a failure here never holds back the three older lists
+        p["combos"], p["combos_note"] = combos(fno_long, mh.load("idx1d", ["^NSEI", "^INDIAVIX"], f"{end - dt.timedelta(days=500)}", f"{end}"), a.day)
+    except Exception as e:  # noqa: BLE001
+        p["combos"], p["combos_note"] = {}, f"{type(e).__name__}: {str(e)[:150]}"
+    print(f"combinations: {({k: len(v) for k, v in p['combos'].items()})} {p['combos_note'] or ''}")
     total = p["judged"] + len(p["missing"])
     print(f"{p['signal_date']}: {len(p['signals'])} signals {[s['sym'] for s in p['signals']]}; {len(p['breakdowns'])} breakdowns "
-          f"{[s['sym'] for s in p['breakdowns']]} ({p['judged_brk']} stocks with 55 days of prices); judged {p['judged']} of {total}; "
+          f"{[s['sym'] for s in p['breakdowns']]} ({p['judged_brk']} stocks with 55 days of prices); "
+          f"{len(p['rolls'])} roll-return buys {[s['sym'] for s in p['rolls']]} (first session of a month only); "
+          f"{len(p['expiry_long'])} expiry buys, {len(p['expiry_short'])} expiry shorts; judged {p['judged']} of {total}; "
           f"missing {p['missing'][:15]}; "
           f"{p['bars_filled']} price bars filled from the exchange file")
     if not total or p["judged"] < MIN_JUDGED * total:

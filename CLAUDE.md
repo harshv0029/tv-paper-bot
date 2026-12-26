@@ -96,6 +96,8 @@ full file wins.
 - Every resolution is applied to every category it can touch: buy, short, swing,
   bidirectional, futures, options, options_multi, commodity, currency. Add a per-category
   coverage line.
+- **Thumb rule (user 2026-12-24, B-2211): "When u raise any qs then it must be validated for all the category of trades."** Before raising
+  any question, issue or proposal, check it in the code and data of every category above, and show the result per category.
 
 ## Strategy research and wiring
 - The goal is net profit after the 0.8% cost model. "Better" means more profitable.

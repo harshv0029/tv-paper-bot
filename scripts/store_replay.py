@@ -8,6 +8,8 @@ Dropped: a trade whose bars (from the signal bar to the exit) hold a bad print: 
 last close. NSE's daily limits do not allow it, so it is a data fault or an unadjusted corporate action.
 `fit` = only trades whose stop is within --max-stop-pct (4.6% = what 1% risk can size today, B-2165). `ret_per_day_pct` as in
 book789_main_replay_job. Volume filter: --min-turnover-cr = 20-bar average traded value, Rs crore a day, at the signal.
+Early / late halves (--oos-from) are purged and embargoed (B-1890): a trade that is open at the cutoff, or that opens less than
+one full hold after it, counts in neither half; it still counts in the pooled result.
 --dump FILE.npz: every trade with features of its signal bar (fall from the 20 / 60 bar high in ATRs, traded value).
 --tags FILE: only these tags (one per line). --shard k/n splits the stocks; --merge joins the shard files.
 Usage: python3 scripts/store_replay.py --set unwired --tf 1w --out r.json"""
@@ -199,8 +201,10 @@ def score(b, acc, name, hold, where, way, dirs, pairs, cost_pct, max_stop_pct):
             i, xi, px, e_px = i[ok], xi[ok], px[ok], e_px[ok]
             gross = side * (px / e_px - 1) if side == 1 else 1 - px / e_px
             sp, tv, held = k * b["atr"][i] / e_px * 100, b["tv"][i], (xi - i).astype(float)
-            late, yr = b["late"][i + 1], b["year"][i + 1]
-            masks = {"all": np.ones(len(i), bool), "is": ~late, "oos": late, "fit": sp <= max_stop_pct, "t_low": ~(tv >= 1),
+            yr = b["year"][i + 1]
+            # B-1890 (2): purge = an early trade is closed before the cutoff; embargo = a late one opens a full hold after it
+            early, late = ~b["late"][xi], b["late"][np.maximum(i + 1 - hold, b["start"][i])]
+            masks = {"all": np.ones(len(i), bool), "is": early, "oos": late, "fit": sp <= max_stop_pct, "t_low": ~(tv >= 1),
                      "t_mid": (tv >= 1) & (tv < 10), "t_high": tv >= 10, **{f"y{y}": yr == y for y in np.unique(yr)}}
             for bk, m in masks.items():
                 if m.any():
@@ -227,7 +231,7 @@ def run_fast(main, a):
         r = {"events": (), "breadth": breadth, "bench": aligned(nifty, df.index, a.tf), "bench_s": nifty, "vix": aligned(vix, df.index, a.tf) if src == "1d" else None}
         tv = (df["Close"] * df["Volume"]).rolling(20).mean().to_numpy() * (6.25 / BAR_HOURS[a.tf]) / 1e7
         cols = {"o": df["Open"], "h": df["High"], "l": df["Low"], "c": df["Close"], "bad": bad, "tv": tv, "year": df.index.year,
-                "late": df.index >= pd.Timestamp(a.oos_from, tz=df.index.tz), "end": np.full(n, base + n - 1), "sym": np.full(n, used)}
+                "late": df.index >= pd.Timestamp(a.oos_from, tz=df.index.tz), "end": np.full(n, base + n - 1), "start": np.full(n, base), "sym": np.full(n, used)}
         for z, (_name, pre_fn, _hold) in enumerate(todo):
             pre = pre_fn(df, r)
             if z == 0:
@@ -307,7 +311,7 @@ def run(main, a):
                         if a.dump:
                             f20, f60 = (z[e - 1] for z in (ups if side == 1 else dns))
                             trades.append((keys.setdefault(key, len(keys)), len(names) - 1, when[e - 1], when[xi], g * 100, xi - e + 1, sp, f20, f60, tv))
-                        for b in ("all", "t_low" if not tv >= 1 else "t_mid" if tv < 10 else "t_high", "oos" if df.index[e] >= cut else "is", f"y{year[e]}") + (("fit",) if sp <= a.max_stop_pct else ()):
+                        for b in ("all", "t_low" if not tv >= 1 else "t_mid" if tv < 10 else "t_high", f"y{year[e]}") + (("oos",) if df.index[max(e - hold, 0)] >= cut else ("is",) if df.index[xi] < cut else ()) + (("fit",) if sp <= a.max_stop_pct else ()):
                             add(acc, key, b, *row)
     if a.dump:
         t = np.array(trades, float).reshape(-1, len(DUMP_COLS))

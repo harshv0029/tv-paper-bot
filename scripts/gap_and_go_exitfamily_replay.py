@@ -111,7 +111,7 @@ def replay_exitfamily(m, df, tag, cost, band_cap="off", sigs=None):
 
 def _fin(pos, xp, i, reason, cost):
     g = (float(xp) - pos["ep"]) / pos["ep"]
-    return {"gross": g, "net": g - cost, "held": i - pos["idx"], "reason": reason}
+    return {"gross": g, "net": g - cost, "held": i - pos["idx"], "reason": reason, "exit_i": i, "stop0": pos["stop"]}
 
 
 def replay_symbol(m, df, tag, cost, band_cap="off", sigs=None):

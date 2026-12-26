@@ -3515,3 +3515,48 @@ Same method for all: stored candles, next-open entry, the bot's own stops (0.5 t
   cells stay real; the own-stock number is information only.
 - The average gross move per trade was 0.03% with one position per stock: less than one tick of slippage on many names.
 - Profit-booking / exit takeaway: no exit variant tested here (stop 1.5 to 4 ATR) turned the signal profitable after cost; the entry has too small an edge.
+
+## 2026-12-24: option entry checks and the option stop, tested on stored option prices (B-2208, B-2209)
+Data: 5-minute option candles of 9 days (23,669 entries, most from 16-Nov), the 23-Dec minute tape, and 15-minute / 1-hour gas, gold,
+silver and crude prices. Entries at any time of the day, not strategy signals, so these compare rules, not profit.
+- Waiting for movement before a commodity buy: no gain (1,450 daily signals: +0.134% at 09:00, best waiting rule +0.133%).
+- An option that had not moved by its cost: much worse on 23-Dec index prices, not worse on stock options. Not a general filter.
+- Strikes near the price lost less than far ones with today's stop on index and stock options; no difference on modelled commodity options.
+- The first candle price can be a stale quote: buying at it made flat options look profitable (+3%). Use the bar's close and a tick count.
+- Profit-booking / exit takeaway: the 3% stop with a 1% trail lost most per rupee risked in every group. A trail as wide as the option's
+  last 10-minute range moved index options from -0.53R to +0.11R. Repeat on real signals before any change.
+
+## 2026-12-24 Daily review: 2,757 daily swing rules could never enter (B-2213)
+- "Scanned, no signal" was wrong: the rules were scanned with a frame whose date they could not read. A rule that never fires in weeks while its
+  backtest fires daily is a fault to look for, not a quiet market. Tests used date-indexed frames; the live fetch returns a row-numbered one.
+- Compare live signal counts with the backtest's rate per rule, and build test frames in the shape the live fetch returns.
+- Day: 5 real trades, +Rs 151 before charges; both winners were 15-minute chan_kalman shorts, exited by signal.
+- Profit-booking / exit takeaway: daily swing exits read the unfinished candle, so an exit can fire on a price the close never confirms.
+
+## 2026-12-24 View 5 news daily learning
+- No real news trade, 530 headlines. VEDL long (buyback) opened on paper only. Record: long 14 closed 14% won, short 4 closed 25% won.
+- Profit-booking / exit takeaway: news entries still lose after costs; nothing here supports loosening the news entry rule.
+
+## 2026-12-24 B-2022 daily discovery run 5: the drift around the monthly expiry (View 8), 18,700 cells, two wired on paper
+- Data: 277 F&O names, Jan-2021 to Dec-2026, 71 monthly expiries. Entry at the next open, 0.10% futures cost, cash bars as price path.
+- HOLDS: stocks weak over 20 days, bought the day after the expiry and held 5 days: PFnet 3.21 on 3,631 trades, above 2 in every year, 76% of
+  expiries positive, 2.60 without the five best. The same weak stocks bought at any other time: 0.75 to 1.0 a week earlier, 0.9 a week later.
+- HOLDS, weaker: the same kind of stock sold short 4 trading days before the expiry: 2.06, but 2024 lost (0.53) and t is only 2.2.
+- Wired with the 20 weakest a month: long 2.76 (2.35 at 0.35% cost; 2021-23 3.72, 2024-26 2.19), 0.33% a day; short 1.76 (1.51; 1.93 / 1.63), 0.18% a day.
+- FAILS as an idea of its own: rollover above or below its 3-month average. High and low rollover both win after a fall (2.7 and 3.8): the
+  expiry and the fall do the work, not the rollover figure that brokers publish.
+- Caution: all trades of a month start on one day, so there are 70 independent results, not 3,631. Worst month -6.5% a trade.
+- Profit-booking / exit takeaway: the gain comes in days 3 to 5 and is flat after; time exit on day 5 with a wide 4 ATR stop. A 2% trail cuts it to 1.5.
+
+## 2026-12-24 night: the option stop repeated on the bot's own entries (B-2208), corrects the result of the afternoon
+- 530 index option entries (383 of them from 23-Dec): every stop width loses. Today's 3% / 1%: -1.00 R, about -Rs 206 a lot. Trail as wide as the
+  10-minute range: -0.47 R but -Rs 384 a lot. The +0.11 R of the afternoon came from entries at any time of day and does not hold.
+- Lesson: a stop test on random entries says nothing about our trades. Test exits on the entries the strategy really makes.
+- Stock options: 16 entries on one day, no verdict. Commodity options: no stored prices yet.
+- Profit-booking / exit takeaway: a wider stop makes each loss larger in rupees; it cannot rescue entries without an edge. Work on the entries.
+
+## 2026-12-25: rules proved on the bot's own 200 stocks rarely hold on the full NSE list (B-2219, B-2213)
+- 47 real-money rules tested on about 200 stocks: 9 still meet View 1 on the full NSE list. All 29 O'Neil hourly rules fail (0.64 to 1.15); sector rotation 0.88 to 0.92.
+- 229 daily pattern rules: 159 above PFnet 1 on the full list, only 4 meet View 1.
+- Small samples inflated the result most: hourly O'Neil cells with 36 to 200 trades showed 1.25 to 2.68.
+- Profit-booking / exit takeaway: no exit variant (fixed, trailing 2% / 5%, breakeven, 1.5R / 3R target) rescued the hourly O'Neil entries on the full list, so the entry, not the exit, is what fails.

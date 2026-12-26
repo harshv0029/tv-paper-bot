@@ -173,10 +173,10 @@ def replay_symbol(m, df, direction, atr, rr, be, cost, band_cap="off"):
             bc.reset_trail()  # B-1485: trail state is per trade (no effect on the plain live mode)
         if pos is not None and band and k > pos["idx"]:
             hit = bc.resting_stop_exit(band_cap, direction, pos["stop0"], prevc[k], opens[k], lows[k], highs[k],
-                                       entry_price=pos["ep"])
+                                       entry_price=pos["ep"], before=(highs[k - 1], lows[k - 1]))
             if hit:
                 g = sgn * (hit[0] - pos["ep"]) / pos["ep"]
-                out.append({"gross": g, "net": g - cost, "held": k - pos["idx"] + 1, "reason": hit[1]})
+                out.append({"gross": g, "net": g - cost, "held": k - pos["idx"] + 1, "reason": hit[1], "exit_i": k, "stop0": pos["stop0"]})
                 pos = None
         if pos is not None:
             # the exit function reads the last BRK20_CALC_WINDOW bars and the bars since the entry: hand it just those
@@ -184,7 +184,7 @@ def replay_symbol(m, df, direction, atr, rr, be, cost, band_cap="off"):
             reason, px = m.brk20_min_rr_exit_reason(recent, pos["day"], pos["ep"], pos["stop0"], direction, be)
             if reason:
                 g = sgn * (px - pos["ep"]) / pos["ep"]
-                out.append({"gross": g, "net": g - cost, "held": k - pos["idx"] + 1, "reason": reason})
+                out.append({"gross": g, "net": g - cost, "held": k - pos["idx"] + 1, "reason": reason, "exit_i": k, "stop0": pos["stop0"]})
                 pos = None
         if pos is None and k + 1 < n:
             sig = m.brk20_min_rr_entry_signal(sub, direction, atr, rr, entry_price=float(opens[k + 1]))
@@ -192,7 +192,7 @@ def replay_symbol(m, df, direction, atr, rr, be, cost, band_cap="off"):
                 pos = {"ep": sig["entry_price"], "stop0": sig["stop_loss"], "day": dates[k + 1], "idx": k + 1}
     if pos is not None:
         g = sgn * (closes[-1] - pos["ep"]) / pos["ep"]
-        out.append({"gross": g, "net": g - cost, "held": n - pos["idx"], "reason": "data_end_forced_close"})
+        out.append({"gross": g, "net": g - cost, "held": n - pos["idx"], "reason": "data_end_forced_close", "exit_i": n - 1, "stop0": pos["stop0"]})
     return out
 
 

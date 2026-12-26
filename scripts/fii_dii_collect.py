@@ -107,16 +107,16 @@ def parse_cash(raw):
     return out
 
 
-def fetch_participant(today, get=http_get, pause=1.0, have=(), no_file=None, deadline=float("inf")):
+def fetch_participant(today, get=http_get, pause=1.0, have=(), no_file=None, deadline=float("inf"), look_back=None, keep=None):
     """Files for the days not in `have`, newest first: ({day: figures}, {day: tries with no file}, proof text)."""
     rows, tried, stored, hosts, refused = {}, dict(no_file or {}), set(have), list(NSE_HOSTS), 0
     notes, asked, stop = [], 0, "complete"
-    for i in range(LOOK_BACK + 1):
+    for i in range((LOOK_BACK if look_back is None else look_back) + 1):
         d = today - dt.timedelta(days=i)
         key, tries = str(d), tried.get(str(d), 0)
         if key in stored or tries >= (1 if d.weekday() >= 5 else NO_FILE_TRIES):
             continue
-        if sum(x > key for x in stored) > KEEP_DAYS:  # enough newer days; an old full store never hides a new day
+        if sum(x > key for x in stored) > (KEEP_DAYS if keep is None else keep):  # enough newer days; an old full store never hides a new day
             break
         if time.time() > deadline:
             stop = f"time budget reached at {d}, the next run resumes"

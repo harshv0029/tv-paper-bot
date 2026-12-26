@@ -95,6 +95,9 @@ import json
 import corporate_actions  # B-1765
 import zigzag_vix_paper as _zzp  # B-2168: PAPER ONLY rule, own table, no order path
 import paper_hold as _phold  # B-2201: a paper-only holder never keeps a strategy allowed real money off a stock
+import fo_directional as _fod  # B-2191 / B-2193: sold options and stock futures, own table; both switches ship OFF
+import book_paper as _bkp  # B-1896 A2: books 7-12 same-day cells and multi-day shorts, PAPER ONLY, own tables, no order path
+import share_paper as _shp  # B-2190: daily / weekly share rules above 1.00, PAPER ONLY, no order path
 import book789  # B-1886: books 7/8/9 strategy families (UNWIRED research ports)
 book789_precompute, book789_stop, book789_exit_reason = book789.precompute, book789.stop_price, book789.exit_reason
 import book1012  # B-1893: books 10/11/12 strategy families (UNWIRED research ports)
@@ -1181,7 +1184,11 @@ REAL_CLOSED_SOURCES = (  # (table, direction, strategy column, symbol column)
     ("real_positions_swing", "long", "strategy", "symbol"),
     ("real_positions_swing_short", "short", "strategy", "symbol"),
     ("real_fo_positions", "long", "strategy_tag", "leg_key"),
+    ("real_fo_dir_positions", None, "strategy_tag", "leg_key"),  # B-2191: long or short, the row's own `side` says which
 )
+
+
+_RCT_SIDE_SQL = "CASE OLD.side WHEN 'S' THEN 'short' ELSE 'long' END"
 
 
 def _init_real_closed_trades(conn) -> None:
@@ -1208,7 +1215,7 @@ def _init_real_closed_trades(conn) -> None:
                 f"CREATE TRIGGER IF NOT EXISTS trg_rct_{t} AFTER DELETE ON {t} BEGIN "
                 "INSERT OR IGNORE INTO real_closed_trades (src_table, direction, strategy_tag, symbol, "
                 "kotak_trading_symbol, qty, entry_price, entry_order_id, opened_at, entry_day, deleted_ts) "
-                f"VALUES ('{t}', '{d}', OLD.{tag}, OLD.{sym}, OLD.kotak_trading_symbol, OLD.qty, OLD.entry_price, "
+                f"VALUES ('{t}', {repr(d) if d else _RCT_SIDE_SQL}, OLD.{tag}, OLD.{sym}, OLD.kotak_trading_symbol, OLD.qty, OLD.entry_price, "
                 "OLD.entry_order_id, OLD.opened_at, OLD.day, CAST(strftime('%s','now') AS REAL)); END")
         except Exception as e:  # noqa: BLE001 - a missing table must never stop init_db
             print(f"[B-2036] trigger on {t} not created: {e}")
@@ -1417,8 +1424,12 @@ def init_db():
             pass
         conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_fno_fut_paper ON fno_fut_paper_trades "
                      "(tag, src_engine, symbol, src_entry_ts)")
+        conn.execute(_fod.DDL)  # B-2191 / B-2193: before _init_real_closed_trades (it puts a trigger on the table)
         conn.execute(_zzp.DDL)  # B-2168: the zigzag VIX 20+ rule, PAPER ONLY (zigzag_vix_paper.py)
         conn.execute(_phold.DDL)  # B-2201
+        for _ddl in _bkp.DDL:  # B-1896 A2 (book_paper.py), git tier
+            conn.execute(_ddl)
+        conn.execute(_shp.DDL)  # B-2190: the bot's own entry prices of the share rules on paper (share_paper.py)
         # B-2023: MCX intraday / swing / multi-day PAPER trades (mcx_intraday.py). Upstash generic mirror + restore.
         conn.execute(
             """
@@ -2379,6 +2390,11 @@ def init_db():
             "CREATE TABLE IF NOT EXISTS trend_day_flags (day TEXT NOT NULL, symbol TEXT NOT NULL, state TEXT NOT NULL, "
             "bars INTEGER, close REAL, ema_fast REAL, ema_slow REAL, ema_slow_prev REAL, adx REAL, computed_ts REAL, "
             "PRIMARY KEY (day, symbol))")
+        import trend_flags
+        _tdf = {r[1] for r in conn.execute("PRAGMA table_info(trend_day_flags)")}
+        for _c in trend_flags.FACTS:  # B-397: what the daily chart looked like at the last close before the trade
+            if _c not in _tdf:
+                conn.execute(f"ALTER TABLE trend_day_flags ADD COLUMN {_c} REAL")
         conn.commit()
 
 
@@ -18409,7 +18425,7 @@ def _match_exit_fills(conn, order_rows) -> int:
                  f"({','.join('?' * len(_EXIT_ORDER_LEGS))}) AND ts BETWEEN ? AND ? AND order_id IS NOT NULL GROUP BY order_id",
                  (r["kotak_trading_symbol"], *_EXIT_ORDER_LEGS, lo, hi)),
                 ("SELECT order_id, MAX(ts) FROM real_fo_trades WHERE leg_key = ? AND side = ? AND ts BETWEEN ? AND ? "
-                 "AND order_id IS NOT NULL GROUP BY order_id", (r["symbol"], side, lo, hi) if r["src_table"] == "real_fo_positions"
+                 "AND order_id IS NOT NULL GROUP BY order_id", (r["symbol"], side, lo, hi) if r["src_table"] in ("real_fo_positions", "real_fo_dir_positions")
                  else (None, side, 0, 0))):
                 for oid, ts in conn.execute(sql, args).fetchall():
                     b = book.get(str(oid))
@@ -18438,7 +18454,7 @@ def _closed_trade_ca_factor(conn, r: dict, exit_day: str, exit_px: float):
     still needs so that it is in the exit's scale. 1.0 = nothing to do, None = cannot tell yet (the caller waits, never counts).
     Shares held over an ex-date only: an intraday trade never crosses one and F&O contracts are re-based by the exchange."""
     entry, entry_day = float(r["entry_price"] or 0), str(r["entry_day"] or "")[:10]
-    if r["src_table"] == "real_fo_positions" or entry <= 0 or not entry_day or entry_day >= exit_day:
+    if r["src_table"] in ("real_fo_positions", "real_fo_dir_positions") or entry <= 0 or not entry_day or entry_day >= exit_day:
         return 1.0
     base = _ca_base(r["kotak_trading_symbol"] or r["symbol"])
     f = 1.0
@@ -22980,6 +22996,8 @@ def _single_leg_cash_budget(conn) -> tuple:
     """B-1952 (user 2026-12-10 "the contract which comes under the budget ... give my money in the real money account"):
     (rupees a new single-leg buy may spend, why). Half of (free Kotak cash + open single-leg notional) minus what the open
     single-leg legs already use. (None, why) when free cash is unknown (fail closed)."""
+    if _real_capital_cache.get("value") is None:
+        _refresh_real_capital_cache()  # B-2207: first minutes after a restart; two SENSEX signals were refused on 24-Dec 14:21 IST
     free = _real_capital_cache.get("value")
     if free is None:
         return None, "free Kotak cash unknown"
@@ -24090,7 +24108,7 @@ def _mcx_ip_multiday_cell(row) -> bool:
 def _mcx_session_live(now=None) -> bool:
     """MCX trading session (weekdays 09:00 IST to the day's close, B-2020 aware)."""
     now = now or ist_now()
-    if now.weekday() >= 5 or now.strftime("%Y-%m-%d") in MCX_FULL_HOLIDAYS_2026:  # B-2035: no SL pass on a shut market
+    if now.weekday() >= 5 or now.strftime("%Y-%m-%d") in MCX_FULL_HOLIDAYS:  # B-2035: no SL pass on a shut market
         return False
     m = now.hour * 60 + now.minute
     return 9 * 60 <= m < _single_leg_mcx_exit_min(now) + SINGLE_LEG_MCX_EXIT_BEFORE_CLOSE
@@ -24163,6 +24181,18 @@ def _ip_bar_bucket(now, tf_min: int, open_min: int, flat_at: int | None = None) 
         return f"{now:%Y-%m-%d}:pre", 0
     k = (m - 2 - open_min) // step
     return f"{now:%Y-%m-%d}:{k}", open_min + 2 + k * step
+
+
+def _ip_refetch_min(cache: dict, sym: str, tf: str, now, bar_min: int) -> int:
+    """B-2206: daily bars are asked again every 15 min until today's bar is in them (the entry waits for that bar), then hourly.
+    MCX asked once a day at 09:00, before today's bar existed: no daily commodity entry all day unless the bot restarted."""
+    if tf != "1d":
+        return bar_min
+    hit = cache.get((sym, tf))
+    try:
+        return 60 if str(hit[1].index[-1])[:10] >= f"{now:%Y-%m-%d}" else 15
+    except Exception:  # noqa: BLE001 - nothing downloaded yet
+        return 15
 
 
 def _ip_frame_cached(cache: dict, sym: str, tf: str, now, bucket: str, start_min: int, build, source_key):
@@ -24285,8 +24315,7 @@ def _mcx_ip_step(conn, now=None, now_ts=None, frames=None) -> dict:
         if (sym, tf) not in frames:
             # one Yahoo fetch per (symbol, tf) per new bar (2 min after the bar boundary), not one per pass
             own.add((sym, tf))
-            bucket = ((now.strftime("%Y-%m-%d"), 0) if tf == "1d"
-                      else _ip_bar_bucket(now, _mcx_ip.BAR_MIN[tf], _mcx_ip.SESSION_OPEN_MIN))
+            bucket = _ip_bar_bucket(now, _ip_refetch_min(_MCX_IP_FRAME_CACHE, sym, tf, now, _mcx_ip.BAR_MIN[tf]), _mcx_ip.SESSION_OPEN_MIN)
             try:
                 frames[(sym, tf)] = _ip_frame_cached(
                     _MCX_IP_FRAME_CACHE, sym, tf, now, *bucket, _mcx_ip_frame,
@@ -25044,7 +25073,7 @@ def _idx_ip_step(conn, now=None, now_ts=None, frames=None) -> dict:
             try:
                 frames[(sym, tf)] = _ip_frame_cached(
                     _IDX_IP_FRAME_CACHE, sym, tf, now,
-                    *_ip_bar_bucket(now, _idx_ip.BAR_MIN[tf], _idx_ip.SESSION_OPEN_MIN, flat_at),
+                    *_ip_bar_bucket(now, _ip_refetch_min(_IDX_IP_FRAME_CACHE, sym, tf, now, _idx_ip.BAR_MIN[tf]), _idx_ip.SESSION_OPEN_MIN, flat_at),
                     _idx_ip_frame, (sym, _idx_ip.LIVE_FETCH[tf][1], _idx_ip.LIVE_FETCH[tf][0]))
             except Exception as e:  # noqa: BLE001
                 _IDX_IP_HEALTH["fetch_errors"] += 1
@@ -26393,6 +26422,7 @@ def _force_close_all_positions(conn, reason: str) -> dict:
         ("real_positions_swing", lambda r: _maybe_place_real_swing_exit(conn, r["symbol"], reason=why)),
         ("real_positions_swing_short", lambda r: _maybe_place_real_swing_short_exit(conn, r["symbol"], reason=why)),  # B-2181
         ("real_fo_positions", lambda r: _close_real_fo_option_leg(conn, r, why)),
+        ("real_fo_dir_positions", lambda r: _fod.close_leg(sys.modules[__name__], conn, dict(r), why)),  # B-2191
     ):
         try:
             rows = conn.execute(f"SELECT * FROM {tbl}").fetchall()
@@ -27673,6 +27703,15 @@ def _real_open_positions_build():
     # entry_price/sl_trigger_price/target_price/side are all common field
     # names across every branch above (long, short, swing, and the
     # kotak_untracked fallback), so this single pass covers all of them.
+    try:  # B-397: the chart facts stored for the day of the buy (trend_flags.py), shown in Remarks
+        import trend_flags
+        with closing(get_db()) as _fc:
+            for r in result:
+                _d = (dt.datetime.utcfromtimestamp(r["opened_at"]) + dt.timedelta(minutes=IST_OFFSET_MIN)).strftime("%Y-%m-%d") if r.get("opened_at") else r.get("day")
+                _f = _fc.execute("SELECT * FROM trend_day_flags WHERE symbol = ? AND day = ?", (r["symbol"], _d)).fetchone()
+                r["at_entry"] = trend_flags.facts_text(dict(_f)) if _f else None
+    except Exception as e:  # noqa: BLE001 - display only
+        print(f"[B-397] at-entry facts not shown (non-fatal): {e}")
     for r in result:
         r["entry_thesis"] = _build_trade_thesis(
             r.get("strategy"), r["entry_price"], r.get("sl_trigger_price"),
@@ -29105,6 +29144,7 @@ def get_real_fo_control(request: Request):
     _require_kotak_token(request)
     with closing(get_db()) as conn:
         open_positions = [dict(r) for r in conn.execute("SELECT * FROM real_fo_positions").fetchall()]
+        open_dir = _fod.rows(conn)
         open_straddles = [dict(r) for r in conn.execute("SELECT * FROM nse_straddle_state").fetchall()]
         today_spent_inr = _real_fo_today_spent_inr(conn)
         daily_cap_inr = _day_open_capital_inr(conn)
@@ -29133,6 +29173,8 @@ def get_real_fo_control(request: Request):
         "real_open_reserved_risk_inr": loss_check.get("open_reserved_inr"),  # B-1964
         "real_entry_risk_left_inr": loss_check.get("left_inr"),  # B-1964
         "open_real_fo_positions": open_positions,
+        "open_real_fo_dir_positions": open_dir,  # B-2191 / B-2193: sold options and futures
+        "fo_sell_option_real": FO_SELL_OPTION_REAL, "fo_future_real": FO_FUTURE_REAL,
         "open_paper_straddles": open_straddles,
     }
 
@@ -29930,11 +29972,14 @@ _GENERIC_MIRROR_TABLES = (
     "fno_ml_viability",  # B-1801 View 7 slots
     "fno_fut_paper_trades",  # B-1930 Views 8/9 (paper only)
     "zigzag_paper_trades",  # B-2168 (paper only)
+    "book_paper_stats", "book_paper_events", "book_paper_runs",  # B-1896 A2 (paper only, git tier)
+    "share_paper_prices",  # B-2190 (paper only)
     "mcx_intraday_paper_trades",  # B-2023 MCX intraday/swing paper twins (real legs live in real_fo_positions)
     "index_intraday_paper_trades",  # B-2043 NIFTY/SENSEX same-day paper twins (real legs live in real_fo_positions)
     "real_closed_trades",  # B-2036 closed real trades feeding updated_pfnet
     "trend_day_flags",  # B-2089 (record only, git tier)
     "telegram_cards",  # B-1933 last Telegram trade card per real trade
+    "real_fo_dir_positions",  # B-2191 / B-2193 sold options and futures (real)
     "corporate_action_applied",  # B-1765: once-only bonus/split re-base journal (a re-apply would halve stops twice)
 )
 _GENERIC_MIRROR_ALWAYS_RESTORE = ("trading_control", "real_trading_control")
@@ -29947,14 +29992,15 @@ _GENERIC_MIRROR_ALWAYS_RESTORE = ("trading_control", "real_trading_control")
 _GENERIC_MIRROR_GIT_TIER = ("swing_scan_log", "signal_shadow_log",
                             "strategy_scan_counts", "short_trades_closed",
                             "strategy_viable_stack", "real_order_events", "fno_momo_scan_log",
-                            "idxopt_futvol", "trend_day_flags")
+                            "idxopt_futvol", "trend_day_flags",
+                            "book_paper_stats", "book_paper_events", "book_paper_runs")  # B-1896 A2: no Upstash traffic
 # B-1302 tiers: T1 safety-critical tables (kill switches, positions, signal state, stops) restore and push FIRST in
 # every pass, so a restart or a pass cut short by an Upstash failure still covers real-money state; T2 audit/log
 # tables (trades, real_trades, ...) follow; T3 counters/caches are _GENERIC_MIRROR_SLOW_TABLES (pushed at most every
 # 300 s) or the git tier. real_positions / real_positions_swing / signal_state_swing / runtime_settings /
 # strategy_viable_stack have their own dedicated mirrors and are not in this generic loop.
 _GENERIC_MIRROR_T1 = ("trading_control", "real_trading_control", "positions", "signal_state", "signal_state_short",
-                      "real_fo_positions", "option_state", "signal_state_swing_short", "real_positions_swing_short",
+                      "real_fo_positions", "real_fo_dir_positions", "option_state", "signal_state_swing_short", "real_positions_swing_short",
                       "swing_entry_stop", "swing_trail_peak", "swing_exit_variant", "pending_open_triggers",
                       "corporate_action_applied", "pending_limit_entries")  # B-1949
 _GENERIC_MIRROR_UPSTASH_TABLES = tuple(sorted((t for t in _GENERIC_MIRROR_TABLES if t not in _GENERIC_MIRROR_GIT_TIER),
@@ -30443,6 +30489,9 @@ _UPSTASH_OFF_HOURS_SLOWDOWN = 6  # B-1806 (user 2026-12-01 "switch off when not 
 # scheduler slower and its non-critical Upstash writers far slower. Protection, SL, reconcile and exit code paths are
 # never skipped (they still run on each slower tick, and the 5-min backcheck thread keeps its own schedule).
 MCX_FULL_HOLIDAYS_2026 = frozenset({"2026-12-25"})  # MCX closed both sessions (other NSE holidays: MCX evening runs)
+# B-2115: Republic Day and Good Friday, shut in both sessions every year so far. The other fixed closes of 2027 fall on weekends. Check
+# against MCX's own 2027 circular when it is out. The 1-Jan evening close is left out: a day wrongly called shut would skip its stop pass.
+MCX_FULL_HOLIDAYS = MCX_FULL_HOLIDAYS_2026 | {"2027-01-26", "2027-03-26"}
 _CATEGORY_SESSIONS = {  # IST minutes [open, close)
     "nse": (9 * 60 + 15, 15 * 60 + 30),
     "commodity": (9 * 60, 23 * 60 + 30),
@@ -30470,7 +30519,7 @@ def category_market_open(cat: str, now=None) -> bool:
         if now.weekday() >= 5 or nse_holiday(day):  # B-2020: merged calendar
             return False
     elif key == "commodity":
-        if now.weekday() >= 5 or day in MCX_FULL_HOLIDAYS_2026:
+        if now.weekday() >= 5 or day in MCX_FULL_HOLIDAYS:
             return False
     elif now.weekday() >= 5 or nse_holiday(day):
         return False
@@ -30637,7 +30686,7 @@ def _upstash_unmask(key: str, value):
 _UPSTASH_PAUSE_FRAC = 1.0
 _UPSTASH_HARD_STOP_FRAC = 1.25
 _UPSTASH_PAUSE_EXEMPT_TABLES = frozenset({
-    "real_trades", "real_trading_control", "trading_control", "real_fo_positions", "real_fo_trades",
+    "real_trades", "real_trading_control", "trading_control", "real_fo_positions", "real_fo_dir_positions", "real_fo_trades",
     "real_positions_swing_short", "signal_state_swing_short", "swing_entry_stop", "swing_trail_peak",
     "signal_state", "signal_state_short",
     # B-2104 (2026-12-22): small state tables the pause had frozen at their 02-Dec copy, so every restart brought back
@@ -30836,6 +30885,7 @@ _GENERIC_MIRROR_MERGE_LOG_TABLES = {
     # B-2092: the git restore can fill this table before Upstash wakes; merge, or the newer Upstash copy is skipped
     "fno_fut_paper_trades": ("tag", "src_engine", "symbol", "src_entry_ts"),
     "fno_ml_viability": ("saved_at", "slots"),  # B-1801
+    "share_paper_prices": ("day", "symbol"),  # B-2190
 }
 # Local rows that are only valid when the remote copy is empty: the ledger's one-time 'opening' rows are seeded on the
 # "first ever capture", which a pre-restore capture wrongly thinks it is; with a remote history they would double-count.
@@ -31724,6 +31774,7 @@ def _real_open_reserved_risk_inr(conn) -> float:
         tot += _fno_v6_real_reserved_inr(conn)
     except Exception:  # noqa: BLE001
         pass
+    tot += _fod.reserved_inr(conn)  # B-2191
     return round(tot, 2)
 
 
@@ -31838,6 +31889,7 @@ _CHARGE_RATES = {
     "mcx_future": (0.0001, 0.000021, 0.00002),
 }
 _CHARGE_RATES["bse_option"] = _CHARGE_RATES["nse_option"]
+_CHARGE_CHANGES: list = []  # B-2115: (first day, category, exchange fee) of announced changes, from the same table
 _SEBI_FEE_RATE = 0.000001
 _GST_RATE = 0.18
 KOTAK_CHARGES_TABLE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "kotak_charges_table.json")
@@ -31857,6 +31909,7 @@ def _apply_kotak_charges_table(path: str = KOTAK_CHARGES_TABLE_FILE) -> int:
             if isinstance(r, dict):
                 _CHARGE_RATES[kind] = (float(r["stt_sell"]), float(r["exch"]), float(r["stamp_buy"]))
                 n += 1
+        _CHARGE_CHANGES[:] = sorted((str(c["from"]), str(c["category"]), float(c["exch"])) for c in tbl.get("changes") or [])
         _SEBI_FEE_RATE = float(tbl.get("sebi_rate", _SEBI_FEE_RATE))
         _GST_RATE = float(tbl.get("gst_rate", _GST_RATE))
         return n
@@ -31879,6 +31932,9 @@ def _estimate_statutory_charges_inr(seg: str, trdsym: str, prod: str, buy_amt: f
     else:
         kind = "eq_delivery" if str(prod or "").upper() == "CNC" else "eq_intraday"
     stt, txn, stamp = _CHARGE_RATES[kind]
+    for first, cat, fee in _CHARGE_CHANGES:  # B-2115: a new exchange fee counts from its own first day
+        if cat == kind and ist_now().strftime("%Y-%m-%d") >= first:
+            txn = fee
     turnover = buy_amt + sell_amt
     exch = txn * turnover
     sebi = _SEBI_FEE_RATE * turnover
@@ -33833,6 +33889,7 @@ def _maybe_place_real_swing_exit(conn, symbol, reason: str = None):
     target_order_id/target_price leg to cancel (Gap and Go has no fixed
     target)."""
     _close_swing_option_leg(conn, symbol, reason)
+    _fod.close_for(sys.modules[__name__], conn, "swing", symbol, reason)  # B-2193
     _why_log = functools.partial(_log_real_order_event, reason=reason or _REASON_UNSTATED)
     row = conn.execute("SELECT * FROM real_positions_swing WHERE symbol = ?", (symbol,)).fetchone()
     if not row:
@@ -34143,6 +34200,8 @@ def _symbol_held_for_product(conn, symbol, kotak_trading_symbol, product):
     MIS against MIS). Held when Kotak's live net for that product is not 0, or this app has a same-product row
     (a just-placed entry Kotak has not shown yet). A Kotak read failure falls back to the B-1924 any-table check.
     A resting limit entry still counts (B-1949). Returns a reason string, or None."""
+    if _fod.held_symbol(conn, symbol):  # B-2193
+        return _fod.TABLE
     net = _kotak_product_net_qty(kotak_trading_symbol, product) if kotak_trading_symbol else None
     if net is None:
         return _symbol_held_anywhere(conn, symbol)
@@ -34166,6 +34225,8 @@ def _symbol_held_anywhere(conn, symbol):
             return _tbl
     if _limit_entry_resting(conn, symbol):  # B-1949: a resting limit entry counts as held
         return "pending_limit_entries"
+    if _fod.held_symbol(conn, symbol):  # B-2193: no shares on top of a future (or sold option) of the same stock
+        return _fod.TABLE
     return None
 
 
@@ -34567,6 +34628,9 @@ def _maybe_place_real_swing_entry(conn, symbol, paper_qty, paper_entry_price, pa
         paper_stop_loss, _reanchor_note = _reanchor_stop_to_live(paper_entry_price, paper_stop_loss, ltp)  # B-2029
         if _reanchor_note:
             print(f"[SWING] {symbol} {_reanchor_note}")
+        if FO_FUTURE_REAL and not _news_tag and _fod.try_future(  # B-2193 (ships OFF)
+                sys.modules[__name__], conn, symbol, "B", ltp, paper_stop_loss, strategy, "swing") != "as_today":
+            return
 
     # Same three-way qty cap as the intraday engine's _maybe_place_real_entry:
     # never buy more than the paper signal called for, and never more than
@@ -37979,6 +38043,20 @@ def _ensure_resting_short_sl(kotak_symbol, qty, trigger_price, product=None):
     return res
 
 
+def _swing_short_future(conn, symbol, paper_entry_price, paper_stop_loss, strategy) -> bool:
+    """B-2193: a multi-day short signal as one lot of the stock future (cash shorts cannot be held overnight). The share path's own
+    checks that decide whether the signal may still be traded now run first. True = an order went out."""
+    n = ist_now()
+    if n.hour * 60 + n.minute >= swing_entry_cutoff_min(n) or _symbol_held_anywhere(conn, symbol) or _news_gate_entry(conn, symbol, "S", "short", strategy):
+        return False
+    import kotak_live_feed
+    ltp = float((kotak_live_feed.get_live_tick(symbol) or {}).get("ltp") or 0)
+    if ltp <= 0 or not paper_stop_loss or float(paper_stop_loss) <= ltp * 1.001 or not paper_entry_price \
+            or abs(ltp / paper_entry_price - 1) * 100 > SWING_REAL_ENTRY_PRICE_TOLERANCE_PCT:
+        return False
+    return _fod.try_future(sys.modules[__name__], conn, symbol, "S", ltp, paper_stop_loss, strategy, "swing_short") != "as_today"
+
+
 @_remark_real_mirror(None, 5)  # B-2200
 def _maybe_place_real_swing_short_entry(conn, symbol, paper_qty, paper_entry_price, paper_stop_loss, strategy):
     """Mirrors a paper short-swing entry as a REAL sell-to-open, ONLY when every gate holds. Shares
@@ -37990,6 +38068,8 @@ def _maybe_place_real_swing_short_entry(conn, symbol, paper_qty, paper_entry_pri
     if not is_real_swing_trading_enabled():
         return
     _log_swing_option_not_allowed(conn, symbol, strategy, "put")  # B-1970: swing-short never buys an option
+    if FO_FUTURE_REAL and _swing_short_future(conn, symbol, paper_entry_price, paper_stop_loss, strategy):  # B-2193 (ships OFF)
+        return
     if not SHORT_SWING_OVERNIGHT_PRODUCT_CONFIRMED:
         _log_real_attempt(
             conn, symbol, "S", "skipped_overnight_short_product_unconfirmed", strategy=strategy,
@@ -38382,6 +38462,7 @@ def _maybe_place_real_swing_short_exit(conn, symbol, reason: str = None):
     first, covers the exact row qty, logs the reason. Never gated by the entry switch (closing is always allowed).
     Kotak-first: a row Kotak no longer shows as short is cleared without sending an order."""
     _close_short_option_leg(conn, symbol, reason)  # B-1954
+    _fod.close_for(sys.modules[__name__], conn, "swing_short", symbol, reason)  # B-2193
     _why = functools.partial(_log_real_order_event, reason=reason or _REASON_UNSTATED)
     row = conn.execute("SELECT * FROM real_positions_swing_short WHERE symbol = ?", (symbol,)).fetchone()
     if not row:
@@ -40705,12 +40786,59 @@ def _fo_tick_steps_single() -> bool:
         _fo_tick_inflight.release()
 
 
+FO_SELL_OPTION_REAL = False  # B-2191: sell the opposite option instead of buying. OFF until the user says go
+FO_FUTURE_REAL = False       # B-2193: one lot of the stock future instead of shares held a day or more. OFF until the user says go
+
+
+def _fo_dir_tick(conn):
+    return _fod.sync_all(sys.modules[__name__], conn, "tick")
+
+
+def _fo_seller_tag(tag: str) -> str:
+    """Tag of the seller twin of a View 6 variant (paper trades under it give the seller its own PFnet)."""
+    return f"{tag}__sold"
+
+
+def _fo_seller_stats(tag: str):
+    """{pfnet, trades, viable, why} of the seller twin from View 6's own paper record and rule; None while no such twin trades."""
+    try:
+        t = _fo_seller_tag(tag)
+        with closing(get_db()) as c:
+            net = [float(r[0]) for r in c.execute("SELECT net_pct FROM fno_momo_paper_trades WHERE tag = ? AND status = 'closed' "
+                                                  "AND net_pct IS NOT NULL", (t,)).fetchall()]
+        lost = -sum(x for x in net if x < 0)
+        if not net or lost <= 0:
+            return None
+        ok, why = _fno_option_viable(t)
+        return {"pfnet": sum(x for x in net if x > 0) / lost, "trades": len(net), "viable": ok, "why": why}
+    except Exception as e:  # noqa: BLE001 - unknown = buy as today
+        print(f"[FO DIR] seller stats of {tag} unreadable: {e}")
+        return None
+
+
+def _fo_future_stats(tag: str, contract_value: float):
+    """{pfnet, trades, viable, why} of a share strategy at the futures cost: the Views 8/9 charges of one lot plus fo_choice's slippage."""
+    try:
+        import fo_choice
+        import strategy_registry as sr
+        d = _registry_entry(_STRATEGY_TAG_TO_REGISTRY_NAME.get(tag) or "")
+        if d is None or d.metrics is None or not contract_value > 0:
+            return None
+        cost = 100.0 * _ffh.round_trip_cost("fut", contract_value, contract_value) / contract_value + 2 * fo_choice.SLIPPAGE_PCT["future"]
+        ok, why = _viability_verdict(tag)
+        return {"pfnet": sr.repriced_pfnet(d.metrics, cost), "trades": d.metrics.n_trades, "viable": ok, "why": why, "cost_pct": round(cost, 3)}
+    except Exception as e:  # noqa: BLE001 - unknown = shares as today
+        print(f"[FO DIR] future stats of {tag} unreadable: {e}")
+        return None
+
+
 def _fo_tick_steps():
     """F&O steps of the scheduler tick, run OFF the event loop (they do blocking Kotak and yfinance
     fetches; run inline they stalled the loop and the later steps, e.g. the MCX scan, rarely ran).
     Each step is isolated so one failure/slow step cannot skip the others."""
     real_on = is_real_fo_trading_enabled()
     steps = [_maybe_sync_real_fo_option_stop_losses] if real_on else []
+    steps.append(_fo_dir_tick)  # B-2191 / B-2193: protects and closes open legs whatever the switches say; no leg = one small read
     steps.append(_run_mcx_daily_scan)  # B-1282: first, so the slow strike scan can never starve it (futures counted 1 scan/day); entries gated inside
     # B-2023 MCX intraday/swing engine (_mcx_ip_tick) runs on its own mcx-ip thread since B-2038, not here
     steps.append(_updated_pfnet_tick)  # B-2036: price closed real trades, refresh updated_pfnet (every 5 min)
@@ -41158,8 +41286,13 @@ def _bar_sweep_owns_flat_nse() -> bool:
 
 def _bar_sweep_candidates(bar_close: float) -> list:
     """Every NSE equity on the watchlist not already scanned since this bar closed (the tick may have just done it)."""
-    return [c["symbol"] for c in WATCHLIST
+    syms = [c["symbol"] for c in WATCHLIST
             if str(c.get("symbol", "")).endswith(".NS") and _SCAN_LAST_DONE.get(c["symbol"], 0.0) < bar_close]
+    # B-2031: a stock the previous sweep did not reach goes first in this one, so the end of the list is never left out twice in a row.
+    # After a sweep that covered everything, and on the first sweep of a session, the order is the watchlist's own, as before.
+    before = bar_close - BAR_SWEEP_BAR_SECONDS
+    missed = {x for x in syms if _SCAN_LAST_DONE.get(x, 0.0) < before}
+    return syms if len(missed) == len(syms) else [x for x in syms if x in missed] + [x for x in syms if x not in missed]
 
 
 async def _bar_sweep_once(now: float | None = None) -> dict:
@@ -41335,6 +41468,10 @@ async def _scheduler_tick():
                 _git_tier_push_wake.set()  # B-1991: git tier is the real mirror of real_order_events
         except Exception as e:  # noqa: BLE001
             print(f"[order_log] B-1448 tick flush failed (non-fatal): {e}")
+        try:  # B-1896 A2: books 7-12 paper pass, once a day after 15:32 IST, own thread; reads candles, writes its own tables
+            _bkp.launch(sys.modules[__name__])
+        except Exception as e:  # noqa: BLE001
+            print(f"[BOOK PAPER] launch failed (non-fatal): {e}")
         if _no_entry_day_check(conn):  # B-1509: durable record of a trading day with zero real entries
             _git_tier_push_wake.set()
         try:  # B-1765: bonus/split re-base of held positions BEFORE anything reads a stop (08:30 IST on)
@@ -41982,6 +42119,8 @@ async def _start_scheduler():
         _BACKGROUND_THREADS_STARTED = True
         threading.Thread(target=_git_tier_push_loop, name="git-tier-push", daemon=True).start()  # B-1349
         threading.Thread(target=_trend_flags_loop, name="trend-flags", daemon=True).start()  # B-2089
+        if not os.environ.get("PYTEST_CURRENT_TEST"):
+            threading.Thread(target=_shp.loop, args=(sys.modules[__name__],), name="share-paper", daemon=True).start()  # B-2190
         threading.Thread(target=_unprotected_backcheck_loop, name="unprotected-backcheck", daemon=True).start()  # B-1354
         if not os.environ.get("PYTEST_CURRENT_TEST"):
             threading.Thread(target=_pending_limit_entries_loop, name="limit-entry-poll", daemon=True).start()  # B-1949
@@ -42076,6 +42215,7 @@ def scheduler_status():
         "bar_sweep": _BAR_SWEEP_STATS,  # B-1419 option A
         "scan_sections": _scan_sections_summary(),  # B-1419: where a symbol's scan time goes
         "scan_wait_samples": _scan_wait_summary(),  # B-1968: where that wall time waits (stack samples)
+        "share_paper": _shp.status(),  # B-2190: nightly file of the share rules on paper: missing / old / cut off = error
         "last_error": _scheduler_last_error,
         "checks_last_30s": checks_in_last_seconds(30),
         "scheduler_capital_inr": _real_capital_cache["value"],
@@ -44799,7 +44939,11 @@ def strategy_info(wired: int = 0):
     # wired=1: only the strategies the bot actually trades (a few hundred rows)
     # instead of all ~29k registry rows (7.8 MB), which the dashboard was
     # timing out on, leaving every trade row "no registry entry yet".
-    return sr.all_strategies_info(conditions_for=live_names, only_names=live_names if wired else None)
+    info = sr.all_strategies_info(conditions_for=live_names, only_names=live_names if wired else None)
+    for name, r in (_UPDATED_PFNET_STATUS.get("rows") or {}).items():  # B-397: this strategy's own closed real trades
+        if name in info:
+            info[name].update(real_n=r["real_n"], real_pfnet=round(r["real_win_pct"] / r["real_loss_pct"], 2) if r["real_loss_pct"] else None)
+    return info
 
 
 @app.get("/strategy-tag-map")
@@ -46310,7 +46454,7 @@ def _exit_timing_open_rows(conn) -> list:
                         "expected_exit": ex.get("expected_exit"), "expected_exit_basis": ex.get("expected_exit_basis"),
                         "deadline": _exit_timing_deadline(cat, ex)})
     try:
-        fo_rows = [dict(x) for x in conn.execute("SELECT * FROM real_fo_positions").fetchall()]
+        fo_rows = [dict(x) for x in conn.execute("SELECT * FROM real_fo_positions").fetchall()] + _fod.rows(conn)  # B-2191
     except Exception:  # noqa: BLE001
         fo_rows = []
     for r in fo_rows:
@@ -49975,6 +50119,13 @@ def _untracked_fo_backcheck(conn, rows: list, order_rows: list, now_ts: float | 
                                         (sym,)).fetchone():
                 continue
             u = {"kotak_trading_symbol": sym, "qty": int(abs(net)), "is_short": net < 0, "source": "fo_untracked"}
+            _dir = _fod.adopt_or_close(sys.modules[__name__], conn, sym, seg, net, order_rows, _fo_segment_open(seg, now_ist))
+            if _dir is not None:  # B-2191 / B-2193: a sold option or a future of this bot, with or without its row
+                if _dir.get("tracked") and not _dir.get("protected"):
+                    out.append(dict(u, source="fo_dir_no_stop"))
+                elif not _dir.get("tracked") and not _dir.get("closed"):
+                    out.append(dict(u, heal=_dir.get("heal")))
+                continue
             bot_ts = _kotak_bot_buy_ts(order_rows, sym) if net > 0 else None
             if bot_ts is not None and now_ts - bot_ts < FO_UNTRACKED_GRACE_S:
                 continue  # just filled: the entry path is writing its row now
@@ -51149,6 +51300,7 @@ def _reconcile_real_positions_core(adopt: str | None = None) -> dict:
          if not _kotak_open_match(kotak_open_by_trdsym, k, "CNC")}, order_rows)  # B-2026: an MIS position never hides it
     snapshot_rows = list(unprotected) + [dict(u, source="holdings") for u in holdings_unprotected]
     with closing(get_db()) as _fo_conn:  # B-2037: F&O positions at Kotak with no app row
+        _fod.sync_all(sys.modules[__name__], _fo_conn, "5-minute check")  # B-2191: also the 09:15 re-protect (same pass)
         snapshot_rows += _untracked_fo_backcheck(_fo_conn, rows, order_rows)
     with closing(get_db()) as protection_conn:
         protection_conn.execute(
@@ -51870,6 +52022,11 @@ def _fno_v3_shape(payload) -> str:
 FNO_KOTAK_BAND = 10
 FNO_KOTAK_MIN_TTL_S = 60          # never more than one Kotak quote batch per index per minute (tape, View 6)
 FNO_KOTAK_QUOTE_CHUNK = 50
+# B-2194: View 7's condor at 1% either side of SENSEX buys its wings 12 strikes out, 2 more than the band holds, so it never found
+# them. The out-of-the-money leg of the next 4 strikes each side is asked in the SAME quote batch (42 + 8 = 50 legs) and kept apart:
+# View 7's paper trades and the minute tape read it, View 6 and its real entries never do.
+FNO_KOTAK_WING_STRIKES = {"SENSEX": 4}
+_FNO_WINGS: dict = {}  # {index: {"ts", "rows"}}
 _FNO_KOTAK_CONTRACTS = {}         # underlying -> {"day", "rows": [(expiry_date, strike, "CE"/"PE", token, lot)]}
 _FNO_KOTAK_SPOT_CACHE = {}        # underlying -> {"ts", "last", "pct"}
 _FNO_KOTAK_SPOT_TOKENS = {"SENSEX": ("bse_cm", "SENSEX")}  # live-confirmed 2026-11-25: ltp 83863.02
@@ -52077,6 +52234,22 @@ _FNO_FUT_QUOTE: dict = {}      # underlying -> {"ts", "row": [last, cumulative v
 _FNO_FUT_TOKEN: dict = {}      # underlying -> (IST day, token or None)
 
 
+_FNO_BOOK: dict = {}  # contract -> (epoch, book); beside the rows, so no page or API carries it
+
+
+def _fno_book(d: dict) -> list | None:
+    """B-388 / B-366: [best bid, best ask, quantity on the 5 bid levels, quantity on the 5 ask levels] of a Kotak quote that is
+    fetched anyway, or None without a two-sided book. Recorded on the minute tape only; no entry reads it."""
+    dep = (d or {}).get("depth") or {}
+    side = []
+    for k in ("buy", "sell"):
+        lv = [(_fno_num(x.get("price")), _fno_num(x.get("quantity"))) for x in (dep.get(k) or [])[:5] if isinstance(x, dict)]
+        side.append([x for x in lv if x[0] > 0])
+    if not side[0] or not side[1]:
+        return None
+    return [max(p for p, _ in side[0]), min(p for p, _ in side[1]), int(sum(q for _, q in side[0])), int(sum(q for _, q in side[1]))]
+
+
 def _fno_quotes_with_future(underlying: str, tokens: list, seg: str) -> dict:
     tok = None
     if underlying == "NIFTY" and seg == "nse_fo" and len(tokens) % FNO_KOTAK_QUOTE_CHUNK:
@@ -52132,12 +52305,19 @@ def _fno_kotak_chain(underlying: str, expiry: str = None) -> tuple:
         else:
             atm = len(strikes) // 2
         band = set(strikes[max(0, atm - FNO_KOTAK_BAND): atm + FNO_KOTAK_BAND + 1])
+        more = 0 if expiry or not spot else FNO_KOTAK_WING_STRIKES.get(underlying, 0)
+        above, below = strikes[atm + FNO_KOTAK_BAND + 1:][:more], strikes[:max(0, atm - FNO_KOTAK_BAND)][-more:] if more else []
+        wings = [r for r in legs if (r[1] in above and r[2] == "CE") or (r[1] in below and r[2] == "PE")]
         legs = [r for r in legs if r[1] in band]
+        wings = wings[:max(0, FNO_KOTAK_QUOTE_CHUNK - len(legs))]  # never a second Kotak call
         seg = (_FNO_KOTAK_CONTRACTS.get(underlying) or {}).get("segment") or "nse_fo"
-        quotes = _fno_quotes_with_future(underlying, [r[3] for r in legs], seg)
+        quotes = _fno_quotes_with_future(underlying, [r[3] for r in legs + wings], seg)
+        now_b = time.time()
+        for k in [k for k, v in _FNO_BOOK.items() if now_b - v[0] > 300]:  # a few hundred legs at most
+            _FNO_BOOK.pop(k, None)
         label = want.strftime("%d-%b-%Y")
-        out = []
-        for exp, strike, ot, tok, lot in legs:
+        out, far = [], []
+        for pos, (exp, strike, ot, tok, lot) in enumerate(legs + wings):
             d = quotes.get(tok) or {}
             px = _fno_num(d.get("ltp"))
             n = round(_fno_num(d.get("last_volume")) / max(lot, 1))
@@ -52154,7 +52334,13 @@ def _fno_kotak_chain(underlying: str, expiry: str = None) -> tuple:
                  "pchangeinOpenInterest": None, "impliedVolatility": None, "underlyingValue": spot,
                  "source": "kotak"}
             r["contract"] = _fno_label(r)
+            if pos >= len(legs):
+                far.append(r)
+                continue
+            _FNO_BOOK[r["contract"]] = (now_b, _fno_book(d))
             out.append(r)
+        if more:
+            _FNO_WINGS[underlying] = {"ts": now_b, "rows": far}
         if not out:
             return [], f"Kotak: {len(legs)} contracts quoted, none traded today ({len(quotes)} answered)"
         return out, None
@@ -52586,8 +52772,16 @@ def _fno_tape_payload(groups: dict, index_pct: dict, chains: dict = None, index_
     # B-2054: each index's chain factors (put/call OI ratio, ATM +-2 OI by side, ATM IVs, skew, largest-OI strikes)
     fac = {u: h[-1][1] for u, h in _FNO_FACTOR_HIST.items() if h and u in chains}
     fut = {u: q["row"] for u, q in _FNO_FUT_QUOTE.items() if time.time() - q["ts"] <= 90}  # B-2176: [last, volume, OI]
+    book = {}  # B-388: same order as `rows`; a leg without a two-sided book is None
+    for u, (legs, _a) in chains.items():
+        bk = [(_FNO_BOOK.get(r["contract"]) or (0, None))[1] if time.time() - (_FNO_BOOK.get(r["contract"]) or (0, None))[0] <= 90 else None
+              for r in legs if r.get("contract")]
+        if any(bk):
+            book[u] = bk
+    far = {u: pack(rs) for u, rs in _fno_wing_rows(time.time()).items() if u in chains}  # B-2194, same columns as `rows`
     return {"cols": list(FNO_TAPE_COLS) + list(FNO_TAPE_GREEK_COLS), "rows": out, "src": src, "atm": atm, "index_pct": pct,
-            "vix": vix, "factors": fac, **({"fut": fut} if fut else {})}
+            "vix": vix, "factors": fac, **({"fut": fut} if fut else {}), **({"book": book} if book else {}),
+            **({"wings": far} if far else {})}
 
 
 def _fno_tape_pack(payload: str) -> str:
@@ -53009,7 +53203,7 @@ def _fno_by_index_snapshot() -> dict:
 # snapshot exists. It gets the last good snapshot at once (with its age) and, when that is older than 60 s, ONE
 # background refresh starts (single-flight). Only a cold cache (first load after a boot) waits, at most
 # FNO_VIEW_WAIT_S, then answers "loading" instead of hanging; the 60 s page refresh picks the data up.
-FNO_VIEW_WAIT_S = 20
+FNO_VIEW_WAIT_S = 6  # B-1918: was 20; with no price copy yet the whole page took 18-21 s (22-Dec 16:14 IST), limit 10 s
 _FNO_VIEW_REFRESH = {"thread": None, "last_error": None, "started_ts": 0.0, "result": None}
 
 
@@ -53027,7 +53221,9 @@ def _fno_view_snapshot() -> dict:
     th = _FNO_VIEW_REFRESH["thread"]
     busy = th is not None and th.is_alive()
     age = time.time() - c["ts"] if c["data"] is not None else None
-    if not busy and (age is None or age >= 60):
+    # B-1918: a fetch that failed under 60 s ago is shown as it is; before, every page load waited for a new failing one
+    failed_now = age is None and (_FNO_VIEW_REFRESH["result"] or {}).get("ok") is False and time.time() - _FNO_VIEW_REFRESH["started_ts"] < 60
+    if not busy and not failed_now and (age is None or age >= 60):
         th = threading.Thread(target=_fno_view_refresh_bg, name="fno_view_refresh", daemon=True)
         _FNO_VIEW_REFRESH.update(thread=th, started_ts=time.time())
         th.start()
@@ -54770,6 +54966,11 @@ def _fno_v6_real_entry(conn, tag: str, variant: dict, cand: dict, why: str = "",
                                         f"of free cash Rs{float(free):.2f} (open View 6 legs Rs{open_v6:.2f})")
             return "skipped_money"
         trail = _fno_momo_trail(variant)
+        if FO_SELL_OPTION_REAL:  # B-2191 (ships OFF): sell the opposite right instead, only if fo_choice says every limit holds
+            _sold = _fod.try_sell_option(sys.modules[__name__], conn, dict(contract, src_key=str(cand.get("contract"))), tag, trail, why)
+            if _sold != "as_today":
+                conn.commit()
+                return f"sold_opposite_{_sold}"
         risk = trail
         if FNO_V6_REAL_CLOSE_TRAIL:  # B-1897: the real stop is the catastrophe SL under the (ATR-floored) close trail
             eff = max(trail, _fno_v6_atr_floor_frac(conn, contract["instrument_token"], contract["premium"], now_ts))
@@ -54801,6 +55002,7 @@ def _fno_v6_real_entry(conn, tag: str, variant: dict, cand: dict, why: str = "",
 def _fno_v6_real_exit(conn, row, reason: str):
     """Sells the real leg owned by this paper row's tag when the paper twin closes. Never raises."""
     try:
+        _fod.close_for(sys.modules[__name__], conn, "view6", row["contract"], reason)  # B-2191: the sold leg of this paper trade
         r = conn.execute("SELECT * FROM real_fo_positions WHERE leg_key = ? AND strategy_tag = ?",
                          (FNO_V6_REAL_LEG_PREFIX + str(row["contract"]), FNO_V6_REAL_TAG_PREFIX + str(row["tag"]))).fetchone()
         if r and FNO_V6_REAL_CLOSE_TRAIL and "paper exit trailing_sl" in str(reason):
@@ -55361,7 +55563,17 @@ def _fno_ml_table_ready() -> bool:
 def _fno_ml_chains(now_ts: float) -> dict:
     if now_ts - (_FNO_ATMC_CACHE.get("ts") or 0.0) > FNO_ATMC_CHAIN_MAX_AGE_S:
         return {}
-    return _FNO_ATMC_CACHE.get("chains") or {}
+    chains = dict(_FNO_ATMC_CACHE.get("chains") or {})
+    for u, far in _fno_wing_rows(now_ts).items():  # B-2194: View 7 and the paper option cells only
+        if u in chains:
+            rows, atm = chains[u]
+            exp = {x.get("expiryDate") for x in rows}
+            chains[u] = (list(rows) + [x for x in far if x.get("expiryDate") in exp], atm)
+    return chains
+
+
+def _fno_wing_rows(now_ts: float) -> dict:
+    return {u: w["rows"] for u, w in _FNO_WINGS.items() if w["rows"] and now_ts - w["ts"] <= FNO_ATMC_CHAIN_MAX_AGE_S}
 
 
 def _fno_ml_skip(tag: str, why: str, now_ts: float) -> None:
@@ -55846,7 +56058,7 @@ def _fno_fut_step(conn, now=None, now_ts=None, allow_open: bool = True, snap=Non
     for row in conn.execute(f"SELECT * FROM {_FNO_FUT_TABLE} WHERE status = 'open'").fetchall():
         fpx = _fno_fut_price(row["fut_token"], now_ts)
         opx = _fno_fut_price(row["opt_token"], now_ts) if row["opt_token"] else None
-        if fpx:
+        if fpx and (row["tag"] not in _oiw.fut_combos.RULES or now_ts - float(row["last_ts"] or 0) >= _oiw.fut_combos.MARK_EVERY_S):  # B-2194
             conn.execute(f"UPDATE {_FNO_FUT_TABLE} SET fut_last = ?, opt_last = COALESCE(?, opt_last), last_ts = ? "
                          "WHERE id = ?", (fpx, opx, now_ts, row["id"]))
             out["marked"] += 1
@@ -57980,7 +58192,8 @@ def fno_fut_paper(view: int = 8, limit: int = 200):
                     + "; fut_* tags: NIFTY / SENSEX future on an index trigger, prior-day VIX gate, out by 15:10 IST"
                     + ("; oi_washout_fut: stock future bought after open interest and price both fell for 5 days, own stop, "
                        "10 trading days; fno_oi_brk: stock future bought after the first close under the 55-day low while open "
-                       "interest fell 5%, stop 1.5 ATR, 3 trading days" if view == 8 else ""),
+                       "interest fell 5%, stop 1.5 ATR, 3 trading days; rollreturn: the 10 stock futures with the highest roll return, bought after "
+                       "the first session of a month, stop 4 ATR, 20 trading days" if view == 8 else ""),
             "variants": [dict(tag=t, daily=daily.get(t, {}), **opn.get(t, {"open_n": 0, "open_inr": 0.0}),
                               **summ.get(t, {"trades": 0})) for t in tags],
             "open": [r for r in rows if r["status"] == "open"],
@@ -57996,6 +58209,19 @@ def zigzag_paper():
     """B-2168: open and closed trades of the paper-only zigzag rule."""
     with closing(get_db()) as conn:
         return _zzp.report(conn)
+
+
+@app.get("/book-paper")
+def book_paper_report(top: int = 100):
+    """B-1896 A2: paper results of the books 7-12 same-day cells and multi-day shorts (book_paper.py)."""
+    with closing(get_db()) as conn:
+        return _bkp.report(sys.modules[__name__], conn, max(1, min(int(top), 3000)))
+
+
+@app.get("/share-paper")
+def share_paper_page(q: str = "", offset: int = 0, limit: int = 200):
+    """B-2190: result of every daily / weekly share rule on paper (share_paper.py)."""
+    return Response(_shp.page(q, offset, limit), media_type="text/html")
 
 
 @app.get("/paper-archive-export/{name}")
@@ -58332,7 +58558,7 @@ def _tg_status_text(kind: str, now) -> str:
             frows = c.execute("SELECT status, COUNT(*) n FROM real_fo_trades WHERE day = ? AND side = 'B' "
                               "GROUP BY status", (day,)).fetchall()
             n_open = sum(c.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t, _ in _TG_POS_TABLES)
-            n_open += c.execute("SELECT COUNT(*) FROM real_fo_positions").fetchone()[0]
+            n_open += c.execute("SELECT COUNT(*) FROM real_fo_positions").fetchone()[0] + len(_fod.rows(c))  # B-2191
         placed = sum(r["n"] for r in list(rows) + list(frows) if _is_placed_entry_status(r["status"]))
         skips = {}
         for r in list(rows) + list(frows):

@@ -22,7 +22,9 @@ def _live_like_ledger():
 
 
 def test_all_november_exits_counted_and_no_double_buys():
-    merged = roc_kpis.merge_contract_note_fills(_live_like_ledger(), NOTE)
+    note = dict(NOTE, covered_days=[d for d in NOTE["covered_days"] if d <= "2026-11-11"],
+                rows=[r for r in NOTE["rows"] if r["day"] <= "2026-11-11"])  # the state on 12-Nov; two days were added later
+    merged = roc_kpis.merge_contract_note_fills(_live_like_ledger(), note)
     out = roc_kpis.roc_kpis(merged, dt.date(2026, 11, 12))
     syms = sorted(t["symbol"] for t in out["closed_trades"])
     assert syms == sorted(["BANKBARODA-EQ", "COCHINSHIP-EQ", "IRCTC-EQ", "RECLTD-EQ", "RELIANCE-EQ", "SAIL-EQ", "WIPRO-EQ"])

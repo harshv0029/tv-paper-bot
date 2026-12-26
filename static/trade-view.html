@@ -1915,7 +1915,7 @@ function renderTradeLog(summary, history, realTrades, botRealTrades, openRealPos
     const pfnet = row.pfnet !== null && row.pfnet !== undefined ? fmt(row.pfnet, 3) : "—";
     const winPct = row.win_rate_pct !== null && row.win_rate_pct !== undefined ? `${fmt(row.win_rate_pct, 2)}%` : "—";
     return `<td class="log-type">${category}</td><td>${rank}</td>
-      <td class="num">${pfnet}</td><td class="num">${winPct}</td>${avgHrsHeldCell(row.avg_held_hrs)}
+      <td class="num">${pfnet}${row.real_n ? `<br><small title="Net profit factor of this strategy's own closed real trades (number of trades)">real ${row.real_pfnet === null ? "no loss yet" : fmt(row.real_pfnet, 2)} (${row.real_n})</small>` : ""}</td><td class="num">${winPct}</td>${avgHrsHeldCell(row.avg_held_hrs)}
       <td class="meta" style="min-width:320px;white-space:normal;" title="${(row.entry_conditions || '').replace(/"/g, '&quot;')}">${tradeRisk || ""}${registryName !== strategyTag ? `<i>${registryName}</i><br>` : ""}${row.entry_conditions || 'no entry-condition text recorded for this strategy yet'}${thesis ? `<div class="thesis-card" style="margin-top:6px"><b>Trade thesis:</b> ${thesis}</div>` : ""}</td>`;
   };
   let totalUnrealisedInr = 0;
@@ -2045,7 +2045,7 @@ function renderTradeLog(summary, history, realTrades, botRealTrades, openRealPos
         : `target: ${targetCell(pos)}`
       }</td>
       <td class="meta">${pos.opened_at ? timeAgo(pos.opened_at) : "—"}</td>${daysPassedCell(pos.opened_at)}
-      ${leaderboardCells(pos.strategy, riskLine(pos.entry_price, pos.sl_trigger_price, pos.target_price), pos.entry_thesis)}
+      ${leaderboardCells(pos.strategy, riskLine(pos.entry_price, pos.sl_trigger_price, pos.target_price) + (pos.at_entry ? `<b>Chart before entry:</b> ${pos.at_entry}<br>` : ""), pos.entry_thesis)}
     </tr>`;
     return [row];
   });

@@ -4,7 +4,9 @@
   "2026-11-02",
   "2026-11-04",
   "2026-11-09",
-  "2026-11-11"
+  "2026-11-11",
+  "2026-11-12",
+  "2026-11-13"
  ],
  "rows": [
   {
@@ -314,6 +316,102 @@
    "seg": "nse_cm",
    "buy_qty": 1,
    "buy_amt": 555.75,
+   "sell_qty": 0,
+   "sell_amt": 0.0,
+   "first_fill_side": "buy",
+   "source": "contract_note"
+  },
+  {
+   "day": "2026-11-12",
+   "trdsym": "ADANIENSOL-EQ",
+   "prod": "CNC",
+   "seg": "nse_cm",
+   "buy_qty": 1,
+   "buy_amt": 1434.6,
+   "sell_qty": 0,
+   "sell_amt": 0.0,
+   "first_fill_side": "buy",
+   "source": "contract_note"
+  },
+  {
+   "day": "2026-11-12",
+   "trdsym": "BDL-EQ",
+   "prod": "CNC",
+   "seg": "nse_cm",
+   "buy_qty": 1,
+   "buy_amt": 1044.9,
+   "sell_qty": 0,
+   "sell_amt": 0.0,
+   "first_fill_side": "buy",
+   "source": "contract_note"
+  },
+  {
+   "day": "2026-11-13",
+   "trdsym": "BDL-EQ",
+   "prod": "CNC",
+   "seg": "nse_cm",
+   "buy_qty": 0,
+   "buy_amt": 0.0,
+   "sell_qty": 1,
+   "sell_amt": 1030.95,
+   "first_fill_side": "sell",
+   "source": "contract_note"
+  },
+  {
+   "day": "2026-11-13",
+   "trdsym": "HCLTECH-EQ",
+   "prod": "CNC",
+   "seg": "nse_cm",
+   "buy_qty": 1,
+   "buy_amt": 1382.0,
+   "sell_qty": 0,
+   "sell_amt": 0.0,
+   "first_fill_side": "buy",
+   "source": "contract_note"
+  },
+  {
+   "day": "2026-11-13",
+   "trdsym": "IOC-EQ",
+   "prod": "CNC",
+   "seg": "nse_cm",
+   "buy_qty": 0,
+   "buy_amt": 0.0,
+   "sell_qty": 1,
+   "sell_amt": 143.43,
+   "first_fill_side": "sell",
+   "source": "contract_note"
+  },
+  {
+   "day": "2026-11-13",
+   "trdsym": "NHPC-EQ",
+   "prod": "CNC",
+   "seg": "nse_cm",
+   "buy_qty": 5,
+   "buy_amt": 381.4,
+   "sell_qty": 0,
+   "sell_amt": 0.0,
+   "first_fill_side": "buy",
+   "source": "contract_note"
+  },
+  {
+   "day": "2026-11-13",
+   "trdsym": "NMDC-EQ",
+   "prod": "CNC",
+   "seg": "nse_cm",
+   "buy_qty": 0,
+   "buy_amt": 0.0,
+   "sell_qty": 6,
+   "sell_amt": 415.68,
+   "first_fill_side": "sell",
+   "source": "contract_note"
+  },
+  {
+   "day": "2026-11-13",
+   "trdsym": "IDEA-EQ",
+   "prod": "CNC",
+   "seg": "nse_cm",
+   "buy_qty": 20,
+   "buy_amt": 253.8,
    "sell_qty": 0,
    "sell_amt": 0.0,
    "first_fill_side": "buy",

@@ -8,6 +8,8 @@ unknown  = fewer than MIN_BARS completed daily bars before the trade day
 
 Only bars dated before the trade day count (no lookahead). One row per (day, symbol) in trend_day_flags; a trade is joined
 to its row on read, so a day with 1,000 paper trades on NIFTY stores one row.
+B-397: the row also keeps what the daily chart looked like at the last close before the trade (FACTS): RSI 14, ATR 14 in % of
+price, volume against its 20-day average, and the distance in % from the 20-day high, the 250-day high and the 200-day average.
 """
 import re
 import time
@@ -68,6 +70,40 @@ def state_at(s, i, adx_min=ADX_MIN):
     return "sideways"
 
 
+FACTS = ("rsi14", "atr_pct", "vol_ratio", "from_high20", "from_high250", "from_avg200")
+
+
+def facts_at(p):
+    """The FACTS of the last bar of a frame of completed bars; a value without enough bars is left out."""
+    h, l, c = (np.asarray(p[k], dtype=float) for k in ("High", "Low", "Close"))
+    if not np.isfinite(c[-1]) or c[-1] <= 0:
+        return {}
+    d = np.diff(c, prepend=c[0])
+    up, dn = _wilder(np.maximum(d, 0), 14)[-1], _wilder(np.maximum(-d, 0), 14)[-1]
+    tr = np.maximum(h[1:] - l[1:], np.maximum(np.abs(h[1:] - c[:-1]), np.abs(l[1:] - c[:-1])))
+    out = {"rsi14": 100 * up / (up + dn) if up + dn > 0 else 50.0, "atr_pct": 100 * _wilder(tr, 14)[-1] / c[-1],
+           "from_high20": 100 * (c[-1] / h[-20:].max() - 1)}
+    if len(c) >= 250:
+        out["from_high250"] = 100 * (c[-1] / h[-250:].max() - 1)
+    if len(c) >= 200:
+        out["from_avg200"] = 100 * (c[-1] / c[-200:].mean() - 1)
+    if "Volume" in p:
+        v = np.asarray(p["Volume"], dtype=float)
+        if v[-21:-1].mean() > 0:
+            out["vol_ratio"] = v[-1] / v[-21:-1].mean()
+    return {k: round(float(x), 2) for k, x in out.items() if np.isfinite(x)}
+
+
+def facts_text(row):
+    """One plain line for the Remarks column, or None."""
+    words = (("rsi14", "RSI 14 {:.0f}"), ("atr_pct", "daily range {:.1f}% of price"), ("vol_ratio", "volume {:.1f}x its 20-day average"),
+             ("from_high20", "{:+.1f}% from the 20-day high"), ("from_high250", "{:+.1f}% from the 1-year high"),
+             ("from_avg200", "{:+.1f}% from the 200-day average"))
+    bits = [t.format(row[k]) for k, t in words if row.get(k) is not None]
+    trend = {"up": "uptrend", "down": "downtrend", "sideways": "sideways"}.get(row.get("state"))
+    return ", ".join(([trend] if trend else []) + bits) or None
+
+
 def flag_for_day(df, day):
     """Row fields for one trade day from a daily frame (Date, High, Low, Close), or None when the frame is unusable."""
     if df is None or not len(df) or "Date" not in df:
@@ -81,7 +117,7 @@ def flag_for_day(df, day):
     i = n - 1
     r = lambda x: round(float(x), 4)
     return {"state": state_at(s, i), "bars": n, "close": r(s["close"][i]), "ema_fast": r(s["fast"][i]),
-            "ema_slow": r(s["slow"][i]), "ema_slow_prev": r(s["slow"][i - SLOPE_BARS]), "adx": r(s["adx"][i])}
+            "ema_slow": r(s["slow"][i]), "ema_slow_prev": r(s["slow"][i - SLOPE_BARS]), "adx": r(s["adx"][i]), **facts_at(p)}
 
 
 def relation(state, direction):
@@ -163,7 +199,7 @@ def executed_trades(conn, index_map, since_ts):
     return out, errors
 
 
-COLS = ("state", "bars", "close", "ema_fast", "ema_slow", "ema_slow_prev", "adx")
+COLS = ("state", "bars", "close", "ema_fast", "ema_slow", "ema_slow_prev", "adx", *FACTS)
 
 
 def collect(conn, fetch, index_map, since_ts, max_symbols=15, skip=()):
@@ -200,7 +236,7 @@ def joined(conn, index_map, since_ts):
     summary: dict = {}
     for t in trades:
         f = flags.get((t["day"], t["symbol"])) or {}
-        t.update(trend=f.get("state"), adx=f.get("adx"), relation=relation(f.get("state"), t["direction"]) if f else "pending")
+        t.update(trend=f.get("state"), adx=f.get("adx"), at_entry=facts_text(f), relation=relation(f.get("state"), t["direction"]) if f else "pending")
         k = (t["source"], t["direction"], t["relation"])
         s = summary.setdefault(k, {"source": k[0], "direction": k[1], "relation": k[2], "n": 0, "n_result": 0, "win": 0.0, "loss": 0.0})
         s["n"] += 1

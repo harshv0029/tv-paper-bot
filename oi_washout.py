@@ -13,7 +13,17 @@ price) seen in the morning: the overnight move counts, the higher price of the l
 
 B-2165 (user 2026-12-22 "Yes"): second variant, same engine, own open trades. Signal (docs/research/
 fno_oi_b2165_expiry_20261222.py): FIRST close under the lowest low of the previous 55 days AND total stock-futures OI down more than
-5% in 5 days. Long on the next trading day, stop 1.5 x ATR, breakeven at 0.5R, out near the close of the 3rd trading day."""
+5% in 5 days. Long on the next trading day, stop 1.5 x ATR, breakeven at 0.5R, out near the close of the 3rd trading day.
+
+B-2151: third variant, same engine, own open trades. On the first session of a month the 10 stock futures with the highest roll return
+(near contract dear against the next one, per year) are bought on the next trading day. Stop 4 x ATR, no breakeven step, out near the
+close of the 20th trading day (docs/research/roll_return_stops_20261223.py: PFnet 1.26 at 0.35% cost on 604 trades 2021-2026, 0.98 for
+buying every stock future that day).
+
+B-2218 (B-2022 daily discovery, 24-Dec-2026): fourth and fifth variant, the drift around the monthly expiry. Of the stock futures that lost
+more than 0.5 ATR14 x sqrt(20) in 20 days, the 20 weakest are (a) bought the day after the monthly expiry, (b) sold short four trading days
+before the expiry day. Both: stop 4 x ATR, breakeven at 0.5R, out near the close of the 5th trading day (docs/research/
+expiry_drift_20261224.py: PFnet 2.76 on 1,120 trades and 1.76 on 1,127 at 0.10% cost)."""
 from __future__ import annotations
 
 import datetime as dt
@@ -21,16 +31,28 @@ import json
 import math
 import time
 
+import fut_combos
+
 ENGINE = "oi_washout"
 TAG = "oi_washout_fut__w5_t10__long__1d__atr4d0_be0d5_h10__v1"
 TAG_BRK = "fno_oi_brk__brk55dnoidn5_stk__long__1d__atr1d5_be0d5_h3__v1"
-VARIANTS = ({"view": 8, "tag": TAG, "hedge": None}, {"view": 8, "tag": TAG_BRK, "hedge": None})
+TAG_ROLL = "rollreturn__highest_mr__long__1d__atr4d0_exitfixed_f1day_hold20_n10_c0d35__v1"
+TAG_EXP_L = "expiry_fut__exp0_weak20__long__1d__atr4d0_be0d5_h5__v1"
+TAG_EXP_S = "expiry_fut__expm5_weak20__short__1d__atr4d0_be0d5_h5__v1"
+VARIANTS = tuple({"view": 8, "tag": t, "hedge": None} for t in (TAG, TAG_BRK, TAG_ROLL, TAG_EXP_L, TAG_EXP_S)) + tuple(
+    {"view": r["view"], "tag": t, "hedge": r["hedge"]} for t, r in fut_combos.RULES.items())  # B-2194: Views 8 and 9
 WINDOW, OI_DROP, PX_ATR = 5, 0.10, 0.5
 BRK_DAYS, BRK_OI_DROP = 55, 0.05
+ROLL_TOP, ROLL_MIN_LEFT, ROLL_MAX = 10, 3, 1.0  # stocks bought; days the near contract must have left (more than); yearly return seen as a bad print
 ATR_K, BE_R, HOLD_DAYS = 4.0, 0.5, 10
-# tag -> key of its signals in the list, stop in ATR, trading days held, name of the source strategy
-RULES = {TAG: {"key": "signals", "atr_k": ATR_K, "hold": HOLD_DAYS, "src": "oi_washout_w5_t10"},
-         TAG_BRK: {"key": "breakdowns", "atr_k": 1.5, "hold": 3, "src": "brk55_dn_oidn5"}}
+WEAK_DAYS, WEAK_ATR, WEAK_TOP, PRE_EXPIRY = 20, 0.5, 20, 5  # B-2218
+# tag -> key of its signals in the list, stop in ATR, trading days held, name of the source strategy, R at which the stop moves to entry
+RULES = {TAG: {"key": "signals", "atr_k": ATR_K, "hold": HOLD_DAYS, "src": "oi_washout_w5_t10", "be": BE_R},
+         TAG_BRK: {"key": "breakdowns", "atr_k": 1.5, "hold": 3, "src": "brk55_dn_oidn5", "be": BE_R},
+         TAG_ROLL: {"key": "rolls", "atr_k": 4.0, "hold": 20, "src": "roll_return_top10", "be": None},
+         TAG_EXP_L: {"key": "expiry_long", "atr_k": 4.0, "hold": 5, "src": "expiry_weak20_long", "be": BE_R},
+         TAG_EXP_S: {"key": "expiry_short", "atr_k": 4.0, "hold": 5, "src": "expiry_weak20_short", "be": BE_R, "side": -1, "days_to_exp": PRE_EXPIRY},
+         **fut_combos.RULES}
 OPEN_FROM_MIN, OPEN_TO_MIN = 9 * 60 + 16, 10 * 60 + 30
 DAY_END_MIN, EXPIRY_MIN = 15 * 60 + 20, 15 * 60 + 15
 ROLL_NO_SPOT_S, ROLL_GIVE_UP_MIN = 600, 11 * 60
@@ -45,7 +67,7 @@ def compute(cash, oi, day) -> dict:
     """{sym: {...}} of the stocks that fire on `day`, per variant. cash: sym, ts, o, h, l, c, adj daily bars; oi: sym, date, oi (all expiries
     summed). Same arithmetic as the research. Also returns how many stocks could be judged."""
     import pandas as pd
-    day, fired, brk, judged, judged_brk, missing = pd.Timestamp(day), {}, {}, 0, 0, []
+    day, fired, brk, judged, judged_brk, missing, rows = pd.Timestamp(day), {}, {}, 0, 0, [], {}
     groups = {s: x for s, x in cash.groupby("sym")}
     for s, f in oi.groupby("sym"):
         if not (f["date"] == day).any():
@@ -70,6 +92,9 @@ def compute(cash, oi, day) -> dict:
         k = x["c"].iloc[-1] / c.iloc[-1]
         row = {"sym": s, "close": round(float(x["c"].iloc[-1]), 4), "atr": round(float(atr * k), 4),
                "oi_chg_pct": round(float(doi * 100), 2), "move_atr": round(float(move), 3)}
+        if len(x) > WEAK_DAYS:  # B-2218
+            row["move20_atr"] = round(float((c.iloc[-1] / c.iloc[-1 - WEAK_DAYS] - 1) / (atr / c.iloc[-1] * math.sqrt(WEAK_DAYS))), 3)
+        rows[s] = row
         if abs(doi) < 1.5 and doi < -OI_DROP and move < -PX_ATR:
             fired[s] = row
         low = lo.rolling(BRK_DAYS).min().shift()  # B-2165: lowest low of the 55 days before each bar
@@ -77,7 +102,41 @@ def compute(cash, oi, day) -> dict:
             judged_brk += 1
             if abs(doi) < 1.5 and doi < -BRK_OI_DROP and c.iloc[-1] < low.iloc[-1] and c.iloc[-2] >= low.iloc[-2]:
                 brk[s] = dict(row, low55=round(float(low.iloc[-1] * k), 4))
-    return {"signals": fired, "breakdowns": brk, "judged": judged, "judged_brk": judged_brk, "missing": sorted(missing)}
+    return {"signals": fired, "breakdowns": brk, "judged": judged, "judged_brk": judged_brk, "missing": sorted(missing), "rows": rows}
+
+
+def roll_returns(fut, day):
+    """{sym: yearly roll return} on `day`, best first: ln(near / next settlement) x 365 / days between the two expiries. Empty unless
+    `day` is the first session of its month in `fut` (sym, date, exp, settle of the stock futures)."""
+    import pandas as pd
+    day = pd.Timestamp(day)
+    before = fut.loc[fut["date"] < day, "date"].max()
+    if pd.isna(before) or (before.year, before.month) == (day.year, day.month):
+        return {}
+    x = fut[(fut["date"] == day) & ((fut["exp"] - day).dt.days > ROLL_MIN_LEFT) & (fut["settle"] > 0)].sort_values("exp")
+    out = {}
+    for s, g in x.groupby("sym"):
+        if len(g) >= 2:
+            v = math.log(g["settle"].iloc[0] / g["settle"].iloc[1]) * 365 / (g["exp"].iloc[1] - g["exp"].iloc[0]).days
+            if abs(v) < ROLL_MAX:
+                out[s] = v
+    return dict(sorted(out.items(), key=lambda kv: -kv[1]))
+
+
+def expiry_lists(rows, day, front) -> dict:
+    """B-2218: {"expiry_long": [...], "expiry_short": [...]} for `day`, weakest stock first. front = the nearest monthly expiry on `day`.
+    The short list is made 5 to 7 weekdays before the expiry (a holiday may lie between); the live side, which knows the exchange
+    calendar, trades it only when exactly 5 trading days are left."""
+    import numpy as np
+    day, front = f"{day:%Y-%m-%d}", f"{front:%Y-%m-%d}"
+    key = ("expiry_long" if day == front else
+           "expiry_short" if PRE_EXPIRY <= np.busday_count(day, front) <= PRE_EXPIRY + 2 else None)
+    weak = sorted((r for r in rows.values() if r.get("move20_atr") is not None and r["move20_atr"] < -WEAK_ATR), key=lambda r: r["move20_atr"])
+    out = {"expiry_long": [], "expiry_short": []}
+    if key:
+        out[key] = [dict(r, front_exp=front, why=f"{r['move20_atr']} ATR in 20 days, weak rank {i}, monthly expiry {front}")
+                    for i, r in enumerate(weak[:WEAK_TOP], 1)]
+    return out
 
 
 # ---------------------------------------------------------------- live side
@@ -122,7 +181,8 @@ def payload(m, now, now_ts):
 def status() -> dict:
     p = _ST["payload"] or {}
     return {"asked_day": _ST["day"], "signal_date": p.get("signal_date"), "signals": len(p.get("signals") or []),
-            "breakdowns": len(p.get("breakdowns") or []), "judged": p.get("judged"), "judged_brk": p.get("judged_brk"), "last_error": None if p else _ST["error"]}
+            "breakdowns": len(p.get("breakdowns") or []), "rolls": len(p.get("rolls") or []),
+            "expiry_long": len(p.get("expiry_long") or []), "expiry_short": len(p.get("expiry_short") or []), "judged": p.get("judged"), "judged_brk": p.get("judged_brk"), "last_error": None if p else _ST["error"]}
 
 
 def _epoch(day: str) -> int:  # 15:30 IST of the signal day
@@ -162,7 +222,8 @@ def _enter(m, conn, now, now_ts, mins) -> int:
             _note(m, now_ts, "ALL", "skipped_no_signal_list", _ST["error"] or "")
         return 0
     legs, n, src = None, 0, _epoch(p["signal_date"])
-    for tag, rule, s in [(t, r, s) for t, r in RULES.items() for s in p.get(r["key"]) or []]:
+    lists = {**p, **(p.get("combos") or {})}
+    for tag, rule, s in [(t, r, s) for t, r in RULES.items() for s in lists.get(r["key"]) or []]:
         u, done = s["sym"], (tag, s["sym"])  # each variant decides for itself, so both can hold the same stock
         if done in _ST["done"]:
             continue
@@ -180,6 +241,9 @@ def _enter(m, conn, now, now_ts, mins) -> int:
                 _note(m, now_ts, u, "skipped_future_not_in_feed" if not fut or lot <= 0 else "skipped_future_no_price")
             continue
         _ST["done"].add(done)
+        if rule.get("days_to_exp") and held_days(m, p["signal_date"], dt.date.fromisoformat(s["front_exp"])) - 1 != rule["days_to_exp"]:
+            _note(m, now_ts, u, "skipped_not_the_entry_day", f"{tag}: expiry {s['front_exp']}")  # B-2218: a holiday week, listed on more than one day
+            continue
         exp = str(fut.get("expiry"))[:10]
         if mins > OPEN_TO_MIN:
             _note(m, now_ts, u, "skipped_too_late_for_open_entry")
@@ -188,19 +252,47 @@ def _enter(m, conn, now, now_ts, mins) -> int:
         elif abs(px / float(s["close"]) - 1) > MAX_JUMP:
             _note(m, now_ts, u, "skipped_price_jump", f"future {px}, signal close {s['close']}: bonus / split?")
         else:
+            side, opt, opx = rule.get("side", 1), None, None
+            if rule.get("hedge") is not None:
+                opt, opx = _hedge_leg(m, u, side, rule, px, now, now_ts)
+                if not opt:
+                    _note(m, now_ts, u, "skipped_no_hedge_leg", f"{tag}: no bought option near {rule['hedge']:.0%} out of the money with a price and {rule['hold']} days left")
+                    continue
             st = {"risk": round(rule["atr_k"] * float(s["atr"]), 4), "since_expiry": s.get("since_expiry"), "roll_cost": 0.0}
-            row = {"view": 8, "tag": tag, "day": f"{now:%Y-%m-%d}", "status": "open", "src_engine": ENGINE,
-                   "src_strategy": rule["src"], "symbol": u, "direction": "long", "src_entry_ts": src,
+            row = {"view": rule.get("view", 8), "tag": tag, "day": f"{now:%Y-%m-%d}", "status": "open", "src_engine": ENGINE,
+                   "src_strategy": rule["src"], "symbol": u, "direction": "long" if side == 1 else "short", "src_entry_ts": src,
                    "src_entry_price": s["close"], "opened_ts": now_ts, "lot_size": lot,
                    "fut_symbol": fut.get("kotak_trading_symbol"), "fut_token": str(fut["token"]), "fut_expiry": exp,
                    "fut_entry": px, "fut_last": px, "last_ts": now_ts, "state": json.dumps(st),
-                   "open_reason": f"futures OI {s['oi_chg_pct']}% and price {s['move_atr']} ATR in 5 days to {p['signal_date']}; "
+                   **({"opt_symbol": opt.get("kotak_trading_symbol"), "opt_token": opt["token"], "opt_right": opt["right"], "opt_strike": opt["strike"],
+                       "opt_entry": opx, "opt_last": opx} if opt else {}),
+                   "open_reason": f"{s['why']} on {p['signal_date']}; stop {px - side * st['risk']:.2f}" if "why" in s else
+                                  (f"roll return {s['roll_pct']}% a year, rank {s['rank']} on {p['signal_date']}; " if "roll_pct" in s else
+                                   f"futures OI {s['oi_chg_pct']}% and price {s['move_atr']} ATR in 5 days to {p['signal_date']}; ")
                                   + (f"first close under the 55-day low {s['low55']}; " if "low55" in s else "") +
                                   f"stop {px - st['risk']:.2f}, {s.get('since_expiry')} trading days after expiry"}
+            if opt:
+                st["opt_exp"] = str(opt["expiry"])[:10]
+                row["state"] = json.dumps(st)
             cur = conn.execute(f"INSERT OR IGNORE INTO {m._FNO_FUT_TABLE} ({','.join(row)}) VALUES "
                                f"({','.join('?' * len(row))})", tuple(row.values()))
             n += cur.rowcount or 0
     return n
+
+
+def _hedge_leg(m, u, side, rule, px, now, now_ts):
+    """(bought option, its price) for a View 9 combination: a put for a long, a call for a short, the feed strike nearest to the wanted
+    distance (at most 1% off it), nearest expiry that outlives the hold by half. (None, None) = no trade without its hedge."""
+    import kotak_fo_candle_feed as kfc
+    right, want = ("put" if side == 1 else "call"), px * (1 - side * rule["hedge"])
+    legs = [dict(d, token=str(tok)) for (_s, tok), d in kfc.get_cached_fo_universe().items()
+            if d.get("underlying") == u and d.get("kind") == "option" and d.get("right") == right and d.get("strike") and d.get("expiry")
+            and (dt.date.fromisoformat(str(d["expiry"])[:10]) - now.date()).days >= 1.5 * rule["hold"] and abs(float(d["strike"]) / want - 1) <= 0.01]
+    for d in sorted(legs, key=lambda d: (str(d["expiry"])[:10], abs(float(d["strike"]) - want))):
+        p = m._fno_fut_price(d["token"], now_ts)
+        if p:
+            return d, p
+    return None, None
 
 
 def held_days(m, first: str, today: dt.date) -> int:
@@ -246,15 +338,18 @@ def _exit(m, conn, row, fpx, now, now_ts):
             f = lot / new_lot
             _save(m, conn, row, dict(st, risk=round(risk * f, 4)), lot_size=new_lot, fut_entry=round(entry * f, 4))
             return None
-    stop = entry if st.get("be_day") and st["be_day"] < today else entry - risk
-    if fpx <= stop:
+    side = -1 if row["direction"] == "short" else 1
+    stop = entry if st.get("be_day") and st["be_day"] < today else entry - side * risk
+    if (fpx - stop) * side <= 0:
         return "breakeven_stop" if stop == entry else f"stop_{rule['atr_k']:g}atr"
     if held > hold:
         return f"time_{hold}d_late"
+    if st.get("opt_exp") and (st["opt_exp"] < today or (st["opt_exp"] == today and mins >= EXPIRY_MIN)):
+        return "hedge_expiry"
     if mins >= DAY_END_MIN:
         if held >= hold:
             return f"time_{hold}d"
-        if not st.get("be_day") and fpx >= entry + BE_R * risk:
+        if rule["be"] and not st.get("be_day") and (fpx - entry) * side >= rule["be"] * risk:
             _save(m, conn, row, dict(st, be_day=today))  # works from the next day, as in the research
     return None
 

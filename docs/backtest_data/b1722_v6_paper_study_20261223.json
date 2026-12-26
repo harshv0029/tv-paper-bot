@@ -1,0 +1,1113 @@
+{
+ "closed_trades": 5601,
+ "filters": {
+  "trail 2%": {
+   "IV / day median IV of the index": {
+    "<= 0.9": {
+     "n": 87,
+     "days": 12,
+     "mean": 3.97,
+     "win": 34,
+     "pfnet": 2.026,
+     "pfnet_no_best_day": 0.973
+    },
+    "<= 1.0": {
+     "n": 505,
+     "days": 17,
+     "mean": -0.77,
+     "win": 31,
+     "pfnet": 0.758,
+     "pfnet_no_best_day": 0.687
+    },
+    "<= 1.1": {
+     "n": 475,
+     "days": 17,
+     "mean": -1.08,
+     "win": 28,
+     "pfnet": 0.722,
+     "pfnet_no_best_day": 0.626
+    },
+    "<= 1.25": {
+     "n": 105,
+     "days": 15,
+     "mean": -2.86,
+     "win": 24,
+     "pfnet": 0.475,
+     "pfnet_no_best_day": 0.395
+    },
+    "> 1.25": {
+     "n": 12,
+     "days": 5,
+     "mean": -8.28,
+     "win": 25,
+     "pfnet": 0.164,
+     "pfnet_no_best_day": 0.0
+    },
+    "not known": {
+     "n": 3,
+     "days": 3,
+     "mean": 0.08,
+     "win": 33,
+     "pfnet": 1.069,
+     "pfnet_no_best_day": 0.0
+    }
+   },
+   "VIX close the day before": {
+    "<= 14": {
+     "n": 108,
+     "days": 1,
+     "mean": -0.56,
+     "win": 35,
+     "pfnet": 0.796,
+     "pfnet_no_best_day": null
+    },
+    "<= 15": {
+     "n": 626,
+     "days": 9,
+     "mean": -2.01,
+     "win": 26,
+     "pfnet": 0.511,
+     "pfnet_no_best_day": 0.457
+    },
+    "> 15": {
+     "n": 320,
+     "days": 7,
+     "mean": -0.49,
+     "win": 33,
+     "pfnet": 0.855,
+     "pfnet_no_best_day": 0.788
+    },
+    "not known": {
+     "n": 133,
+     "days": 1,
+     "mean": 3.93,
+     "win": 35,
+     "pfnet": 2.025,
+     "pfnet_no_best_day": null
+    }
+   },
+   "VIX that day": {
+    "None": {
+     "n": 133,
+     "days": 1,
+     "mean": 3.93,
+     "win": 35,
+     "pfnet": 2.025,
+     "pfnet_no_best_day": null
+    },
+    "down CE": {
+     "n": 230,
+     "days": 7,
+     "mean": -0.75,
+     "win": 30,
+     "pfnet": 0.752,
+     "pfnet_no_best_day": 0.574
+    },
+    "down PE": {
+     "n": 225,
+     "days": 6,
+     "mean": -2.77,
+     "win": 28,
+     "pfnet": 0.42,
+     "pfnet_no_best_day": 0.326
+    },
+    "up CE": {
+     "n": 75,
+     "days": 4,
+     "mean": 0.59,
+     "win": 44,
+     "pfnet": 1.168,
+     "pfnet_no_best_day": 0.398
+    },
+    "up PE": {
+     "n": 524,
+     "days": 8,
+     "mean": -1.38,
+     "win": 27,
+     "pfnet": 0.624,
+     "pfnet_no_best_day": 0.625
+    }
+   },
+   "abs delta": {
+    "<= 0.3": {
+     "n": 107,
+     "days": 9,
+     "mean": -2.0,
+     "win": 27,
+     "pfnet": 0.616,
+     "pfnet_no_best_day": 0.458
+    },
+    "<= 0.4": {
+     "n": 186,
+     "days": 17,
+     "mean": -1.41,
+     "win": 27,
+     "pfnet": 0.658,
+     "pfnet_no_best_day": 0.603
+    },
+    "<= 0.5": {
+     "n": 457,
+     "days": 17,
+     "mean": 0.04,
+     "win": 31,
+     "pfnet": 1.01,
+     "pfnet_no_best_day": 0.679
+    },
+    "<= 0.6": {
+     "n": 269,
+     "days": 16,
+     "mean": -1.11,
+     "win": 29,
+     "pfnet": 0.683,
+     "pfnet_no_best_day": 0.535
+    },
+    "> 0.6": {
+     "n": 165,
+     "days": 13,
+     "mean": -1.17,
+     "win": 31,
+     "pfnet": 0.644,
+     "pfnet_no_best_day": 0.613
+    },
+    "not known": {
+     "n": 3,
+     "days": 3,
+     "mean": 0.08,
+     "win": 33,
+     "pfnet": 1.069,
+     "pfnet_no_best_day": 0.0
+    }
+   },
+   "all": {
+    "all": {
+     "n": 1187,
+     "days": 18,
+     "mean": -0.8,
+     "win": 30,
+     "pfnet": 0.787,
+     "pfnet_no_best_day": 0.627
+    }
+   },
+   "days to expiry": {
+    "<= 1": {
+     "n": 81,
+     "days": 7,
+     "mean": 3.98,
+     "win": 37,
+     "pfnet": 1.466,
+     "pfnet_no_best_day": 0.502
+    },
+    "<= 3": {
+     "n": 375,
+     "days": 11,
+     "mean": -0.98,
+     "win": 30,
+     "pfnet": 0.763,
+     "pfnet_no_best_day": 0.672
+    },
+    "<= 7": {
+     "n": 277,
+     "days": 13,
+     "mean": -1.04,
+     "win": 31,
+     "pfnet": 0.701,
+     "pfnet_no_best_day": 0.661
+    },
+    "> 7": {
+     "n": 453,
+     "days": 17,
+     "mean": -1.37,
+     "win": 27,
+     "pfnet": 0.512,
+     "pfnet_no_best_day": 0.464
+    },
+    "not known": {
+     "n": 1,
+     "days": 1,
+     "mean": -0.8,
+     "win": 0,
+     "pfnet": 0.0,
+     "pfnet_no_best_day": null
+    }
+   },
+   "index move with the option": {
+    "<= 0.3": {
+     "n": 261,
+     "days": 13,
+     "mean": -1.53,
+     "win": 28,
+     "pfnet": 0.601,
+     "pfnet_no_best_day": 0.515
+    },
+    "<= 0.6": {
+     "n": 361,
+     "days": 15,
+     "mean": -1.08,
+     "win": 32,
+     "pfnet": 0.704,
+     "pfnet_no_best_day": 0.616
+    },
+    "<= 1.0": {
+     "n": 292,
+     "days": 15,
+     "mean": 0.84,
+     "win": 32,
+     "pfnet": 1.219,
+     "pfnet_no_best_day": 0.66
+    },
+    "> 1.0": {
+     "n": 272,
+     "days": 9,
+     "mean": -1.51,
+     "win": 26,
+     "pfnet": 0.601,
+     "pfnet_no_best_day": 0.571
+    },
+    "not known": {
+     "n": 1,
+     "days": 1,
+     "mean": -0.8,
+     "win": 0,
+     "pfnet": 0.0,
+     "pfnet_no_best_day": null
+    }
+   },
+   "open interest build-up": {
+    "None": {
+     "n": 30,
+     "days": 9,
+     "mean": -2.15,
+     "win": 33,
+     "pfnet": 0.429,
+     "pfnet_no_best_day": 0.307
+    },
+    "flat": {
+     "n": 36,
+     "days": 15,
+     "mean": -1.14,
+     "win": 19,
+     "pfnet": 0.719,
+     "pfnet_no_best_day": 0.433
+    },
+    "long_buildup": {
+     "n": 575,
+     "days": 17,
+     "mean": 0.23,
+     "win": 32,
+     "pfnet": 1.064,
+     "pfnet_no_best_day": 0.731
+    },
+    "long_unwinding": {
+     "n": 28,
+     "days": 9,
+     "mean": -4.7,
+     "win": 18,
+     "pfnet": 0.172,
+     "pfnet_no_best_day": 0.176
+    },
+    "short_buildup": {
+     "n": 159,
+     "days": 12,
+     "mean": -1.11,
+     "win": 35,
+     "pfnet": 0.779,
+     "pfnet_no_best_day": 0.715
+    },
+    "short_covering": {
+     "n": 359,
+     "days": 17,
+     "mean": -1.87,
+     "win": 25,
+     "pfnet": 0.432,
+     "pfnet_no_best_day": 0.364
+    }
+   },
+   "premium": {
+    "<= 100": {
+     "n": 196,
+     "days": 15,
+     "mean": 0.86,
+     "win": 29,
+     "pfnet": 1.139,
+     "pfnet_no_best_day": 0.614
+    },
+    "<= 200": {
+     "n": 381,
+     "days": 17,
+     "mean": -1.34,
+     "win": 30,
+     "pfnet": 0.63,
+     "pfnet_no_best_day": 0.596
+    },
+    "<= 400": {
+     "n": 315,
+     "days": 16,
+     "mean": -1.21,
+     "win": 30,
+     "pfnet": 0.629,
+     "pfnet_no_best_day": 0.577
+    },
+    "> 400": {
+     "n": 295,
+     "days": 17,
+     "mean": -0.77,
+     "win": 29,
+     "pfnet": 0.73,
+     "pfnet_no_best_day": 0.658
+    }
+   },
+   "theta a day / premium": {
+    "<= 0.05": {
+     "n": 380,
+     "days": 17,
+     "mean": -1.24,
+     "win": 29,
+     "pfnet": 0.538,
+     "pfnet_no_best_day": 0.479
+    },
+    "<= 0.15": {
+     "n": 329,
+     "days": 15,
+     "mean": -1.19,
+     "win": 28,
+     "pfnet": 0.637,
+     "pfnet_no_best_day": 0.554
+    },
+    "<= 0.4": {
+     "n": 182,
+     "days": 16,
+     "mean": -2.03,
+     "win": 27,
+     "pfnet": 0.526,
+     "pfnet_no_best_day": 0.486
+    },
+    "> 0.4": {
+     "n": 293,
+     "days": 15,
+     "mean": 0.95,
+     "win": 34,
+     "pfnet": 1.176,
+     "pfnet_no_best_day": 0.775
+    },
+    "not known": {
+     "n": 3,
+     "days": 3,
+     "mean": 0.08,
+     "win": 33,
+     "pfnet": 1.069,
+     "pfnet_no_best_day": 0.0
+    }
+   }
+  },
+  "trail 5%": {
+   "IV / day median IV of the index": {
+    "<= 0.9": {
+     "n": 40,
+     "days": 9,
+     "mean": 5.48,
+     "win": 52,
+     "pfnet": 2.425,
+     "pfnet_no_best_day": 1.036
+    },
+    "<= 1.0": {
+     "n": 341,
+     "days": 17,
+     "mean": -0.96,
+     "win": 33,
+     "pfnet": 0.772,
+     "pfnet_no_best_day": 0.678
+    },
+    "<= 1.1": {
+     "n": 296,
+     "days": 17,
+     "mean": -0.4,
+     "win": 35,
+     "pfnet": 0.908,
+     "pfnet_no_best_day": 0.739
+    },
+    "<= 1.25": {
+     "n": 53,
+     "days": 14,
+     "mean": -5.87,
+     "win": 21,
+     "pfnet": 0.258,
+     "pfnet_no_best_day": 0.141
+    },
+    "> 1.25": {
+     "n": 4,
+     "days": 3,
+     "mean": -18.36,
+     "win": 0,
+     "pfnet": 0.0,
+     "pfnet_no_best_day": 0.0
+    }
+   },
+   "VIX close the day before": {
+    "<= 14": {
+     "n": 69,
+     "days": 1,
+     "mean": -0.57,
+     "win": 41,
+     "pfnet": 0.859,
+     "pfnet_no_best_day": null
+    },
+    "<= 15": {
+     "n": 406,
+     "days": 9,
+     "mean": -2.05,
+     "win": 32,
+     "pfnet": 0.589,
+     "pfnet_no_best_day": 0.456
+    },
+    "> 15": {
+     "n": 197,
+     "days": 6,
+     "mean": -0.81,
+     "win": 32,
+     "pfnet": 0.797,
+     "pfnet_no_best_day": 0.658
+    },
+    "not known": {
+     "n": 62,
+     "days": 1,
+     "mean": 6.82,
+     "win": 47,
+     "pfnet": 2.581,
+     "pfnet_no_best_day": null
+    }
+   },
+   "VIX that day": {
+    "None": {
+     "n": 62,
+     "days": 1,
+     "mean": 6.82,
+     "win": 47,
+     "pfnet": 2.581,
+     "pfnet_no_best_day": null
+    },
+    "down CE": {
+     "n": 157,
+     "days": 7,
+     "mean": -0.3,
+     "win": 38,
+     "pfnet": 0.917,
+     "pfnet_no_best_day": 0.722
+    },
+    "down PE": {
+     "n": 150,
+     "days": 6,
+     "mean": -3.47,
+     "win": 27,
+     "pfnet": 0.427,
+     "pfnet_no_best_day": 0.357
+    },
+    "up CE": {
+     "n": 69,
+     "days": 4,
+     "mean": 1.5,
+     "win": 38,
+     "pfnet": 1.332,
+     "pfnet_no_best_day": 0.11
+    },
+    "up PE": {
+     "n": 296,
+     "days": 7,
+     "mean": -1.92,
+     "win": 32,
+     "pfnet": 0.566,
+     "pfnet_no_best_day": 0.518
+    }
+   },
+   "abs delta": {
+    "<= 0.3": {
+     "n": 23,
+     "days": 5,
+     "mean": -6.49,
+     "win": 22,
+     "pfnet": 0.146,
+     "pfnet_no_best_day": 0.153
+    },
+    "<= 0.4": {
+     "n": 98,
+     "days": 16,
+     "mean": -0.26,
+     "win": 31,
+     "pfnet": 0.948,
+     "pfnet_no_best_day": 0.636
+    },
+    "<= 0.5": {
+     "n": 326,
+     "days": 17,
+     "mean": -0.77,
+     "win": 34,
+     "pfnet": 0.834,
+     "pfnet_no_best_day": 0.611
+    },
+    "<= 0.6": {
+     "n": 238,
+     "days": 15,
+     "mean": -1.18,
+     "win": 34,
+     "pfnet": 0.731,
+     "pfnet_no_best_day": 0.584
+    },
+    "> 0.6": {
+     "n": 49,
+     "days": 9,
+     "mean": 1.99,
+     "win": 43,
+     "pfnet": 1.756,
+     "pfnet_no_best_day": 1.457
+    }
+   },
+   "all": {
+    "all": {
+     "n": 734,
+     "days": 17,
+     "mean": -0.83,
+     "win": 34,
+     "pfnet": 0.818,
+     "pfnet_no_best_day": 0.666
+    }
+   },
+   "days to expiry": {
+    "<= 1": {
+     "n": 79,
+     "days": 7,
+     "mean": -0.22,
+     "win": 29,
+     "pfnet": 0.975,
+     "pfnet_no_best_day": 0.368
+    },
+    "<= 3": {
+     "n": 146,
+     "days": 11,
+     "mean": -1.72,
+     "win": 29,
+     "pfnet": 0.702,
+     "pfnet_no_best_day": 0.601
+    },
+    "<= 7": {
+     "n": 234,
+     "days": 13,
+     "mean": -0.47,
+     "win": 36,
+     "pfnet": 0.885,
+     "pfnet_no_best_day": 0.67
+    },
+    "> 7": {
+     "n": 275,
+     "days": 17,
+     "mean": -0.84,
+     "win": 36,
+     "pfnet": 0.736,
+     "pfnet_no_best_day": 0.594
+    }
+   },
+   "index move with the option": {
+    "<= 0.3": {
+     "n": 230,
+     "days": 12,
+     "mean": -0.97,
+     "win": 34,
+     "pfnet": 0.808,
+     "pfnet_no_best_day": 0.635
+    },
+    "<= 0.6": {
+     "n": 219,
+     "days": 15,
+     "mean": -1.75,
+     "win": 32,
+     "pfnet": 0.627,
+     "pfnet_no_best_day": 0.53
+    },
+    "<= 1.0": {
+     "n": 165,
+     "days": 13,
+     "mean": 1.1,
+     "win": 38,
+     "pfnet": 1.273,
+     "pfnet_no_best_day": 0.742
+    },
+    "> 1.0": {
+     "n": 120,
+     "days": 9,
+     "mean": -1.54,
+     "win": 32,
+     "pfnet": 0.642,
+     "pfnet_no_best_day": 0.626
+    }
+   },
+   "open interest build-up": {
+    "None": {
+     "n": 13,
+     "days": 4,
+     "mean": 0.81,
+     "win": 46,
+     "pfnet": 1.187,
+     "pfnet_no_best_day": 0.722
+    },
+    "flat": {
+     "n": 4,
+     "days": 4,
+     "mean": -12.28,
+     "win": 0,
+     "pfnet": 0.0,
+     "pfnet_no_best_day": 0.0
+    },
+    "long_buildup": {
+     "n": 341,
+     "days": 17,
+     "mean": -0.19,
+     "win": 36,
+     "pfnet": 0.956,
+     "pfnet_no_best_day": 0.597
+    },
+    "long_unwinding": {
+     "n": 26,
+     "days": 10,
+     "mean": -2.67,
+     "win": 23,
+     "pfnet": 0.473,
+     "pfnet_no_best_day": 0.249
+    },
+    "short_buildup": {
+     "n": 155,
+     "days": 11,
+     "mean": -0.63,
+     "win": 34,
+     "pfnet": 0.891,
+     "pfnet_no_best_day": 0.751
+    },
+    "short_covering": {
+     "n": 195,
+     "days": 17,
+     "mean": -1.74,
+     "win": 32,
+     "pfnet": 0.544,
+     "pfnet_no_best_day": 0.41
+    }
+   },
+   "premium": {
+    "<= 100": {
+     "n": 156,
+     "days": 14,
+     "mean": 0.47,
+     "win": 32,
+     "pfnet": 1.071,
+     "pfnet_no_best_day": 0.685
+    },
+    "<= 200": {
+     "n": 229,
+     "days": 15,
+     "mean": -1.67,
+     "win": 33,
+     "pfnet": 0.636,
+     "pfnet_no_best_day": 0.597
+    },
+    "<= 400": {
+     "n": 175,
+     "days": 16,
+     "mean": -1.57,
+     "win": 34,
+     "pfnet": 0.635,
+     "pfnet_no_best_day": 0.552
+    },
+    "> 400": {
+     "n": 174,
+     "days": 17,
+     "mean": -0.15,
+     "win": 37,
+     "pfnet": 0.951,
+     "pfnet_no_best_day": 0.818
+    }
+   },
+   "theta a day / premium": {
+    "<= 0.05": {
+     "n": 232,
+     "days": 17,
+     "mean": -0.72,
+     "win": 37,
+     "pfnet": 0.76,
+     "pfnet_no_best_day": 0.655
+    },
+    "<= 0.15": {
+     "n": 199,
+     "days": 14,
+     "mean": -0.19,
+     "win": 38,
+     "pfnet": 0.948,
+     "pfnet_no_best_day": 0.813
+    },
+    "<= 0.4": {
+     "n": 136,
+     "days": 16,
+     "mean": -1.71,
+     "win": 29,
+     "pfnet": 0.678,
+     "pfnet_no_best_day": 0.51
+    },
+    "> 0.4": {
+     "n": 167,
+     "days": 15,
+     "mean": -1.04,
+     "win": 29,
+     "pfnet": 0.859,
+     "pfnet_no_best_day": 0.528
+    }
+   }
+  }
+ },
+ "exits_all": {
+  "trail2": {
+   "n": 486,
+   "days": 17,
+   "mean": -1.97,
+   "win": 26,
+   "pfnet": 0.487,
+   "pfnet_no_best_day": 0.48
+  },
+  "trail2_hold15": {
+   "n": 664,
+   "days": 17,
+   "mean": -0.38,
+   "win": 31,
+   "pfnet": 0.899,
+   "pfnet_no_best_day": 0.713
+  },
+  "trail5_hold15": {
+   "n": 191,
+   "days": 16,
+   "mean": -0.33,
+   "win": 40,
+   "pfnet": 0.926,
+   "pfnet_no_best_day": 0.665
+  },
+  "trail12_tgt12_hold15": {
+   "n": 104,
+   "days": 16,
+   "mean": -1.93,
+   "win": 33,
+   "pfnet": 0.514,
+   "pfnet_no_best_day": 0.408
+  },
+  "trail5_tgt12_hold15": {
+   "n": 79,
+   "days": 13,
+   "mean": -0.83,
+   "win": 33,
+   "pfnet": 0.769,
+   "pfnet_no_best_day": 0.608
+  },
+  "trail5_hold30": {
+   "n": 288,
+   "days": 16,
+   "mean": 0.06,
+   "win": 35,
+   "pfnet": 1.014,
+   "pfnet_no_best_day": 0.791
+  },
+  "trail5_tgt12_hold30": {
+   "n": 280,
+   "days": 16,
+   "mean": -0.02,
+   "win": 36,
+   "pfnet": 0.996,
+   "pfnet_no_best_day": 0.845
+  },
+  "trail2_hold30": {
+   "n": 65,
+   "days": 14,
+   "mean": 3.01,
+   "win": 31,
+   "pfnet": 1.689,
+   "pfnet_no_best_day": 0.763
+  },
+  "trail3_hold20": {
+   "n": 138,
+   "days": 13,
+   "mean": -0.12,
+   "win": 33,
+   "pfnet": 0.973,
+   "pfnet_no_best_day": 0.721
+  },
+  "trail5_hold45": {
+   "n": 224,
+   "days": 12,
+   "mean": -1.17,
+   "win": 33,
+   "pfnet": 0.783,
+   "pfnet_no_best_day": 0.653
+  },
+  "trail5_hold60": {
+   "n": 115,
+   "days": 12,
+   "mean": 0.06,
+   "win": 36,
+   "pfnet": 1.012,
+   "pfnet_no_best_day": 0.793
+  },
+  "trail8_hold60": {
+   "n": 114,
+   "days": 12,
+   "mean": 0.46,
+   "win": 32,
+   "pfnet": 1.077,
+   "pfnet_no_best_day": 0.862
+  },
+  "trail3_hold15": {
+   "n": 148,
+   "days": 10,
+   "mean": -1.3,
+   "win": 36,
+   "pfnet": 0.692,
+   "pfnet_no_best_day": 0.643
+  },
+  "trail5_hold90": {
+   "n": 84,
+   "days": 10,
+   "mean": 0.52,
+   "win": 36,
+   "pfnet": 1.113,
+   "pfnet_no_best_day": 0.833
+  },
+  "trail8_hold90": {
+   "n": 69,
+   "days": 10,
+   "mean": 0.68,
+   "win": 33,
+   "pfnet": 1.119,
+   "pfnet_no_best_day": 0.858
+  },
+  "trail8_hold120": {
+   "n": 72,
+   "days": 10,
+   "mean": 2.5,
+   "win": 33,
+   "pfnet": 1.447,
+   "pfnet_no_best_day": 0.827
+  },
+  "trail10_hold120": {
+   "n": 65,
+   "days": 10,
+   "mean": 1.42,
+   "win": 35,
+   "pfnet": 1.237,
+   "pfnet_no_best_day": 0.88
+  },
+  "trail2_tgt20_hold30": {
+   "n": 32,
+   "days": 8,
+   "mean": 0.24,
+   "win": 41,
+   "pfnet": 1.09,
+   "pfnet_no_best_day": 0.43
+  },
+  "trail3": {
+   "n": 146,
+   "days": 2,
+   "mean": -0.62,
+   "win": 34,
+   "pfnet": 0.846,
+   "pfnet_no_best_day": 0.529
+  }
+ },
+ "exits_paired": {
+  "trail2_hold15 against trail5_hold15": {
+   "pairs": 138,
+   "mean": 0.32,
+   "base_mean": 1.14,
+   "difference": -0.81
+  },
+  "trail5_hold15 against trail2_hold15": {
+   "pairs": 138,
+   "mean": 1.14,
+   "base_mean": 0.32,
+   "difference": 0.81
+  },
+  "trail12_tgt12_hold15 against trail2_hold15": {
+   "pairs": 30,
+   "mean": 0.51,
+   "base_mean": 0.61,
+   "difference": -0.1
+  },
+  "trail5_hold30 against trail2_hold15": {
+   "pairs": 207,
+   "mean": 0.76,
+   "base_mean": 0.45,
+   "difference": 0.32
+  },
+  "trail5_hold30 against trail5_hold15": {
+   "pairs": 68,
+   "mean": 1.49,
+   "base_mean": 1.64,
+   "difference": -0.14
+  },
+  "trail5_tgt12_hold30 against trail2_hold15": {
+   "pairs": 194,
+   "mean": 0.94,
+   "base_mean": 1.44,
+   "difference": -0.5
+  },
+  "trail5_tgt12_hold30 against trail5_hold15": {
+   "pairs": 63,
+   "mean": -0.17,
+   "base_mean": 2.38,
+   "difference": -2.55
+  },
+  "trail2_hold30 against trail2_hold15": {
+   "pairs": 49,
+   "mean": -0.54,
+   "base_mean": -2.56,
+   "difference": 2.02
+  },
+  "trail2_hold30 against trail5_hold15": {
+   "pairs": 35,
+   "mean": 0.0,
+   "base_mean": 1.54,
+   "difference": -1.54
+  },
+  "trail3_hold20 against trail2_hold15": {
+   "pairs": 62,
+   "mean": 0.72,
+   "base_mean": 0.09,
+   "difference": 0.63
+  },
+  "trail3_hold20 against trail5_hold15": {
+   "pairs": 30,
+   "mean": 0.57,
+   "base_mean": 2.26,
+   "difference": -1.69
+  },
+  "trail5_hold45 against trail2_hold15": {
+   "pairs": 61,
+   "mean": -0.04,
+   "base_mean": 0.39,
+   "difference": -0.43
+  },
+  "trail5_hold45 against trail5_hold15": {
+   "pairs": 33,
+   "mean": 0.44,
+   "base_mean": -0.31,
+   "difference": 0.75
+  },
+  "trail5_hold60 against trail2_hold15": {
+   "pairs": 49,
+   "mean": 0.52,
+   "base_mean": 0.11,
+   "difference": 0.41
+  },
+  "trail8_hold60 against trail2_hold15": {
+   "pairs": 50,
+   "mean": 1.43,
+   "base_mean": 0.42,
+   "difference": 1.01
+  }
+ },
+ "skips": {
+  "skipped_sentiment_disagrees": [
+   148379,
+   47.33
+  ],
+  "skipped_momentum_warming_up": [
+   75020,
+   23.93
+  ],
+  "skipped_expiry_day": [
+   29479,
+   9.4
+  ],
+  "skipped_momentum_not_rising": [
+   23839,
+   7.6
+  ],
+  "skipped_index_5m_warming_up": [
+   13916,
+   4.44
+  ],
+  "skipped_index_not_moving": [
+   7999,
+   2.55
+  ],
+  "skipped_no_pullback": [
+   5383,
+   1.72
+  ],
+  "skipped_low_contracts_traded": [
+   3392,
+   1.08
+  ],
+  "skipped_delta_out_of_band": [
+   1858,
+   0.59
+  ],
+  "skipped_stale_quote": [
+   1213,
+   0.39
+  ],
+  "passed": [
+   613,
+   0.2
+  ],
+  "skipped_direction_disagrees": [
+   480,
+   0.15
+  ],
+  "skipped_premium_too_small": [
+   306,
+   0.1
+  ],
+  "skipped_no_direction": [
+   300,
+   0.1
+  ],
+  "skipped_outside_variant_window": [
+   280,
+   0.09
+  ],
+  "skipped_chasing_spike": [
+   254,
+   0.08
+  ],
+  "skipped_iv_above_atm": [
+   234,
+   0.07
+  ],
+  "skipped_atm_chain_unavailable": [
+   227,
+   0.07
+  ],
+  "skipped_dte_above_cap": [
+   126,
+   0.04
+  ],
+  "skipped_greeks_unknown": [
+   107,
+   0.03
+  ],
+  "skipped_15m_exhausted": [
+   20,
+   0.01
+  ],
+  "skipped_oi_short_covering": [
+   16,
+   0.01
+  ],
+  "skipped_no_premium_breakout": [
+   12,
+   0.0
+  ],
+  "skipped_after_order_mark": [
+   6,
+   0.0
+  ],
+  "skipped_signal_stale": [
+   5,
+   0.0
+  ],
+  "skipped_oi_unknown": [
+   2,
+   0.0
+  ]
+ }
+}

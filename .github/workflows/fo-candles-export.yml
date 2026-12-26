@@ -1,13 +1,15 @@
 name: F&O option candles export (B-1899, research)
-# READ-ONLY: pulls one or more IST days of 5m option bars from /fo-option-candles-export into
-# docs/backtest_data/fo_option_candles/<day>.json.gz for the B-1897 replay + arm-delay sweep. No Kotak call.
-# Run 09:00-15:45 IST on a trading day for days not in Render's local DB (Upstash sleeps off-hours, B-1865).
+# READ-ONLY: pulls one or more IST days of 5m option bars from /fo-option-candles-export and puts each day on the
+# market-data-v1 release as fo_option_candles__<day>.json.gz (B-2197: a release asset, never a commit). No Kotak call.
+# Daily at 15:40 IST for today (Render's local DB, no Upstash read). Older days: run by hand 09:00-15:45 IST (B-1865).
 on:
+  schedule:
+    - cron: "10 10 * * 1-5"  # 15:40 IST
   workflow_dispatch:
     inputs:
       days:
-        description: "space-separated IST days, e.g. 2026-12-02 2026-12-03"
-        required: true
+        description: "space-separated IST days, e.g. 2026-12-02 2026-12-03 (empty = today)"
+        required: false
 permissions:
   contents: write
 concurrency:
@@ -23,20 +25,16 @@ jobs:
         env:
           DAYS: ${{ inputs.days }}
           KOTAK_NEO_API_TOKEN: ${{ secrets.KOTAK_NEO_API_TOKEN }}  # B-2108 dashboard login
+          GH_TOKEN: ${{ github.token }}
+          OUT_DIR: ${{ runner.temp }}/fo
         run: |
-          mkdir -p docs/backtest_data/fo_option_candles
-          for d in $DAYS; do
+          bad=0
+          for d in ${DAYS:-$(TZ=Asia/Kolkata date +%F)}; do
             echo "$d" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' || { echo "bad day $d"; exit 1; }
-            python3 scripts/fo_candles_fetch.py "$d" || true  # B-1899: paged, one retry per page
+            python3 scripts/fo_candles_fetch.py "$d" || { bad=1; continue; }  # B-1899: paged, one retry per page
+            f="$OUT_DIR/$d.json.gz"
+            [ -f "$f" ] || { echo "$d: no candles held"; continue; }
+            mv "$f" "$OUT_DIR/fo_option_candles__$d.json.gz"
+            gh release upload market-data-v1 "$OUT_DIR/fo_option_candles__$d.json.gz" --clobber || bad=1
           done
-      - name: Commit
-        run: |
-          git config user.name "tv-paper-bot journal sync"
-          git config user.email "actions@users.noreply.github.com"
-          git add docs/backtest_data/fo_option_candles
-          if git diff --cached --quiet; then echo "nothing to commit"; else
-            git commit -m "F&O option candles export ($DAYS) [skip render]"
-            for i in 1 2 3 4; do git pull --rebase -q origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && break; sleep $((i*5)); done
-          fi
-        env:
-          DAYS: ${{ inputs.days }}
+          exit $bad

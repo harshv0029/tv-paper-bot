@@ -33,6 +33,7 @@ def test_by_index_route_uses_one_fetch_and_caches(monkeypatch):
     monkeypatch.setattr(main, "_fno_most_active_fetch", fake_fetch)
     monkeypatch.setattr(main, "_fno_index_day_changes", lambda: {"NIFTY": 0.4, "FINNIFTY": -0.2})
     monkeypatch.setitem(main._FNO_BY_INDEX_CACHE, "data", None)
+    monkeypatch.setattr(main, "_FNO_VIEW_REFRESH", {"thread": None, "last_error": None, "started_ts": 0.0, "result": None})
     monkeypatch.setattr(main, "_nse_opener", lambda *a, **k: ("op", {}))  # B-1678 chain fallback: no network
     monkeypatch.setattr(main, "_fno_chain_fetch", lambda *a, **k: [])
     monkeypatch.setattr(main, "_FNO_CHAIN_CACHE", {})

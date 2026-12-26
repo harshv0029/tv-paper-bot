@@ -43,7 +43,7 @@ def table(main, a, on_stock=None):
             x.split = split[s].reindex(df.index).fillna(0).to_numpy(float) if s in split else np.zeros(n)
         tv = (df["Close"] * df["Volume"]).rolling(20).mean().to_numpy() * (6.25 / R.BAR_HOURS[a.tf]) / 1e7
         cols = {**{k: getattr(x, k) for k in "ohlc"}, "atr": x.atr, "bad": bad, "tv": tv, "year": df.index.year, "late": i >= pd.Timestamp(a.oos_from),
-                "end": np.full(n, base + n - 1), "sym": np.full(n, len(names)), "eod": np.zeros(n, bool), "xl": np.zeros(n, bool), "xs": np.zeros(n, bool)}
+                "end": np.full(n, base + n - 1), "start": np.full(n, base), "sym": np.full(n, len(names)), "eod": np.zeros(n, bool), "xl": np.zeros(n, bool), "xs": np.zeros(n, bool)}
         for k, v in cols.items():
             v = np.asarray(v)
             part.setdefault(k, []).append(v.astype(np.float32) if v.dtype == np.float64 and a.tf not in ("1d", "1w") else v)  # half the memory

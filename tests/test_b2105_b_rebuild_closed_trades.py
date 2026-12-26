@@ -42,9 +42,31 @@ def test_page_row_wins_and_ledger_prices_the_rest():
     row = {"kotak_trading_symbol": "AAA-EQ", "direction": "short", "qty": 9, "exit_day": "2026-12-17", "entry_price": 100.0}
     out = R.combine([dict(row, qty=9.0, exit_price=101.0)], [dict(row, source="log"), dict(row, qty=1, source="log", exit_price=None)])
     assert [r["source"] for r in out] == ["page", "log"]
-    R.add_ledger(out, [{"day": "2026-12-17", "trdsym": "AAA-EQ", "source": "kotak_positions", "buy_qty": 10, "buy_amt": 990.0},
+    R.add_ledger(out, [{"day": "2026-12-17", "trdsym": "AAA-EQ", "source": "kotak_positions", "buy_qty": 10, "buy_amt": 1008.0},  # 9 at the known 101
                        {"day": "2026-12-17", "trdsym": "AAA-EQ", "source": "opening", "buy_qty": 10, "buy_amt": 1.0}])
     assert out[0]["exit_price"] == 101.0 and out[1]["exit_price"] == 99.0
+
+
+def test_two_exits_in_a_day_the_second_gets_what_is_left_of_the_fills():
+    # SIEMENS short, 17-Dec-2026, Kotak's own fills: bought back at 4,019.80 (known) and 3,877.10
+    row = {"exit_day": "2026-12-17", "kotak_trading_symbol": "SIEMENS-EQ", "direction": "short", "qty": 1, "source": "log"}
+    rows = [dict(row, entry_price=3930.1, exit_price=4019.8), dict(row, entry_price=4045.0, exit_price=None)]
+    R.add_ledger(rows, [{"day": "2026-12-17", "trdsym": "SIEMENS-EQ", "source": "kotak_positions", "buy_qty": 2.0, "buy_amt": 7896.9}])
+    assert [r["exit_price"] for r in rows] == [4019.8, 3877.1]
+
+
+def test_b1564_every_november_day_missing_from_the_ledger_is_in_the_note_file():
+    import json
+    note = json.load(open("docs/kotak_contract_note_fills.json"))
+    assert {"2026-11-12", "2026-11-13"} <= set(note["covered_days"])
+    tot = lambda d, s: round(sum(r[f"{s}_amt"] for r in note["rows"] if r["day"] == d), 2)  # noqa: E731
+    assert (tot("2026-11-12", "buy"), tot("2026-11-12", "sell")) == (2479.5, 0.0)
+    assert (tot("2026-11-13", "buy"), tot("2026-11-13", "sell")) == (2017.2, 1590.06)
+    import roc_kpis
+    closed, still_open, _ = roc_kpis.match_round_trips(note["rows"])  # three sales of 13-Nov had no record: they looked still held
+    got = {t["symbol"]: t["gross_pnl_inr"] for t in closed if t["exit_day"] == "2026-11-13"}
+    assert got == {"BDL-EQ": -13.95, "IOC-EQ": 7.76, "NMDC-EQ": -18.42}
+    assert not {"BDL-EQ", "IOC-EQ", "NMDC-EQ"} & {o["symbol"] for o in still_open}
 
 
 def test_effect_uses_the_bots_own_numbers_and_leaves_no_state():

@@ -484,6 +484,25 @@ def session_lines(d, proj=None, live=False) -> list:
     return _cap(out, miss)
 
 
+def buyer_or_seller(d) -> tuple | None:
+    """B-2191 (user 2026-12-23: buying a CE is the same view as selling a PE): both ways to trade a rise and a fall at the money,
+    with where each breaks even at expiry. Returns (line, line on what is dearer or None)."""
+    a = d.get("atm") or {}
+    ce, pe, k = a.get("ce") or {}, a.get("pe") or {}, a.get("k")
+    if not (k and ce.get("px") and pe.get("px")):
+        return None
+    line = (f"For a rise, buy the {_n(k)} call at {_n(ce['px'])} (needs Nifty above {_n(k + ce['px'])} by expiry) or sell the put at {_n(pe['px'])} "
+            f"(keeps money above {_n(k - pe['px'])}); for a fall, buy the put (needs below {_n(k - pe['px'])}) or sell the call (keeps money below "
+            f"{_n(k + ce['px'])}), due to a seller earning the time value a buyer pays, with a small fixed gain and a large open loss without a stop.")
+    cl = [r[3] for r in d.get("hist") or [] if len(r) > 3 and r[3]]
+    if len(cl) < 11 or None in (ce.get("iv"), pe.get("iv")):
+        return line, None
+    mv = [y / x - 1 for x, y in zip(cl, cl[1:])]
+    real, iv = (sum(m * m for m in mv) / len(mv) * 252) ** 0.5 * 100, (ce["iv"] + pe["iv"]) / 2
+    side = "sellers are paid well" if iv >= real * 1.1 else "buyers pay little" if iv <= real * 0.9 else "neither buyer nor seller has the edge"
+    return line, f"On price alone {side}, due to options pricing {iv:.1f}% a year against {real:.1f}% that Nifty really moved in the last {len(mv)} sessions."
+
+
 def next_lines(d, next_day, proj=None) -> list:
     """The projection block for `next_day`, from session d. Every line but the last "Not available" one ends with its reason."""
     p, out, miss = proj or projection(d), [], []
@@ -544,6 +563,11 @@ def next_lines(d, next_day, proj=None) -> list:
             out.append((6, f"{say}, due to put IV {pe['iv']:.1f}% against call IV {ce['iv']:.1f}% at the money."))
     else:
         miss.append("ATM delta, gamma, theta and IV skew")
+    bs = buyer_or_seller(d)
+    if bs:
+        out.append((3, bs[0]))
+        if bs[1]:
+            out.append((5, bs[1]))
     if "traps" not in d:
         miss.append("price traps and stall levels")
     pt = price_trap(d)

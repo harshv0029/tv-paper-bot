@@ -72,10 +72,10 @@ def replay_symbol(m, df, tag, spec, cost, fill="signal_close", vcp_gate=None, ba
         sub = df.iloc[:k + 1]
         if pos is not None and band and k > pos["sig"]:
             hit = bc.resting_stop_exit(band_cap, direction, pos["stop0"], prevc[k], opens[k], lows[k], highs[k],
-                                       entry_price=pos["ep"])
+                                       entry_price=pos["ep"], before=(highs[k - 1], lows[k - 1]))
             if hit:
                 g = sgn * (hit[0] - pos["ep"]) / pos["ep"]
-                out.append({"gross": g, "net": g - cost, "held": k - pos["sig"], "reason": hit[1]})
+                out.append({"gross": g, "net": g - cost, "held": k - pos["sig"], "reason": hit[1], "exit_i": k, "stop0": pos["stop0"]})
                 pos, blocked = None, k
         if pos is not None and k > pos["sig"]:
             if direction == "long":
@@ -85,7 +85,7 @@ def replay_symbol(m, df, tag, spec, cost, fill="signal_close", vcp_gate=None, ba
             if reason:
                 px = _exit_price(direction, reason, pos["stop0"], opens[k], closes[k])
                 g = sgn * (px - pos["ep"]) / pos["ep"]
-                out.append({"gross": g, "net": g - cost, "held": k - pos["sig"], "reason": reason})
+                out.append({"gross": g, "net": g - cost, "held": k - pos["sig"], "reason": reason, "exit_i": k, "stop0": pos["stop0"]})
                 pos, blocked = None, k
         if pos is None and k > blocked:
             if direction == "long":
@@ -108,7 +108,7 @@ def replay_symbol(m, df, tag, spec, cost, fill="signal_close", vcp_gate=None, ba
                            "day": dates[k], "sig": k}
     if pos is not None:
         g = sgn * (closes[-1] - pos["ep"]) / pos["ep"]
-        out.append({"gross": g, "net": g - cost, "held": n - 1 - pos["sig"], "reason": "data_end_forced_close"})
+        out.append({"gross": g, "net": g - cost, "held": n - 1 - pos["sig"], "reason": "data_end_forced_close", "exit_i": n - 1, "stop0": pos["stop0"]})
     return out
 
 

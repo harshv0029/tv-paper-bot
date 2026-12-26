@@ -11,7 +11,7 @@ docs/TRADING_CONSTRAINTS.md "Kotak Neo connection" for the full phased
 plan (Phase 1 auth, Phase 2 account data, Phase 2.5 market-data search;
 Phase 3 real order placement remains unbuilt, needs its own go-ahead).
 
-Runs on kotakneoapi==3.0.1 (2026-09-04, migrated from the legacy
+Runs on kotakneoapi==3.0.13 (3.0.1 until 2026-12-26; 2026-09-04, migrated from the legacy
 git-installed neo-api-client==2.0.2 - see requirements.txt comment and
 docs/TRADING_CONSTRAINTS.md for what changed). Same Python import name
 (neo_api_client), same method signatures and error shapes for every
@@ -43,6 +43,8 @@ import threading
 import time
 
 import pyotp
+# SDK 3.0.13 writes its own log file to disk by default; keep it off as it was with 3.0.1.
+os.environ.setdefault("NEO_LOG_FILE_ENABLED", "false")
 from neo_api_client import NeoAPI
 
 REQUIRED_ENV_VARS = [

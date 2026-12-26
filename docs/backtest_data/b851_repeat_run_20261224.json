@@ -1,0 +1,15 @@
+{
+ "row": "B-851",
+ "what": "the same Elder gap test run twice on the stored candles gives byte-identical results",
+ "command": "python3 scripts/run_on_store.py run elder_macd_dirgap_research.py --family gaps --interval 1d --shard 0 --nshards 8",
+ "runs": 2,
+ "md5": [
+  "458351aad0d294eee5541c1a6dc3881d",
+  "458351aad0d294eee5541c1a6dc3881d"
+ ],
+ "identical": true,
+ "variants": 60,
+ "trades": 64921,
+ "stocks": 302,
+ "day": "2026-12-24"
+}

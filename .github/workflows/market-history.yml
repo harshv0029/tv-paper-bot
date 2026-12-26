@@ -107,7 +107,7 @@ jobs:
   officer_exits:  # B-2164: dated CEO / MD / CFO / auditor exits for a later test. A release asset, never a commit
     needs: prepare
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -126,6 +126,55 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           MARKET_DATA_REPO: ${{ github.repository }}
         run: python scripts/officer_exits_collect.py --publish
+      - name: Collect the dates of quarterly results (B-437)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MARKET_DATA_REPO: ${{ github.repository }}
+        run: python scripts/officer_exits_collect.py --what results --publish
+  mcx_bhav:  # B-446: MCX end-of-day prices per contract month and traded option strike. Release assets, never a commit
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /market_history.py
+            /scripts/market_history_collect.py
+            /scripts/mcx_bhav_collect.py
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q pandas numpy requests
+      - name: Collect the MCX daily file
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MARKET_DATA_REPO: ${{ github.repository }}
+        run: python scripts/mcx_bhav_collect.py --publish
+  participant_oi_history:  # B-754 / B-2129: the same NSE file back to 2019, for research. A release asset, never a commit
+    needs: fii_dii
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /market_history.py
+            /scripts/market_history_collect.py
+            /scripts/fii_dii_collect.py
+            /scripts/participant_oi_history.py
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q pandas numpy requests
+      - name: Fill the history, newest days first
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MARKET_DATA_REPO: ${{ github.repository }}
+        run: python scripts/participant_oi_history.py --publish
   oi_washout:  # B-2123: next day's View 8 paper list, from the day's F&O file and closes. A release asset, never a commit
     needs: collect
     if: always() && !cancelled()  # a failed intraday dataset does not matter here; the script checks its own two datasets
@@ -138,6 +187,10 @@ jobs:
           sparse-checkout: |
             /market_history.py
             /oi_washout.py
+            /fut_combos.py
+            /unwired_rules.py
+            /book789.py
+            /book_ideas_rules.py
             /scripts/market_history_collect.py
             /scripts/oi_washout_signals.py
             /docs/nse_universe.json
@@ -151,3 +204,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           MARKET_DATA_REPO: ${{ github.repository }}
         run: python scripts/oi_washout_signals.py --publish
+  share_paper:  # B-2190: next day's file of the daily / weekly share rules on paper. A release asset, never a commit
+    needs: collect
+    if: always() && !cancelled()  # the script refuses to publish when the day's daily candles are not in
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements.txt
+      - name: Work out the paper trades and publish the file
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MARKET_DATA_REPO: ${{ github.repository }}
+          OMP_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: python scripts/share_paper_book.py --procs 4 --publish --out "share_paper_{day}.json.gz"
