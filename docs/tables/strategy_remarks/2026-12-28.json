@@ -1,8 +1,8 @@
 {"day": "2026-12-28", "rows": [
-{"count":510,"engine":"buy","first_ts":1798396316,"last_symbol":"M&MFIN.NS","last_ts":1798401701,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-universal-score"},
+{"count":663,"engine":"buy","first_ts":1798396316,"last_symbol":"GICRE.NS","last_ts":1798403501,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-universal-score"},
 {"count":60,"detail":"eNqllMFuwjAQRH8FceZAsEZI/ZkVJS6plMZR4sIB8e+FWxBN8M7cEilPzzPe7HXdxcto8Ry7bHZM3dd3/XgcU5vM2tSdzKrabNxZrvqtNbv7y7laf6yqzaqUDZa3PazZEywe3jsbStmxSUNmDz2F3aeewmXHHn5iPU377suJ4c2nh7Ylrm8RDSQK3grKCj4r+Kzgs8KZ1T/iyyztheAl80LICyEvhLyO++1/PwP7486ytBeCl8xbtnX/ZyF0BaErCF25Z4P8+edh3gzFzGZ2Dwi5PebhQMNQzGWFDfFwzOwGmYd5MxQzm9kxJK8wlMKgFAalMP+QkKtkgRbckNx0bv+kkPtkgQ48Dcn91NrtD7CbBC4=","engine":"news","reason":"scanned_packed","tag":"*"},
-{"count":510,"engine":"short","first_ts":1798396316,"last_symbol":"M&MFIN.NS","last_ts":1798401701,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-range-short"},
-{"count":510,"engine":"short","first_ts":1798396316,"last_symbol":"M&MFIN.NS","last_ts":1798401701,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-trend-short"},
+{"count":663,"engine":"short","first_ts":1798396316,"last_symbol":"GICRE.NS","last_ts":1798403501,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-range-short"},
+{"count":663,"engine":"short","first_ts":1798396316,"last_symbol":"GICRE.NS","last_ts":1798403501,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-trend-short"},
 {"count":240,"detail":"signal eval: 'RangeIndex' object has no attribute 'month'","engine":"swing","first_ts":1798396480,"last_symbol":"ZYDUSLIFE.NS","last_ts":1798396529,"reason":"error_AttributeError","symbols":240,"tag":"*"},
 {"engine":"swing","first_ts":1798396869,"last_symbol":"BOSCHLTD.NS","last_ts":1798396869,"reason":"paper_opened","symbols":1,"tag":"envelope__0d05_fade__long__1h__atr4_h30__v1"},
 {"count":3,"engine":"swing","first_ts":1798397010,"last_symbol":"POLYCAB.NS","last_ts":1798397078,"reason":"paper_opened","symbols":3,"tag":"macddiv__hist_any__long__1h__atr3_w5__nonovl__v2"},
