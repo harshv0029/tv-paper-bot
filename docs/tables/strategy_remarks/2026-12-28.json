@@ -1,8 +1,8 @@
 {"day": "2026-12-28", "rows": [
-{"count":1224,"engine":"buy","first_ts":1798396316,"last_symbol":"M&MFIN.NS","last_ts":1798410104,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-universal-score"},
+{"count":1377,"engine":"buy","first_ts":1798396316,"last_symbol":"GICRE.NS","last_ts":1798411901,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-universal-score"},
 {"count":60,"detail":"eNqllMFuwjAQRH8FceZAsEZI/ZkVJS6plMZR4sIB8e+FWxBN8M7cEilPzzPe7HXdxcto8Ry7bHZM3dd3/XgcU5vM2tSdzKrabNxZrvqtNbv7y7laf6zCZlXKBsvbHtbsCRYP750NpezYpCGzh57C7lNP4bJjDz+xnqZ99+XE8ObTQ9sS17eIBhIFbwVlBZ8VfFbwWeHM6h/xZZb2QvCSeSHkhZAXQl7H/fa/n4H9cWdZ2gvBS+Yt27r/sxC6gtAVhK7cs0H+/PMwb4ZiZjO7B4TcHvNwoGEo5rLChng4ZnaDzMO8GYqZzewYklcYSmFQCoNSmH9IyFWyQAtuSG46t39SyH2yQAeehuR+au32B/qUBKY=","engine":"news","reason":"scanned_packed","tag":"*"},
-{"count":1224,"engine":"short","first_ts":1798396316,"last_symbol":"M&MFIN.NS","last_ts":1798410104,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-range-short"},
-{"count":1224,"engine":"short","first_ts":1798396316,"last_symbol":"M&MFIN.NS","last_ts":1798410104,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-trend-short"},
+{"count":1377,"engine":"short","first_ts":1798396316,"last_symbol":"GICRE.NS","last_ts":1798411901,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-range-short"},
+{"count":1377,"engine":"short","first_ts":1798396316,"last_symbol":"GICRE.NS","last_ts":1798411901,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-trend-short"},
 {"count":240,"detail":"signal eval: 'RangeIndex' object has no attribute 'month'","engine":"swing","first_ts":1798396480,"last_symbol":"ZYDUSLIFE.NS","last_ts":1798396529,"reason":"error_AttributeError","symbols":240,"tag":"*"},
 {"engine":"swing","first_ts":1798396869,"last_symbol":"BOSCHLTD.NS","last_ts":1798396869,"reason":"paper_opened","symbols":1,"tag":"envelope__0d05_fade__long__1h__atr4_h30__v1"},
 {"count":3,"engine":"swing","first_ts":1798397010,"last_symbol":"POLYCAB.NS","last_ts":1798397078,"reason":"paper_opened","symbols":3,"tag":"macddiv__hist_any__long__1h__atr3_w5__nonovl__v2"},
