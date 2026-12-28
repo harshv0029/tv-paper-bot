@@ -2,22 +2,6 @@
  "rows": [
   {
    "day": "2026-12-28",
-   "entry_order_id": "261228000044140",
-   "entry_price": 1522.3,
-   "first_seen_day": "2026-12-28",
-   "is_short": 0,
-   "kotak_trading_symbol": "AEGISLOG-EQ",
-   "opened_at": 1798429976.2824326,
-   "owner": "intraday",
-   "qty": 6,
-   "sl_trigger_price": 1480.5,
-   "source": "position",
-   "stop_loss": null,
-   "strategy": "chan_kalman__band__long__5m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2",
-   "symbol": "AEGISLOG.NS"
-  },
-  {
-   "day": "2026-12-28",
    "entry_order_id": "261228000083412",
    "entry_price": 2805.0,
    "first_seen_day": "2026-12-28",
