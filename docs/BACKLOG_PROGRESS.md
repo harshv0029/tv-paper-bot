@@ -11,15 +11,14 @@ Total rows: 1985 | closed: 1871 | not closed: 114
 | CLOSED | 888 |
 | DONE | 691 |
 | CLOSED-AS-EXPLAINED | 226 |
-| OPEN | 62 |
+| OPEN | 64 |
 | SUPERSEDED | 43 |
 | DONE-MERGED | 22 |
-| PARTIAL | 17 |
+| PARTIAL | 16 |
 | BLOCKED | 7 |
 | P2 | 7 |
 | PARKED | 4 |
 | BUILT-DISPATCH-OWED | 2 |
-| BUILT | 2 |
 | OWNER-ACTION | 1 |
 | OPEN-PARKED | 1 |
 | HARNESS-BUILT-RUN-PENDING | 1 |
@@ -33,6 +32,7 @@ Total rows: 1985 | closed: 1871 | not closed: 114
 | PORT | 1 |
 | SCHEDULED | 1 |
 | IN | 1 |
+| BUILT | 1 |
 | STAGE | 1 |
 
 ## Counts by priority (all rows / not closed)
@@ -115,7 +115,7 @@ Total rows: 1985 | closed: 1871 | not closed: 114
 | B-2206 | P1 | OPEN | 2026-12-24 14:35 IST hourly check: the NATGASMINI daily signal of 23-Dec was traded only at 14:23 IST, afte... | open: |
 | B-2207 | P1 | OPEN | 2026-12-24 14:35 IST hourly check, remark log | owed, open: |
 | B-2209 | P1 | OPEN | User 2026-12-24 (about 15:05 IST): "Today's entry into Nat gas option was not volatile | open:, needs, waiting |
-| B-2210 | P1 | BUILT | User 2026-12-24 (15:09 IST): "Keep addition and storing data so that ur next investigation is more productive" | waiting |
+| B-2210 | P1 | OPEN | User 2026-12-24 (15:09 IST): "Keep addition and storing data so that ur next investigation is more productive" | waiting |
 | B-2218 | P1 | OPEN | 2026-12-24 17:00 IST daily discovery (B-2022 grant: paper only, no ask needed) | open: |
 | B-2219 | P1 | OPEN | 2026-12-25 per-category check for B-2195 (full NSE decides) | owed, open:, needs |
 | B-2225 | P1 | OPEN | 2026-12-28 /strategy-remarks: index_swing_options error_TypeError x27 | needs |
@@ -164,7 +164,7 @@ Total rows: 1985 | closed: 1871 | not closed: 114
 |---|---|---|---|---|
 | B-395 | P1 | PARTIAL | User 2026-10-11 "Live constraints" panel review | owed, remaining, blocked, needs, owner |
 | B-860 | P1 | OPEN | Trustworthy option-premium backtest path (design: STRATEGY_LEARNINGS 'Option premium backtest') | owed |
-| B-1269 | P1 | PARTIAL | 2026-10-14 IST user: check live wired cases against Kotak gold/silver/crude tickers | owed, open:, blocked, verify, needs, unverified |
+| B-1269 | P1 | OPEN | 2026-10-14 IST user: check live wired cases against Kotak gold/silver/crude tickers | owed, open:, blocked, verify, needs, unverified |
 | B-1899 | P1 | IN | 2026-12-07 (user "120 second one - research in market and let me know what the internet and backtested resu... |  |
 | B-2031 | P1 | STAGE | 2026-12-16 daily review /scan-sla: equity_5m_bar_sweep 4/41 misses (max 282.4 s at 14:50 IST, headroom 5.9%... |  |
 | B-2043 | P1 | OPEN | 2026-12-18 user: "Treat gold, silver, crude and gas as a symbol ... Are you also treating nifty50 and Sense... | blocked |
