@@ -352,12 +352,13 @@ def test_existing_one_lot_callers_unchanged(monkeypatch):
                             lambda *a, **k: sel.append(k) or (dict(con), None))
         monkeypatch.setattr(main, "_real_fo_buy_contract", lambda *a, **k: buys.append((a[5], k)))
         main._maybe_place_real_fo_option_entry(c, "^NSEI", 26000.0, "t", "call")
-        assert set(sel[0]) == {"max_lot_cost", "min_dte", "lots_fn", "activity_check"}
+        assert set(sel[0]) == {"max_lot_cost", "min_dte", "lots_fn", "activity_check", "near"}  # B-2209 strike near the price
         assert buys[0] == ("single_leg_call", {"budget_inr": 50000.0})
         monkeypatch.setitem(main._real_capital_cache, "value", 10_000_000.0)
         monkeypatch.setattr(main, "_real_loss_budget", lambda conn: {"cap_inr": None, "real_pnl_today": None})
         main._maybe_place_real_fo_option_entry(c, "^NSEI", 26000.0, "t", "call", tag_col=P + "t", pick="most_active",
                                                lots_fn=main._idx_ip_lots_fn, index_entry=26000.0, index_stop=25950.0)
+        assert "near" not in sel[1]  # this engine keeps its own most-active strike
         assert sel[1]["pick"] == "most_active" and buys[1][0] == P + "t" and buys[1][1]["max_lots"] == 2
     finally:
         c.close()

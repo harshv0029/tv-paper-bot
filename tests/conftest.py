@@ -575,3 +575,15 @@ def _b2201_kotak_hold(request, monkeypatch):
         monkeypatch.setattr(main, "_kotak_hold_stops_entry", lambda *a, **k: False)
     except Exception:
         pass
+
+
+@pytest.fixture(autouse=True)
+def _b2196_no_split_lookup(request, monkeypatch):
+    """B-2196: the split / bonus look before a real buy never leaves the test machine: "looked, nothing found"."""
+    try:
+        import main
+        real = main._recent_split_refusal
+        monkeypatch.setattr(main, "_recent_split_refusal", lambda conn, symbol, today=None, actions=None: real(
+            conn, symbol, today, actions or (lambda *a: {"events": [], "checked": True})))
+    except Exception:
+        pass

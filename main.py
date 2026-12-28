@@ -95,6 +95,7 @@ import json
 import corporate_actions  # B-1765
 import zigzag_vix_paper as _zzp  # B-2168: PAPER ONLY rule, own table, no order path
 import paper_hold as _phold  # B-2201: a paper-only holder never keeps a strategy allowed real money off a stock
+import mcx_strike_log as _msl  # B-2210: record only, no decision reads it
 import fo_directional as _fod  # B-2191 / B-2193: sold options and stock futures, own table; both switches ship OFF
 import book_paper as _bkp  # B-1896 A2: books 7-12 same-day cells and multi-day shorts, PAPER ONLY, own tables, no order path
 import share_paper as _shp  # B-2190: daily / weekly share rules above 1.00, PAPER ONLY, no order path
@@ -9980,6 +9981,12 @@ def _oneil_daily_dates(df) -> list:
     return [str(x)[:10] for x in (df["Date"] if "Date" in df.columns else df.index)]
 
 
+def _bar_day(df) -> str:
+    """YYYY-MM-DD of the last bar. B-2213: fetch_ohlc returns a "Date" column and a plain 0..n row index, so reading the
+    day from df.index gave "499" and today's forming bar was never recognised (and never dropped)."""
+    return str(df["Date"].iloc[-1] if "Date" in df.columns else df.index[-1])[:10]
+
+
 def _oneil_daily_set_index(close_series) -> None:
     """Store the pass's ^NSEI closes keyed by date string; anything unusable -> None (index cells fail closed)."""
     _ONEIL_DAILY_SIG_CACHE.clear()
@@ -10216,16 +10223,88 @@ def _book_daily_frame(df):
     return d
 
 
+_BOOK_BENCH_NOW: dict = {"src": None, "bench": None, "tags": {}}  # B-2213: this pass's index closes, converted once
+
+
 def _book_daily_bench():
     s = _ONEIL_DAILY_IDX.get("close")
     if s is None:
         return None
+    if _BOOK_BENCH_NOW["src"] is s:
+        return _BOOK_BENCH_NOW["bench"]
     try:
         b = pd.Series(s).astype(float)
         b.index = pd.DatetimeIndex(pd.to_datetime([str(x)[:10] for x in b.index]))
-        return b
     except Exception:
+        b = None
+    _BOOK_BENCH_NOW.update(src=s, bench=b, tags={})
+    return b
+
+
+def _book_bench_tag(sig_day: str):
+    """What the index closes up to sig_day look like: a signal that reads the index is computed again when they change
+    (or arrive after a failed download). Bars after sig_day are never read."""
+    b = _book_daily_bench()
+    if b is None:
         return None
+    tags = _BOOK_BENCH_NOW["tags"]
+    if sig_day not in tags:
+        part = b[b.index <= pd.Timestamp(sig_day)]
+        tags[sig_day] = (len(part), hash(part.index.asi8.tobytes()), hash(part.to_numpy(float).tobytes()))
+    return tags[sig_day]
+
+
+# B-2213: 915 daily book cells use 38 different signals. Each cell used to rebuild the dated frame of the stock (about 3.7 ms),
+# 3.4 s a stock and pass. Now the frame is read once per stock and pass, and each signal is computed once per finished bar.
+_BOOK_DAY_SIGS: dict = {}      # symbol -> (candles as seen, {signal key: (sig, eod, atr)}), kept over passes, newest bar only
+_BOOK_DAY_MAX_SYMBOLS = 400
+_BOOK_DAY_TLS = threading.local()
+
+
+class _BookDay:
+    """One stock's finished daily candles while a scan works on them. Lives only as long as the scan's frame."""
+
+    def __init__(self, df, symbol):
+        import weakref
+        self.ref, self.n, self.symbol = weakref.ref(df), len(df), symbol
+        self.sig_day = _bar_day(df)
+        self.frame, self.next, self.fired = None, (-1e9, None), {}
+        px = df[["Open", "High", "Low", "Close", "Volume"]].to_numpy(float)
+        seen = (self.sig_day, self.n, str(df["Date"].iloc[0] if "Date" in df.columns else df.index[0])[:10], hash(px.tobytes()))
+        hit = _BOOK_DAY_SIGS.get(symbol) if symbol is not None else None
+        if hit is None or hit[0] != seen:
+            hit = (seen, {})
+            if symbol is not None:
+                if symbol not in _BOOK_DAY_SIGS and len(_BOOK_DAY_SIGS) >= _BOOK_DAY_MAX_SYMBOLS:
+                    _BOOK_DAY_SIGS.clear()
+                _BOOK_DAY_SIGS[symbol] = hit
+        self.sigs = hit[1]
+
+    def next_session(self):
+        t = time.monotonic()
+        if t - self.next[0] > 5.0:  # asked again after 5 s: "is today a trading day" can change on live prices
+            self.next = (t, _add_nse_trading_days(self.sig_day, 1))
+        return self.next[1]
+
+    def signal(self, df, cell):
+        key = cell[:6]
+        if cell[1] in getattr(cell[0], "BENCH_FAMILIES", ("ltcm_relval",)):
+            key += (_book_bench_tag(self.sig_day),)
+        out = self.sigs.get(key)
+        if out is None:
+            if self.frame is None:
+                self.frame = _book_daily_frame(df)
+            for k in [k for k in self.sigs if k[:6] == key[:6]]:
+                del self.sigs[k]  # an older index reading of the same signal
+            out = self.sigs[key] = _book_last_bar(self.frame, cell, None)
+        return out
+
+
+def _book_day(df, symbol) -> _BookDay:
+    d = getattr(_BOOK_DAY_TLS, "day", None)
+    if d is None or d.ref() is not df or d.n != len(df) or d.symbol != symbol:
+        d = _BOOK_DAY_TLS.day = _BookDay(df, symbol)
+    return d
 
 
 def _book_precompute(frame, cell):
@@ -10261,14 +10340,15 @@ def book_daily_entry_signal(df, tag: str, live_px=None, today=None, symbol=None)
         return None
     if live_px is None or not float(live_px) > 0:
         return None
-    sig_day = _oneil_daily_dates(df)[-1]
+    day = _book_day(df, symbol)
+    sig_day = day.sig_day
     today = str(today or ist_now().strftime("%Y-%m-%d"))[:10]
     try:
-        if _add_nse_trading_days(sig_day, 1) != today:
+        if day.next_session() != today:
             return None
     except Exception:
         return None
-    sig, eod, atr = _book_last_bar(_book_daily_frame(df), cell, symbol)
+    sig, eod, atr = day.signal(df, cell)
     if sig != (1 if cell[3] == "long" else -1) or eod:
         return None
     px = float(live_px)
@@ -10431,6 +10511,17 @@ _B2063_ARMED: dict = {}      # symbol -> {"day", "signal_day", "pdh", "atr", "ta
 
 
 def b2063_daily_fired(df, cell, symbol=None, today_open=None) -> bool:
+    """_b2063_daily_fired, computed once per stock, pass and setup: the 62 cells share a few setups (B-2213)."""
+    if df is None or len(df) < 260:
+        return False
+    memo = _book_day(df, symbol).fired
+    key = (cell["family"], cell["rsf"], cell["chase"], today_open, id(_ONEIL_RS_PASS.get("1d")))
+    if key not in memo:
+        memo[key] = _b2063_daily_fired(df, cell, symbol, today_open)
+    return memo[key]
+
+
+def _b2063_daily_fired(df, cell, symbol=None, today_open=None) -> bool:
     """True if the cell's daily O'Neil signal fired at the last completed bar t (df = completed daily bars). The chase
     test needs today's open (o[t+1]); none -> False (fail closed). RS filters use the pass's watchlist RS rank."""
     if df is None or len(df) < 260:
@@ -10456,7 +10547,7 @@ def b2063_daily_fired(df, cell, symbol=None, today_open=None) -> bool:
 
 
 def _b2063_first_session(df, today) -> str | None:
-    sig_day = _oneil_daily_dates(df)[-1]
+    sig_day = _bar_day(df)
     try:
         return sig_day if _add_nse_trading_days(sig_day, 1) == str(today)[:10] else None
     except Exception:
@@ -18581,6 +18672,34 @@ def _refresh_updated_pfnet(conn) -> dict:
     return rows
 
 
+CLOSED_TRADES_BACKFILL_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "real_closed_trades_backfill.json")
+_CLOSED_BACKFILL_DONE = [False]
+
+
+def _load_closed_trades_backfill(conn) -> int:
+    """B-2105 (user 2026-12-28): the closed real trades of 17 to 22-Dec-2026 that restarts lost (Upstash refused the writes,
+    B-2104). Once per boot and only after both restores reached the table; a trade already there is never added twice."""
+    t = "real_closed_trades"
+    if _CLOSED_BACKFILL_DONE[0] or t not in _git_tier_hydrated or (
+            UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN and t not in _generic_mirror_hydrated):
+        return 0
+    n = 0
+    with open(CLOSED_TRADES_BACKFILL_FILE) as fh:
+        rows = json.load(fh)["rows"]
+    for r in rows:
+        if conn.execute(f"SELECT 1 FROM {t} WHERE kotak_trading_symbol = ? AND direction = ? AND exit_day = ? AND "
+                        "ABS(entry_price - ?) < 0.006 AND ABS(COALESCE(qty, 0) - ?) < 0.001",
+                        (r["kotak_trading_symbol"], r["direction"], r["exit_day"], r["entry_price"], r["qty"])).fetchone():
+            continue
+        r = dict(r, registry_name=_registry_name_for_real_tag(r["strategy_tag"]), resolved_ts=time.time())
+        n += conn.execute(f"INSERT OR IGNORE INTO {t} ({','.join(r)}) VALUES ({','.join('?' * len(r))})", tuple(r.values())).rowcount
+    conn.commit()
+    _CLOSED_BACKFILL_DONE[0] = True
+    if n:
+        print(f"[B-2105] {n} closed real trade(s) of 17 to 22-Dec put back")
+    return n
+
+
 def _updated_pfnet_tick(conn) -> None:
     """Scheduler hook (inside _fo_tick_steps), every UPDATED_PFNET_PASS_SECONDS. Never raises."""
     global _updated_pfnet_last_ts
@@ -18588,6 +18707,10 @@ def _updated_pfnet_tick(conn) -> None:
         return
     _updated_pfnet_last_ts = time.time()
     try:
+        try:
+            _load_closed_trades_backfill(conn)
+        except Exception as e:  # noqa: BLE001 - a bad file must not stop the pass
+            print(f"[B-2105] backfill failed: {e}")
         _resolve_real_closed_trades(conn)
         _refresh_updated_pfnet(conn)
     except Exception as e:  # noqa: BLE001
@@ -20326,6 +20449,31 @@ def _real_entry_stop_too_close(side: str, ltp: float, stop) -> "str | None":
     return None
 
 
+SPLIT_SKIP_TRADING_DAYS = 20  # B-2196 (user 2026-12-28): no new long shares for 20 sessions from a split / bonus ex-date
+
+
+def _recent_split_refusal(conn, symbol: str, today=None, actions=None):
+    """Why a new long share buy waits after a split or bonus, or None. Reads the bot's own re-base journal, then the exchange's
+    corporate actions (cached 3 h). A lookup that fails never blocks a buy; it is printed. Consolidations do not count."""
+    today = today or ist_now().date()
+    since, base, evs = today - dt.timedelta(days=45), _ca_base(symbol), []
+    try:
+        evs = [(str(x)[:10], float(f)) for x, f in conn.execute(
+            "SELECT ex_date, factor FROM corporate_action_applied WHERE symbol = ? AND ex_date >= ?", (base, since.isoformat()))]
+        if not evs:
+            conn.commit()  # no database lock during the lookup
+            res = (actions or corporate_actions.actions_for)(base, since, today)
+            if not res.get("checked"):
+                print(f"[B-2196] split / bonus lookup failed for {base}, buy not blocked: {res.get('errors')}")
+            evs = [(e["ex_date"].isoformat(), float(e["factor"])) for e in res.get("events") or []]
+        for ex, f in evs:
+            if 0 < f < 1 and ex <= today.isoformat() and _add_nse_trading_days(ex, SPLIT_SKIP_TRADING_DAYS) > today.isoformat():
+                return f"split / bonus on {ex} (price x {f:.3g}): no new buy for {SPLIT_SKIP_TRADING_DAYS} sessions"
+    except Exception as e:  # noqa: BLE001
+        print(f"[B-2196] split / bonus check failed for {symbol}, buy not blocked: {e}")
+    return None
+
+
 @_remark_real_mirror("buy", state_table="signal_state")  # B-2200
 def _maybe_place_real_entry(conn, symbol: str):
     """Mirrors a paper "entered_long" as a REAL buy, ONLY when every gate
@@ -20409,6 +20557,11 @@ def _maybe_place_real_entry(conn, symbol: str):
                    "(or has no validated metrics) - see strategy_registry.py",
         )
         _log_signal_shadow(conn, strategy_tag if 1<2 else strategy, symbol, 'long', False, 'real entry: strategy below PFnet floor', hard_gate=True)
+        return
+
+    _split_why = _recent_split_refusal(conn, symbol)  # B-2196
+    if _split_why:
+        _lra_tag(conn, symbol, "B", "skipped_recent_split", detail="B-2196 " + _split_why)
         return
 
     if strategy_tag in CHAN_GAP_LONG_CELLS:
@@ -21893,7 +22046,7 @@ def _orphan_prev_day_stop(conn, symbol, entry):
     try:
         df = fetch_ohlc(symbol, "10d", "1d")
         today = ist_now().strftime("%Y-%m-%d")
-        prior = [i for i in range(len(df)) if str(df.index[i])[:10] < today]
+        prior = [i for i, _d in enumerate(_oneil_daily_dates(df)) if _d < today]
         if prior:
             low = float(df["Low"].iloc[prior[-1]])
             if 0 < low < entry:
@@ -21932,7 +22085,7 @@ def _orphan_refresh_stop(conn, row):
             reason=f"orphan swing stop replicated from {src} and stored for reuse")
     try:
         df = fetch_ohlc(symbol, "5d", "1d")
-        if str(df.index[-1])[:10] != ist_now().strftime("%Y-%m-%d"):
+        if _bar_day(df) != ist_now().strftime("%Y-%m-%d"):
             return None
         open_px = float(df["Open"].iloc[-1])
     except Exception as e:
@@ -22975,12 +23128,16 @@ def _maybe_place_real_fo_option_entry(conn, symbol: str, spot: float, strategy_t
         contract, err = nse_fo_chain.select_nse_option_contract(fo_underlying, spot, right, max_lot_cost=budget,
                                                                 min_dte=None if _is_mcx else 0,
                                                                 lots_fn=_single_leg_lots_fn(conn, budget),
-                                                                activity_check="history")
+                                                                activity_check="watch" if _is_mcx else "history",
+                                                                near=_near_strike(spot, right, "commodity" if _is_mcx else "index"))
     else:  # B-2043: the index engine's own strike pick and lots (every other caller takes the branch above)
         contract, err = nse_fo_chain.select_nse_option_contract(fo_underlying, spot, right, max_lot_cost=budget,
                                                                 min_dte=None if _is_mcx else 0,
                                                                 lots_fn=(lots_fn or _single_leg_lots_fn)(conn, budget),
                                                                 activity_check="history", pick=pick)
+    if contract is None and err == nse_fo_chain.NO_WATCH_YET and _is_mcx:
+        _mcx_opt_wait_add(conn, leg_key, symbol, strategy_tag, right, tag_col)
+        return
     if contract is None:
         _log_real_fo_attempt(conn, leg_key, "B", "skipped_no_contract", detail=f"{err}; {bwhy}")
         return
@@ -22991,9 +23148,110 @@ def _maybe_place_real_fo_option_entry(conn, symbol: str, spot: float, strategy_t
     return _real_fo_buy_contract(
         conn, leg_key, fo_underlying, contract, strategy_tag, tag_col or f"single_leg_{right}",
         f"{right} bought on viable setup strategy_tag={strategy_tag} index signal on {symbol}, spot {spot}; "
-        f"B-1952 strike {contract.get('strike')} fits {bwhy}",
+        f"B-1952 strike {contract.get('strike')} fits {bwhy}; "
+        f"liquidity {contract.get('liquidity_note') or 'n/a'}",  # B-2210: which activity look passed, and its figures
         budget_inr=budget,
     )
+
+
+# B-2209 (user 2026-12-24 "Today's entry into Nat gas option was not volatile ... additional check for better entry into
+# the strike"; yes to checks 1 to 3 the same day).
+#  1) a commodity buy passes the same 5-minute activity watch as an index buy (mcx_strike_log feeds it), never the 20 s look;
+#     a signal in the first minutes after a restart waits for the watch, at most MCX_OPT_WAIT_MAX_S;
+#  2) the option itself moved, in the last 10 minutes, by at least its own cost (_option_move_check): a commodity buy is
+#     refused, every other option buy only logs it (stored candles of 9 days: no gain for stock options, mixed for index);
+#  3) the strike near the price first (delta NEAR_STRIKE_DELTA), then the most lots. Every money and risk cap is unchanged.
+NEAR_STRIKE_DELTA = (0.45, 0.60)
+NEAR_STRIKE_KINDS = ("commodity", "index", "stock")  # the NIFTY / SENSEX same-day engine and View 6 pick their own strike
+MCX_OPT_WAIT_MAX_S = 15 * 60
+_MCX_OPT_WAIT: dict = {}  # (leg_key, tag_col) -> {"ts", "symbol", "tag", "right"}
+
+
+def _near_strike(spot, right: str, kind: str):
+    """(low, high, delta function) for nse_fo_chain's strike pick, or None (the most lots win, as before)."""
+    if kind not in NEAR_STRIKE_KINDS or not spot:
+        return None
+    ot = "CE" if right == "call" else "PE"
+
+    def delta(strike, px, dte):
+        t = max(float(dte), 0.25) / 365.0
+        return _bs_greeks(float(spot), float(strike), t, _bs_implied_vol(float(px), float(spot), float(strike), t, ot), ot)["delta"]
+    return (*NEAR_STRIKE_DELTA, delta)
+
+
+def _mcx_opt_wait_add(conn, leg_key, symbol, tag, right, tag_col) -> None:
+    key = (leg_key, tag_col)
+    if key not in _MCX_OPT_WAIT:
+        _MCX_OPT_WAIT[key] = {"ts": time.time(), "symbol": symbol, "tag": tag, "right": right}
+        _log_real_fo_attempt(conn, leg_key, "B", "skipped_waiting_for_activity_watch",
+                             detail=f"B-2209 strategy_tag={tag}: under 5 minutes of looks (restart); asked again every pass, "
+                                    f"at most {MCX_OPT_WAIT_MAX_S // 60} min")
+
+
+def _mcx_opt_wait_retry(conn) -> int:
+    """B-2209: asks again for the commodity buys that wait for the activity watch. Returns how many were asked."""
+    n = 0
+    for key, w in list(_MCX_OPT_WAIT.items()):
+        leg_key, tag_col = key
+        why = None
+        if time.time() - w["ts"] > MCX_OPT_WAIT_MAX_S:
+            why = "no 5-minute activity watch in time"
+        elif str(tag_col or "").startswith(MCX_IP_REAL_PREFIX) and not conn.execute(
+                f"SELECT 1 FROM {_MCX_IP_TABLE} WHERE tag = ? AND status = 'open'", (w["tag"],)).fetchone():
+            why = "its paper trade closed meanwhile"
+        elif not _switch_allows_entries(conn):
+            why = "entries switched off meanwhile"
+        if why:
+            _MCX_OPT_WAIT.pop(key, None)
+            _log_real_fo_attempt(conn, leg_key, "B", "skipped_activity_watch_wait_over", detail=f"B-2209 {why}; strategy_tag={w['tag']}")
+            continue
+        spot = _mcx_inr_spot(leg_key.split(":")[0])
+        if spot is None:
+            continue
+        since = w["ts"]
+        _MCX_OPT_WAIT.pop(key, None)
+        _maybe_place_real_fo_option_entry(conn, w["symbol"], spot, w["tag"], w["right"], tag_col=tag_col)
+        if key in _MCX_OPT_WAIT:
+            _MCX_OPT_WAIT[key]["ts"] = since
+        n += 1
+    return n
+
+
+def _option_recent_move(conn, token) -> tuple:
+    """(highest minus lowest price of this option in the last ~10 minutes, source) or (None, why). The background watch
+    first, else the last two completed 5-minute candles of the option feed."""
+    import nse_fo_chain
+    mv = nse_fo_chain.recent_move(token)
+    if mv is not None:
+        return mv, "watch"
+    try:
+        r = conn.execute("SELECT MAX(high) AS h, MIN(low) AS l, COUNT(*) AS n FROM fo_option_candles WHERE instrument_token = ? "
+                         "AND bucket_start_ts >= ?", (str(token), time.time() - 900)).fetchone()
+        if r and r["n"] >= 2:
+            return float(r["h"]) - float(r["l"]), "candles"
+    except Exception:  # noqa: BLE001
+        pass
+    return None, "unread"
+
+
+def _fo_quote_div(kotak_trading_symbol) -> float:
+    """B-1269 (user 2026-12-28): MCX quotes GOLD and GOLDM in rupees per 10 grams while Kotak's lot and quantity are in grams
+    (GOLDM = 100), so rupee value = quantity x price / 10. 1.0 for every other contract (order quantity never changes)."""
+    import nse_fo_chain
+    return nse_fo_chain.quote_div(kotak_trading_symbol)
+
+
+def _option_move_check(conn, contract: dict, qty: int, spread) -> tuple:
+    """B-2209 check 2. (allowed, note). An option that did not move by its own cost (spread plus charges per unit) in 10
+    minutes: refused on a commodity, only noted on the others. Unreadable = allowed and said so, as the spread check does."""
+    mv, src = _option_recent_move(conn, contract.get("instrument_token"))
+    if mv is None or not qty:
+        return True, "10-min move unread"
+    units = qty / _fo_quote_div(contract.get("kotak_trading_symbol"))
+    v = float(contract["premium"]) * units
+    cost = max(float(spread or 0.0), 0.0) + _ffh.round_trip_cost("opt", v, v) / units
+    return (mv + 1e-9 >= cost or not _single_leg_is_mcx(contract.get("exchange_segment")),
+            f"10-min move {mv:.2f} against cost {cost:.2f} a unit ({src})")
 
 
 _OPTION_POOL_CATEGORIES = ("buy", "options")
@@ -23042,9 +23300,9 @@ def _single_leg_cash_budget(conn) -> tuple:
     free = _real_capital_cache.get("value")
     if free is None:
         return None, "free Kotak cash unknown"
-    r = conn.execute("SELECT COALESCE(SUM(qty * entry_price), 0) FROM real_fo_positions "
-                     "WHERE strategy_tag LIKE 'single_leg_%' OR strategy_tag LIKE 'strike_setup_%'").fetchone()
-    used = float(r[0] or 0.0)
+    used = sum(float(r[0] or 0) * float(r[1] or 0) / _fo_quote_div(r[2]) for r in conn.execute(  # B-1269: gold per 10 g
+        "SELECT qty, entry_price, kotak_trading_symbol FROM real_fo_positions "
+        "WHERE strategy_tag LIKE 'single_leg_%' OR strategy_tag LIKE 'strike_setup_%'").fetchall())
     budget = max(SINGLE_LEG_CASH_FRAC * (float(free) + used) - used, 0.0)
     return round(budget, 2), (f"budget Rs{budget:.0f} = {SINGLE_LEG_CASH_FRAC:.0%} of free cash Rs{float(free):.0f}"
                               f" + open legs Rs{used:.0f}, minus open legs")
@@ -23177,6 +23435,7 @@ def _real_fo_buy_contract_unlocked(conn, leg_key: str, fo_underlying: str, contr
         return
     _spread_cap_pct = min(FO_OPTION_MAX_SPREAD_PCT, _stop_pct * FO_OPTION_MAX_SPREAD_TO_STOP) if _stop_pct else FO_OPTION_MAX_SPREAD_PCT
     _spread_note = "spread unread"
+    _spread_abs = None  # B-2209
     _mid = None  # B-1897 (e): bid/ask mid for a limit entry
     try:
         import nse_fo_chain as _nfc
@@ -23186,6 +23445,7 @@ def _real_fo_buy_contract_unlocked(conn, leg_key: str, fo_underlying: str, contr
             _spread_pct = (_ask - _bid) / ((_ask + _bid) / 2.0) * 100.0
             _spread_note = f"spread {_spread_pct:.1f}% (bid {_bid} ask {_ask})"
             _mid = (_bid + _ask) / 2.0
+            _spread_abs = _ask - _bid
             if _spread_pct > _spread_cap_pct:
                 _log_real_fo_attempt(conn, leg_key, "B", "skipped_spread_too_wide",
                                      kotak_trading_symbol=contract.get("kotak_trading_symbol"),
@@ -23208,10 +23468,11 @@ def _real_fo_buy_contract_unlocked(conn, leg_key: str, fo_underlying: str, contr
                              detail=f"B-1316 {_slp_why}")
         return
     qty = contract["lot_size"]
+    _px_unit = contract["premium"] / _fo_quote_div(contract.get("kotak_trading_symbol"))  # B-1269: rupees per unit of quantity
     if budget_inr and math.isfinite(budget_inr) and contract["premium"] > 0:  # B-1952: inf = unbounded (tests)
         # user 2026-10-08: size from the money available in the account (lots that fit
         # the budget, at least 1, capped at FO_MAX_LOTS_PER_ENTRY as an order-size guard)
-        lots = int(budget_inr // (contract["lot_size"] * contract["premium"]))
+        lots = int(budget_inr // (contract["lot_size"] * _px_unit))
         qty = contract["lot_size"] * min(max(lots, 1), FO_MAX_LOTS_PER_ENTRY)
     if max_lots is not None:  # B-2043: the picked strike's lots inside every cap (never more; None = unchanged)
         qty = min(qty, contract["lot_size"] * max(int(max_lots), 0))
@@ -23220,7 +23481,14 @@ def _real_fo_buy_contract_unlocked(conn, leg_key: str, fo_underlying: str, contr
                                  kotak_trading_symbol=contract.get("kotak_trading_symbol"), price_est=_prem,
                                  detail=f"B-2043 strategy_tag={strategy_tag}: 0 lots fit the caps")
             return
-    notional_inr = qty * contract["premium"]  # every F&O underlying wired here is INR-native, no fx conversion
+    _mv_ok, _mv_note = _option_move_check(conn, contract, qty, _spread_abs)
+    _spread_note += "; " + _mv_note
+    if not _mv_ok:
+        _log_real_fo_attempt(conn, leg_key, "B", "skipped_option_not_moving",
+                             kotak_trading_symbol=contract.get("kotak_trading_symbol"), price_est=_prem, qty=qty,
+                             detail=f"B-2209 {_mv_note}; strategy_tag={strategy_tag}")
+        return
+    notional_inr = qty * _px_unit  # every F&O underlying wired here is INR-native, no fx conversion
     # 2026-09-17, explicit user instruction ("Daily F&O cap = Kotak
     # available capital. Not a fix number"): the daily F&O spend ceiling
     # is now the account's OWN real capital as of today's open (the same
@@ -23269,7 +23537,7 @@ def _real_fo_buy_contract_unlocked(conn, leg_key: str, fo_underlying: str, contr
             _risk_pct = max(_risk_pct, float(risk_pct))  # B-1799: a wider View 6 trail risks more per lot
             if risk_pct_exact:  # B-1879 (user 2026-12-04): View 6 counts only its trailing stop as the entry risk
                 _risk_pct = float(risk_pct)
-        _unit_risk = contract["lot_size"] * contract["premium"] * _risk_pct / 100.0
+        _unit_risk = contract["lot_size"] * _px_unit * _risk_pct / 100.0
         _lots_fit = int(_left // _unit_risk) if _unit_risk > 0 else 0
         if _lots_fit < 1:
             _risk = _unit_risk
@@ -23280,7 +23548,7 @@ def _real_fo_buy_contract_unlocked(conn, leg_key: str, fo_underlying: str, contr
             return
         if _lots_fit * contract["lot_size"] < qty:
             qty = _lots_fit * contract["lot_size"]
-            notional_inr = qty * contract["premium"]
+            notional_inr = qty * _px_unit
     import kotak_real_fo_orders
     margin_check = kotak_real_fo_orders.check_margin_affordable(
         exchange_segment=contract["exchange_segment"], instrument_token=contract["instrument_token"],
@@ -23309,7 +23577,7 @@ def _real_fo_buy_contract_unlocked(conn, leg_key: str, fo_underlying: str, contr
             qty = int(result.get("filled_qty") or qty)
             if result.get("avg_price"):
                 contract = dict(contract, premium=float(result["avg_price"]))
-            notional_inr = qty * contract["premium"]
+            notional_inr = qty * contract["premium"] / _fo_quote_div(contract.get("kotak_trading_symbol"))
     else:
         result = kotak_real_fo_orders.place_real_fo_entry(
             contract["kotak_trading_symbol"], contract["exchange_segment"], qty,
@@ -24026,7 +24294,7 @@ _mcx_daily_scan_day = None
 def _mcx_daily_flags(df, strategy, params, short=False):
     """(entry_fresh, flag_on) on the last COMPLETED daily bar."""
     t = ist_now().strftime("%Y-%m-%d")
-    if len(df) and str(df.index[-1])[:10] == t:
+    if len(df) and _bar_day(df) == t:
         df = df.iloc[:-1]  # today's bar is still forming
     if short:  # mirror = same signal on the reciprocal price series (matches mcx_strategy_sweep)
         m = df.copy()
@@ -24516,6 +24784,8 @@ def _mcx_ip_tick(conn) -> None:
             return
         with _stage_rss("mcx_ip_pass"):  # B-2038: RSS before/after and seconds in /health stage_rss
             _mcx_ip_step(conn, now=now)
+            if _MCX_OPT_WAIT:
+                _mcx_opt_wait_retry(conn)  # B-2209
     except Exception as e:  # noqa: BLE001
         _MCX_IP_HEALTH["last_error"] = str(e)[:200]
         _remark_error(None, "commodity", "whole pass", e)
@@ -28075,7 +28345,7 @@ def _news_market_reacting(symbol: str, direction: str, ltp: float, stock: dict, 
             df = fetch_ohlc(sym, "2mo", "1d")
             if df is None or df.empty:
                 return None, None
-            idx = [(d.date() if hasattr(d, "date") else d) for d in df.index]
+            idx = [dt.date.fromisoformat(d) for d in _oneil_daily_dates(df)]  # B-2213
             done = df[[d < today for d in idx]]
             cur = df[[d == today for d in idx]]
             return done, cur
@@ -33824,7 +34094,8 @@ def _maybe_place_equity_option_leg(conn, symbol, strategy, right="call", owner=N
         contract, err = nse_fo_chain.select_nse_option_contract(
             fo_u, spot, right, expiry_ok=lambda e: not nse_fo_chain.must_force_close_before_expiry(
                 fo_u, e.strftime("%Y-%m-%d") if hasattr(e, "strftime") else str(e)[:10]),
-            max_lot_cost=budget, min_dte=0, lots_fn=_single_leg_lots_fn(conn, budget), activity_check="stock")
+            max_lot_cost=budget, min_dte=0, lots_fn=_single_leg_lots_fn(conn, budget), activity_check="stock",
+            near=_near_strike(spot, right, "stock"))
         if contract is None:
             _log_real_fo_attempt(conn, leg_key, "B", "skipped_no_contract", detail=f"{err}; {bwhy}")
             return
@@ -34595,6 +34866,11 @@ def _maybe_place_real_swing_entry(conn, symbol, paper_qty, paper_entry_price, pa
                    + (f"; B-1500 exit variants tried: {_var.get('tried')}" if _var is not None else ""),
         )
         _log_signal_shadow(conn, strategy_tag if 2<2 else strategy, symbol, 'long', False, 'real entry: strategy below PFnet floor', hard_gate=True)
+        return
+
+    _split_why = _recent_split_refusal(conn, symbol)  # B-2196
+    if _split_why:
+        _log_real_attempt(conn, symbol, "B", "skipped_recent_split", strategy=strategy, detail="B-2196 " + _split_why)
         return
 
     # B-131/B-132 (owner decision 2026-10-10): sector exposure cap - one sector may hold at most
@@ -35517,7 +35793,7 @@ def _run_swing_scan_pass(conn):
             # B-1518: the signal bar is the PREVIOUS SESSION's completed bar (Friday, a Muhurat Sunday, the day before a
             # holiday...): today's bar is kept only once today's own session (regular or special) has closed, so a
             # pre-open or tick-only partial bar is never read as complete.
-            if str(df.index[-1])[:10] == today and (_nse_equity_market_open_now() or not nse_session_closed_for_day()):
+            if _bar_day(df) == today and (_nse_equity_market_open_now() or not nse_session_closed_for_day()):
                 if _nse_equity_market_open_now():
                     _SWING_LIVE_PX[symbol] = float(df["Close"].iloc[-1])  # B-1463: today's forming close = live entry ref
                     _SWING_LIVE_OHL[symbol] = (float(df["Open"].iloc[-1]), float(df["High"].iloc[-1]))  # B-2063
@@ -36484,6 +36760,20 @@ def _month_effect_short_try_entry(conn, symbol, df15, capital, risk_pct, today, 
     return None
 
 
+def _with_forming_day(df, symbol, today):
+    """B-2213: the pass now holds finished candles only. This rule's timed exit is at the OPEN of its last day, so today's
+    open and high seen by the pass (and the live price) are added back as today's row, for this rule's exit only."""
+    o, h = _SWING_LIVE_OHL.get(symbol, (None, None))
+    px = _SWING_LIVE_PX.get(symbol)
+    if not (o and h and px) or _bar_day(df) >= str(today)[:10]:
+        return df
+    days = pd.Series(_oneil_daily_dates(df) + [str(today)[:10]])
+    out = pd.concat([df[["Open", "High", "Low", "Close"]].reset_index(drop=True),
+                     pd.DataFrame([{"Open": o, "High": max(h, px), "Low": min(o, px), "Close": px}])], ignore_index=True)
+    out.insert(0, "Date", days)
+    return out
+
+
 def _run_month_effect_short_pass(conn, dfs, capital, today, done_syms=(), fetch15=None):
     """Exits for open month-effect shorts (daily frames) then entries on the first trading day of September only (15m
     frames fetched just for symbols whose daily frame shows the month change today). Never raises per symbol."""
@@ -36497,20 +36787,22 @@ def _run_month_effect_short_pass(conn, dfs, capital, today, done_syms=(), fetch1
             pos = conn.execute("SELECT * FROM signal_state_swing_short WHERE symbol = ?", (symbol,)).fetchone()
             if pos:
                 if pos["strategy"] in MONTH_EFFECT_SHORT_CELLS:
-                    ex = _month_effect_short_exit_daily(df, pos)
+                    ex = _month_effect_short_exit_daily(_with_forming_day(df, symbol, today), pos)
                     if ex:
                         _short_swing_close_paper(conn, symbol, pos, ex[1], ex[0])
                 continue
-            if symbol in done_syms or len(df) < 2:
+            if symbol in done_syms or len(df) < 2 or int(str(today)[5:7]) != MONTH_EFFECT_SHORT_MONTH:
                 continue
-            dates = df["Date"].astype(str).str[:10].to_numpy() if "Date" in df.columns else \
-                np.asarray(pd.DatetimeIndex(df.index).strftime("%Y-%m-%d"))
-            if dates[-1] != str(today)[:10] or int(str(dates[-1])[5:7]) != MONTH_EFFECT_SHORT_MONTH \
-                    or int(str(dates[-2])[5:7]) == MONTH_EFFECT_SHORT_MONTH:
+            before = [d for d in _oneil_daily_dates(df)[-2:] if d < str(today)[:10]]  # B-2213: with or without today's candle
+            if not before or int(before[-1][5:7]) == MONTH_EFFECT_SHORT_MONTH:
                 continue
             df15 = fetch15(symbol)
             if df15 is None or len(df15) < 40:
                 continue
+            t15 = _month_effect_bar_times(df15)
+            sept = [str(x)[:10] for x in t15 if x.month == MONTH_EFFECT_SHORT_MONTH and x.strftime("%Y-%m-%d") <= str(today)[:10]]
+            if not sept or sept[0] != str(today)[:10]:
+                continue  # the first September session is not today (daily candles are late): never enter on an older day
             cfg = NSE_STOCK_PARAM_OVERRIDES.get(symbol, NSE_STOCK_DEFAULT_PARAMS)
             _month_effect_short_try_entry(conn, symbol, df15, capital, cfg["risk_pct"], today, 1.0)
         except Exception as e:
@@ -38994,7 +39286,10 @@ def _pattern_lab():
 def pattern_fresh_long_signals(df) -> dict:
     """{rule_key: bool} - is the LONG signal true on the last bar of df (cleaned like the backtest)."""
     pl = _pattern_lab()
-    d = pl.clean_bars(df[["Open", "High", "Low", "Close", "Volume"]].dropna())
+    d = df[["Open", "High", "Low", "Close", "Volume"]]
+    if "Date" in df.columns:  # B-2213: live frames carry the day in a column; the calendar rules read it from the index
+        d = d.set_axis(pd.DatetimeIndex(pd.to_datetime(_oneil_daily_dates(df))), axis=0)
+    d = pl.clean_bars(d.dropna())
     if len(d) < 120:
         return {}
     sigs = pl.all_signals(d)
@@ -39102,12 +39397,38 @@ def _run_pattern_cell_entries(conn, dfs: dict, capital, today: str):
         _trim_native_heap()
 
 
+def _pattern_live_px(sym: str, df, today: str):
+    """The price a pattern rule may enter at now, or None: the pass's live price, and only on the session right after the
+    signal candle (df holds finished candles only, B-2213)."""
+    px = _SWING_LIVE_PX.get(sym)
+    try:
+        return float(px) if px and float(px) > 0 and _add_nse_trading_days(_bar_day(df), 1) == str(today)[:10] else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _pattern_opened_today(conn) -> int:
+    """New pattern entries already stored today (IST), open or closed again."""
+    tags = {c[0] for c in _PATTERN_LIVE_CELLS}
+    n = 0
+    for (raw,) in conn.execute("SELECT raw_payload FROM trades WHERE action = 'buy' AND strategy = ? AND ts >= ?",
+                               (SWING_STRATEGY_TAG, ist_midnight_epoch(ist_now()))).fetchall():
+        try:
+            n += json.loads(raw).get("entry_reason") in tags
+        except Exception:  # noqa: BLE001
+            continue
+    return n
+
+
 def _run_pattern_cell_entries_inner(conn, dfs: dict, capital, today: str):
     _computed = [0]
     for c in _PATTERN_LIVE_CELLS:
         _record_strategy_scan(c[0])
     risk_pct = NSE_STOCK_DEFAULT_PARAMS["risk_pct"]
-    opened = 0
+    # B-2213: the limit is a true daily one, counted from today's stored entries (it used to restart every 15-minute pass)
+    opened = _pattern_opened_today(conn)
+    _ok = _viability_once_switch()
+    real_ok = {c[0] for c in _PATTERN_LIVE_CELLS if _ok(c[0])}
     # Rank today's candidates by the quality (list position = PFnet order) of the best cell each symbol matches, so the
     # per-day cap goes to the strongest signals, not to whichever symbols happen to be scanned first.
     ranked = []
@@ -39121,9 +39442,9 @@ def _run_pattern_cell_entries_inner(conn, dfs: dict, capital, today: str):
             try:  # B-1275: held symbol still gets its triggers evaluated (scan-only); a second entry stays blocked
                 _fr = _pattern_fresh_cached(sym, df, today, _computed)
                 _hit = next(((_i, _c) for _i, _c in enumerate(_PATTERN_LIVE_CELLS) if _fr.get(_c[1]) and ("_etf__" in _c[0]) == (sym in ETF_SYMBOLS)
-                             and _is_strategy_viable_for_real_money(_c[0])), None)
-                if _hit and _phold.may_release(sys.modules[__name__], conn, "swing", sym):  # B-2201: held on paper only
-                    ranked.append((_hit[0], sym))
+                             and _c[0] in real_ok), None)
+                if _hit and _pattern_live_px(sym, df, today) and _phold.may_release(sys.modules[__name__], conn, "swing", sym):  # B-2201: held on paper only
+                    ranked.append((0, _hit[0], sym))
                     held_hit[sym] = _hit[1]
             except Exception:
                 pass
@@ -39135,26 +39456,25 @@ def _run_pattern_cell_entries_inner(conn, dfs: dict, capital, today: str):
             _remark_error(None, "swing", "signal eval", e, sym)
             continue
         _etf_sym = sym in ETF_SYMBOLS
-        for _i, (_tag, _rule, _h, _k) in enumerate(_PATTERN_LIVE_CELLS):
-            if fresh_by_sym[sym].get(_rule) and ("_etf__" in _tag) == _etf_sym:
-                ranked.append((_i, sym))
-                break
-    for _rank, sym in sorted(ranked):
+        if _pattern_live_px(sym, df, today) is None:
+            continue  # no live price yet, or the last finished candle is not the previous session's
+        _hits = [(c[0] not in real_ok, _i) for _i, c in enumerate(_PATTERN_LIVE_CELLS)
+                 if fresh_by_sym[sym].get(c[1]) and ("_etf__" in c[0]) == _etf_sym]
+        if _hits:  # B-2213: a rule allowed real money goes first, so paper-only rules never use up the 3 places
+            ranked.append((*min(_hits), sym))
+    for _paper_only, _best, sym in sorted(ranked):
         df = dfs[sym]
         if opened >= PATTERN_MAX_NEW_PER_DAY:
-            break
+            _remark(_PATTERN_LIVE_CELLS[_best][0], "swing", "skipped_pattern_daily_limit", sym)
+            continue
         if sym in held_hit:  # B-2201: only the real entry counts; refused = the paper holder stays
             tag, _rule, _hold, k = held_hit[sym]
-            _px, atr_v = float(df["Close"].iloc[-1]), _compute_atr_value(df, 14)
+            _px, atr_v = _pattern_live_px(sym, df, today), _compute_atr_value(df, 14)
             if atr_v and atr_v > 0:
                 opened += _phold.swing_enter(sys.modules[__name__], conn, sym, tag, _px, _px - k * atr_v, float(atr_v), today, risk_pct, capital) == "released"
             continue
-        is_etf = sym in ETF_SYMBOLS
-        fresh = fresh_by_sym[sym]
-        for tag, rule, hold, k in _PATTERN_LIVE_CELLS:  # first matching cell wins (listed best-first)
-            if not fresh.get(rule) or ("_etf__" in tag) != is_etf:  # stock cells for stocks, ETF cells for ETFs only
-                continue
-            entry_price = float(df["Close"].iloc[-1])
+        for tag, _rule, _hold, k in (_PATTERN_LIVE_CELLS[_best],):  # the ranked cell
+            entry_price = _pattern_live_px(sym, df, today)  # B-2213: was yesterday's close
             atr_v = _compute_atr_value(df, 14)
             if not atr_v or atr_v <= 0:
                 break
@@ -40894,6 +41214,7 @@ def _fo_tick_steps():
     steps.append(_run_mcx_daily_scan)  # B-1282: first, so the slow strike scan can never starve it (futures counted 1 scan/day); entries gated inside
     # B-2023 MCX intraday/swing engine (_mcx_ip_tick) runs on its own mcx-ip thread since B-2038, not here
     steps.append(_updated_pfnet_tick)  # B-2036: price closed real trades, refresh updated_pfnet (every 5 min)
+    steps.append(lambda conn: _contract_check_tick())  # B-2228: read-only check of the option contract fields
     steps.append(_run_fo_strike_setup_scan)
     if real_on:
         steps += [_run_index_band_sampler, _run_index_swing_option_scan]
@@ -42183,6 +42504,8 @@ async def _start_scheduler():
             threading.Thread(target=_fo_option_fast_trail_loop, name="fo-fast-trail", daemon=True).start()  # B-1856
         if not os.environ.get("PYTEST_CURRENT_TEST"):
             threading.Thread(target=_band_watch_loop, name="band-watch", daemon=True).start()  # B-1965
+        if not os.environ.get("PYTEST_CURRENT_TEST"):
+            threading.Thread(target=_msl.loop, args=(sys.modules[__name__],), name="mcx-strike-log", daemon=True).start()  # B-2210
         if not os.environ.get("PYTEST_CURRENT_TEST"):
             threading.Thread(target=_mcx_ip_loop, name="mcx-ip", daemon=True).start()  # B-2038
         if not os.environ.get("PYTEST_CURRENT_TEST"):
@@ -45779,6 +46102,45 @@ def memory_breakdown():
     return _memory_breakdown()
 
 
+@functools.lru_cache(maxsize=1)
+def _package_versions() -> dict:
+    """B-2228: what this server really runs, so an upgrade is seen."""
+    import importlib.metadata as md
+    import platform
+    out = {"python": platform.python_version()}
+    for p in ("kotakneoapi", "pandas", "numpy", "yfinance", "requests", "websockets", "curl_cffi", "fastapi", "pydantic"):
+        try:
+            out[p] = md.version(p)
+        except Exception:  # noqa: BLE001
+            out[p] = None
+    return out
+
+
+_CONTRACT_CHECK: dict = {"ok": None, "checked_ist": None, "segments": {}}
+_CONTRACT_CHECK_EVERY_S = 300.0
+_CONTRACT_CHECK_LAST = [0.0]
+
+
+def _contract_check_tick(now=None) -> None:
+    """B-2228: the option contracts the bot loaded today (NSE, BSE, MCX) are compared with their own trading symbols. A wrong
+    expiry, strike, lot or call / put sets ok False on /health and prints an alarm. Runs every 5 minutes until all three
+    exchanges read right, then stops for this boot. Read-only, no Kotak call, never raises."""
+    if _CONTRACT_CHECK["ok"] is True or time.time() - _CONTRACT_CHECK_LAST[0] < _CONTRACT_CHECK_EVERY_S:
+        return
+    _CONTRACT_CHECK_LAST[0] = time.time()
+    try:
+        import nse_fo_chain
+        res = {seg: nse_fo_chain.contract_check(seg) for seg in ("nse_fo", "bse_fo", "mcx_fo")}
+        wrong = {k: w for k, (w, _n) in res.items() if w}
+        ok = False if wrong else True if all(n for _w, n in res.values()) else None
+        _CONTRACT_CHECK.update(ok=ok, checked_ist=(now or ist_now()).strftime("%Y-%m-%d %H:%M"),
+                               segments={k: w or (f"ok ({n})" if n else "not loaded yet") for k, (w, n) in res.items()})
+        if wrong:
+            print(f"[B-2228] ALARM option contract data looks wrong: {wrong}")
+    except Exception as e:  # noqa: BLE001
+        _CONTRACT_CHECK.update(segments={"error": f"{type(e).__name__}: {e}"[:200]})
+
+
 @app.get("/health")
 async def health():
     # B-1359: async so /health never queues behind a full worker-thread pool; every call below is in-memory.
@@ -45804,7 +46166,8 @@ async def health():
             "real_positions_mirror_fail": dict(_REAL_POS_MIRROR_FAIL),  # B-1992
             "upstash_stale_db": dict(_UPSTASH_STALE_DB),  # B-1574
             "upstash_slot": {k: _UPSTASH_SLOT_STATE[k] for k in ("slots", "active", "chosen_by", "switches")},
-            "instance_lease": instance_lease.status()}  # B-1648
+            "instance_lease": instance_lease.status(),  # B-1648
+            "versions": _package_versions(), "contract_check": dict(_CONTRACT_CHECK)}  # B-2228
 
 
 @app.get("/watchlist")
@@ -50002,6 +50365,17 @@ def fo_option_candles_export_endpoint(day: str, underlying: str = "", chunk_from
         rows = [r for r in rows if str(r.get("underlying") or "").upper() == underlying.upper()]
     return {"day": day, "source": source, "count": len(rows), "columns": list(cols), "rows": rows,
             "chunks_total": page.get("chunks_total"), "complete": page.get("complete", True)}
+
+
+@app.get("/mcx-strike-log")
+def mcx_strike_log_endpoint(day: str = "", after: int = 0, summary: int = 0):
+    """B-2210: one IST day of the once-a-minute commodity option looks (research, record only). Local file only."""
+    day = day or ist_now().strftime("%Y-%m-%d")
+    try:
+        rows = _msl.read_local(day, after)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return {"day": day, "count": len(rows), "state": _msl.STATE, "rows": [] if summary else rows}
 
 
 @app.get("/fno-momo-paper-export")
@@ -55092,8 +55466,8 @@ def _fno_v6_real_open_notional(conn) -> float:
 def _fno_v6_real_reserved_inr(conn) -> float:
     """B-1797: open real option legs' worst-case loss (stop distance + the SL-limit offset), for the daily risk cap."""
     tot = 0.0
-    for r in conn.execute("SELECT leg_key, qty, entry_price, trail_dist FROM real_fo_positions").fetchall():
-        q, e = int(r["qty"] or 0), float(r["entry_price"] or 0.0)
+    for r in conn.execute("SELECT leg_key, qty, entry_price, trail_dist, kotak_trading_symbol FROM real_fo_positions").fetchall():
+        q, e = int(r["qty"] or 0) / _fo_quote_div(r["kotak_trading_symbol"]), float(r["entry_price"] or 0.0)
         if str(r["leg_key"]).startswith(FNO_V6_REAL_LEG_PREFIX) and r["trail_dist"]:
             tot += q * float(r["trail_dist"])  # B-1879 (user 2026-12-04): View 6 legs reserve the trail only
         else:

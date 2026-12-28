@@ -144,6 +144,9 @@ def test_run_swing_scan_no_signal_symbol_opens_nothing(monkeypatch):
     _fresh_db()
     df = _flat_no_signal_df()
     monkeypatch.setattr(main, "SWING_WATCHLIST", ["FLAT.NS"])
+    # B-2213: the pattern cells now read real-shaped frames; the supertrend cell is a state rule (true on every bar of an
+    # up state, a flat line included, as in its backtest), so it is left out of this per-symbol chain test.
+    monkeypatch.setattr(main, "pattern_fresh_long_signals", lambda d: {})
     monkeypatch.setattr(main, "fetch_ohlc", lambda symbol, period, interval: df)
     monkeypatch.setattr(main, "get_scheduler_capital_inr", lambda: 400000.0)
 
