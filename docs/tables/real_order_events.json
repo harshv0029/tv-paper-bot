@@ -182099,7 +182099,31 @@
    "prev_state": "short 170",
    "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 58805,
+   "ts": 1798442285.611205,
+   "symbol": "YESBANK.NS",
+   "kotak_trading_symbol": "YESBANK-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261228000070775",
+   "prev_state": "resting",
+   "new_state": "cancelled (position covering)",
+   "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 58806,
+   "ts": 1798442294.0037985,
+   "symbol": "YESBANK.NS",
+   "kotak_trading_symbol": "YESBANK-EQ",
+   "leg": "short_cover",
+   "event": "confirmed",
+   "order_id": "261228000417369",
+   "prev_state": "short 170",
+   "new_state": "no position, 170 @ Rs20.91",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-28T07:18:12Z"
+ "synced_at_utc": "2026-12-28T07:19:18Z"
 }
