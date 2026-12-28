@@ -182159,7 +182159,31 @@
    "prev_state": "none",
    "new_state": "resting SELL trigger Rs27.37",
    "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+   "id": 58810,
+   "ts": 1798446951.5787923,
+   "symbol": "NATGASMINI:PUT",
+   "kotak_trading_symbol": "NATGASMINI21JAN27265PE",
+   "leg": "fo_entry",
+   "event": "confirmed",
+   "order_id": "261228000496590",
+   "prev_state": null,
+   "new_state": "confirmed",
+   "detail": "reason: put bought on viable setup strategy_tag=book_afml_entropy__mom_1_8_ng__short__4h__atr4d0_be1r__v1 index signal on NG=F, spot 273.9 | B-1952 strike 265.0 fits budget Rs21561 = 50% of free cash Rs43122 + open legs Rs0, minus open legs; spread 0.6% (bid 15.95 ask 16.05); trailing SL follows"
+  },
+  {
+   "id": 58811,
+   "ts": 1798446957.3465176,
+   "symbol": "NATGASMINI:PUT",
+   "kotak_trading_symbol": "NATGASMINI21JAN27265PE",
+   "leg": "fo_sl",
+   "event": "sl_placed",
+   "order_id": "261228000496664",
+   "prev_state": null,
+   "new_state": "sl_placed",
+   "detail": "reason: initial protective SL right after entry | trailing SL trigger 15.55 (peak 16.05, ltp 16.05)"
   }
  ],
- "synced_at_utc": "2026-12-28T07:48:39Z"
+ "synced_at_utc": "2026-12-28T08:36:16Z"
 }
