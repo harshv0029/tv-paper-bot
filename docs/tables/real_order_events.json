@@ -182147,7 +182147,19 @@
    "prev_state": "no position",
    "new_state": "long 188 @ Rs27.99",
    "detail": "reason: swing entry signal from strategy brk20_min_rr__main_replay__long__1h__atr3_rr4__v1 passed the PFnet gate"
+  },
+  {
+   "id": 58809,
+   "ts": 1798444070.3649552,
+   "symbol": "IOB.NS",
+   "kotak_trading_symbol": "IOB-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261228000446924",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs27.37",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
   }
  ],
- "synced_at_utc": "2026-12-28T07:47:56Z"
+ "synced_at_utc": "2026-12-28T07:48:39Z"
 }
