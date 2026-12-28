@@ -61,9 +61,10 @@ def _scan_dtypes(content: bytes):
                 seen.setdefault(col, set()).add(str(typ))
     out = {}
     for col, types in seen.items():
-        if not types <= {"int64", "float64", "object"}:
+        if not types <= {"int64", "float64", "object", "str"} or {"object", "str"} <= types:
             return None
-        out[col] = object if "object" in types else ("float64" if "float64" in types else "int64")
+        text = "str" if "str" in types else (object if "object" in types else None)  # pandas 3 calls text "str"
+        out[col] = text or ("float64" if "float64" in types else "int64")
     return out or None
 
 

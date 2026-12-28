@@ -125,7 +125,7 @@ def test_memory_of_one_search(search):
         search("m&m", ot="CE", small=small)
         peak[small] = tracemalloc.get_traced_memory()[1]
         tracemalloc.stop()
-    assert peak[True] < peak[False] / 3
+    assert peak[True] < peak[False] / 2  # pandas 2: under a third; pandas 3 stores text smaller, so its full read is smaller too
 
 
 def test_day_cache_keeps_only_the_columns_that_are_read(monkeypatch):

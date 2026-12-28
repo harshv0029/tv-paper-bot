@@ -53,7 +53,7 @@ def test_daily_fired_matches_research_entry_signals():
     checked = 0
     for seed in (1, 2, 3):
         d = _daily(n=420, seed=seed)
-        o, h, lo, c, v = (d[x].to_numpy(float) for x in ("Open", "High", "Low", "Close", "Volume"))
+        o, h, lo, c, v = (d[x].to_numpy(float, copy=True) for x in ("Open", "High", "Low", "Close", "Volume"))
         v[::7] *= 3  # volume surges so the volume test passes sometimes
         d["Volume"] = v
         sigs = orx.entry_signals(o, h, lo, c, v, np.full(len(c), np.nan), cfg)
