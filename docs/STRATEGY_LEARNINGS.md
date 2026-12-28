@@ -3566,3 +3566,9 @@ silver and crude prices. Entries at any time of the day, not strategy signals, s
 - Stocks trading over Rs 10 crore a day: 0.35, 0.57, 0.56 at 0.8%; 0.74, 0.94, 1.08 at the real same-day cost of about 0.17%.
 - Lesson: a full-NSE PFnet above 1 can come entirely from stocks too thin for the bot to trade. Report the liquid group next to the pooled number.
 - Profit-booking / exit takeaway: keep the live exit (sell as soon as price is back at the average); the weak part is the entry on liquid stocks, not the exit.
+
+## 2026-12-28: RSI 80/20 reversal, flag pattern and the "not overpriced" option rule (B-1665, B-617, B-1722)
+- RSI 80/20 on the bot's own functions, 250 traded stocks, 0.8% cost: daily buy 1.42 (633 trades), 4h buy 1.12 (later half 0.97), 1h 0.76, all shorts under 0.7. 2024 and 2025 lost on the daily buy.
+- Flag breakout: only the daily buy is above 1 (1.23 to 1.30, 87 trades); every smaller candle and every short loses.
+- Index options sold after 15 minutes: contracts with implied volatility above 1.25x the index median lost on all 7 days; 1.1 to 1.25x gave 0.12.
+- Profit-booking / exit takeaway: for RSI 80/20 the target, breakeven and trailing exits change the daily result by less than 0.02; the plain exit (RSI above 50) is enough.
