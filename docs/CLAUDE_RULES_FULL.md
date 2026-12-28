@@ -853,3 +853,21 @@ No upgrade is queued for a deploy until every step is done and its result is wri
 6. After the deploy, and again after the first market open, repeat step 4 on the live bot. Read-only calls first, then the first real order of
    each kind. A category not seen working is reported to the user as "not verified", never as fine.
 7. One upgrade per deploy, never mixed with a strategy change.
+
+## Options views detail (moved word for word from CLAUDE.md, 2026-12-29 weekly context review)
+- Single-leg options (user 2026-11-27, B-1757): candidates come from each index's ATM +-10 strike legs (CE+PE), chosen by
+  our own logic, plus (user 2026-12-01, B-1786) each index's top-5 most-traded contracts, for every View 6
+  variant. No exit by most-active rank. Real single-leg entries are gated by View 6's own option viability
+  rule (B-1794, user 2026-12-01), not View 1. Sizing (B-1797): the same daily risk cap as View 4
+  (realised loss + open reserved risk) and at most 50% of free Kotak cash across all single-leg options.
+  Wired live (B-1799): real leg mirrors the paper entry (last entry 14:45), Kotak SL trails at the variant's
+  trail, sold when the paper twin closes, swept 15:10 IST.
+  Display name (B-1800, user 2026-12-01): `<roll>_SINGLE_<tag>`, roll = age (oldest = 1) from append-only
+  `docs/view6_rolls.json`; run `scripts/view6_rolls.py` after adding a variant. Tags stay immutable.
+- View 7 multi-leg options (B-1801, user 2026-12-01): PAPER ONLY, `fno_multileg.py` + `_fno_ml_*`, /trade-view7, own
+  viability rule (definition only), names `<roll>_MULTI_<tag>` (`docs/view7_rolls.json`, `scripts/view7_rolls.py`).
+- Views 8/9 (B-1930, user 2026-12-08): PAPER ONLY, `fno_futhedge.py` + `_fno_fut_*`. A View 1-viable buy/short/swing/
+  swing-short paper entry on an F&O stock opens 1 lot of its future (View 8) and future + bought put/call hedge (View 9);
+  closes when that paper trade closes. /trade-view8, /trade-view9, /fno-fut-paper.
+- Telegram (B-1933, user 2026-12-08): `telegram_notify.py` + `_tg_*` send a card per viability-passed real attempt (re-sent on any
+  change) and :20 / 16:00 status; the watchdog and 4 PM review also dispatch `telegram-notify.yml`. Never put account ids in a message.

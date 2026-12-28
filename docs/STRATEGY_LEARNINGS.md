@@ -3599,3 +3599,5 @@ silver and crude prices. Entries at any time of the day, not strategy signals, s
 - Lesson: always compare a monthly rule with buying every stock on the same days. The expiry rule of run 5 (bought the day after the expiry) falls
   0 to 4 sessions from the month end, so part of its 2.76 is this effect.
 - Profit-booking / exit takeaway: long out on day 3, short on day 5; targets, breakeven and stops from 2.5 to 4 ATR change nothing.
+
+- 2026-12-29 05:05 IST weekly context review (B-2243): waiting on a long test run with repeated status reads costs context; start it in the background, do other work, read the result once. Tool lists of unused connectors are the largest part loaded every time and only the user can switch them off. Profit-booking / exit takeaway: none (process entry).
