@@ -334,3 +334,9 @@ def test_b1960_real_entry_modes():
     assert 'activity_check="stock"' in inspect.getsource(main._maybe_place_equity_option_leg)  # B-1965
     assert 'activity_check="history"' in inspect.getsource(main._maybe_place_real_fo_option_entry)
     assert "_run_index_band_sampler" in inspect.getsource(main._fo_tick_steps)
+
+
+@pytest.fixture(autouse=True)
+def _index_real_on(monkeypatch):
+    """These tests check the real buy path, which B-2227 keeps switched off."""
+    monkeypatch.setattr(main, "INDEX_OPTION_REAL", True)

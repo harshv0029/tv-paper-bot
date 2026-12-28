@@ -416,3 +416,9 @@ def test_own_thread_and_category_coverage():
         assert cat in cov and cov[cat]
     assert main.IDX_IP_REAL_PREFIX.startswith("single_leg_")  # 5-min / 30 s governance + B-1952 budget cover it
     assert not main.IDX_IP_REAL_PREFIX.startswith("single_leg_mcx_")
+
+
+@pytest.fixture(autouse=True)
+def _index_real_on(monkeypatch):
+    """These tests check the real buy path, which B-2227 keeps switched off."""
+    monkeypatch.setattr(main, "INDEX_OPTION_REAL", True)

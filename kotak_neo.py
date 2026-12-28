@@ -38,6 +38,7 @@ committed to the repo, never logged, never returned by any endpoint:
                             without a human retyping a 6-digit code
                             every 30 seconds.
 """
+import datetime as dt
 import os
 import threading
 import time
@@ -258,6 +259,34 @@ _SEARCH_SCRIP_CLIENT_CACHE_TTL_SECONDS = 5 * 60  # 5 min
 _search_scrip_client_cache = {"value": None, "resolved_at": 0.0}
 
 
+# B-2224: Kotak's NSE F&O file counts expiry seconds from 1980, not 1970. SDK 3.0.1 corrected for that; 3.0.13 no longer
+# does, so 29-Dec-2026 came back as 29Dec2016 and every NSE index and stock contract looked expired (28-Dec-2026).
+_EPOCH_1980_DAYS = 3652
+_EXPIRY_TOO_OLD_DAYS = 5 * 365  # only a date years in the past is moved, so an SDK that corrects it again is left alone
+
+
+def _fix_nse_fo_expiry(result, today=None):
+    """Kotak's F&O search rows with pExpiryDate (DDMonYYYY) on the real calendar. Anything else is returned untouched."""
+    if not isinstance(result, list):
+        return result
+    today = today or (dt.datetime.utcnow() + dt.timedelta(hours=5, minutes=30)).date()
+    fixed = {}
+    for row in result:
+        raw = row.get("pExpiryDate") if isinstance(row, dict) else None
+        if not isinstance(raw, str):
+            continue
+        if raw not in fixed:
+            try:
+                d = dt.datetime.strptime(raw, "%d%b%Y").date()
+            except ValueError:
+                fixed[raw] = raw
+                continue
+            old = (today - d).days > _EXPIRY_TOO_OLD_DAYS
+            fixed[raw] = (d + dt.timedelta(days=_EPOCH_1980_DAYS)).strftime("%d%b%Y") if old else raw
+        row["pExpiryDate"] = fixed[raw]
+    return result
+
+
 def search_scrip(exchange_segment, symbol="", expiry=None, option_type=None, strike_price=None):
     """Searches Kotak's live scrip master for contracts matching the given
     filters (e.g. exchange_segment="nse_fo", symbol="nifty",
@@ -287,10 +316,11 @@ def search_scrip(exchange_segment, symbol="", expiry=None, option_type=None, str
         _search_scrip_client_cache["value"] = login()
         _search_scrip_client_cache["resolved_at"] = now
     try:
-        return _search_scrip_client_cache["value"].search_scrip(
+        result = _search_scrip_client_cache["value"].search_scrip(
             exchange_segment=exchange_segment, symbol=symbol, expiry=expiry,
             option_type=option_type, strike_price=strike_price,
         )
+        return _fix_nse_fo_expiry(result) if exchange_segment == "nse_fo" else result
     except Exception:
         # A stale/invalid cached session could surface here - clear it
         # so the NEXT call gets a fresh login instead of repeating the

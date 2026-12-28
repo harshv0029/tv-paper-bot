@@ -23906,7 +23906,11 @@ def _run_index_swing_option_scan(conn):
                         sig = None
                     if sig:
                         _index_option_entry_day[(sym, right)] = today
-                        _maybe_place_real_fo_option_entry(conn, sym, spot, tag, right)
+                        if INDEX_OPTION_REAL:
+                            _maybe_place_real_fo_option_entry(conn, sym, spot, tag, right)
+                        else:
+                            _log_real_fo_attempt(conn, f"{_REAL_OPTION_UNDERLYING.get(sym, sym)}:{right.upper()}", "B",
+                                                 "skipped_index_paper_only", detail=f"B-2227 strategy_tag={tag}")
                         break
         except Exception as e:
             print(f"[INDEX SWING OPT] {sym} failed (non-fatal): {e}")
@@ -24519,6 +24523,10 @@ def mcx_intraday_paper(limit: int = 100):
 #  5. docs/index_intraday_cells.json starts EMPTY (the user sees the qualifying list first): no cells = no trades.
 import index_intraday as _idx_ip
 
+# B-2227 (user 2026-12-28 "Yes deploy", index option rules on paper): the index rules were tested with holds of up to 20 days, but
+# their option is sold the same day; 0 of 47 closed paper trades won. No new real index buy until they pass a same-day re-test and
+# the user says so. Paper trades and the exit of an open leg go on. View 6 has its own rule and is not touched.
+INDEX_OPTION_REAL = False
 IDX_IP_REAL_PREFIX = "single_leg_idx_ip_"  # own prefix: the index mirror exit and every other engine skip it
 IDX_IP_RISK_PER_TRADE_PCT = 1.0  # CLAUDE.md "1% of usable" per-trade risk (never raised, B-2018)
 # Per-category coverage (CLAUDE.md "every resolution is applied to every category it can touch"):
@@ -24711,6 +24719,9 @@ def _idx_ip_real_open(conn, cell: dict, ebar, now, spot=None, stop=None) -> None
     if not fo_u:
         return
     leg_key = f"{fo_u}:{right.upper()}"
+    if not INDEX_OPTION_REAL:
+        _log_real_fo_attempt(conn, leg_key, "B", "skipped_index_paper_only", detail=f"B-2227 strategy_tag={tag}; paper trade goes on")
+        return
     bar_min = _idx_ip.BAR_MIN[cell["tf"]]
     if now.replace(tzinfo=None) - _pd.Timestamp(ebar).to_pydatetime() > dt.timedelta(minutes=bar_min):
         _log_real_fo_attempt(conn, leg_key, "B", "skipped_stale_signal", detail=f"strategy_tag={tag}; entry bar {ebar} passed")
@@ -49537,6 +49548,9 @@ _REMARK_ALIASES = {"orb-universal-score": "universal_score", "orb-swing-gap-and-
                    TREND_SHORT_STRATEGY_TAG: "trend_down_momentum_short"}  # the engine counts its scans under this name
 
 
+_REMARK_EXIT_ONLY = {"order_block_delta": SWING_EXITINVAL_OB_TAG}  # an old name kept for holdings opened under it
+
+
 def _remarks_git_restore() -> bool:
     """After a wiped disk: the last KEEP_DAYS day files come back from state-sync. Today is merged always (higher count
     wins), an older day only when the local table has none of it. Raises on a network error (tried again next minute)."""
@@ -49657,6 +49671,10 @@ def _remark_not_scanned_why(tag: str, engine: str, day: str, engine_rows: list, 
         return "not_scanned_old_name", f"the engine counts it as {_REMARK_ALIASES[tag]}"
     if tag in {c[0] for c in _PATTERN_LIVE_CELLS_FALLBACK} and tag not in {c[0] for c in _PATTERN_LIVE_CELLS}:
         return "not_scanned_exit_only", "exit only: not in docs/pattern_live_cells.json"
+    if tag in _REMARK_EXIT_ONLY:
+        return "not_scanned_exit_only", f"exit only: new entries use {_REMARK_EXIT_ONLY[tag]}"
+    if not _mcx_replay_clears_floor(tag):
+        return "not_scanned_replay_below_floor", "its replay with the bot's own code is below PFnet 1, so it is not scanned (B-1270)"
     stops = [r for r in engine_rows if r["reason"] in _REMARK_ENGINE_STOPS]
     if stops:
         top = max(stops, key=lambda r: r["count"])
@@ -56222,7 +56240,7 @@ def _idxopt_hourly(df, now):
     not on the NSE :15 grid, e.g. a UTC-naive fallback source - never guess the timezone)."""
     if df is None or not len(df):
         return None
-    idx = pd.to_datetime(df["Date"]) if "Date" in df.columns else pd.DatetimeIndex(df.index)
+    idx = pd.DatetimeIndex(pd.to_datetime(df["Date"])) if "Date" in df.columns else pd.DatetimeIndex(df.index)
     if getattr(idx, "tz", None) is not None:
         idx = idx.tz_convert("Asia/Kolkata").tz_localize(None)
     starts = list(idx)

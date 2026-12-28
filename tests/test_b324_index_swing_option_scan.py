@@ -85,3 +85,9 @@ def test_short_fetch_skipped(scan):
     mp.setattr(main, "gap_and_go_entry_signal", lambda df: True)
     main._run_index_swing_option_scan(None)
     assert calls == []
+
+
+@pytest.fixture(autouse=True)
+def _index_real_on(monkeypatch):
+    """These tests check the real buy path, which B-2227 keeps switched off."""
+    monkeypatch.setattr(main, "INDEX_OPTION_REAL", True)
