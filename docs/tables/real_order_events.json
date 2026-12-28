@@ -181765,5 +181765,5 @@
    "detail": "reason: NSE market opened (calendar session window): protection pass, then queued-entry replay | {\"segment\": \"nse\", \"calendar_open\": true, \"ticks\": {\"open\": true, \"reason\": \"13 nse symbols printed new trades today within 120s\", \"symbols\": [\"KOTAKBANK.NS\", \"LICHSGFIN.NS\", \"LTF.NS\", \"MAHABANK.NS\", \"MARUTI.NS\", \"MAXHEALTH.NS\", \"MAZDOCK.NS\", \"MCX.NS\", \"NTPC.NS\", \"ONGC.NS\"], \"count\": 13, \"segment\": \"nse\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 20.0}, \"replay\": {\"placed\": 0, \"dropped\": 17, \"requeued\": 0, \"considered\": 17}}"
   }
  ],
- "synced_at_utc": "2026-12-28T03:46:44Z"
+ "synced_at_utc": "2026-12-28T03:49:11Z"
 }
