@@ -107,10 +107,10 @@ full file wins.
 - Wiring: pooled PFnet > 1.00 (strict) is the only wiring condition. Wire every variant
   that can enter. The user's View 1 viability definition gates real entry. Order variants
   by return per day. Never store a viability flag; derive it from the raw metrics.
-- **User 2026-12-23 (B-2195): "keep broader for all type of backtesting".** The full-NSE PFnet decides wiring and real entry. A result on
-  only the bot's own ~250 stocks may be shown as information; it never closes a strategy unless the user says so for that case.
-- Every backtest runs on the full NSE universe (`_load_nse_universe_from_file()`, not
-  `NSE_FULL_UNIVERSE`). Call the real `main.py` functions. Test both directions, every
+- **Test universe (user 2026-12-28, B-2233; replaces B-2195 "full NSE decides"):** a test on about 200 stocks that is less than 6 months old
+  is good enough for wiring and real money. Do not re-test it on more stocks; a full-NSE number is information only.
+- Every NEW backtest and every 6-month re-test runs on the symbols currently in real-money trading (250 today: `main.NSE_FULL_UNIVERSE`
+  without the ETFs), not the full NSE list. Call the real `main.py` functions. Test both directions, every
   candle size (1m/5m/15m/1h/4h, plus 1d where it fits) and the ATR/param sweep. For fixed
   stops, also test the trailing-stop set.
 - Stop/exit thumb rule (user 2026-12-08, B-1907, "Always"): every backtest also sweeps the stop width from

@@ -77,6 +77,7 @@ of trusting the transfer pack's prose.
   first application of this rule and why a full TREND-side short mirror
   was scoped out of that first pass (a separate, larger undertaking, not
   a rule exception).
+- **REPLACED 2026-12-28 by "Backtest universe: the symbols in real-money trading" (B-2233). The next rule is kept as history.**
 - **Thumb rule (2026-09-29, explicit user instruction): every backtest/
   research pass from now on runs on the FULL NSE universe (~2,680 real
   symbols, via `main._load_nse_universe_from_file()`), not a 52-symbol
@@ -824,10 +825,16 @@ User 2026-12-18: "Make it a thumb rule. Not to assume. But always pull or fetch 
   backup GTT stop for a holding that already has a stop on Kotak (two stops on the same shares can both sell). GTT is suggested only for buying a
   missed swing stock at a set price; no index/option GTT. The bot itself has no GTT orders (Kotak app only).
 
-## Backtest universe: always the full NSE list (user 2026-12-23, B-2195)
-User: "keep them real. because the whole nse set is broader term and broader data for backtesting. keep broader for all type of
-backtesting." **User 2026-12-23 (B-2195): "keep broader for all type of backtesting".** The full-NSE PFnet decides wiring and real entry. A result on
-only the bot's own ~250 stocks may be shown as information; it never closes a strategy unless the user says so for that case.
+## Backtest universe: the symbols in real-money trading (user 2026-12-28, B-2233)
+User: "98 rules had been earlier tested on 200 symbols then it's good enough / No need to re test / Follow the same for less than 6month older
+tested strategies / If new tests are to be done or test after 6m of older strategies / Then u can expand it to latest set of symbols
+currently in real money trading / As currently its 250". Also 2026-12-28: "200 stock testing is good enough for real money".
+- A result on about 200 stocks, less than 6 months old, decides wiring and real entry under the existing gates. No re-test on more stocks.
+- A new test, or the re-test due at 6 months (`scripts/retest_due.py`), uses the list the bot trades at that time: `main.NSE_FULL_UNIVERSE`
+  without the ETFs (250 stocks on 2026-12-28). State the list size and date with every result.
+- A full-NSE result already in the registry stays as information. It does not take real money away from a rule that passed on about 200 stocks.
+- PFnet > 1, the View 1 gate, sizing, stops and loss limits are unchanged.
+- Replaces the 2026-12-23 rule (B-2195, "keep broader for all type of backtesting", full NSE decides) and the 2026-09-29 full-universe rule.
 
 ## Software upgrade checks (user 2026-12-28, B-2228)
 User: "Make sure that on next sdk upgrade / Or any software upgrade or change / U must do all necessary checks". Applies to the Kotak SDK,
