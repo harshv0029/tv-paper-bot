@@ -181763,7 +181763,67 @@
    "prev_state": "closed",
    "new_state": "open",
    "detail": "reason: NSE market opened (calendar session window): protection pass, then queued-entry replay | {\"segment\": \"nse\", \"calendar_open\": true, \"ticks\": {\"open\": true, \"reason\": \"13 nse symbols printed new trades today within 120s\", \"symbols\": [\"KOTAKBANK.NS\", \"LICHSGFIN.NS\", \"LTF.NS\", \"MAHABANK.NS\", \"MARUTI.NS\", \"MAXHEALTH.NS\", \"MAZDOCK.NS\", \"MCX.NS\", \"NTPC.NS\", \"ONGC.NS\"], \"count\": 13, \"segment\": \"nse\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 20.0}, \"replay\": {\"placed\": 0, \"dropped\": 17, \"requeued\": 0, \"considered\": 17}}"
+  },
+  {
+   "id": 58777,
+   "ts": 1798429790.304654,
+   "symbol": "ABCAPITAL.NS",
+   "kotak_trading_symbol": "ABCAPITAL-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261228000011783",
+   "prev_state": "resting @ Rs373.25",
+   "new_state": "cancelled (position exiting)",
+   "detail": "reason: order_block_delta__exitinval__long__1d__atr6d0_hold30_sigema13w__v1 paper swing exit: signal_invalidation"
+  },
+  {
+   "id": 58778,
+   "ts": 1798429790.310359,
+   "symbol": "ABCAPITAL.NS",
+   "kotak_trading_symbol": "ABCAPITAL-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 1 @ Rs416.15",
+   "new_state": "market SELL about to be sent to Kotak",
+   "detail": "reason: order_block_delta__exitinval__long__1d__atr6d0_hold30_sigema13w__v1 paper swing exit: signal_invalidation"
+  },
+  {
+   "id": 58779,
+   "ts": 1798429794.7633333,
+   "symbol": "ABCAPITAL.NS",
+   "kotak_trading_symbol": "ABCAPITAL-EQ",
+   "leg": "exit",
+   "event": "confirmed",
+   "order_id": "261228000033975",
+   "prev_state": "long 1 @ Rs416.15",
+   "new_state": "closed, 1 @ Rs400.40",
+   "detail": "reason: order_block_delta__exitinval__long__1d__atr6d0_hold30_sigema13w__v1 paper swing exit: signal_invalidation"
+  },
+  {
+   "id": 58780,
+   "ts": 1798429795.2134407,
+   "symbol": "ABCAPITAL.NS",
+   "kotak_trading_symbol": "ABCAPITAL-EQ",
+   "leg": "sl",
+   "event": "skipped_already_sold",
+   "order_id": null,
+   "prev_state": "no live resting SL at Kotak (holdings + order book checked first)",
+   "new_state": "none (placement failed)",
+   "detail": "reason: delivery holding found with no live SL; previous day's stop carried over | B-1581: Kotak shows ABCAPITAL-EQ already sold/exiting today (start-of-day holding 1 + opened 0 - closed 1 = 0; asked qty 1); no new stop on a closed position"
+  },
+  {
+   "id": 58781,
+   "ts": 1798429812.7193694,
+   "symbol": "ABCAPITAL.NS",
+   "kotak_trading_symbol": "ABCAPITAL-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"oneil_leaders__firsthigh__long__1w__atr3_h26_srcmain__nonovl__v2\", \"opened_at\": 1795751692.4360433, \"day\": \"2026-11-27\", \"entry_price\": 416.15, \"stop_loss\": 348.38214547293524, \"qty\": 1}}"
   }
  ],
- "synced_at_utc": "2026-12-28T03:49:11Z"
+ "synced_at_utc": "2026-12-28T03:50:49Z"
 }
