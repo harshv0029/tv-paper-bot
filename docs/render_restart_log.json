@@ -6976,5 +6976,26 @@
       "fo-fast-trail: _fo_option_fast_trail_loop:25795 > wait:25778",
       "upstash-push: _generic_mirror_push_loop:49291 > sync_generic_tables_external:31206 > _upstash_set:30784 > _upstash_guarded_session_request:479"
     ]
+  },
+  {
+    "boot_ts": 1798344665.5006123,
+    "boot_ist": "2026-12-27 09:41:05 IST",
+    "logged_ist": "2026-12-28 09:06:59 IST",
+    "commit": "17074d675921",
+    "cause_guess": "deploy",
+    "in_market_hours": false,
+    "prev_commit": "5813218c53e2",
+    "prev_boot_ist": "2026-12-24 16:12:57 IST",
+    "prev_last_alive_ist": "2026-12-25 23:45:51 IST",
+    "prev_uptime_min": 1892.9,
+    "downtime_s_max": 122114.4,
+    "prev_rss_now_mb": 1085.4,
+    "prev_peak_rss_mb": 1590.6,
+    "prev_loop_lag_s": 0.7,
+    "prev_watchdog_alarms": 0,
+    "prev_threadpool": "0/80",
+    "prev_last_alarm": null,
+    "prev_first_alarm_threads": [],
+    "prev_last_alarm_threads": []
   }
 ]
