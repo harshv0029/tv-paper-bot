@@ -828,3 +828,21 @@ User 2026-12-18: "Make it a thumb rule. Not to assume. But always pull or fetch 
 User: "keep them real. because the whole nse set is broader term and broader data for backtesting. keep broader for all type of
 backtesting." **User 2026-12-23 (B-2195): "keep broader for all type of backtesting".** The full-NSE PFnet decides wiring and real entry. A result on
 only the bot's own ~250 stocks may be shown as information; it never closes a strategy unless the user says so for that case.
+
+## Software upgrade checks (user 2026-12-28, B-2228)
+User: "Make sure that on next sdk upgrade / Or any software upgrade or change / U must do all necessary checks". Applies to the Kotak SDK,
+every Python package, Python itself, Render, Upstash, GitHub Actions and the data providers. Why: the 3.0.1 to 3.0.13 upgrade (26-Dec-2026)
+was checked on orders, stops and ticks, not on the contract search. NSE option expiries came back 10 years early, so the bot could not buy a
+real NSE stock or index option on 28-Dec (B-2224).
+No upgrade is queued for a deploy until every step is done and its result is written in `docs/KOTAK_UPDATES.md` (other software: its backlog row):
+1. Read the full release notes and compare the package code of the old and new version file by file, not only the notes.
+2. List every call and every answer field the bot uses. Compare old and new answers for each one: names, types, units, dates, time zones,
+   empty and error answers. For Kotak: login, limits, holdings, positions, order book, trade book, place / modify / cancel, contract search,
+   quotes, live feed.
+3. Install the exact new version where the tests run, print the version, then run the full suite. A suite run on the old version does not count.
+4. Check each category with real answers: buy, short, swing, swing short, bidirectional, futures, single-leg options (index, stock, commodity,
+   View 6), multi-leg, commodity, currency. For contracts on nse_fo, bse_fo and mcx_fo: expiry in the future, strike, lot size, call/put.
+5. Write the way back (old version and its commit) before the deploy, and whether the old version still works.
+6. After the deploy, and again after the first market open, repeat step 4 on the live bot. Read-only calls first, then the first real order of
+   each kind. A category not seen working is reported to the user as "not verified", never as fine.
+7. One upgrade per deploy, never mixed with a strategy change.

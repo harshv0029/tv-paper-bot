@@ -54,6 +54,8 @@ full file wins.
   small runs next, big matrices last.
 - Whenever you wait on a platform, arm a `send_later` check-in at the expected finish time.
   Never sit idle: start the next backlog item meanwhile.
+- **Software upgrades (user 2026-12-28, B-2228):** no SDK, package or platform change is queued until the 7-step check in the full file
+  ("Software upgrade checks") is done for every category, on the new version, and repeated live after the deploy and the first open.
 - All times shown to the user are IST, labelled. Convert UTC at the tool boundary.
 - Subagents never push, dispatch, deploy, call Kotak or Render, or post to GitHub. The
   coordinator merges their work by patch, runs the suite, and pushes once.
