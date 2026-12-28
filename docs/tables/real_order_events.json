@@ -181823,7 +181823,31 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"oneil_leaders__firsthigh__long__1w__atr3_h26_srcmain__nonovl__v2\", \"opened_at\": 1795751692.4360433, \"day\": \"2026-11-27\", \"entry_price\": 416.15, \"stop_loss\": 348.38214547293524, \"qty\": 1}}"
+  },
+  {
+   "id": 58782,
+   "ts": 1798429976.2888765,
+   "symbol": "AEGISLOG.NS",
+   "kotak_trading_symbol": "AEGISLOG-EQ",
+   "leg": "entry",
+   "event": "confirmed",
+   "order_id": "261228000044140",
+   "prev_state": "no position",
+   "new_state": "long 6 @ Rs1522.30",
+   "detail": "reason: paper long entry signal from strategy chan_kalman__band__long__5m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2 passed the PFnet gate"
+  },
+  {
+   "id": 58783,
+   "ts": 1798429988.827721,
+   "symbol": "AEGISLOG.NS",
+   "kotak_trading_symbol": "AEGISLOG-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261228000044699",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs1480.50",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
   }
  ],
- "synced_at_utc": "2026-12-28T03:50:49Z"
+ "synced_at_utc": "2026-12-28T03:54:46Z"
 }
