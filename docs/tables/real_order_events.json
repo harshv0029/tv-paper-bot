@@ -182243,7 +182243,31 @@
    "prev_state": "resting SELL trigger Rs27.37",
    "new_state": "resting SELL trigger Rs27.72",
    "detail": "reason: brk20_min_rr__main_replay__long__1h__atr3_rr4__v1 trail rule raised the stop from Rs27.37 to Rs27.72 | daily brk20_min_rr__main_replay__long__1h__atr3_rr4__v1 stop ratchet (modified; Kotak order book scanned first)"
+  },
+  {
+   "id": 58817,
+   "ts": 1798452233.7446792,
+   "symbol": "ICICIGI.NS",
+   "kotak_trading_symbol": null,
+   "leg": "sl",
+   "event": "cleared_no_live_sl_at_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "none",
+   "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
+  },
+  {
+   "id": 58818,
+   "ts": 1798452233.8354168,
+   "symbol": "ZYDUSLIFE.NS",
+   "kotak_trading_symbol": null,
+   "leg": "sl",
+   "event": "cleared_no_live_sl_at_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "none",
+   "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
   }
  ],
- "synced_at_utc": "2026-12-28T09:40:26Z"
+ "synced_at_utc": "2026-12-28T10:05:02Z"
 }
