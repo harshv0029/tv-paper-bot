@@ -43,3 +43,35 @@ def test_daily_index_scan_logs_and_never_buys(seen, monkeypatch):
     monkeypatch.setattr(main, "_index_option_short_signals", lambda: ())
     main._run_index_swing_option_scan(None)
     assert buys == [] and [x[:2] for x in log] == [("NIFTY:CALL", "skipped_index_paper_only")]
+
+
+def test_commodity_options_are_paper_only_and_nothing_else_is_stopped_there(monkeypatch):
+    log = []
+    monkeypatch.setattr(main, "_log_real_fo_attempt", lambda c, key, side, status, **k: log.append((key, status)))
+    monkeypatch.setattr(main, "is_real_fo_trading_enabled", lambda: True)
+    monkeypatch.setattr(main, "_log_signal_shadow", lambda *a, **k: None)
+    monkeypatch.setattr(main, "_is_strategy_viable_for_real_money", lambda *a, **k: False)
+    assert main._COMMODITY_OPTION_UNDERLYINGS == {"GOLDM", "SILVERM", "CRUDEOILM", "NATGASMINI"}
+    for sym in main._REAL_OPTION_UNDERLYING:
+        for right in ("call", "put"):
+            main._maybe_place_real_fo_option_entry(None, sym, 100.0, "t", right)
+    got = {k.split(":")[0]: s for k, s in log}
+    assert len(log) == 2 * len(main._REAL_OPTION_UNDERLYING)
+    assert {u for u, s in got.items() if s == "skipped_commodity_paper_only"} == main._COMMODITY_OPTION_UNDERLYINGS
+    assert {s for u, s in got.items() if u not in main._COMMODITY_OPTION_UNDERLYINGS} == {"skipped_strategy_not_viable"}
+
+
+@pytest.mark.parametrize("row,real", [([1.01, 30], True), ([1.0, 500], False), ([5.0, 29], False), ([None, 40], False), (None, False)])
+def test_commodity_rule_needs_its_own_pfnet_above_1_on_30_trades(monkeypatch, row, real):
+    monkeypatch.setattr(main, "_COMMODITY_OPTION_ROWS", {"x": [0.5, 99], **({"t": row} if row else {})})
+    assert (main._commodity_option_paper_only("t") is None) is real
+
+
+def test_no_commodity_rule_passes_on_the_28_dec_results_and_a_missing_file_means_paper(monkeypatch):
+    monkeypatch.setattr(main, "_COMMODITY_OPTION_ROWS", {})
+    assert main._commodity_option_paper_only(None)
+    assert len(main._COMMODITY_OPTION_ROWS) > 900
+    assert not [t for t in main._COMMODITY_OPTION_ROWS if main._commodity_option_paper_only(t) is None]
+    monkeypatch.setattr(main, "_COMMODITY_OPTION_ROWS", {})
+    monkeypatch.setattr(main, "COMMODITY_OPTION_PFNET_FILE", "/nonexistent.json")
+    assert "unreadable" in main._commodity_option_paper_only("t")

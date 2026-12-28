@@ -57,7 +57,7 @@ def build():
                     evidence=(f"{ref}; raw docs/backtest_data/{fn}: PFnet {r['pfnet']}, gross {r.get('pf_gross')}, win {r.get('win_pct')}%, "
                               f"n={r['n']}, avg_hold {r.get('avg_hold_bars')} bars, ex-top5 {r.get('pfnet_ex_top5')}; "
                               f"exits {json.dumps(r.get('exit_reasons'), separators=(',', ':'))}"),
-                    notes=(note + (" PFnet>1.00 at 4h: main.py port/replay + user review owed before wiring (B-1668)."
+                    notes=("WRONG, use __v2 (B-2188): with a full book this run took the trades that stopped out first. " if tag.startswith("pfovl__") and "_k" in tag else "") + (note + (" PFnet>1.00 at 4h: main.py port/replay + user review owed before wiring (B-1668)."
                                    if pf > 1.0 else " Fails PFnet>1.00 after 0.8% cost; not wired."))))
             except Exception:
                 continue

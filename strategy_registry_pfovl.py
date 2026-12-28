@@ -33,5 +33,5 @@ def build():
                                universe="NSE full universe + ETFs (2348 with data of 2688)", run_ref=_RUN),
             source="scripts/portfolio_overlay_research.py",
             evidence=f"{_RUN}: PFnet {r['pfnet']}, gross {r['pf_gross']}, win {r['win_pct']}%, n={r['n']}, avg_hold {r['avg_hold_bars']} bars, {json.dumps(extra, separators=(',', ':'))}; exits {json.dumps(r['exit_reasons'], separators=(',', ':'))}",
-            notes="Overlay cell from an overlapping-signal harness; calendar-slice (year/month/passtrade) filters are data-mined. Strict non-overlap FIFO + IS/OOS owed before any wiring (B-819). Research-only: real-money gate stays closed. Viability derived from PFnet vs PFNET_LIVE_FLOOR."))
+            notes=("WRONG, use __v2 (B-2188): with a full book this run took the trades that stopped out first. " if "_k" in tag else "") + "Overlay cell from an overlapping-signal harness; calendar-slice (year/month/passtrade) filters are data-mined. Strict non-overlap FIFO + IS/OOS owed before any wiring (B-819). Research-only: real-money gate stays closed. Viability derived from PFnet vs PFNET_LIVE_FLOOR."))
     return out

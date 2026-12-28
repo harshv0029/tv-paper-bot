@@ -179,8 +179,8 @@ def _botrule(entry, rr, k):
         import swing_min_rr_research as SM
         key = (entry, id(df))
         if key not in _SIG:
-            z = np.zeros(len(df), bool)
-            _SIG[key] = (df, SM.signal_bars(df, entry, "long", bot), SM.signal_bars(df, entry, "short", bot) if entry == "minervini_vcp" else z)
+            # no short twin in main.py for order_block / volume_profile: signal_bars runs the buy function on the mirrored candles
+            _SIG[key] = (df, SM.signal_bars(df, entry, "long", bot), SM.signal_bars(df, entry, "short", bot))
         _df, lo, sh = _SIG[key]
         if rr:
             h, l, c = (df[x] for x in ("High", "Low", "Close"))
@@ -227,7 +227,7 @@ def rules(tf):
     if tf == "1h":
         for z in (1.0, 2.0):
             yield "chan_kalman", "band", {"ve": "10d0e4", "z": z}, 40, _kalman(1e-3, z)
-    if tf == "1d":
+    if tf in ("1d", "1h"):  # 1h: the swingminrr research had cells above 1 there too (B-1534)
         for entry in ("minervini_vcp", "order_block", "volume_profile"):
             for rr, k in ((0, 0), (3, 3), (4, 3), (3, 1.5), (4, 1.5)):
                 yield f"{entry}_port", "gate" if rr else "base", {"rr": rr, "rk": k}, 30, _botrule(entry, rr, k)

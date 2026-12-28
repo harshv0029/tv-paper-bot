@@ -78,8 +78,12 @@ def test_chains_use_60s_ttl_and_one_opener(monkeypatch):
             raise RuntimeError("chain down")
         return _chain(u) if u != "SENSEX" else []
     monkeypatch.setattr(main, "_fno_chain_fetch", fetch)
+    warmed, given = [], []
+    monkeypatch.setattr(main, "_fno_chains_warm", lambda keys, op, ttl: warmed.append((len(keys), ttl)) or given.append(op))
     out = main._fno_tape_chains()
-    assert len(openers) == 1 and all(t == main.FNO_TAPE_CHAIN_S for _, t in calls)
+    assert warmed == [(len(main._FNO_INDEX_UNDERLYINGS), main.FNO_TAPE_CHAIN_S)]
+    assert openers == [] and given[0]() is given[0]() and len(openers) == 1  # B-2067: one session, only when asked for
+    assert all(t == main.FNO_TAPE_CHAIN_S for _, t in calls)
     assert len(calls) == len(main._FNO_INDEX_UNDERLYINGS)
     assert "FINNIFTY" not in out and "SENSEX" not in out and out["NIFTY"][1] == 25500
     assert "FINNIFTY" in main._FNO_TAPE_STATE["last_error"]

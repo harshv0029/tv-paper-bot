@@ -42,12 +42,15 @@ def merge_marked(path, json_out=None, max_open=10):
         trades = L.ledger_trades_from_collect(streams, paths, key)
         dates = sorted({t["entry_date"] for t in trades} | {t["exit_date"] for t in trades}
                        | {d for t in trades for d in t["marks"]})
-        res = L.simulate_marked_ledger(trades, dates, max_open=max_open)
+        res = L.simulate_marked_ledger(trades, dates, max_open=max_open, cost=P.COST, cap_notional=True)
+        plain = {n: L.simulate_marked_ledger(trades, dates, max_open=max_open, cost=P.COST, cap_notional=True, worst_first_on_full=w, margin_exit=m)
+                 for n, w, m in (("neither_rule", False, False), ("margin_only", False, True), ("worst_first_only", True, False))}
         by_reason = {}
         for c in res["closes"]:
             by_reason[c[3]] = by_reason.get(c[3], 0) + 1
         base, direction, am = key.split("|")
         rows.append({"key": key, "base": base, "dir": direction, "atr_mult": am, "stats": P.stats(streams[key]),
+                     "without": {n: {k: x[k] for k in ("final_equity", "max_dd_pct", "n_closed")} for n, x in plain.items()},
                      "ledger": {"final_equity": res["final_equity"], "max_dd_pct": res["max_dd_pct"],
                                 "n_closed": res["n_closed"], "n_refused": res["n_refused"],
                                 "closes_by_reason": dict(sorted(by_reason.items()))}})

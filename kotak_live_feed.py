@@ -31,6 +31,7 @@ import contextlib
 import time
 
 import kotak_neo
+import kotak_scrip_lowmem
 
 # In-memory tick store - deliberately not persisted. This is live display
 # data, stale the instant the process restarts, and nothing downstream
@@ -429,7 +430,8 @@ def _resolve_mcx_tokens(client, watchlist_symbols: list) -> dict:
     if not wanted:
         return {}
     try:
-        all_mcx = client.search_scrip(exchange_segment="mcx_fo", symbol="")
+        with kotak_scrip_lowmem.only_columns("pSymbolName", "pInstType", "lExpiryDate", "pSymbol", "pTrdSymbol"):  # B-2068
+            all_mcx = client.search_scrip(exchange_segment="mcx_fo", symbol="")
     except Exception:
         return {}
     if not isinstance(all_mcx, list):
@@ -512,7 +514,8 @@ def resolve_tokens(client, watchlist_symbols: list) -> dict:
 
     if nse_names:
         try:
-            all_nse_cm = client.search_scrip(exchange_segment="nse_cm", symbol="")
+            with kotak_scrip_lowmem.only_columns("pSymbolName", "pSymbol"):  # B-2068
+                all_nse_cm = client.search_scrip(exchange_segment="nse_cm", symbol="")
             if isinstance(all_nse_cm, list):
                 by_name = {}
                 for row in all_nse_cm:

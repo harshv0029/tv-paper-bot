@@ -14,6 +14,7 @@ in backtesting"): switched from sr.leaderboard(top_n=5) (includes
 non-viable rows, capped at 5) to sr.viable_leaderboard() (every strategy
 clearing PFnet >= PFNET_LIVE_FLOOR, unbounded). Updated below."""
 import strategy_registry as sr
+import strategy_registry_b2168 as b2168
 import main
 from contextlib import closing
 
@@ -42,6 +43,10 @@ def _no_saved_viable_stack():
     main._VIABLE_OVERRIDES_CACHE.clear()
 
 
+# stored-data results (B-2186): research rows only, no real entry hangs on them
+_B2168_ROWS = {x.name for x in sr.REGISTRY if x.source in set(b2168.SOURCES.values())}
+
+
 def test_returns_one_key_per_trade_category():
     result = main.strategy_leaderboard()
     assert set(result.keys()) == {c.value for c in sr.TradeCategory}
@@ -66,8 +71,11 @@ def test_empty_categories_are_empty_lists_not_fabricated_rows():
     result = main.strategy_leaderboard()
     # futures/options have no registered strategies as of 2026-09-29 (no
     # F&O order-placement path exists) - never padded with fake entries.
-    # futures gained MCX proxy sweep rows 2026-10-10 (B-343); options still empty.
-    assert result["options"] == []
+    # futures gained MCX proxy sweep rows 2026-10-10 (B-343); options was empty until B-2194.
+    # options gained the sold-option research rows 2026-12-24 (B-2194): figures only, no entry function.
+    sold = {x.name for x in sr.REGISTRY if x.name.startswith("sold_opt__") and x.entry_fn is None}
+    assert result["options"] == sr.viable_leaderboard(sr.TradeCategory.OPTIONS)
+    assert all(r["name"] in sold for r in result["options"])
     assert result["futures"] == sr.viable_leaderboard(sr.TradeCategory.FUTURES)
 
 
@@ -77,7 +85,7 @@ def test_short_sell_has_no_viable_strategy_today_and_shows_none():
     # viable-only leaderboard must show an empty list, never pad it with
     # non-viable rows just to have something to display.
     result = main.strategy_leaderboard()
-    assert all((lambda n: ('__short__4h__' in n and n.startswith(('consol__tri_desc__', 'reversal__island_', 'pfovl__'))) or n.startswith('sector_rotation__') or ((n.endswith('__v1') or '_fl1515__v2' in n) and '__short__' in n) or '_tfs__short__' in n or ('_seg' in n and n.endswith('__v3')))(r["name"]) for r in result["short_sell"])  # 2026-11-15 B-850: ge11 IS/OOS/bull/bear SEGMENT rows (research harness; pooled shorts all fail)  # 2026-11-15 B-1600  # 2026-10-10 B-336  # 2026-11-21 B-1598/B-1668: tri_desc 4h main.py-replay shorts, research-only, wiring awaits user review
+    assert all((lambda n: ('__short__4h__' in n and n.startswith(('consol__tri_desc__', 'reversal__island_', 'pfovl__'))) or n.startswith('sector_rotation__') or ((n.endswith('__v1') or '_fl1515__v2' in n) and '__short__' in n) or '_tfs__short__' in n or ('_seg' in n and n.endswith('__v3')) or n in _B2168_ROWS)(r["name"]) for r in result["short_sell"])  # 2026-11-15 B-850: ge11 IS/OOS/bull/bear SEGMENT rows (research harness; pooled shorts all fail)  # 2026-11-15 B-1600  # 2026-10-10 B-336  # 2026-11-21 B-1598/B-1668: tri_desc 4h main.py-replay shorts, research-only, wiring awaits user review
 
 
 def test_every_row_returned_anywhere_is_actually_viable():

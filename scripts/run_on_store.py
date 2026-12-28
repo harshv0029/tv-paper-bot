@@ -132,7 +132,9 @@ def yf_download(tickers, period="5y", interval="1d", auto_adjust=True, **kw):
         got[s] = df
     if not got:
         return pd.DataFrame(columns=list(COLS))
-    return pd.concat(got, axis=1).sort_index() if many else got[tickers]
+    out = pd.concat(got, axis=1).sort_index() if many else got[tickers]
+    out.index.name = "Date" if interval in ("1d", "1wk") else "Datetime"  # the names yfinance gives
+    return out
 
 
 def run(script, argv):
@@ -145,7 +147,7 @@ def run(script, argv):
     path = script if os.path.exists(script) else os.path.join(ROOT, "scripts", script)
     only = None
     argv = list(argv)
-    if "--only" in argv:
+    if "--only" in argv and "variant_specs" in open(path, encoding="utf-8").read():  # else the script has its own --only
         k = argv.index("--only")
         only = re.compile(argv[k + 1])
         del argv[k:k + 2]

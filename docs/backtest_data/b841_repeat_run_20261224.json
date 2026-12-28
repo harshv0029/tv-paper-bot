@@ -1,0 +1,9 @@
+{
+ "row": "B-841",
+ "command": "scripts/run_on_store.py run douglas_trade_mgmt_research.py --family entry --only limit --interval 1d --shard 0 --nshards 8",
+ "date": "2026-12-24",
+ "sha256": [
+  "03fc1c5d2a3db5d8077d42d77249634870aea37a6707a85f0ce61ef887c55ab8",
+  "03fc1c5d2a3db5d8077d42d77249634870aea37a6707a85f0ce61ef887c55ab8"
+ ]
+}

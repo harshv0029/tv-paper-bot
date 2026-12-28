@@ -4397,6 +4397,11 @@ IST_OFFSET_MIN = 330  # UTC+5:30
 # B-1291: NSE trading holidays (docs/MARKET_HOLIDAYS.md). Used ONLY to skip NEW-entry scans; never
 # gates protection/SL sync/reconcile/exit paths. Special sessions on otherwise-closed days are below.
 NSE_HOLIDAYS_2026 = frozenset({"2026-10-20", "2026-11-10", "2026-11-24", "2026-12-25"})
+# B-2216: the 10 weekday closes of 2027, NSE circulars NSE/CMTR/78111 and NSE/FAOP/78112 (22-Dec-2026). Fri 29-Oct has a Muhurat
+# session, timings not out yet: add it to NSE_SPECIAL_SESSIONS when NSE names them (live ticks open it anyway).
+NSE_HOLIDAYS_2027 = frozenset({"2027-01-26", "2027-03-10", "2027-03-22", "2027-03-26", "2027-04-14", "2027-04-15",
+                               "2027-04-19", "2027-05-17", "2027-06-16", "2027-10-29"})
+NSE_HOLIDAYS = NSE_HOLIDAYS_2026 | NSE_HOLIDAYS_2027
 # B-1511 (2026-11-07, user: full trading in Muhurat): NSE special sessions, IST date -> (open_min, close_min).
 # Diwali Muhurat Sun 2026-11-08, continuous trading 14:20-15:30 IST (CAS stocks 15:15), NSE circular 19-Oct-2026.
 # NSE cash + F&O only; MCX symbols are never opened by this table.
@@ -4409,7 +4414,7 @@ NSE_SPECIAL_SESSIONS = {"2026-11-08": (14 * 60 + 20, 15 * 60 + 30)}
 # only when BOTH say so (disagreement = open); for a year only one source covers, that source decides. Live ticks
 # (_tick_open_override) still win over either. Fetch failure = static calendar. Re-fetchable cache, mirrored to one
 # Upstash key in market hours only (a few KB a month).
-NSE_STATIC_HOLIDAY_YEARS = frozenset({"2026"})
+NSE_STATIC_HOLIDAY_YEARS = frozenset({"2026", "2027"})
 EXCHANGE_CAL_FEED_KEY = "exchange_calendar_feed"
 EXCHANGE_CAL_REFRESH_SESSION_S = 30 * 60
 EXCHANGE_CAL_REFRESH_IDLE_S = 12 * 3600
@@ -4452,10 +4457,10 @@ def nse_holiday(day) -> bool:
         feed = _exchange_cal_feed
         in_feed = year in feed["years"]
         if in_static and in_feed:
-            return day in NSE_HOLIDAYS_2026 and day in feed["nse"]
+            return day in NSE_HOLIDAYS and day in feed["nse"]
         if in_feed:
             return day in feed["nse"]
-        return day in NSE_HOLIDAYS_2026
+        return day in NSE_HOLIDAYS
     except Exception:  # noqa: BLE001
         return False
 
@@ -4471,10 +4476,18 @@ def _us_dst_on(d) -> bool:
     return start <= dd < end
 
 
+# B-2216: MCX trades the morning only on 1-Jan-2027 and shuts at 17:00 IST (circular MCX/TRD/719/2026, read through brokers'
+# calendars, not in the circular itself). Without this a same-day MCX option buy would wait for 23:10 and stay open over the weekend.
+MCX_EVENING_CLOSED = frozenset({"2027-01-01"})
+MCX_MORNING_CLOSE_MIN = 17 * 60
+
+
 def mcx_close_min(d=None) -> int:
-    """B-2020: MCX evening close in IST minutes: 23:55 while US daylight time is on, else 23:30."""
+    """B-2020: MCX close in IST minutes: 23:55 while US daylight time is on, else 23:30; 17:00 on a morning-only day (B-2216)."""
     try:
         d = d or (dt.datetime.utcnow() + dt.timedelta(minutes=IST_OFFSET_MIN))
+        if d.strftime("%Y-%m-%d") in MCX_EVENING_CLOSED:
+            return MCX_MORNING_CLOSE_MIN
         return 23 * 60 + 55 if _us_dst_on(d) else 23 * 60 + 30
     except Exception:  # noqa: BLE001
         return 23 * 60 + 30
@@ -22885,6 +22898,30 @@ def _band_watch_loop(sleep=time.sleep, rounds=None):
         sleep(max(1.0, BAND_WATCH_EVERY_S - (time.time() - t0)))
 
 
+# B-2227 (user 2026-12-28 "Only if pfnet >1 / Else paper only"): a commodity option rule buys with real money only when its own PFnet as
+# an option bought and sold the same day is above 1 on 30 trades or more, on top of every other gate. Not listed or file unreadable =
+# paper only. 28-Dec: 0 of the 64 rules with 30 trades pass (best 0.54). Every real commodity option buy passes through the function
+# below; the exit and stop of an open leg do not.
+COMMODITY_OPTION_PFNET_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "commodity_option_pfnet.json")
+COMMODITY_OPTION_MIN_TRADES = 30
+_COMMODITY_OPTION_UNDERLYINGS = frozenset(u.upper() for y, u in _REAL_OPTION_UNDERLYING.items() if y.endswith("=F"))
+_COMMODITY_OPTION_ROWS: dict = {}
+
+
+def _commodity_option_paper_only(strategy_tag: str | None) -> str | None:
+    """None = its same-day option PFnet allows real money; else the reason in words."""
+    if not _COMMODITY_OPTION_ROWS:
+        try:
+            with open(COMMODITY_OPTION_PFNET_FILE) as f:
+                _COMMODITY_OPTION_ROWS.update(json.load(f)["rows"])
+        except Exception as e:  # noqa: BLE001
+            return f"same-day option results unreadable ({type(e).__name__})"
+    pf, n = _COMMODITY_OPTION_ROWS.get(strategy_tag or "") or (None, 0)
+    if pf is None or n < COMMODITY_OPTION_MIN_TRADES:
+        return f"same-day option test has {n} trades, needs {COMMODITY_OPTION_MIN_TRADES}"
+    return None if pf > 1.0 else f"same-day option PFnet {pf} is not above 1"
+
+
 @_remark_real_mirror(None, 3)  # B-2200
 def _maybe_place_real_fo_option_entry(conn, symbol: str, spot: float, strategy_tag: str | None, right: str = "call",
                                       tag_col: str | None = None, pick: str | None = None, lots_fn=None,
@@ -22914,6 +22951,10 @@ def _maybe_place_real_fo_option_entry(conn, symbol: str, spot: float, strategy_t
     if fo_underlying is None:
         return
     leg_key = f"{fo_underlying}:{right.upper()}"
+    _paper_why = _commodity_option_paper_only(strategy_tag) if fo_underlying.upper() in _COMMODITY_OPTION_UNDERLYINGS else None
+    if _paper_why:
+        _log_real_fo_attempt(conn, leg_key, "B", "skipped_commodity_paper_only", detail=f"B-2227 {_paper_why}; strategy_tag={strategy_tag}; paper trade goes on")
+        return
     if not _is_strategy_viable_for_real_money(strategy_tag):
         _log_real_fo_attempt(conn, leg_key, "B", "skipped_strategy_not_viable", detail=f"strategy_tag={strategy_tag}")
         _log_signal_shadow(conn, strategy_tag, symbol, 'long', False, 'option entry: strategy below PFnet floor', hard_gate=True)
@@ -30500,8 +30541,8 @@ _UPSTASH_OFF_HOURS_SLOWDOWN = 6  # B-1806 (user 2026-12-01 "switch off when not 
 # scheduler slower and its non-critical Upstash writers far slower. Protection, SL, reconcile and exit code paths are
 # never skipped (they still run on each slower tick, and the 5-min backcheck thread keeps its own schedule).
 MCX_FULL_HOLIDAYS_2026 = frozenset({"2026-12-25"})  # MCX closed both sessions (other NSE holidays: MCX evening runs)
-# B-2115: Republic Day and Good Friday, shut in both sessions every year so far. The other fixed closes of 2027 fall on weekends. Check
-# against MCX's own 2027 circular when it is out. The 1-Jan evening close is left out: a day wrongly called shut would skip its stop pass.
+# B-2115: Republic Day and Good Friday, shut in both sessions every year so far. The other fixed closes of 2027 fall on weekends.
+# B-2216: same two days in MCX/TRD/719/2026. 1-Jan is morning only (MCX_EVENING_CLOSED). On the other NSE holidays MCX opens at 17:00.
 MCX_FULL_HOLIDAYS = MCX_FULL_HOLIDAYS_2026 | {"2027-01-26", "2027-03-26"}
 _CATEGORY_SESSIONS = {  # IST minutes [open, close)
     "nse": (9 * 60 + 15, 15 * 60 + 30),
@@ -31386,7 +31427,7 @@ def get_exchange_calendar():
     """B-2020: what the merged exchange calendar sees (no account data). source: nse / upstash / none (= static)."""
     feed = _exchange_cal_feed
     today = ist_now()
-    nxt = [d for d in sorted(set(feed["nse"]) | set(NSE_HOLIDAYS_2026)) if d >= today.strftime("%Y-%m-%d")][:6]
+    nxt = [d for d in sorted(set(feed["nse"]) | set(NSE_HOLIDAYS)) if d >= today.strftime("%Y-%m-%d")][:6]
     return {
         "source": feed["source"],
         "fetched_ist": (dt.datetime.utcfromtimestamp(feed["fetched_ts"]) + dt.timedelta(minutes=IST_OFFSET_MIN)
@@ -31394,7 +31435,7 @@ def get_exchange_calendar():
         "feed_years": sorted(feed["years"]),
         "feed_count": len(feed["nse"]),
         "last_error": _exchange_cal_state["last_error"],
-        "upcoming": [{"day": d, "holiday": nse_holiday(d), "feed": d in feed["nse"], "static": d in NSE_HOLIDAYS_2026}
+        "upcoming": [{"day": d, "holiday": nse_holiday(d), "feed": d in feed["nse"], "static": d in NSE_HOLIDAYS}
                      for d in nxt],
         "today_nse_holiday": nse_holiday(today),
         "mcx_close_ist_today": "%02d:%02d" % divmod(mcx_close_min(today), 60),
@@ -44762,11 +44803,16 @@ def _matrix_refresh_bg() -> None:
         _matrix_refreshing.clear()
 
 
+_matrix_build_lock = threading.Lock()  # B-2217: the page's two calls arrive together; one builds, the other waits for it
+
+
 def _matrix_base() -> dict:
     age = time.time() - _MATRIX_CACHE[0]
     if _MATRIX_CACHE[1] is None or (os.environ.get("PYTEST_CURRENT_TEST") and age > 30):
-        _MATRIX_CACHE[1] = _strategy_symbol_matrix_compute()
-        _MATRIX_CACHE[0] = time.time()
+        with _matrix_build_lock:
+            if _MATRIX_CACHE[1] is None or os.environ.get("PYTEST_CURRENT_TEST"):
+                _MATRIX_CACHE[1] = _strategy_symbol_matrix_compute()
+                _MATRIX_CACHE[0] = time.time()
         age = 0.0
     cur = _MATRIX_CACHE[1]
     if age > _MATRIX_FRESH_SEC and not _matrix_refreshing.is_set() and not os.environ.get("PYTEST_CURRENT_TEST"):
@@ -44824,6 +44870,9 @@ def _matrix_outcomes():
 
 
 def _strategy_symbol_matrix_compute():
+    """One row per strategy and category, plus "cell": (tag, symbol) -> that pair's counts. B-2217: this used to hold one
+    19-column row for every scanned strategy x symbol pair (400,000 and more by the close, several hundred MB, kept for
+    good and sent to the browser, which only read the category names). A pair is now looked up when a page shows it."""
     now = time.time()
     today = ist_now().strftime("%Y-%m-%d")
     act = _strategy_scan_activity_compute(True)["strategies"]
@@ -44837,9 +44886,10 @@ def _strategy_symbol_matrix_compute():
                 syms_by_tag.setdefault(t, set()).add(sym)
     for (t, sym) in list(entries):
         syms_by_tag.setdefault(t, set()).add(sym)
-    pair_day_ok = _pair_scan_day == today
 
     def pair_metrics(tag, sym):
+        now, today = time.time(), ist_now().strftime("%Y-%m-%d")
+        day_ok, pair_day_ok = _symbol_strategy_scans_day == today, _pair_scan_day == today
         rec = _pair_scan_stats.get((tag, sym)) if pair_day_ok else None
         if rec:
             ts = list(rec[1])
@@ -44863,27 +44913,31 @@ def _strategy_symbol_matrix_compute():
     def pct(d):
         return round(100.0 * d["wins"] / d["closed"], 1) if d["closed"] else None
 
-    by_strategy, by_symbol = [], []
+    def cell(tag, sym):
+        if (tag, sym) not in entries and not (_symbol_strategy_scans_day == ist_now().strftime("%Y-%m-%d")
+                                              and tag in (_symbol_strategy_scans.get(sym) or ())):
+            return None
+        m = pair_metrics(tag, sym)
+        return {**m, "pct_profitable": pct(m)}
+
+    by_strategy, seen = [], set()
     for r in strat_rows:
         tag = r["strategy_tag"]
         wired = bool(r.get("scan_wired"))
         syms = sorted(syms_by_tag.get(tag, ()))
-        per = {s: pair_metrics(tag, s) for s in syms}
+        seen.update(syms)
+        sums = agg([pair_metrics(tag, s) for s in syms])
         for cat in (r.get("categories") or ["unknown"]):
-            tot = agg(list(per.values()))
+            tot = dict(sums)
             if wired:  # wired tags: the per-tag counter is authoritative for scans (covers scans not attributed to a symbol)
                 tot["scans_today"] = max(tot["scans_today"], r.get("scans_today") or 0)
                 tot["scans_30s"] = max(tot["scans_30s"], r.get("scans_last_30s") or 0)
             base = {"category": cat, "strategy": tag, "registry_name": r.get("registry_name"), "pfnet": r.get("pfnet"),
                     "wired": wired}
             by_strategy.append({**base, "symbols": syms, "n_symbols": len(syms), **tot, "pct_profitable": pct(tot)})
-            for s in syms:
-                by_symbol.append({**base, "symbol": s, **per[s], "pct_profitable": pct(per[s])})
     for i, row in enumerate(by_strategy, 1):
         row["sr"] = i
-    for i, row in enumerate(by_symbol, 1):
-        row["sr"] = i
-    return {"by_strategy": by_strategy, "by_symbol": by_symbol, "as_of_epoch": now, "day": today,
+    return {"by_strategy": by_strategy, "symbols_seen": sorted(seen), "cell": cell, "as_of_epoch": now, "day": today,
             "notes": ["Scan windows (today/1h/30s) are in-memory and reset on restart; a symbol seen only in the persisted tag set counts as 1 scan.",
                       "Symbols = symbols this strategy has been scanned on today or has traded (no static per-strategy universe exists).",
                       "Triggers = entries (no separate trigger log exists); % profitable = paper-trade closes in profit / closes (long, avg-cost); MCX real entries have no close data."]}
@@ -44920,37 +44974,36 @@ def _pfnet_doc_and_backtest(registry_name):
 
 def _strategy_symbol_cross(q="", cat="", wired=None, offset=0, limit=200, order="symbol"):
     """Full M x N cross (every symbol x every PFnet>=floor strategy row), paged server-side.
-    Reuses the by_strategy rows for N and the by_symbol rows for the measured cells; cells with no data show zeros."""
+    Reuses the by_strategy rows for N; the counts of a shown cell are looked up; cells with no data show zeros."""
     base = _matrix_base()
-    strat = base["by_strategy"]
-    measured = {(r["strategy"], r["category"], r["symbol"]): r for r in base["by_symbol"]}
-    syms = _matrix_symbol_universe(extra={r["symbol"] for r in base["by_symbol"]})
+    strat, cell = base["by_strategy"], base["cell"]
+    n_strat = len(strat)
+    strat = [st for st in strat if (not cat or st["category"] == cat) and (wired is None or bool(st["wired"]) == bool(wired))]
+    syms = _matrix_symbol_universe(extra=base["symbols_seen"])
     q = (q or "").strip().lower()
     zero = {"scans_today": 0, "scans_1h": 0, "scans_30s": 0, "triggers_total": 0, "entries_total": 0,
             "triggers_today": 0, "entries_today": 0, "closed": 0, "wins": 0, "pct_profitable": None}
-    rows, n = [], 0
-    sr = 0
-    _pf_cache = {}
-    pairs = ((sym, st) for sym in syms for st in strat) if order != "strategy" else ((sym, st) for st in strat for sym in syms)
-    for sym, st in pairs:
-        if True:
-            if cat and st["category"] != cat:
-                continue
-            if wired is not None and bool(st["wired"]) != bool(wired):
-                continue
-            if q and q not in (sym + " " + st["strategy"] + " " + st["category"]).lower():
-                continue
-            if n >= offset and len(rows) < limit:
-                m = measured.get((st["strategy"], st["category"], sym), zero)
-                _pf = _pf_cache.get(st.get("registry_name"))
-                if _pf is None:
-                    _pf = _pf_cache[st.get("registry_name")] = _pfnet_doc_and_backtest(st.get("registry_name"))
-                rows.append({"sr": n + 1, "symbol": sym, "category": st["category"], "strategy": st["strategy"],
-                             "registry_name": st.get("registry_name"), "pfnet": st.get("pfnet"), "wired": st["wired"],
-                             "pfnet_doc": _pf[0], "pfnet_backtest": _pf[1],
-                             **{k: m[k] for k in zero}})
-            n += 1
-    return {"total": n, "n_symbols": len(syms), "n_strategies": len(strat), "offset": offset,
+    rows, _pf_cache = [], {}
+    if q:
+        hit = lambda sym, st: q in (sym + " " + st["strategy"] + " " + st["category"]).lower()  # noqa: E731
+        pairs = [(sym, st) for sym in syms for st in strat if hit(sym, st)] if order != "strategy" else \
+                [(sym, st) for st in strat for sym in syms if hit(sym, st)]
+        n, page = len(pairs), pairs[offset:offset + limit]
+    else:  # no text filter: the page is found by its position, without walking every pair
+        n = len(syms) * len(strat)
+        inner = len(strat) if order != "strategy" else len(syms)
+        page = [(syms[i // inner], strat[i % inner]) if order != "strategy" else (syms[i % inner], strat[i // inner])
+                for i in range(offset, min(n, offset + limit))]
+    for i, (sym, st) in enumerate(page, offset + 1):
+        m = cell(st["strategy"], sym) or zero
+        _pf = _pf_cache.get(st.get("registry_name"))
+        if _pf is None:
+            _pf = _pf_cache[st.get("registry_name")] = _pfnet_doc_and_backtest(st.get("registry_name"))
+        rows.append({"sr": i, "symbol": sym, "category": st["category"], "strategy": st["strategy"],
+                     "registry_name": st.get("registry_name"), "pfnet": st.get("pfnet"), "wired": st["wired"],
+                     "pfnet_doc": _pf[0], "pfnet_backtest": _pf[1],
+                     **{k: m[k] for k in zero}})
+    return {"total": n, "n_symbols": len(syms), "n_strategies": n_strat, "offset": offset,
             "limit": limit, "rows": rows, "day": base["day"], "as_of_epoch": base["as_of_epoch"]}
 
 
@@ -44963,12 +45016,14 @@ def strategy_symbol_cross(q: str = "", cat: str = "", wired: int = -1, offset: i
 
 @app.get("/strategy-symbol-matrix")
 def strategy_symbol_matrix():
-    """Read-only data for /trade-view2 (by_strategy) and /trade-view3 (by_symbol). Cached ~30s; no account data."""
+    """Read-only strategy rows for the category list and notes of /trade-view2 and /trade-view3; the table itself comes
+    from /strategy-symbol-cross (B-2217: no row per pair and no symbol lists here any more). No account data."""
     base = _matrix_base()
-    if os.environ.get("PYTEST_CURRENT_TEST"):
-        return base
-    if _MATRIX_JSON[0] is not base:  # B-1911: serialise once per compute, not per request (1 MB dict)
-        _MATRIX_JSON[0], _MATRIX_JSON[1] = base, json.dumps(base, default=str).encode("utf-8")
+    if _MATRIX_JSON[0] is not base:  # B-1911: serialise once per compute, not per request
+        out = {k: v for k, v in base.items() if k not in ("cell", "symbols_seen", "by_strategy")}
+        if "by_strategy" in base:
+            out["by_strategy"] = [{k: v for k, v in r.items() if k != "symbols"} for r in base["by_strategy"]]
+        _MATRIX_JSON[0], _MATRIX_JSON[1] = base, json.dumps(out, default=str).encode("utf-8")
     return Response(content=_MATRIX_JSON[1], media_type="application/json")
 
 
@@ -49658,6 +49713,23 @@ _REMARK_ENGINE_STOPS = ("paper_table_not_restored", "all_trading_switch_off", "d
                         "deferred_other_scan_running", "data_fetch_failed")
 
 
+def _remark_below_floor_rows() -> frozenset:
+    """Replay rows of the wired strategies that are below PFNET_LIVE_FLOOR, same rule as _mcx_replay_clears_floor. B-2231: one pass
+    over the registry for all of them; one search per strategy (10,000 x 139,000 rows) held the server for about 10 minutes."""
+    tags = _remarks_wired_tags()
+    if _REMARK_BELOW.get("tags") is not tags:
+        import strategy_registry as _sr
+        want, first = {_mcx_replay_row_name(t) for t in tags}, {}
+        for x in _sr.REGISTRY:
+            if x.name in want:
+                first.setdefault(x.name, x)
+        _REMARK_BELOW.update(tags=tags, rows=frozenset(n for n, x in first.items() if x.metrics is not None and x.metrics.pfnet < _sr.PFNET_LIVE_FLOOR))
+    return _REMARK_BELOW["rows"]
+
+
+_REMARK_BELOW: dict = {}
+
+
 def _remark_not_scanned_why(tag: str, engine: str, day: str, engine_rows: list, now=None) -> tuple:
     """(reason, detail) for a wired strategy no engine reported that day."""
     now = now or ist_now()
@@ -49673,7 +49745,7 @@ def _remark_not_scanned_why(tag: str, engine: str, day: str, engine_rows: list, 
         return "not_scanned_exit_only", "exit only: not in docs/pattern_live_cells.json"
     if tag in _REMARK_EXIT_ONLY:
         return "not_scanned_exit_only", f"exit only: new entries use {_REMARK_EXIT_ONLY[tag]}"
-    if not _mcx_replay_clears_floor(tag):
+    if _mcx_replay_row_name(tag) in _remark_below_floor_rows():
         return "not_scanned_replay_below_floor", "its replay with the bot's own code is below PFnet 1, so it is not scanned (B-1270)"
     stops = [r for r in engine_rows if r["reason"] in _REMARK_ENGINE_STOPS]
     if stops:
@@ -50141,7 +50213,7 @@ def _fo_segment_open(seg: str, now=None) -> bool:
         return False
     m = now.hour * 60 + now.minute
     if seg == "mcx_fo":
-        return 9 * 60 <= m < 23 * 60 + 25
+        return 9 * 60 <= m < min(23 * 60 + 25, mcx_close_min(now) - 5)  # B-2216: 16:55 on a morning-only MCX day
     return 9 * 60 + 15 <= m < 15 * 60 + 30
 
 
@@ -52223,7 +52295,9 @@ def _nifty50_cm_tokens(feed_map=None, search=None) -> dict:
             if search is None:
                 import kotak_neo
                 search = kotak_neo.search_scrip
-            rows = search(exchange_segment="nse_cm", symbol="")
+            import kotak_scrip_lowmem
+            with kotak_scrip_lowmem.only_columns("pSymbolName", "pTrdSymbol", "pSymbol"):  # B-2068
+                rows = search(exchange_segment="nse_cm", symbol="")
             want = set(missing)
             for r in rows if isinstance(rows, list) else []:
                 name = str(r.get("pSymbolName") or "").strip().upper()
@@ -52374,7 +52448,7 @@ def _fno_kotak_chain(underlying: str, expiry: str = None) -> tuple:
         seg = (_FNO_KOTAK_CONTRACTS.get(underlying) or {}).get("segment") or "nse_fo"
         quotes = _fno_quotes_with_future(underlying, [r[3] for r in legs + wings], seg)
         now_b = time.time()
-        for k in [k for k, v in _FNO_BOOK.items() if now_b - v[0] > 300]:  # a few hundred legs at most
+        for k in [k for k, v in list(_FNO_BOOK.items()) if now_b - v[0] > 300]:  # a few hundred legs at most
             _FNO_BOOK.pop(k, None)
         label = want.strftime("%d-%b-%Y")
         out, far = [], []
@@ -52409,6 +52483,52 @@ def _fno_kotak_chain(underlying: str, expiry: str = None) -> tuple:
         return [], f"Kotak {type(e).__name__}: {str(e)[:140]}"
 
 
+# ---- B-2067 (2026-12-28): the network part of the View 6 pass. Render gets 403 from NSE, so Kotak serves every chain, yet
+# each snapshot still opened NSE's option pages twice (up to 12 s per page when it hangs) for a session nobody used, and
+# asked Kotak for one index after the other. Now that NSE session is opened only when a chain really needs NSE, and the
+# chains of one round are fetched side by side. Same calls, same rows, same caches.
+FNO_CHAIN_WORKERS = 3
+
+
+def _nse_opener_lazy():
+    """One NSE session for a round of chains, opened by the first chain that needs it: call the result to get it."""
+    lock, box = threading.Lock(), []
+
+    def get():
+        with lock:
+            if not box:
+                box.append(_nse_opener())
+            return box[0]
+    return get
+
+
+def _fno_chains_warm(keys, opener=None, ttl=None) -> None:
+    """Fill _FNO_CHAIN_CACHE for [(index, expiry or None)] side by side. The caller then reads each one through
+    _fno_chain_fetch as before (from the cache). Never raises."""
+    now = time.time()
+    keys = [k for k in dict.fromkeys(keys) if now - (_FNO_CHAIN_CACHE.get((k[0], k[1] or "")) or {}).get("ts", 0.0)
+            >= (ttl or (FNO_QUOTE_CACHE_S if k[1] else FNO_CHAIN_CACHE_S))]
+    if len(keys) < 2:
+        return
+    pool = _prefetch_pool(FNO_CHAIN_WORKERS, "fno-chain")
+    for f in [pool.submit(_fno_chain_fetch, u, exp, opener, ttl) for u, exp in keys]:
+        try:
+            f.result()
+        except Exception as e:  # noqa: BLE001 - the caller's own fetch reports it
+            print(f"[FNO_CHAIN] side-by-side fetch failed (non-fatal): {str(e)[:120]}")
+
+
+def _fno_held_quotes_warm(conn, day: str) -> None:
+    """The chain of every held paper contract's own expiry, before the variant loop asks for them one by one."""
+    try:
+        rows = conn.execute("SELECT DISTINCT underlying, contract FROM fno_momo_paper_trades WHERE status = 'open' AND day = ?",
+                            (day,)).fetchall()
+        parts = [(r[0], str(r[1] or "").split()) for r in rows]
+        _fno_chains_warm(sorted({(u, p[-1]) for u, p in parts if len(p) >= 4}))
+    except Exception as e:  # noqa: BLE001
+        print(f"[FNO_CHAIN] held quotes warm-up failed (non-fatal): {str(e)[:120]}")
+
+
 def _fno_chain_fetch(underlying, expiry=None, opener=None, ttl=None) -> list:
     """Nearest-expiry (or the given expiry) option chain rows for one index, cached FNO_CHAIN_CACHE_S (or ttl,
     B-1688 tape: 60 s). [] on failure.
@@ -52438,7 +52558,7 @@ def _fno_chain_fetch(underlying, expiry=None, opener=None, ttl=None) -> list:
                                  "error": None if rows else f"{kerr} | {err or 'no rows'}"[:300]}
         return rows
     errs.append(kerr or "Kotak: no rows")
-    state = {"op": opener or _nse_opener(), "fresh": opener is None}
+    state = {"op": (opener() if callable(opener) else opener) or _nse_opener(), "fresh": opener is None}  # B-2067
 
     def _get(step, path, cap=4_000_000):
         for attempt in range(2):
@@ -52791,7 +52911,9 @@ def _fno_tape_chains() -> dict:
     try:
         cold = any(time.time() - (_FNO_CHAIN_CACHE.get((u, "")) or {}).get("ts", 0.0) >= FNO_TAPE_CHAIN_S
                    for u in _FNO_INDEX_UNDERLYINGS if u != "SENSEX")
-        opener = _nse_opener() if cold else None
+        opener = _nse_opener_lazy() if cold else None  # B-2067: opened only when Kotak does not answer
+        if cold:
+            _fno_chains_warm([(u, None) for u in _FNO_INDEX_UNDERLYINGS], opener, FNO_TAPE_CHAIN_S)
     except Exception as e:  # noqa: BLE001
         opener = None
         _FNO_TAPE_STATE["last_error"] = f"opener: {str(e)[:120]}"
@@ -53201,6 +53323,9 @@ def _fno_atmc_note(chains: dict, now_ts: float) -> None:
         _FNO_TAPE_STATE["last_error"] = f"atmc note: {str(e)[:120]}"
 
 
+_FNO_SNAP_STEPS: dict = {}  # B-2067: seconds per part of the last fresh snapshot, on the /scan-sla row
+
+
 def _fno_by_index_snapshot() -> dict:
     """B-1675: index_calls + index_puts (top 50 each) grouped per index (up to 50 rows each) plus each index's day
     change. B-1678: an index with fewer than FNO_VIEW6_MIN_ROWS rows is filled from its own option chain.
@@ -53209,18 +53334,27 @@ def _fno_by_index_snapshot() -> dict:
     now = time.time()
     if c["data"] is not None and now - c["ts"] < 60:
         return dict(c["data"], cached=True)
+    _FNO_SNAP_STEPS.clear()
+    _sc = [now]
+
+    def _snap_lap(name):
+        t = time.time()
+        _FNO_SNAP_STEPS["snap:" + name], _sc[0] = t - _sc[0], t
+    _day_changes = _prefetch_pool(1, "fno-nse").submit(_fno_index_day_changes)  # B-2067: both NSE reads side by side
     raw = _fno_most_active_fetch(["index_calls", "index_puts"], 50)
     rows = (raw.get("lists", {}).get("index_calls") or []) + (raw.get("lists", {}).get("index_puts") or [])
     groups = _fno_group_by_index(rows, 50)
     sources = {u: "most_active" for u in _FNO_INDEX_UNDERLYINGS}
     try:
-        index_pct = dict(_fno_index_day_changes() or {})  # B-1712: first, so the Kotak chain centres on the spot
+        index_pct = dict(_day_changes.result() or {})  # B-1712: first, so the Kotak chain centres on the spot
     except Exception:  # noqa: BLE001
         index_pct = {}
+    _snap_lap("nse")
     short = [u for u in _FNO_INDEX_UNDERLYINGS if len(groups.get(u) or []) < FNO_VIEW6_MIN_ROWS]
     if short:
         cold = [u for u in short if time.time() - (_FNO_CHAIN_CACHE.get((u, "")) or {}).get("ts", 0.0) >= FNO_CHAIN_CACHE_S]
-        opener = _nse_opener() if cold else None  # one cookie handshake for every index that needs a chain fetch
+        opener = _nse_opener_lazy() if cold else None  # B-2067: one cookie handshake, only when a chain needs NSE
+        _fno_chains_warm([(u, None) for u in short], opener)
         for u in short:
             chain = _fno_chain_fetch(u, None, opener)
             cerr = (_FNO_CHAIN_CACHE.get((u, "")) or {}).get("error")
@@ -53230,6 +53364,7 @@ def _fno_by_index_snapshot() -> dict:
                 merged = _fno_group_by_index((groups.get(u) or []) + chain, 50).get(u) or []
                 groups[u] = merged
                 sources[u] = "kotak" if any(r.get("source") == "kotak" for r in chain) else "option_chain"
+    _snap_lap("chains")
     for u in _FNO_INDEX_UNDERLYINGS + ("INDIAVIX",):  # B-1869/B-1870: NSE unreachable -> Kotak index quote (60 s cache)
         if index_pct.get(u) is None and u in _FNO_KOTAK_SPOT_TOKENS:
             try:
@@ -53246,6 +53381,7 @@ def _fno_by_index_snapshot() -> dict:
         if u not in index_detail and sc.get("last") and sc.get("open"):
             index_detail[u] = {"last": sc["last"], "open": sc["open"]}
     index_detail = _fno_detail_with_kotak_breadth(index_detail, raw.setdefault("errors", {}))  # B-1871
+    _snap_lap("index_quotes")
     _fno_idx_hist_note(index_detail, now)  # B-1715
     data = {"groups": groups, "sources": sources, "index_pct": index_pct,
             "index_detail": index_detail,
@@ -53256,7 +53392,9 @@ def _fno_by_index_snapshot() -> dict:
     if data["ok"]:
         c.update(ts=now, data=data)
         _fno_hist_record(groups, now)
+        _snap_lap("history")
         _fno_tape_record(groups, data["index_pct"], index_detail=data["index_detail"])  # B-1687/B-1688, never raises
+        _snap_lap("tape")
     return dict(data, cached=False)
 
 
@@ -54213,7 +54351,32 @@ def _fno_years_to_expiry(expiry_label, now) -> float:
     return max(secs, 1800.0) / (365.0 * 86400.0) if secs > -60 else 0.0
 
 
+# B-2067: 145 variants each solved the implied volatility and Greeks of the same 250 legs in every entry scan. Inside one
+# pass the first answer for a leg is kept (at most FNO_METRICS_MEMO_S) and handed to the other variants as a copy.
+FNO_METRICS_MEMO_S = 30.0
+_FNO_METRICS_TLS = threading.local()
+
+
+@contextlib.contextmanager
+def _fno_metrics_memo():
+    _FNO_METRICS_TLS.memo = {}
+    try:
+        yield
+    finally:
+        _FNO_METRICS_TLS.memo = None
+
+
 def _fno_option_metrics(row: dict, now) -> dict:
+    memo = getattr(_FNO_METRICS_TLS, "memo", None)
+    if memo is None:
+        return _fno_option_metrics_solve(row, now)
+    hit = memo.get(id(row))  # the row itself is kept in the entry, so its id cannot be reused within the pass
+    if hit is None or not 0 <= (now - hit[0]).total_seconds() <= FNO_METRICS_MEMO_S:
+        hit = memo[id(row)] = (now, _fno_option_metrics_solve(row, now), row)
+    return dict(hit[1])
+
+
+def _fno_option_metrics_solve(row: dict, now) -> dict:
     """B-1681: OI build-up label + implied vol + Greeks for one contract row (View 6 columns and the entry gate)."""
     ot = _fno_momo_opt_type(row.get("optionType")) or next(
         (t for t in str(row.get("contract") or "").split() if t in ("CE", "PE")), "")
@@ -55540,6 +55703,8 @@ def _fno_momo_tick_hook() -> None:
             _steps[name] = time.time() - _t
             _t = time.time()
         _lap("snapshot")
+        if not snap.get("cached"):
+            _steps.update({k: v for k, v in list(_FNO_SNAP_STEPS.items()) if v >= 0.5})
         with closing(get_db()) as conn:
             _lap("db_open")
             _fno_momo_eod_sweep(conn, include_late=False)  # B-1686: retired / previous-day rows; the step owns 15:15
@@ -55547,7 +55712,9 @@ def _fno_momo_tick_hook() -> None:
             _fno_v6_real_sweep(conn)  # B-1799: real View 6 legs out before the 15:15 order cancel
             _lap("v6_real_sweep")
             _gate_s: dict = {}  # B-2057: seconds per gate inside momo_variants (rides on the /scan-sla row)
-            with _fno_paper_push_batch():  # B-2067: one Upstash push per pass, not one per paper trade
+            _fno_held_quotes_warm(conn, ist_now().strftime("%Y-%m-%d"))  # B-2067
+            _lap("held_quotes")
+            with _fno_paper_push_batch(), _fno_metrics_memo():  # B-2067: one Upstash push per pass, not one per paper trade
                 for v in FNO_MOMO_VARIANTS:  # B-1686: one active strategy
                     _tv = time.time()
                     try:

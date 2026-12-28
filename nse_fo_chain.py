@@ -45,9 +45,11 @@ an actual live bug - see _fo_rows) is a plain LIST too, not the
 /kotak-neo/search-scrip diagnostic wrapper.
 """
 import datetime as dt
+import sys
 import time
 
 import kotak_neo
+import kotak_scrip_lowmem
 
 # Exact Kotak pSymbolName -> its exchange_segment - confirmed live
 # 2026-09-07 for every entry here (see this module's docstring). Index
@@ -254,6 +256,16 @@ def _ist_date() -> dt.date:
     return (dt.datetime.utcnow() + dt.timedelta(hours=5, minutes=30)).date()
 
 
+# B-2068 (2026-12-28): a scrip-master row is a dict of about 70 columns (6 to 7 KB); every F&O stock's CE and PE rows stay in
+# _fo_rows_cache for the day, some hundred MB in total that no memory report showed. Only these columns are ever read.
+_FO_ROW_KEYS = ("pSymbolName", "pTrdSymbol", "pSymbol", "pInstType", "pOptionType", "pExpiryDate", "lExpiryDate",
+                "dStrikePrice;", "lLotSize", "dTickSize", "lPrecision", "pExchSeg")
+
+
+def _slim_fo_row(row: dict) -> dict:
+    return {k: (sys.intern(v) if type(v := row[k]) is str else v) for k in _FO_ROW_KEYS if k in row}
+
+
 def _fo_rows(underlying: str, option_type: str | None = None):
     key = (underlying.upper(), option_type)
     hit = _fo_rows_cache.get(key)
@@ -286,9 +298,10 @@ def _fo_rows_uncached(underlying: str, option_type: str | None = None):
     if segment is None:
         return [], f"no_segment_mapping_for:{underlying}"
     try:
-        resp = kotak_neo.search_scrip(
-            exchange_segment=segment, symbol=fo_symbol.lower(), option_type=option_type,
-        )
+        with kotak_scrip_lowmem.only_columns(*_FO_ROW_KEYS):  # B-2068
+            resp = kotak_neo.search_scrip(
+                exchange_segment=segment, symbol=fo_symbol.lower(), option_type=option_type,
+            )
     except Exception as e:
         return [], f"search_scrip_error:{e}"
     # REAL, CONFIRMED response shape (2026-09-07, found live - a genuine bug
@@ -314,7 +327,7 @@ def _fo_rows_uncached(underlying: str, option_type: str | None = None):
         return [], f"search_scrip_error_response:{err}"
     else:
         return [], f"unexpected_search_scrip_response_type:{type(resp).__name__}"
-    exact = [r for r in rows if str(r.get("pSymbolName", "")).strip().upper() == fo_symbol]
+    exact = [_slim_fo_row(r) for r in rows if str(r.get("pSymbolName", "")).strip().upper() == fo_symbol]
     if not exact:
         return [], f"no_exact_pSymbolName_match_for:{fo_symbol}"
     return exact, None

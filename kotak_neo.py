@@ -48,6 +48,10 @@ import pyotp
 os.environ.setdefault("NEO_LOG_FILE_ENABLED", "false")
 from neo_api_client import NeoAPI
 
+import kotak_scrip_lowmem
+
+kotak_scrip_lowmem.install()  # B-2068: contract searches no longer load the whole contract list
+
 REQUIRED_ENV_VARS = [
     "KOTAK_NEO_CONSUMER_KEY",
     "KOTAK_NEO_MOBILE_NUMBER",

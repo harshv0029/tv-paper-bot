@@ -112,6 +112,7 @@ def test_option_leg_skip_is_filed_under_the_strategy(engine, prefix):
 
 def test_leg_already_open_names_the_strategy_that_was_refused(monkeypatch):
     """B-2199 (b): this skip row carries no strategy in its detail; the remark takes it from the running call."""
+    monkeypatch.setattr(main, "_commodity_option_paper_only", lambda tag: None)  # B-2227: the leg check comes after the paper-only rule
     monkeypatch.setattr(main, "is_real_fo_trading_enabled", lambda: True)
     monkeypatch.setattr(main, "_is_strategy_viable_for_real_money", lambda t: True)
     sym, u = "CL=F", main._REAL_OPTION_UNDERLYING["CL=F"]
@@ -336,3 +337,16 @@ def test_no_trading_rule_reads_the_remarks():
     assert main.strategy_remarks_endpoint(day=DAY, limit=3)["shown"] == 3
     with pytest.raises(main.HTTPException):
         main.strategy_remarks_endpoint(day="x")
+
+
+def test_the_list_never_scans_the_registry_per_strategy_b2231(monkeypatch):
+    # one registry search a rule (10,000 rules x 139,000 rows) held the server for about 10 minutes
+    def boom(_):
+        raise AssertionError("registry searched per strategy")
+    monkeypatch.setattr(main, "_mcx_replay_clears_floor", boom)
+    main._remark(None, "index", "x")
+    with closing(main.get_db()) as c:
+        rows = main._strategy_remarks_all(c, DAY)
+    below = {r["tag"] for r in rows if r["reason"] == "not_scanned_replay_below_floor"}
+    monkeypatch.undo()
+    assert below and not any(main._mcx_replay_clears_floor(t) for t in sorted(below)[:20])

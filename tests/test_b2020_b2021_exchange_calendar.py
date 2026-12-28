@@ -28,27 +28,27 @@ def _payload(days):
     return {"CM": [{"tradingDate": dt.date.fromisoformat(d).strftime("%d-%b-%Y"), "description": "x"} for d in days]}
 
 
-DAYS_2027 = ["2027-01-26", "2027-03-22", "2027-04-14", "2027-08-15", "2027-10-02", "2027-12-25"]
+DAYS_2028 = ["2028-01-26", "2028-03-22", "2028-04-14", "2028-08-15", "2028-10-02", "2028-12-25"]
 
 
 # ---- B-2020: feed parse and merge ----
 def test_parse_rejects_garbled_payload():
     assert main._exchange_cal_parse(None) is None
-    assert main._exchange_cal_parse({"CM": [{"tradingDate": "26-Jan-2027"}]}) is None  # too few rows
+    assert main._exchange_cal_parse({"CM": [{"tradingDate": "26-Jan-2028"}]}) is None  # too few rows
     assert main._exchange_cal_parse({"CM": [{"tradingDate": "bad"}] * 6}) is None
-    p = main._exchange_cal_parse(_payload(DAYS_2027))
-    assert p["years"] == {"2027"} and "2027-01-26" in p["nse"]
+    p = main._exchange_cal_parse(_payload(DAYS_2028))
+    assert p["years"] == {"2028"} and "2028-01-26" in p["nse"]
 
 
 def test_static_only_until_feed_arrives():
     assert main.nse_holiday("2026-12-25")
-    assert not main.nse_holiday("2027-01-26")  # static list ends with 2026
+    assert not main.nse_holiday("2028-01-26")  # static list ends with 2027 (B-2216)
 
 
 def test_feed_covers_a_year_static_does_not():
-    main._exchange_cal_apply(main._exchange_cal_parse(_payload(DAYS_2027)), "nse")
-    assert main.nse_holiday("2027-01-26") and main.nse_holiday(dt.date(2027, 12, 25))
-    assert not main.nse_holiday("2027-01-27")
+    main._exchange_cal_apply(main._exchange_cal_parse(_payload(DAYS_2028)), "nse")
+    assert main.nse_holiday("2028-01-26") and main.nse_holiday(dt.date(2028, 12, 25))
+    assert not main.nse_holiday("2028-01-27")
     assert main.nse_holiday("2026-12-25")  # 2026 not in the feed: static decides
 
 
@@ -62,43 +62,43 @@ def test_disagreement_means_open():
 
 
 def test_calendar_helpers_read_merged_calendar():
-    main._exchange_cal_apply(main._exchange_cal_parse(_payload(DAYS_2027)), "nse")
-    assert not main._nse_calendar_trading_day(dt.date(2027, 1, 26))
-    assert not main._nse_regular_open_day(_t(2027, 1, 26, 9, 0))
-    assert not main.category_market_open("buy", _t(2027, 1, 26, 10, 0))
-    assert main.category_market_open("buy", _t(2027, 1, 27, 10, 0))
+    main._exchange_cal_apply(main._exchange_cal_parse(_payload(DAYS_2028)), "nse")
+    assert not main._nse_calendar_trading_day(dt.date(2028, 1, 26))
+    assert not main._nse_regular_open_day(_t(2028, 1, 26, 9, 0))
+    assert not main.category_market_open("buy", _t(2028, 1, 26, 10, 0))
+    assert main.category_market_open("buy", _t(2028, 1, 27, 10, 0))
 
 
 def test_refresh_success_mirrors_in_hours_only():
     sets = []
-    out = main._exchange_cal_refresh(fetch=lambda: _payload(DAYS_2027), upstash_set=lambda k, v: sets.append((k, v)),
+    out = main._exchange_cal_refresh(fetch=lambda: _payload(DAYS_2028), upstash_set=lambda k, v: sets.append((k, v)),
                                      in_hours=lambda: False)
     assert out == "nse" and main._exchange_cal_feed["source"] == "nse" and sets == []
     main._exchange_cal_feed.update(nse=frozenset(), years=frozenset())
-    main._exchange_cal_refresh(fetch=lambda: _payload(DAYS_2027), upstash_set=lambda k, v: sets.append((k, v)),
+    main._exchange_cal_refresh(fetch=lambda: _payload(DAYS_2028), upstash_set=lambda k, v: sets.append((k, v)),
                                in_hours=lambda: True)
-    assert sets and sets[0][0] == main.EXCHANGE_CAL_FEED_KEY and "2027-01-26" in json.loads(sets[0][1])["nse"]
+    assert sets and sets[0][0] == main.EXCHANGE_CAL_FEED_KEY and "2028-01-26" in json.loads(sets[0][1])["nse"]
 
 
 def test_refresh_failure_restores_mirror_then_static():
     def boom():
         raise OSError("blocked")
-    doc = json.dumps({"nse": DAYS_2027, "fetched_ts": 1.0})
+    doc = json.dumps({"nse": DAYS_2028, "fetched_ts": 1.0})
     assert main._exchange_cal_refresh(fetch=boom, upstash_get=lambda k: doc, in_hours=lambda: True) == "upstash"
-    assert main.nse_holiday("2027-01-26") and main._exchange_cal_state["last_error"]
+    assert main.nse_holiday("2028-01-26") and main._exchange_cal_state["last_error"]
     main._exchange_cal_feed.update(nse=frozenset(), years=frozenset(), fetched_ts=0.0, source="none")
     assert main._exchange_cal_refresh(fetch=boom, upstash_get=lambda k: doc, in_hours=lambda: False) == "static"
-    assert not main.nse_holiday("2027-01-26")  # off-hours: no Upstash call, static only
+    assert not main.nse_holiday("2028-01-26")  # off-hours: no Upstash call, static only
 
 
 def test_refresh_due_schedule():
-    n = _t(2027, 1, 27, 10, 0)
+    n = _t(2028, 1, 27, 10, 0)
     assert main._exchange_cal_refresh_due(n, now_ts=10_000.0)  # never fetched
     main._exchange_cal_apply({"nse": frozenset(), "years": frozenset()}, "nse", ts=10_000.0)
     main._exchange_cal_state["last_try_ts"] = 10_000.0
     assert not main._exchange_cal_refresh_due(n, now_ts=10_000.0 + 29 * 60)
     assert main._exchange_cal_refresh_due(n, now_ts=10_000.0 + 31 * 60)  # in session: every 30 min
-    night = _t(2027, 1, 27, 22, 0)
+    night = _t(2028, 1, 27, 22, 0)
     assert not main._exchange_cal_refresh_due(night, now_ts=10_000.0 + 31 * 60)  # off hours: every 12 h
 
 

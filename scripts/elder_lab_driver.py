@@ -99,5 +99,5 @@ def run(argv, families, run_symbol, extra=()):
     os.makedirs(args.out, exist_ok=True)
     json.dump({"family": args.family, "interval": args.interval, "fetched": fetched,
                "universe": len(syms), "aggs": aggs},
-              open(os.path.join(args.out, f"{args.family}_{args.shard}.json"), "w"))
+              open(os.path.join(args.out, f"{args.family}_{args.shard}.json"), "w"), default=lambda x: x.item())  # numpy counts
     return 0

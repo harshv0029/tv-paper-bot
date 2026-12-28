@@ -71,14 +71,24 @@ INTERVALS = {"1m": 60, "5m": 300}
 DEFAULTS = {"no_entries_before": "09:30", "no_entries_after": "15:00"}
 EPOCH = datetime.datetime(1970, 1, 1)
 
-NYSE_HOLIDAYS = {  # NSE trading holidays (name kept for compatibility); mirrors main.NSE_HOLIDAYS_2026. Add 2027 from nseindia.com.
+NYSE_HOLIDAYS = {  # NSE trading holidays (name kept for compatibility); mirrors main.NSE_HOLIDAYS. Add 2028 from nseindia.com.
     "2026-10-20": "Dussehra",
     "2026-11-10": "Diwali Balipratipada",
     "2026-11-24": "Guru Nanak Jayanti",
     "2026-12-25": "Christmas",
+    "2027-01-26": "Republic Day",
+    "2027-03-10": "Id-ul-Fitr",
+    "2027-03-22": "Holi",
+    "2027-03-26": "Good Friday",
+    "2027-04-14": "Ambedkar Jayanti",
+    "2027-04-15": "Ram Navami",
+    "2027-04-19": "Mahavir Jayanti",
+    "2027-05-17": "Bakri Id",
+    "2027-06-16": "Muharram",
+    "2027-10-29": "Diwali Laxmi Pujan",
 }
 NYSE_EARLY_CLOSE = {}  # NSE has no scheduled early closes (Muhurat trading is a special evening session, not modelled)
-CALENDAR_YEARS = (2026,)  # NSE 2027 holidays not loaded yet: dates in 2027 are reported as calendar-unknown
+CALENDAR_YEARS = (2026, 2027)  # dates in other years are reported as calendar-unknown
 OPEN = datetime.time(9, 15)  # NSE cash/F&O open, IST
 CLOSE = datetime.time(15, 30)  # NSE close, IST
 EARLY = datetime.time(13, 0)
