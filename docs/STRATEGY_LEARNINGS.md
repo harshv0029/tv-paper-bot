@@ -3560,3 +3560,9 @@ silver and crude prices. Entries at any time of the day, not strategy signals, s
 - 229 daily pattern rules: 159 above PFnet 1 on the full list, only 4 meet View 1.
 - Small samples inflated the result most: hourly O'Neil cells with 36 to 200 trades showed 1.25 to 2.68.
 - Profit-booking / exit takeaway: no exit variant (fixed, trailing 2% / 5%, breakeven, 1.5R / 3R target) rescued the hourly O'Neil entries on the full list, so the entry, not the exit, is what fails.
+
+## 2026-12-28: 15m Kalman rules, exit inside the unfinished candle and where the profit comes from (B-2230)
+- Same entries, Oct to Dec-2026, full NSE list, 0.8% cost: exit on closed candles 1.13 (buy z1), 1.28 (buy z2), 1.21 (short); exit also inside the candle, as live, 1.24, 1.32, 1.31.
+- Stocks trading over Rs 10 crore a day: 0.35, 0.57, 0.56 at 0.8%; 0.74, 0.94, 1.08 at the real same-day cost of about 0.17%.
+- Lesson: a full-NSE PFnet above 1 can come entirely from stocks too thin for the bot to trade. Report the liquid group next to the pooled number.
+- Profit-booking / exit takeaway: keep the live exit (sell as soon as price is back at the average); the weak part is the entry on liquid stocks, not the exit.
