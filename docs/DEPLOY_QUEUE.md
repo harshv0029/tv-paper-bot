@@ -6,6 +6,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
+| B-2223 View 4 gain: the bot reads Kotak deposits and payouts from GitHub hourly (display only). Check after deploy: View 4 net deposits Rs 57,000.00 | e3645d987 | 2026-12-28 user "Yes, commit and queue the View 4 change", for 29-Dec 08:30 IST | No |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
