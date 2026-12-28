@@ -2890,7 +2890,7 @@
    "buy_amt": 0.0,
    "sell_qty": 1.0,
    "sell_amt": 400.4,
-   "updated_at": 1798430467.8905435
+   "updated_at": 1798430773.6153214
   },
   {
    "day": "2026-12-28",
@@ -2902,8 +2902,20 @@
    "buy_amt": 9133.8,
    "sell_qty": 0.0,
    "sell_amt": 0.0,
-   "updated_at": 1798430467.8905435
+   "updated_at": 1798430773.6153214
+  },
+  {
+   "day": "2026-12-28",
+   "trdsym": "YESBANK-EQ",
+   "prod": "MIS",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 170.0,
+   "sell_amt": 3440.8,
+   "updated_at": 1798430773.6153214
   }
  ],
- "synced_at_utc": "2026-12-28T04:02:10Z"
+ "synced_at_utc": "2026-12-28T04:07:24Z"
 }
