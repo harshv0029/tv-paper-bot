@@ -181847,7 +181847,31 @@
    "prev_state": "none",
    "new_state": "resting SELL trigger Rs1480.50",
    "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+   "id": 58784,
+   "ts": 1798430522.4584727,
+   "symbol": "YESBANK.NS",
+   "kotak_trading_symbol": "YESBANK-EQ",
+   "leg": "short_entry",
+   "event": "confirmed",
+   "order_id": "261228000070282",
+   "prev_state": "no position",
+   "new_state": "short 170 @ Rs20.24",
+   "detail": "reason: paper short entry signal from strategy chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2 passed the PFnet gate"
+  },
+  {
+   "id": 58785,
+   "ts": 1798430533.5432825,
+   "symbol": "YESBANK.NS",
+   "kotak_trading_symbol": "YESBANK-EQ",
+   "leg": "short_sl",
+   "event": "placed",
+   "order_id": "261228000070775",
+   "prev_state": "none",
+   "new_state": "resting BUY trigger Rs21.41",
+   "detail": "reason: resting buy-stop placed so the open short is protected"
   }
  ],
- "synced_at_utc": "2026-12-28T03:54:46Z"
+ "synced_at_utc": "2026-12-28T04:02:46Z"
 }
