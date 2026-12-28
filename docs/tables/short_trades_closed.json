@@ -647,7 +647,19 @@
       "pnl_inr": 74.47981735229459,
       "exit_reason": "state_exit",
       "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2"
+    },
+    {
+      "id": 55,
+      "ts": 1798442278.737387,
+      "symbol": "YESBANK.NS",
+      "qty": 180.0,
+      "entry_price": 20.299999237060547,
+      "exit_price": 20.91,
+      "fx_to_inr": 1.0,
+      "pnl_inr": -109.80013732910159,
+      "exit_reason": "state_exit",
+      "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2"
     }
   ],
-  "synced_at_utc": "2026-12-24T08:42:33Z"
+  "synced_at_utc": "2026-12-28T10:34:00Z"
 }
