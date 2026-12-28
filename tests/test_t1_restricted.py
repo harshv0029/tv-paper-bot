@@ -21,7 +21,7 @@ def _fresh_db():
 def test_flag_matches_the_real_kotak_rejection_string():
     _fresh_db()
     detail = ("order 260908000597779 rejected: 16283 : RMS:Rule: Check T1 holdings including "
-               "TT/BE/Z/T/TS ,No Holdings Present  for entity account-XUAEZ across exchange "
+               "TT/BE/Z/T/TS ,No Holdings Present  for entity account-*** across exchange "
                "across segment across product ")
     with closing(main.get_db()) as conn:
         assert main._is_t1_restricted(conn, "ADVENTHTL.NS") is False

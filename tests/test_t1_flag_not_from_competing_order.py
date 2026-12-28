@@ -31,7 +31,7 @@ import main
 
 _T1_REJECTION_DETAIL = (
     "RMS:Rule: Check T1 holdings including TT/BE/Z/T/TS ,No Holdings Present  for entity "
-    "account-XUAEZ across exchange across segment across product "
+    "account-*** across exchange across segment across product "
 )
 
 

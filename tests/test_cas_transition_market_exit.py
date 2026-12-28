@@ -21,7 +21,7 @@ import main
 _CAS_REJECTION_DETAIL = "OMS: Trading session is in Transition to CAS session"
 _T1_REJECTION_DETAIL = (
     "RMS:Rule: Check T1 holdings including TT/BE/Z/T/TS ,No Holdings Present  for entity "
-    "account-XUAEZ across exchange across segment across product "
+    "account-*** across exchange across segment across product "
 )
 _TICK_SIZE_DETAIL = "16283 : Order price is not a multiple of tick size  "
 

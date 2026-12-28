@@ -37,7 +37,7 @@ _LIVE_TARGET_REJECTED = {
     "data": [{
         "nOrdNo": "260922000149358", "ordSt": "rejected",
         "rejRsn": "RMS:Rule: Check T1 holdings including TT/BE/Z/T/TS ,No Holdings Present "
-                  " for entity account-XUAEZ across exchange across segment across product ",
+                  " for entity account-*** across exchange across segment across product ",
         "rejLongDesc": "You don't have sufficient holdings for this stock. ... Selling "
                         "Trade-to-Trade stocks on the same day of purchase is not allowed.",
     }],
