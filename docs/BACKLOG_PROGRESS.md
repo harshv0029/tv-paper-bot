@@ -120,7 +120,7 @@ Total rows: 1979 | closed: 1819 | not closed: 160
 | B-1844 | P0 | SCHEDULED | FIXED (branch) Triage 2026-12-14 (VERIFY): 22d1e1db4 deployed 03-Dec 09:09 IST (run 47028897030) | verify |
 | B-2213 | P0 | OPEN | 2026-12-24 16:00 IST review, /strategy-remarks "RangeIndex has no attribute month" | owed, open:, needs |
 | B-2217 | P0 | OPEN | 2026-12-24 16:12 IST: the app went down during the daily review's page speed check | open: |
-| B-2224 | P0 | OPEN | 2026-12-28 user: "Respective option single leg entries are being done or not ?" | open:, blocked, needs |
+| B-2224 | P0 | OPEN | 2026-12-28 user: "Respective option single leg entries are being done or not ?" | blocked, needs |
 | B-2227 | P0 | OPEN | 2026-12-28 found while checking the option entry block (B-2224) | owed, needs |
 | B-1485 | P1 | UNKNOWN | 2026-11-05 | owed, pending, needs |
 | B-1722 | P1 | OPEN | 2026-11-25 14:35 IST |  |
@@ -153,7 +153,7 @@ Total rows: 1979 | closed: 1819 | not closed: 160
 | B-2210 | P1 | BUILT | User 2026-12-24 (15:09 IST): "Keep addition and storing data so that ur next investigation is more productive" | waiting |
 | B-2218 | P1 | OPEN | 2026-12-24 17:00 IST daily discovery (B-2022 grant: paper only, no ask needed) | open: |
 | B-2219 | P1 | OPEN | 2026-12-25 per-category check for B-2195 (full NSE decides) | owed, open:, needs |
-| B-2225 | P1 | OPEN | 2026-12-28 /strategy-remarks: index_swing_options error_TypeError x27 | open:, needs |
+| B-2225 | P1 | OPEN | 2026-12-28 /strategy-remarks: index_swing_options error_TypeError x27 | needs |
 | B-2228 | P1 | OPEN | 2026-12-28 user: "Make sure that on next sdk upgrade / Or any software upgrade or change / U must do all ne... | open:, needs |
 | B-311 | P2 | PARKED | User deferred 'later' | blocked, owner |
 | B-870 | P2 | DONE-ON-BRANCH | 2026-10-12 IST, 4h candle owed note (B-16/B-341/B-424..B-452): yfinance has no 4h, so 4h needs a 1h resample | owed, needs |

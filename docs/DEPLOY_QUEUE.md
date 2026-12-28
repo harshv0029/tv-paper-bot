@@ -7,6 +7,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
 | B-2223 View 4 gain: the bot reads Kotak deposits and payouts from GitHub hourly (display only). Check after deploy: View 4 net deposits Rs 57,000.00 | e3645d987 | 2026-12-28 user "Yes, commit and queue the View 4 change", for 29-Dec 08:30 IST | No |
+| B-2224 NSE option expiry dates right again on Kotak SDK 3.0.13; B-2225 hourly index option pass crash; B-2227 index-rule options PAPER ONLY. Check after deploy: /kotak-neo/search-scrip nse_fo, bse_fo and mcx_fo expiry, strike and lot right (B-2228); no `no_upcoming_expiry` / `no_expiry_fits_hold`; no index_swing_options TypeError; `skipped_index_paper_only` logged | e28d246bc (suite 6121 passed on SDK 3.0.13) | 2026-12-28 user "Yes deploy / But push tomorrow 8:30", for 29-Dec 08:30 IST | Yes: stock and NSE option entries resume; index-rule real entries stop |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
