@@ -19452,9 +19452,11 @@ def _remark_leg_tag(tag_pos):
     return deco
 
 
-def _remark_real_mirror(engine, tag_pos=None, state_table=None):
+def _remark_real_mirror(engine, tag_pos=None, state_table=None, one_a_day=False):
     """Wraps a real-entry function: counts the paper trade it was called for and says so when it came back without
-    logging any reason. The wrapped call, its result and its exceptions are unchanged."""
+    logging any reason. The wrapped call, its result and its exceptions are unchanged.
+    one_a_day (swing, swing short): the retry pass calls again for the same paper trade, so later calls of the day for the
+    same rule and stock are counted as real_entry_retried (B-2236). Other engines can open a second trade the same day."""
     def deco(fn):
         @functools.wraps(fn)
         def run(*a, **k):
@@ -19480,7 +19482,9 @@ def _remark_real_mirror(engine, tag_pos=None, state_table=None):
                         r = a[0].execute(f"SELECT strategy FROM {state_table} WHERE symbol = ?", (sym,)).fetchone()
                         tag = r[0] if r else None
                     if isinstance(sym, str):
-                        _remark(tag, engine, "paper_opened", sym)
+                        again = one_a_day and _srm.seen_today(ist_now().strftime("%Y-%m-%d"), _remark_tag(tag),
+                                                              engine or _remark_engine(_remark_tag(tag), None), "paper_opened", sym)
+                        _remark(tag, engine, "real_entry_retried" if again else "paper_opened", sym)
                         if err is not None:
                             _remark_error(tag, engine, "real entry", err, sym)
                         elif getattr(_REMARK_TLS, "logged", 0) == before:
@@ -34781,7 +34785,7 @@ def _dp_charge_verdict(strategy, qty, price) -> dict | None:
 _SWING_QTY_TLS = threading.local()
 
 
-@_remark_real_mirror(None, 5)  # B-2200
+@_remark_real_mirror(None, 5, one_a_day=True)  # B-2200, B-2236
 def _maybe_place_real_swing_entry(conn, symbol, paper_qty, paper_entry_price, paper_stop_loss, strategy):
     """Mirrors a paper swing "gap_and_go" entry as a REAL buy, ONLY when
     every gate holds. Called from _run_swing_scan right after the paper
@@ -38401,7 +38405,7 @@ def _swing_short_future(conn, symbol, paper_entry_price, paper_stop_loss, strate
     return _fod.try_future(sys.modules[__name__], conn, symbol, "S", ltp, paper_stop_loss, strategy, "swing_short") != "as_today"
 
 
-@_remark_real_mirror(None, 5)  # B-2200
+@_remark_real_mirror(None, 5, one_a_day=True)  # B-2200, B-2236
 def _maybe_place_real_swing_short_entry(conn, symbol, paper_qty, paper_entry_price, paper_stop_loss, strategy):
     """Mirrors a paper short-swing entry as a REAL sell-to-open, ONLY when every gate holds. Shares
     is_real_swing_trading_enabled (no new switch). NO TRADE WITHOUT A STOP: the BUY-stop is placed right after the

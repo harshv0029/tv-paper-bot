@@ -3465,6 +3465,11 @@ def _extend_with_sweeps():
         REGISTRY.extend(_b2186.build())
     except Exception:
         pass
+    try:
+        import strategy_registry_b2237 as _b2237  # flag breakout on the traded list, 4h / 1h / 15m / 5m (B-617, B-2237; not wired)
+        REGISTRY.extend(_b2237.build())
+    except Exception:
+        pass
 
 
 # B-2068 (live 22-Dec: peak 1,849 MB of 2,048): building these ~126,000 rows parses hundreds of result files, and the memory of

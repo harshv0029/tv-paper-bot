@@ -5,6 +5,8 @@ import sqlite3
 from contextlib import closing
 from types import SimpleNamespace
 
+import re
+
 import pytest
 
 import main
@@ -138,6 +140,29 @@ def test_view6_real_skip_is_filed_under_its_strategy(monkeypatch):
         buy(c, "K", "NIFTY", {}, v["tag"])
     assert {(r["engine"], r["reason"]) for r in _rows(tag=v["tag"])} == {
         ("view6", "skipped_real_fo_off"), ("view6", "skipped_spread_too_wide")}
+
+
+def test_b2236_retry_of_the_same_swing_paper_trade_is_not_a_new_trade():
+    @main._remark_real_mirror(None, 5, one_a_day=True)
+    def swing(conn, symbol, qty, px, sl, strategy):
+        return symbol
+    for s in ("A.NS", "A.NS", "B.NS", "A.NS"):
+        assert swing(None, s, 1, 2.0, 1.0, "gap_and_go") == s  # every call still goes through
+    got = {r["reason"]: r["count"] for r in _rows(tag="gap_and_go")}
+    assert got["paper_opened"] == 2 and got["real_entry_retried"] == 2
+
+    @main._remark_real_mirror(None, 5)
+    def other(conn, symbol, qty, px, sl, strategy):
+        return None
+    for _ in range(2):  # other engines can open a second real trade the same day
+        other(None, "C.NS", 1, 2.0, 1.0, "gap_and_go")
+    assert {r["reason"]: r["count"] for r in _rows(tag="gap_and_go")}["paper_opened"] == 4
+
+
+def test_b2236_only_the_two_swing_entries_count_one_trade_a_day():
+    src = open(main.__file__, encoding="utf-8").read()
+    marked = re.findall(r"@_remark_real_mirror\([^\n]*one_a_day=True\)[^\n]*\ndef (\w+)", src)
+    assert marked == ["_maybe_place_real_swing_entry", "_maybe_place_real_swing_short_entry"]
 
 
 def test_real_mirror_that_returns_without_a_word_is_said():

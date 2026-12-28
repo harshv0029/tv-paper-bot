@@ -100,6 +100,12 @@ def note(day: str, tag, engine: str, reason, symbol=None, detail=None, n: int = 
         STATE["last_error"] = f"note {type(e).__name__}"
 
 
+def seen_today(day: str, tag, engine, reason, symbol) -> bool:
+    """True when this remark was already noted for the symbol since the start of the process."""
+    with _LOCK:
+        return str(symbol)[:40] in _SYMBOLS.get((day, str(tag or ALL), str(engine or "other"), reason), ())
+
+
 def scans_today(tag: str, day: str) -> int:
     return _SCANS.get(tag, 0) if _SCAN_DAY[0] == day else 0
 
