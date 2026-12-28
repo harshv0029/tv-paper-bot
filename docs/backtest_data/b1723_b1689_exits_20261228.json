@@ -1,0 +1,167 @@
+{
+ "own trail": {
+  "n": 5319,
+  "win": 28.6,
+  "avg": -1.121,
+  "pfnet": 0.711,
+  "no_best_day": 0.632,
+  "first": 0.76,
+  "second": 0.699,
+  "days_up": 4,
+  "days": 19
+ },
+ "own trail or delta under 0.35": {
+  "n": 5319,
+  "win": 28.9,
+  "avg": -1.075,
+  "pfnet": 0.72,
+  "no_best_day": 0.638,
+  "first": 0.768,
+  "second": 0.708,
+  "days_up": 5,
+  "days": 19
+ },
+ "own trail or delta under 0.3": {
+  "n": 5319,
+  "win": 28.8,
+  "avg": -1.104,
+  "pfnet": 0.715,
+  "no_best_day": 0.635,
+  "first": 0.761,
+  "second": 0.703,
+  "days_up": 5,
+  "days": 19
+ },
+ "own trail or delta under 0.25": {
+  "n": 5319,
+  "win": 28.8,
+  "avg": -1.099,
+  "pfnet": 0.716,
+  "no_best_day": 0.637,
+  "first": 0.775,
+  "second": 0.701,
+  "days_up": 5,
+  "days": 19
+ },
+ "own trail or theta over 10% of the premium a day": {
+  "n": 5319,
+  "win": 31.9,
+  "avg": -1.151,
+  "pfnet": 0.655,
+  "no_best_day": 0.589,
+  "first": 0.548,
+  "second": 0.682,
+  "days_up": 5,
+  "days": 19
+ },
+ "own trail or theta over 20% of the premium a day": {
+  "n": 5319,
+  "win": 31.0,
+  "avg": -1.054,
+  "pfnet": 0.702,
+  "no_best_day": 0.611,
+  "first": 0.614,
+  "second": 0.723,
+  "days_up": 5,
+  "days": 19
+ },
+ "own trail or theta over 30% of the premium a day": {
+  "n": 5319,
+  "win": 30.4,
+  "avg": -1.07,
+  "pfnet": 0.702,
+  "no_best_day": 0.615,
+  "first": 0.631,
+  "second": 0.72,
+  "days_up": 5,
+  "days": 19
+ },
+ "own trail or theta over 50% of the premium a day": {
+  "n": 5319,
+  "win": 30.0,
+  "avg": -1.104,
+  "pfnet": 0.699,
+  "no_best_day": 0.614,
+  "first": 0.611,
+  "second": 0.721,
+  "days_up": 4,
+  "days": 19
+ },
+ "trail 10%": {
+  "n": 5319,
+  "win": 30.5,
+  "avg": -1.317,
+  "pfnet": 0.729,
+  "no_best_day": 0.623,
+  "first": 0.888,
+  "second": 0.688,
+  "days_up": 5,
+  "days": 19
+ },
+ "trail 10% or delta under 0.3": {
+  "n": 5319,
+  "win": 31.0,
+  "avg": -1.229,
+  "pfnet": 0.744,
+  "no_best_day": 0.636,
+  "first": 0.929,
+  "second": 0.697,
+  "days_up": 6,
+  "days": 19
+ },
+ "trail = 1 x normal 5-minute index move x delta": {
+  "n": 5319,
+  "win": 27.4,
+  "avg": -1.578,
+  "pfnet": 0.66,
+  "no_best_day": 0.535,
+  "first": 0.599,
+  "second": 0.677,
+  "days_up": 3,
+  "days": 19
+ },
+ "trail = 2 x normal 5-minute index move x delta": {
+  "n": 5319,
+  "win": 31.2,
+  "avg": -1.03,
+  "pfnet": 0.796,
+  "no_best_day": 0.644,
+  "first": 0.839,
+  "second": 0.786,
+  "days_up": 4,
+  "days": 19
+ },
+ "trail = 3 x normal 5-minute index move x delta": {
+  "n": 5319,
+  "win": 32.2,
+  "avg": -0.923,
+  "pfnet": 0.821,
+  "no_best_day": 0.675,
+  "first": 1.008,
+  "second": 0.778,
+  "days_up": 6,
+  "days": 19
+ },
+ "trail = 4 x normal 5-minute index move x delta": {
+  "n": 5319,
+  "win": 32.4,
+  "avg": -0.831,
+  "pfnet": 0.84,
+  "no_best_day": 0.698,
+  "first": 1.101,
+  "second": 0.779,
+  "days_up": 6,
+  "days": 19
+ },
+ "trail = 6 x normal 5-minute index move x delta": {
+  "n": 5319,
+  "win": 33.0,
+  "avg": -0.71,
+  "pfnet": 0.863,
+  "no_best_day": 0.723,
+  "first": 1.085,
+  "second": 0.81,
+  "days_up": 6,
+  "days": 19
+ }
+}
