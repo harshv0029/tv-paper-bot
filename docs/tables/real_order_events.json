@@ -181871,7 +181871,91 @@
    "prev_state": "none",
    "new_state": "resting BUY trigger Rs21.41",
    "detail": "reason: resting buy-stop placed so the open short is protected"
+  },
+  {
+   "id": 58786,
+   "ts": 1798430776.7538757,
+   "symbol": "AEGISLOG.NS",
+   "kotak_trading_symbol": "AEGISLOG-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 6 @ Rs1522.30",
+   "new_state": "cancel resting SL/target, then market SELL to be sent to Kotak",
+   "detail": "reason: intraday paper exit: exited_state_exit"
+  },
+  {
+   "id": 58787,
+   "ts": 1798430782.620754,
+   "symbol": "AEGISLOG.NS",
+   "kotak_trading_symbol": "AEGISLOG-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261228000044699",
+   "prev_state": "resting",
+   "new_state": "cancelled (position exiting)",
+   "detail": "reason: intraday paper exit: exited_state_exit"
+  },
+  {
+   "id": 58788,
+   "ts": 1798430787.3528342,
+   "symbol": "AEGISLOG.NS",
+   "kotak_trading_symbol": "AEGISLOG-EQ",
+   "leg": "exit",
+   "event": "confirmed",
+   "order_id": "261228000082071",
+   "prev_state": "long 6 @ Rs1522.30",
+   "new_state": "closed, 6 @ Rs1539.08",
+   "detail": "reason: intraday paper exit: exited_state_exit"
+  },
+  {
+   "id": 58789,
+   "ts": 1798430811.9246254,
+   "symbol": "BOSCHLTD.NS",
+   "kotak_trading_symbol": "BOSCHLTD-EQ",
+   "leg": "entry",
+   "event": "confirmed",
+   "order_id": "261228000083412",
+   "prev_state": "no position",
+   "new_state": "long 1 @ Rs2805.00",
+   "detail": "reason: paper long entry signal from strategy chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve10d0e4_z1d0__v1 passed the PFnet gate"
+  },
+  {
+   "id": 58790,
+   "ts": 1798430825.2742329,
+   "symbol": "BOSCHLTD.NS",
+   "kotak_trading_symbol": "BOSCHLTD-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261228000084110",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs2675.00",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+   "id": 58791,
+   "ts": 1798430843.7059405,
+   "symbol": "LAURUSLABS.NS",
+   "kotak_trading_symbol": "LAURUSLABS-EQ",
+   "leg": "entry",
+   "event": "confirmed",
+   "order_id": "261228000085001",
+   "prev_state": "no position",
+   "new_state": "long 4 @ Rs2829.00",
+   "detail": "reason: paper long entry signal from strategy chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve1d0e4_z2d0__v1 passed the PFnet gate"
+  },
+  {
+   "id": 58792,
+   "ts": 1798430855.1046228,
+   "symbol": "LAURUSLABS.NS",
+   "kotak_trading_symbol": "LAURUSLABS-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261228000085595",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs2778.00",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
   }
  ],
- "synced_at_utc": "2026-12-28T04:02:46Z"
+ "synced_at_utc": "2026-12-28T04:08:02Z"
 }
