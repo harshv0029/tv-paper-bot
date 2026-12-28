@@ -43,7 +43,7 @@
    "owner": "swing",
    "qty": 188,
    "sl_trigger_price": 27.72,
-   "source": "position",
+   "source": "holding",
    "stop_loss": 27.33,
    "strategy": "brk20_min_rr__main_replay__long__1h__atr3_rr4__v1",
    "symbol": "IOB.NS"
