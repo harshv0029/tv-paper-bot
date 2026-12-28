@@ -11,10 +11,12 @@ import sys
 _WORDS = r"(?:wide|level|value|values|code|codes|holder|holders|based|specific|scoped|type|types|ids?)\b"
 PAT = re.compile(r"\b(account-)(?!" + _WORDS + r")[A-Za-z0-9]{3,}\b")
 PAT2 = re.compile(r"\b[A-Z0-9]{3,12}-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b")  # Kotak GuiOrdId/stat: <account>-<uuid>
+PAT3 = re.compile(r"""(\\*["'](?:actId|accId|accountId|cliId|clientId|clientCode|ucc|usrId)\\*["']\s*:\s*\\*["'])[^"'\\]+""")  # B-2241: main._ACCOUNT_KEY_PAT
 EXT = (".json", ".md", ".txt", ".log", ".csv")
 
 
 def redact_text(s: str) -> str:
+    s = PAT3.sub(r"\1***", s)
     return PAT2.sub(r"***-\1", PAT.sub(r"\1***", s))
 
 

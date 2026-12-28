@@ -188,7 +188,14 @@ _ACCOUNT_PREFIXED_ID_RE_B = re.compile(
     rb"\b[A-Z0-9]{3,12}-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b")
 
 
+# B-2241: Kotak position and order answers also carry the bare code under a key of its own (also inside a JSON string).
+_ACCOUNT_KEYS = "actId|accId|accountId|cliId|clientId|clientCode|ucc|usrId"
+_ACCOUNT_KEY_PAT = r"""(\\*["'](?:""" + _ACCOUNT_KEYS + r""")\\*["']\s*:\s*\\*["'])[^"'\\]+"""  # JSON or a printed dict
+_ACCOUNT_KEY_RE_B = re.compile(_ACCOUNT_KEY_PAT.encode())
+
+
 def _redact_account_bytes(body: bytes) -> bytes:
+    body = _ACCOUNT_KEY_RE_B.sub(rb"\1***", body)
     return _ACCOUNT_PREFIXED_ID_RE_B.sub(rb"***-\1", _ACCOUNT_ID_RE_B.sub(rb"\1***", body))
 
 
@@ -1460,6 +1467,12 @@ def init_db():
             """
         )
         conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_idx_ip_paper ON index_intraday_paper_trades (tag, sig_bar_ts)")
+        for _col in ("opt_contract TEXT", "opt_entry_px REAL", "opt_exit_px REAL", "opt_cost_pct REAL", "opt_net_pct REAL",
+                     "opt_status TEXT"):  # B-2238: the option leg's own prices; NULL status = a trade from before it
+            try:
+                conn.execute("ALTER TABLE index_intraday_paper_trades ADD COLUMN " + _col)
+            except Exception:  # noqa: BLE001
+                pass
         # B-1933: last Telegram trade card sent per real trade (so a restart never re-sends and a change is diffed).
         conn.execute("CREATE TABLE IF NOT EXISTS telegram_cards (key TEXT PRIMARY KEY, card_json TEXT NOT NULL, "
                      "sent_ts REAL NOT NULL, closed INTEGER NOT NULL DEFAULT 0)")
@@ -19526,6 +19539,7 @@ def _log_real_attempt(conn, symbol, side, status, kotak_trading_symbol=None, qty
             conn, _day, symbol, side, status, strategy):
         # B-1533 (user 2026-11-10: "build B-1533 with first skip only"): an identical skip (same day, symbol,
         # side, status, strategy) is written once; the funnel event above still counts every repeat.
+        conn.commit()  # B-2239: the funnel event is a write; left open it locked the database for the whole Kotak pass
         return
     if leg == "exit":
         # B-1408: exit/cover rows carry their position's strategy tag, so /entry-funnel cannot tell them from entries
@@ -19553,6 +19567,8 @@ def _real_skip_already_logged(conn, day, symbol, side, status, strategy):
         return False
 
 
+_ACCOUNT_KEY_RE = re.compile(_ACCOUNT_KEY_PAT)
+_ACCOUNT_KEY_SET = frozenset(_ACCOUNT_KEYS.split("|"))
 _ACCOUNT_ID_RE = re.compile(r"\b(account-)[A-Za-z0-9]{3,}\b")
 _ACCOUNT_PREFIXED_ID_RE = re.compile(r"\b[A-Z0-9]{3,12}-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b")  # Kotak GuiOrdId/stat: <account>-<uuid>
 
@@ -19561,9 +19577,11 @@ def _redact_account_ids(obj):
     """B-1639: the repo is PUBLIC and must never hold account identifiers. Kotak RMS reject texts carry the client
     entity code ("for entity account-XXXXX ..."); mask it in every string (recursing into dicts/lists)."""
     if isinstance(obj, str):
+        obj = _ACCOUNT_KEY_RE.sub(r"\1***", obj)  # B-2241
         return _ACCOUNT_PREFIXED_ID_RE.sub(r"***-\1", _ACCOUNT_ID_RE.sub(r"\1***", obj))
     if isinstance(obj, dict):
-        return {k: _redact_account_ids(v) for k, v in obj.items()}
+        return {k: "***" if v and isinstance(v, str) and k in _ACCOUNT_KEY_SET else _redact_account_ids(v)
+                for k, v in obj.items()}
     if isinstance(obj, list):
         return [_redact_account_ids(v) for v in obj]
     return obj
@@ -25295,13 +25313,50 @@ def _idx_ip_completed(df, tf: str, now_naive):
     return df[end <= now_naive]
 
 
+def _idx_ip_opt_entry(cell: dict, now_ts: float) -> tuple:
+    """B-2238: (contract, premium) of the option this index trade stands for: the call (long) or put (short) with the most
+    contracts traded today within ATM +-10, nearest expiry, as the real leg is picked. PAPER RECORD: read from the option
+    prices View 6 already holds (never older than FNO_ATMC_CHAIN_MAX_AGE_S), so no new fetch. (None, None) when there is
+    none. Never raises."""
+    try:
+        if now_ts - (_FNO_ATMC_CACHE.get("ts") or 0.0) > FNO_ATMC_CHAIN_MAX_AGE_S:
+            return None, None
+        ot = "PE" if cell["dir"] == "short" else "CE"
+        rows = ((_FNO_ATMC_CACHE.get("chains") or {}).get(_REAL_OPTION_UNDERLYING.get(cell["symbol"])) or ([], None))[0]
+        rows = [r for r in rows or [] if r.get("optionType") == ot and r.get("contract") and _fno_num(r.get("lastPrice")) > 0]
+        best = max(rows, key=lambda r: _fno_num(r.get("numberOfContractsTraded")), default=None)
+        return (best["contract"], _fno_num(best["lastPrice"])) if best else (None, None)
+    except Exception as e:  # noqa: BLE001
+        print(f"[IDX_IP] B-2238 option entry price not read (non-fatal): {str(e)[:120]}")
+        return None, None
+
+
+def _idx_ip_opt_exit(cell: dict, row, why: str, now_ts: float) -> tuple:
+    """B-2238: (exit premium, cost %, net %, status) of the option leg when its index trade closes. A price that is not
+    there is said so, never guessed; an old trade without the record stays NULL. Never raises."""
+    try:
+        if row["opt_status"] != "open":
+            return None, None, None, row["opt_status"]
+        if why == "stale_prev_day_close":  # today's price is not the price of the day the trade ended
+            return None, None, None, "exit_price_missing"
+        rows = (_fno_ml_chains(now_ts).get(_REAL_OPTION_UNDERLYING.get(cell["symbol"])) or ([], None))[0]
+        px = next((_fno_num(r.get("lastPrice")) for r in rows or [] if r.get("contract") == row["opt_contract"]), 0.0)
+        if not px > 0:
+            return None, None, None, "exit_price_missing"
+        return px, ROUND_TRIP_COST_PCT, _fno_momo_net_pct(float(row["opt_entry_px"]), px), "priced"
+    except Exception as e:  # noqa: BLE001
+        print(f"[IDX_IP] B-2238 option exit price not read (non-fatal): {str(e)[:120]}")
+        return None, None, None, "exit_price_missing"
+
+
 def _idx_ip_close_row(conn, cell: dict, row, st: dict, exit_t: float, why: str, bar_ts: str, now_ts: float) -> None:
     d = cell["dir"]
     net = _idx_ip.net_ret(st["e"], exit_t, ROUND_TRIP_COST_PCT / 100)
     conn.execute(f"UPDATE {_IDX_IP_TABLE} SET status = 'closed', close_ts = ?, exit_bar_ts = ?, exit_px = ?, "
-                 "close_reason = ?, net_pct = ?, state_json = ?, last_bar_ts = ?, last_px = ? WHERE id = ?",
+                 "close_reason = ?, net_pct = ?, state_json = ?, last_bar_ts = ?, last_px = ?, "
+                 "opt_exit_px = ?, opt_cost_pct = ?, opt_net_pct = ?, opt_status = ? WHERE id = ?",  # B-2238
                  (now_ts, bar_ts, _idx_ip.to_real(exit_t, d), why, round(100 * net, 4), json.dumps(st), bar_ts,
-                  _idx_ip.to_real(exit_t, d), row["id"]))
+                  _idx_ip.to_real(exit_t, d), *_idx_ip_opt_exit(cell, row, why, now_ts), row["id"]))
     _IDX_IP_HEALTH["closed"] += 1
     conn.commit()  # B-2091: Kotak calls follow; never hold the write lock through them
     try:
@@ -25489,13 +25544,16 @@ def _idx_ip_step(conn, now=None, now_ts=None, frames=None) -> dict:
                 continue
             e_t = 1.0 / e_real if cell["dir"] == "short" else e_real
             st = _idx_ip.new_state(cell, e_t, a)
+            opt, opt_px = _idx_ip_opt_entry(cell, now_ts)  # B-2238
             conn.execute(
                 f"INSERT OR IGNORE INTO {_IDX_IP_TABLE} (tag, family, variant, sym, symbol, direction, tf, category, "
                 "atr_k, exit_mode, pooled_pfnet, status, sig_bar_ts, entry_bar_ts, opened_ts, entry_px, stop_px, "
-                "state_json, last_bar_ts, last_px) VALUES (?,?,?,?,?,?,?,?,?,?,?,'open',?,?,?,?,?,?,?,?)",
+                "state_json, last_bar_ts, last_px, opt_contract, opt_entry_px, opt_status) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,'open',?,?,?,?,?,?,?,?,?,?,?)",
                 (tag, cell["family"], cell["variant"], cell.get("sym"), cell["symbol"], cell["dir"], tf,
                  cell.get("category"), float(cell["atr_k"]), cell["exit"], float(cell["pooled_pfnet"]), sig_ts,
-                 str(ebar), now_ts, e_real, _idx_ip.to_real(st["stop"], cell["dir"]), json.dumps(st), sig_ts, e_real))
+                 str(ebar), now_ts, e_real, _idx_ip.to_real(st["stop"], cell["dir"]), json.dumps(st), sig_ts, e_real,
+                 opt, opt_px, "open" if opt else "entry_price_missing"))
             _IDX_IP_DECIDED[(tag, sig_ts)] = "opened"
             _IDX_IP_HEALTH["opened"] += 1
             _remark(tag, "index", "signal", cell["symbol"], f"paper opened, bar {sig_ts[11:16]}")
@@ -25593,16 +25651,22 @@ def index_intraday_paper(limit: int = 100):
     skips. No account data, no order ids."""
     with closing(get_db()) as conn:
         cols = ("id, tag, family, sym, direction, tf, category, atr_k, exit_mode, pooled_pfnet, status, sig_bar_ts, "
-                "entry_bar_ts, entry_px, stop_px, last_px, exit_bar_ts, exit_px, close_reason, net_pct")
+                "entry_bar_ts, entry_px, stop_px, last_px, exit_bar_ts, exit_px, close_reason, net_pct, opt_contract, "
+                "opt_entry_px, opt_exit_px, opt_cost_pct, opt_net_pct, COALESCE(opt_status, 'not_recorded') AS opt_status")
         opened = [dict(r) for r in conn.execute(f"SELECT {cols} FROM {_IDX_IP_TABLE} WHERE status = 'open' ORDER BY id")]
         closed = [dict(r) for r in conn.execute(
             f"SELECT {cols} FROM {_IDX_IP_TABLE} WHERE status = 'closed' ORDER BY id DESC LIMIT ?",
             (max(1, min(int(limit), 500)),))]
         agg = conn.execute(f"SELECT COUNT(*), SUM(net_pct > 0), SUM(net_pct) FROM {_IDX_IP_TABLE} "
                            "WHERE status = 'closed'").fetchone()
+        # B-2238: the result of the option the trade stands for; net_pct above is the index move less the share cost
+        oagg = {r[0]: tuple(r)[1:] for r in conn.execute(
+            f"SELECT COALESCE(opt_status, 'not_recorded'), COUNT(*), SUM(opt_net_pct > 0), SUM(opt_net_pct) FROM {_IDX_IP_TABLE} "
+            "WHERE status = 'closed' GROUP BY 1")}
         real = [{"leg": r["leg_key"], "tag": str(r["strategy_tag"])[len(IDX_IP_REAL_PREFIX):], "day": r["day"]}
                 for r in conn.execute("SELECT * FROM real_fo_positions WHERE strategy_tag LIKE ?", (IDX_IP_REAL_PREFIX + "%",))]
     n = int(agg[0] or 0)
+    on, ow, os_ = oagg.get("priced") or (0, 0, 0)
     close = _idx_close_min()
     return {"paper_only": False, "real_legs": real, "health": dict(_IDX_IP_HEALTH),
             "cells_wired": len(_idx_ip.load_cells()),
@@ -25612,6 +25676,11 @@ def index_intraday_paper(limit: int = 100):
                 "sell": f"{_idx_ip.exit_min(close) // 60:02d}:{_idx_ip.exit_min(close) % 60:02d}"},
             "summary": {"closed": n, "win_pct": round(100 * float(agg[1] or 0) / n, 1) if n else None,
                         "sum_net_pct": round(float(agg[2] or 0), 3)},
+            "option_summary": {"priced": on, "win_pct": round(100 * float(ow or 0) / on, 1) if on else None,
+                               "avg_net_pct": round(float(os_ or 0) / on, 3) if on else None,
+                               "cost_pct": ROUND_TRIP_COST_PCT,
+                               **{k: int((oagg.get(k) or (0,))[0])
+                                  for k in ("entry_price_missing", "exit_price_missing", "not_recorded")}},
             "open": opened, "closed": closed, "skips": _IDX_IP_SKIPS[-50:]}
 
 
@@ -56045,6 +56114,20 @@ def _fno_momo_eod_sweep(conn, now=None, now_ts=None, include_late=True) -> list:
     return acts
 
 
+def _fno_paper_end_locked_txn(conn, e) -> bool:
+    """B-2239: ends the open transaction a "database is locked" write leaves behind. A connection that read anything while
+    another writer held the lock keeps that old view: every later write on it fails at once, long after the lock is free
+    (28-Dec 12:59 IST, one held lock ended four View 6 paper passes). Nothing is undone or sent again: a write that could
+    not get the lock changed nothing, and commit (never rollback) keeps any row already written. True when it applied."""
+    if not (isinstance(e, sqlite3.OperationalError) and "database is locked" in str(e)):
+        return False
+    try:
+        conn.commit()
+    except Exception as e2:  # noqa: BLE001
+        print(f"[FNO_MOMO] B-2239 could not end the locked transaction: {str(e2)[:120]}")
+    return True
+
+
 def _fno_momo_tick_hook() -> None:
     """B-1676 scheduler hook (runs in a worker thread). Never raises: a failure here can never break the tick."""
     _FNO_MOMO_HEALTH["pass_started_ts"] = time.time()
@@ -56101,6 +56184,7 @@ def _fno_momo_tick_hook() -> None:
                     except Exception as e:  # noqa: BLE001
                         _FNO_MOMO_HEALTH["last_error"] = f"{v['gate']}: {str(e)[:200]}"
                         _remark_error(v["tag"], "view6", "paper pass", e)
+                        _fno_paper_end_locked_txn(conn, e)  # B-2239: the next plan starts clean; this one waits for its next normal pass
                         print(f"[FNO_MOMO] paper pass {v['gate']} failed (non-fatal): {str(e)[:200]}")
                     _fno_variant_time_note(v, time.time() - _tv, _gate_s)
             _lap("momo_variants")
@@ -56424,6 +56508,7 @@ def _fno_ml_tick(conn, snap=None, due=True) -> None:
     except Exception as e:  # noqa: BLE001
         _FNO_ML_HEALTH["last_error"] = str(e)[:200]
         _remark_error(None, "view7", "paper pass", e)
+        _fno_paper_end_locked_txn(conn, e)  # B-2239
         print(f"[FNO_ML] paper pass failed (non-fatal): {str(e)[:200]}")
     finally:
         _FNO_ML_HEALTH["pass_done_ts"] = time.time()
@@ -56741,6 +56826,7 @@ def _fno_fut_tick(conn, due: bool = True, snap=None) -> None:
     except Exception as e:  # noqa: BLE001
         _FNO_FUT_HEALTH["last_error"] = str(e)[:200]
         _remark_error(None, "view8_9", "paper pass", e)
+        _fno_paper_end_locked_txn(conn, e)  # B-2239
         print(f"[FNO_FUT] paper pass failed (non-fatal): {str(e)[:200]}")
     finally:
         _FNO_FUT_HEALTH["pass_done_ts"] = time.time()
@@ -57026,6 +57112,7 @@ def _idxopt_tick(conn) -> None:
     except Exception as e:  # noqa: BLE001
         _IDXOPT_STATE["last_error"] = str(e)[:200]
         _remark_error(None, "index_swing_options", "paper pass", e)
+        _fno_paper_end_locked_txn(conn, e)  # B-2239
         print(f"[IDXOPT] paper pass failed (non-fatal): {str(e)[:200]}")
 
 

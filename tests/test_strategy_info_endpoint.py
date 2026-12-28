@@ -16,7 +16,9 @@ def test_returns_one_entry_per_registered_strategy():
     assert set(result.keys()) == {s.name for s in sr.REGISTRY}
 
 
-def test_matches_the_real_registry_all_strategies_info():
+def test_matches_the_real_registry_all_strategies_info(monkeypatch):
+    # B-397 adds real_n / real_pfnet from closed real trades: another test in this worker may have left such rows
+    monkeypatch.setitem(main._UPDATED_PFNET_STATUS, "rows", {})
     # same data plus the Remarks-column text, which main attaches only to wired tags (B-397)
     wired = set(main._STRATEGY_TAG_TO_REGISTRY_NAME.values())
     assert main.strategy_info() == sr.all_strategies_info(conditions_for=wired)
