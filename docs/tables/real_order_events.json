@@ -182183,7 +182183,43 @@
    "prev_state": null,
    "new_state": "sl_placed",
    "detail": "reason: initial protective SL right after entry | trailing SL trigger 15.55 (peak 16.05, ltp 16.05)"
+  },
+  {
+   "id": 58812,
+   "ts": 1798446975.336861,
+   "symbol": "BOSCHLTD.NS",
+   "kotak_trading_symbol": "BOSCHLTD-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 1 @ Rs2805.00",
+   "new_state": "cancel resting SL/target, then market SELL to be sent to Kotak",
+   "detail": "reason: intraday paper exit: exited_state_exit"
+  },
+  {
+   "id": 58813,
+   "ts": 1798446979.7846014,
+   "symbol": "BOSCHLTD.NS",
+   "kotak_trading_symbol": "BOSCHLTD-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261228000084110",
+   "prev_state": "resting",
+   "new_state": "cancelled (position exiting)",
+   "detail": "reason: intraday paper exit: exited_state_exit"
+  },
+  {
+   "id": 58814,
+   "ts": 1798446985.0714686,
+   "symbol": "BOSCHLTD.NS",
+   "kotak_trading_symbol": "BOSCHLTD-EQ",
+   "leg": "exit",
+   "event": "confirmed",
+   "order_id": "261228000497028",
+   "prev_state": "long 1 @ Rs2805.00",
+   "new_state": "closed, 1 @ Rs0.00",
+   "detail": "reason: intraday paper exit: exited_state_exit | fill not yet confirmed by Kotak"
   }
  ],
- "synced_at_utc": "2026-12-28T08:36:16Z"
+ "synced_at_utc": "2026-12-28T08:36:47Z"
 }
