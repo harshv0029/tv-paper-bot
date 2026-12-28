@@ -17,6 +17,22 @@
    "symbol": "AEGISLOG.NS"
   },
   {
+   "day": "2026-12-28",
+   "entry_order_id": "261228000083412",
+   "entry_price": 2805.0,
+   "first_seen_day": "2026-12-28",
+   "is_short": 0,
+   "kotak_trading_symbol": "BOSCHLTD-EQ",
+   "opened_at": 1798430811.9145353,
+   "owner": "intraday",
+   "qty": 1,
+   "sl_trigger_price": 2675.0,
+   "source": "position",
+   "stop_loss": null,
+   "strategy": "chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve10d0e4_z1d0__v1",
+   "symbol": "BOSCHLTD.NS"
+  },
+  {
    "day": "2026-12-22",
    "entry_order_id": "261222000014047",
    "entry_price": 1644.2,
@@ -31,6 +47,22 @@
    "stop_loss": 1612.03,
    "strategy": "macddiv__hist_any__long__1h__atr3_w5__nonovl__v2",
    "symbol": "ICICIGI.NS"
+  },
+  {
+   "day": "2026-12-28",
+   "entry_order_id": "261228000085001",
+   "entry_price": 2829.0,
+   "first_seen_day": "2026-12-28",
+   "is_short": 0,
+   "kotak_trading_symbol": "LAURUSLABS-EQ",
+   "opened_at": 1798430842.541696,
+   "owner": "intraday",
+   "qty": 4,
+   "sl_trigger_price": 2778.0,
+   "source": "position",
+   "stop_loss": null,
+   "strategy": "chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve1d0e4_z2d0__v1",
+   "symbol": "LAURUSLABS.NS"
   },
   {
    "day": "2026-12-28",
