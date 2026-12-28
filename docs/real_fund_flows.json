@@ -118,6 +118,12 @@
       "type": "payout",
       "amount_inr": 43488.02,
       "detail": "Gmail payout processed 17:30 IST"
+    },
+    {
+      "date": "2026-12-28",
+      "type": "deposit",
+      "amount_inr": 48488.02,
+      "detail": "Gmail payment-successful 08:52 IST"
     }
   ]
 }
