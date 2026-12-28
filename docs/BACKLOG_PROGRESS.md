@@ -194,7 +194,7 @@ Total rows: 1973 | closed: 1790 | not closed: 183
 | B-2205 | P2 | OPEN | 2026-12-24, tracing refused entries since 1-Dec | open: |
 | B-2208 | P2 | OPEN | 2026-12-24 NATGASMINI call, bought 14:23 IST, closed on its trailing stop 14:31 IST | open: |
 | B-2216 | P2 | OPEN | 2026-12-24 /market-rule-news: NSE, BSE and MCX published the 2027 holiday lists | open: |
-| B-2223 | P2 | OPEN | 2026-12-27 user: "It should be done automatically" (Kotak deposits and payouts in the View 4 gain) | open:, needs |
+| B-2223 | P2 | OPEN | 2026-12-27 user: "It should be done automatically" (Kotak deposits and payouts in the View 4 gain) | open: |
 | B-1531 | P3 | OPEN | 2026-11-09 | needs, follow-up |
 | B-1532 | P3 | OPEN | 2026-11-09 | needs, follow-up |
 | B-1536 | P3 | OPEN | 2026-11-09 |  |

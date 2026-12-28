@@ -44205,28 +44205,71 @@ def real_positions_sl_today():
 
 
 _FUND_FLOWS_CACHE: dict = {}
+_FUND_FLOWS_GIT_BRANCH = "claude/confident-fermi-mlqbka"  # the 16:00 IST review commits new transfers here
+_FUND_FLOWS_REMOTE: dict = {"value": None, "next_ts": 0.0}
+_FUND_FLOWS_LOCK = threading.Lock()
+
+
+def _fund_flows_sum(data) -> dict:
+    """Totals of one real_fund_flows.json payload. Raises on any malformed row, so a bad copy is never half used."""
+    rows = data["flows"]
+    tot = {"deposit": 0.0, "payout": 0.0}
+    for r in rows:
+        amt = float(r["amount_inr"])
+        if not 0 < amt < float("inf"):
+            raise ValueError("bad amount_inr")
+        dt.date.fromisoformat(r["date"])
+        tot[r["type"]] += amt
+    return {"deposits_inr": round(tot["deposit"], 2), "payouts_inr": round(tot["payout"], 2),
+            "net_deposited_inr": round(tot["deposit"] - tot["payout"], 2),
+            "last_date": max((r["date"] for r in rows), default=None), "rows": len(rows)}
+
+
+def _fund_flows_fetch() -> None:
+    """B-2223: one read of the newest file from GitHub (about 3 KB). Next try in 1 h, or 10 min after a failure."""
+    wait = 600
+    try:
+        repo = os.environ.get("GITHUB_SYNC_REPO", "harshv0029/tv-paper-bot")
+        r = requests.get(f"https://raw.githubusercontent.com/{repo}/{_FUND_FLOWS_GIT_BRANCH}/docs/real_fund_flows.json",
+                         timeout=8)
+        r.raise_for_status()
+        _FUND_FLOWS_REMOTE["value"] = _fund_flows_sum(r.json())
+        wait = 3600
+    except Exception as e:  # noqa: BLE001
+        print(f"[fund-flows] B-2223: GitHub copy not read, keeping the last one: {type(e).__name__}")
+    _FUND_FLOWS_REMOTE["next_ts"] = time.time() + wait
+
+
+def _fund_flows_refresh() -> None:
+    """Start the read in the background when due, so View 4 never waits for GitHub."""
+    if os.environ.get("PYTEST_CURRENT_TEST"):
+        return
+    with _FUND_FLOWS_LOCK:
+        if time.time() < _FUND_FLOWS_REMOTE["next_ts"]:
+            return
+        _FUND_FLOWS_REMOTE["next_ts"] = time.time() + 600
+    threading.Thread(target=_fund_flows_fetch, daemon=True, name="fund-flows").start()
 
 
 def _real_fund_flows() -> dict:
     """B-1658: deposits and payouts between the bank and Kotak (docs/real_fund_flows.json, git-tracked, no account ids),
-    cached by file mtime. Kotak's API has no funds-ledger history, so the file is the record; display only."""
+    cached by file mtime. Kotak's API has no funds-ledger history, so the file is the record; display only.
+    B-2223: the newest GitHub copy wins when it is at least as complete as the deployed one, so a transfer added by the
+    16:00 IST review shows without a deploy."""
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "real_fund_flows.json")
-    empty = {"deposits_inr": 0.0, "payouts_inr": 0.0, "net_deposited_inr": 0.0, "last_date": None}
+    val = {"deposits_inr": 0.0, "payouts_inr": 0.0, "net_deposited_inr": 0.0, "last_date": None, "rows": 0}
     try:
         mt = os.path.getmtime(path)
-    except OSError:
-        return empty
-    if _FUND_FLOWS_CACHE.get("mtime") == mt:
-        return _FUND_FLOWS_CACHE["value"]
-    try:
-        rows = json.load(open(path)).get("flows") or []
-        dep = round(sum(float(r["amount_inr"]) for r in rows if r.get("type") == "deposit"), 2)
-        pay = round(sum(float(r["amount_inr"]) for r in rows if r.get("type") == "payout"), 2)
-        val = {"deposits_inr": dep, "payouts_inr": pay, "net_deposited_inr": round(dep - pay, 2),
-               "last_date": max((r.get("date") for r in rows if r.get("date")), default=None)}
-    except (OSError, ValueError, TypeError, KeyError):
-        return empty
-    _FUND_FLOWS_CACHE.update(mtime=mt, value=val)
+        if _FUND_FLOWS_CACHE.get("mtime") != mt:
+            with open(path, encoding="utf-8") as f:
+                _FUND_FLOWS_CACHE.update(value=_fund_flows_sum(json.load(f)), mtime=mt)
+        val = _FUND_FLOWS_CACHE["value"]
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        pass
+    _fund_flows_refresh()
+    new = _FUND_FLOWS_REMOTE["value"]
+    if new and new["rows"] >= val["rows"] and (new["last_date"] or "") >= (val["last_date"] or ""):
+        val = new
     return val
 
 
