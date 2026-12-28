@@ -113,7 +113,7 @@ Total rows: 1992 | closed: 1900 | not closed: 92
 | B-2129 | P2 | OPEN | 2026-12-22 from B-2109, Murphy PDF pages 207-211 (Commitments of Traders); reopens B-209, closed as "no NSE... | open:, blocked |
 | B-2151 | P2 | OPEN | Chan, Algorithmic Trading (B-2109 page-by-page read 2026-12-22) | open:, blocked |
 | B-2178 | P2 | OPEN | B-2085 follow-up, 2026-12-22 IST | open:, needs, follow-up |
-| B-2197 | P2 | OPEN | 2026-12-24 12:25 IST, fo-candles-export run 51530438653 | open: |
+| B-2197 | P2 | OPEN | 2026-12-24 12:25 IST, fo-candles-export run 51530438653 | open:, needs |
 | B-2199 | P2 | OPEN | 2026-12-24 13:20 IST, user asked how many strategies ever traded real money | owed, open:, blocked |
 | B-2216 | P2 | OPEN | 2026-12-24 /market-rule-news: NSE, BSE and MCX published the 2027 holiday lists | open: |
 | B-2223 | P2 | OPEN | 2026-12-27 user: "It should be done automatically" (Kotak deposits and payouts in the View 4 gain) | open: |
