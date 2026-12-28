@@ -3572,3 +3572,14 @@ silver and crude prices. Entries at any time of the day, not strategy signals, s
 - Flag breakout: only the daily buy is above 1 (1.23 to 1.30, 87 trades); every smaller candle and every short loses.
 - Index options sold after 15 minutes: contracts with implied volatility above 1.25x the index median lost on all 7 days; 1.1 to 1.25x gave 0.12.
 - Profit-booking / exit takeaway: for RSI 80/20 the target, breakeven and trailing exits change the daily result by less than 0.02; the plain exit (RSI above 50) is enough.
+
+## 2026-12-28: daily review, 7 real trades, -Rs 105 before charges
+- The 15-minute Kalman buys: LAURUSLABS +7, CUPID -38, BOSCHLTD -45. All three stocks closed 2.6% to 8% down on the day; the signal exits kept the losses small.
+- YESBANK short -114: the stock rose 7.7% on the day; the signal exit at 20.91 came before the stop at 21.41 and the 21.20 close.
+- Index paper trades are charged 0.8% on a same-day index move, so their win rate (0 of 139) says nothing about the option trade (B-2238).
+- Profit-booking / exit takeaway: signal exits beat holding to the close on CUPID (Rs 247) and YESBANK (Rs 49); no exit gave up more than Rs 40.
+
+## 2026-12-28 View 5 news daily learning
+- No real news trades, 532 headlines seen in 4 days. "Entry allowed" calls scored 6, 1 right (17%); too few to act on.
+- Paper news buys so far: 15 closed, 13% won, PFnet 0.06; shorts 4 closed, PFnet 0.34.
+- Profit-booking / exit takeaway: none from today; news buys still lose, no rule change from one day.
