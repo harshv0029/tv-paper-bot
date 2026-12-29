@@ -47,6 +47,10 @@
   "expiry_condor__c0d5_dte0_none__short_opt__1h__w4_tp50_sl1x__v1": 44,
   "expiry_condor__fly_dte0_none__short_opt__1h__w4_hold__v1": 45,
   "expiry_condor__c1d0_dte0_none__short_opt__1h__w4_sl1x__v1": 46,
-  "expiry_condor__c1d0_dte1_none__short_opt__1h__w4_sl1x__v1": 47
+  "expiry_condor__c1d0_dte1_none__short_opt__1h__w4_sl1x__v1": 47,
+  "fno_multileg__sstrang_weekly__neutral_short__3m__p0d2_adj3x_sl2x_expiry__v1": 48,
+  "fno_multileg__sstrang_monthly10__neutral_short__3m__p0d2_adj3x_sl2x_expiry__v1": 49,
+  "fno_multileg__sstrang_wcall_mput__neutral_short__3m__p0d2_adj3x_sl2x_expiry__v1": 50,
+  "fno_multileg__sstrang_weekly_monthly__neutral_short__3m__p0d2_adj3x_sl2x_expiry__v1": 51
  }
 }

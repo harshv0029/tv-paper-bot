@@ -56355,6 +56355,7 @@ def _fno_momo_tick_hook() -> None:
 # fetch). PAPER ONLY: there is no Kotak order call anywhere in this block or in fno_multileg.py.
 import fno_multileg as _fml
 import fno_iv_paper as _ivp  # B-2076..B-2081: IV / VIX family cells for Views 7-9, PAPER ONLY
+import fno_strangle_paper as _strg  # B-2252: sold strangles with the 3x adjustment, View 7, PAPER ONLY
 
 FNO_ML_CATEGORY = "options_multi"   # TradeCategory.OPTIONS_MULTI, "Multi leg option"
 _FNO_ML_TABLE = "fno_ml_paper_trades"
@@ -56512,7 +56513,8 @@ def _fno_ml_step(conn, now=None, now_ts=None, chains=None, pct=None) -> list:
     pct = pct or {}
     mins, day, acts = now.hour * 60 + now.minute, now.strftime("%Y-%m-%d"), []
     _fno_ml_void_overheld(conn)
-    for row in conn.execute("SELECT * FROM fno_ml_paper_trades WHERE status = 'open'").fetchall():
+    for row in conn.execute("SELECT * FROM fno_ml_paper_trades WHERE status = 'open' "
+                            "AND structure != 'sstrang'").fetchall():  # B-2252: held over days, fno_strangle_paper owns them
         acts += _fno_ml_manage(conn, row, now, now_ts, chains)
     straddle = {}
     for u, (rows, atm) in ((u, (w or ([], None))) for u, w in chains.items()):
@@ -56525,7 +56527,7 @@ def _fno_ml_step(conn, now=None, now_ts=None, chains=None, pct=None) -> list:
             _fml.hist_add(_FNO_ML_PREM_HIST.setdefault(u, []), now_ts, v)
     for var in _fml.VARIANTS:
         _remark(var["tag"], "view7", _srm.SCANNED)  # B-2200
-        if var["structure"] == "dspread" or var.get("iv") or _fno_ml_open_row(conn, var["tag"]) is not None:
+        if var["structure"] in ("dspread", "sstrang") or var.get("iv") or _fno_ml_open_row(conn, var["tag"]) is not None:
             continue
         tag = var["tag"]
         if var["structure"] == "ifly":
@@ -56620,7 +56622,8 @@ def _fno_ml_eod_sweep(conn, now=None, now_ts=None) -> list:
     now = now or ist_now()
     now_ts = time.time() if now_ts is None else now_ts
     mins, day, acts = now.hour * 60 + now.minute, now.strftime("%Y-%m-%d"), []
-    for row in conn.execute("SELECT * FROM fno_ml_paper_trades WHERE status = 'open'").fetchall():
+    for row in conn.execute("SELECT * FROM fno_ml_paper_trades WHERE status = 'open' "
+                            "AND structure != 'sstrang'").fetchall():  # B-2252: held over days, fno_strangle_paper owns them
         if row["day"] != day or mins >= _fml.FORCE_EXIT_MIN:
             var = _fml.BY_TAG.get(row["tag"]) or {"structure": row["structure"], "k": 0}
             acts.append(_fno_ml_close(conn, row, var, json.loads(row["legs"]), row["last_value"],
@@ -56644,6 +56647,7 @@ def _fno_ml_tick(conn, snap=None, due=True) -> None:
             return
         _fno_ml_step(conn, pct=(snap or {}).get("index_pct") or {})
         _ivp.view7_enter(sys.modules[__name__], conn, snap)  # B-2078 / B-2079 (never raises)
+        _strg.tick(sys.modules[__name__], conn)  # B-2252, every 3 min (never raises)
     except Exception as e:  # noqa: BLE001
         _FNO_ML_HEALTH["last_error"] = str(e)[:200]
         _remark_error(None, "view7", "paper pass", e)

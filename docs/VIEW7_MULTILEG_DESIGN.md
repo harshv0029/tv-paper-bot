@@ -59,3 +59,11 @@ trail5_hold30 / tgt12_hold30; ifly3 x all/expday/weekly).
 1. This design + backlog row (done 2026-12-01).
 2. Engine + table + mirror + endpoints + tests.
 3. Page + viability + roll names + registry/docs; full suite; commit; deploy on the user's word.
+
+## Sold strangles with the 3x adjustment (B-2252, user 2026-12-29)
+`fno_strangle_paper.py`, structure `sstrang`, four separate PAPER strategies: weekly, monthly (sold 10 sessions before expiry),
+weekly call + monthly put, weekly + monthly together. Sell a call and a put at about 0.2% of the index each, entry 15:00-15:12 IST
+on the cycle's entry day. Every 3 minutes: when one leg is worth 3x the other, book the cheap leg and sell a new one on that side at
+the expensive leg's premium; stop at a loss of 2x the premium collected; out at 15:10 IST on expiry day. Rows are held over days in
+View 7's own table, and View 7's same-day rules skip them. Prices come from Kotak's read-only quotes. The loss is NOT capped, so
+there is no path to real money. Backtest and limits: docs/STRATEGY_LEARNINGS.md, 2026-12-29.

@@ -13,6 +13,7 @@ Datasets
   1d       daily bars, full NSE universe        idx1d    daily indices, India VIX, commodity proxies
   1h 15m 5m  full universe + indices + proxies   1m       F&O stocks + indices
   fno_nse  NSE F&O EOD (index options + futures, stock futures)   fno_bse  same from BSE (SENSEX / BANKEX options)
+  sto_nse  NSE stock options EOD (B-2252): two nearest expiries, strikes within 25% of the stock's future, traded or open
 Bars: sym, ts, o, h, l, c, v (+ adj, div, split for daily). Daily ts is a plain date; intraday ts is tz-aware IST.
 `c` is Yahoo's Close: split-adjusted, NOT dividend-adjusted. `adj` is also dividend-adjusted.
 fno: date, sym, typ (IDF/IDO/STF/STO), exp, strike, cp, o, h, l, c, settle, vol, oi, doi, und, lot, fmt. `settle` is the
@@ -64,6 +65,7 @@ DATASETS = {
     "1m": _spec(_BAR, ["sym", "ts"], "month"),
     "fno_nse": _spec(_FNO, _FNO_KEY, "year"),
     "fno_bse": _spec(_FNO, _FNO_KEY, "year"),
+    "sto_nse": _spec(_FNO, _FNO_KEY, "month"),  # B-2252
 }
 INTRADAY = ("1h", "15m", "5m", "1m")
 
@@ -251,7 +253,7 @@ def load(dataset, symbol=None, start=None, end=None):
     wanted = None
     if symbol is not None:
         wanted = {symbol} if isinstance(symbol, str) else set(symbol)
-        if dataset not in ("fno_nse", "fno_bse"):
+        if dataset not in ("fno_nse", "fno_bse", "sto_nse"):
             wanted |= {s + ".NS" for s in wanted if re.fullmatch(r"[A-Z0-9&\-]+", s)}
     m = manifest(dataset)
     frames = []

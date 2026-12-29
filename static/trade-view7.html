@@ -40,7 +40,8 @@
 <body>
 <h1>View 7 · Multi-leg index options <span class="mode">paper only</span></h1>
 <div class="sub">Debit spreads triggered by View 6's signals, long straddles and strangles on a 15-minute premium
-breakout, and iron butterflies on quiet mornings. Legs are priced from View 6's ATM ±10 chain window. Every P&amp;L is net
+breakout, iron butterflies on quiet mornings, and sold strangles with the 3x adjustment, held to expiry (B-2252; their capital is
+an estimated margin, 13% of the contract value). Other legs are priced from View 6's ATM ±10 chain window. Every P&amp;L is net
 of the 0.8% cost on each leg. No real order is ever placed from this view. Design: docs/VIEW7_MULTILEG_DESIGN.md (B-1801).</div>
 <div id="health" class="sub mono"></div>
 
@@ -127,7 +128,7 @@ let VIAB = {variants: {}}, SLOTS = [], SORT = {k: "total", d: -1}, LASTP = null,
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const pc = x => x == null ? "–" : `<span class="${x > 0 ? "up" : x < 0 ? "down" : ""}">${(+x).toFixed(2)}</span>`;
 const short = n => String(n || "").replace("fno_multileg__", "");
-const legs = ls => (ls || []).map(l => `${l.side > 0 ? "B" : "S"} ${esc(l.contract)} @ ${(+l.entry).toFixed(2)}→${(+l.last).toFixed(2)}`).join("<br>");
+const legs = ls => (ls || []).map(l => `${l.side > 0 ? "B" : "S"} ${esc(l.contract)} @ ${(+l.entry).toFixed(2)}→${(+l.last).toFixed(2)}${l.out ? " (booked)" : ""}`).join("<br>");
 
 function load() {
   Promise.all([fetch("/fno-ml-paper?limit=200").then(r => r.json()), fetch("/fno-ml-viability").then(r => r.json())])

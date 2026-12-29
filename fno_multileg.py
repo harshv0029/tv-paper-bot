@@ -12,6 +12,7 @@ from __future__ import annotations
 import datetime as dt
 
 import fno_iv_families
+import fno_strangle_paper
 
 ROUND_TRIP_COST_PCT = 0.8          # same 0.8% cost model as View 6, charged on every leg's own entry premium
 # B-1840 cost gate (2026-12-02): the 0.8% is charged on every leg's premium, so a narrow debit spread paid ~22% of its
@@ -94,8 +95,8 @@ def _grid() -> tuple:
     return tuple(out)
 
 
-VARIANTS = _grid() + fno_iv_families.v7_variants()  # B-2078 / B-2079: expiry_condor (condor), trend_debit (tdebit)
-CREDIT = ("ifly", "condor")  # structures opened for a net credit
+VARIANTS = _grid() + fno_iv_families.v7_variants() + fno_strangle_paper.variants()  # B-2252 last; B-2078 / B-2079: expiry_condor (condor), trend_debit (tdebit)
+CREDIT = ("ifly", "condor", "sstrang")  # structures opened for a net credit
 BY_TAG = {v["tag"]: v for v in VARIANTS}
 
 
@@ -185,6 +186,8 @@ def mark(legs, key: str = "last") -> float:
 
 def capital_pts(var: dict, legs) -> float:
     """Most the position can lose per unit, in premium points: the net debit, or for the iron fly wing - credit."""
+    if var["structure"] == "sstrang":  # B-2252: no loss cap, so the base is an estimated 1-lot margin per unit
+        return round(fno_strangle_paper.CAPITAL_PCT * _num(legs[0].get("spot")), 4) if legs else 0.0
     m0 = mark(legs, "entry")
     if var["structure"] not in CREDIT:
         return round(m0, 4)

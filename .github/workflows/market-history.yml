@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       datasets:
-        description: "all, or space-separated: fno_nse fno_bse idx1d 1d 1h 15m 5m 1m"
+        description: "all, or space-separated: fno_nse fno_bse sto_nse idx1d 1d 1h 15m 5m 1m"
         default: "all"
 permissions:
   contents: write
@@ -37,7 +37,7 @@ jobs:
         run: |
           python3 - <<'PYEOF' >> "$GITHUB_OUTPUT"
           import json, os, sys
-          every = ["fno_nse", "fno_bse", "idx1d", "1d", "1h", "15m", "5m", "1m"]
+          every = ["fno_nse", "fno_bse", "sto_nse", "idx1d", "1d", "1h", "15m", "5m", "1m"]
           asked = os.environ.get("ASKED") or "all"
           if os.environ["EVENT"] == "push":
               asked = json.load(open("docs/market_history_request.json")).get("datasets", "all")
