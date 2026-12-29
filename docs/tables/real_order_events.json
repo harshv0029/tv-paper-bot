@@ -182651,7 +182651,31 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"macddiv__hist_any__long__1h__atr3_w5__nonovl__v2\", \"opened_at\": 1797911125.221264, \"day\": \"2026-12-22\", \"entry_price\": 1644.2, \"stop_loss\": 1612.03, \"qty\": 3}}"
+  },
+  {
+   "id": 58851,
+   "ts": 1798528914.9888606,
+   "symbol": "NAUKRI.NS",
+   "kotak_trading_symbol": "NAUKRI-EQ",
+   "leg": "entry",
+   "event": "confirmed",
+   "order_id": "261229000504337",
+   "prev_state": "no position",
+   "new_state": "long 7 @ Rs1142.60",
+   "detail": "reason: swing entry signal from strategy am_capitulation__fade__long__4h__atr1d5_exittgt3r_hold30_m4d0__v1 passed the PFnet gate"
+  },
+  {
+   "id": 58852,
+   "ts": 1798528923.7978678,
+   "symbol": "NAUKRI.NS",
+   "kotak_trading_symbol": "NAUKRI-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261229000504499",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs1108.00",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
   }
  ],
- "synced_at_utc": "2026-12-29T06:08:39Z"
+ "synced_at_utc": "2026-12-29T07:22:39Z"
 }
