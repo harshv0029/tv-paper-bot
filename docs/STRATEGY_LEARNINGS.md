@@ -3699,3 +3699,12 @@ Profit-booking / exit takeaway: no stop width, target or trail changes the answe
 - Puts sold the same way: NIFTY naked 1.52, hedged 0.84; SENSEX 1.99 / 1.59. The sample holds no 2020-size crash.
 - Stop tested INSIDE the day with the option's own high (out at 3x the premium, 5% slippage, gap at the open): NIFTY call 3 sessions before 1.31, SENSEX call on the previous expiry day 1.59, NIFTY put 2 sessions before 1.43. With the stop down to 1.5x once the option has halved at a close: 1.36 (95% 1.04-1.81, 308 trades), 1.75 (1.23-2.92, 150), 1.42 (1.13-1.90, 308). These three are built (B-2258). SENSEX puts with a stop: 0.81-1.24, not built.
 - Profit-booking / exit takeaway: the hedge caps the worst week but on NIFTY costs more than the whole edge; an early stop at 1x the premium helped more than the hedge.
+
+## 2026-12-30 IST: stock-option strangle with a real exit and a stop inside the day (B-2259)
+- 211 stocks of the 250 list, monthly expiry, 2021 to Dec-2026, 3x rule, 0.8% cost on premium, 5% slippage on a stop. Grid of 90 settings: docs/research/b2259_stock_strangle_results.txt (scripts b2259_stock_strangle_prep.py and _sim.py).
+- Best: sold 10 sessions before expiry, out 4 sessions before (ahead of the physical-delivery days), each leg about 0.2% of the share price. Stop at 2x the premium inside the day 1.68 (95% 1.37-2.06, 7,547 trades, won 81%); stop at the close 2.66; close stop plus 4x inside the day 1.94.
+- By year with the 2x inside-day stop: 1.88, 1.37, 2.07, 1.12, 2.08, 1.88 (2021 to 2026). 13 of 70 months lost. At 3% / 6% / 10% cost on premium 1.56 / 1.42 / 1.25.
+- Bigger legs (0.5%, 1%) 1.31 / 1.41 with the same stop; sold 15 sessions before mostly below 1 with it. Held to expiry with it 1.37.
+- 1.9% of trades lose more than 2.2x the premium (gaps); the worst lost 14.9x its premium, 5.9% of the share price at worst.
+- Money: planned loss of one lot about Rs 5,400 (2026 median), so the 1% rule needs about Rs 10.8 lakh cash (cheapest stock Rs 4 lakh), before margin.
+- Profit-booking / exit takeaway: leaving 4 sessions before expiry beats holding to expiry, and a stop inside the day costs about a third of the profit factor against a close-only stop, but it is the version that can rest at Kotak.
