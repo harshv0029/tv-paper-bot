@@ -3614,3 +3614,22 @@ silver and crude prices. Entries at any time of the day, not strategy signals, s
 
 - 2026-12-29 IST daily review: 2 won, 1 lost, +Rs 132 before charges. Both winners rose further after a signal or time exit (TATACONSUM Rs 114, ICICIGI Rs 60); IOB fell further after its stop. One day, no change to any exit. Profit-booking / exit takeaway: note what a time-limit exit leaves on the table each day before testing a longer hold.
 - 2026-12-29 View 5 news daily learning: 509 headlines, one real buy (INDIGO, broker upgrade, 5,314.50, close 5,300). News buys so far 15 closed, 13% won, PFnet 0.06. Profit-booking / exit takeaway: buying on a confirmed good headline has mostly bought after the move; the sale rule cannot repair a late entry.
+
+## 2026-12-29 Sold strangle with the 3x adjustment rule (B-2252, user commentary)
+Rule: sell a call and a put at equal premium. When one leg is worth 3x the OTHER leg (500 vs 150, not 3x the entry price), buy
+back the cheap leg and sell a new option on that side at the expensive leg's premium. Not given in the commentary: strikes,
+expiry, exit, stop. Tested on the store's daily NSE/BSE index option prices (2021 to Dec-2026, 6 indices), checked once a day
+at the close, 0.8% of every leg sold (3% as a stress), naked and with bought wings 2% away, SL 0/1x/2x credit, target 0/50%.
+- Fixed setting (each leg about 0.2% of the index, 3x, SL 2x credit, held to expiry), PFnet 2021-26 / 2024-26, 95% range:
+  weekly 1.38 / 1.35 (1.10-1.75, 877 trades); monthly sold 10 sessions before expiry 1.90 / 1.87 (1.23-3.01, 230);
+  weekly + monthly held together 1.48 / 1.47 (1.17-1.88, 1,107); weekly call + monthly put 1.41 / 1.58 (1.10-1.87, 586);
+  monthly call + weekly put 1.15 / 0.97 (0.87-1.52, 594: not proven).
+- Same setting with NO adjustment: weekly 1.11, monthly 1.40, weekly call + monthly put 1.12. The 3x rule adds profit in each.
+- Monthly sold 20 sessions before expiry is about break-even (0.95-1.19). Larger starting premiums are weaker for weekly at 3% cost.
+- With bought wings (loss capped) the edge is gone: 1.01 weekly, 1.04 monthly, both below 1 at 3% cost.
+- Stop at 2x credit is checked at the close only, so gaps pass it: worst single trade -3.4% of index value.
+- Data trap: from 2024 the files hold the INDEX level in an option's settlement field on expiry day. Use intrinsic value for an
+  untraded strike on expiry day; the first run was wrong until this was fixed.
+- Not testable yet: stock options (not in the daily store), commodity options (one day stored), currency options, the intraday 3x trigger.
+Profit-booking / exit takeaway: booking the cheap winning leg at 3x and re-selling at the expensive leg's premium beat holding both
+legs; it does not cap the loss, and capping it with wings costs the whole edge.
