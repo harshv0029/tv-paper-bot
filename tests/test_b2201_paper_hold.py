@@ -207,14 +207,23 @@ def test_note_is_mirrored_and_restored_after_a_wipe():
     assert H.TABLE in main._GENERIC_MIRROR_TABLES and H.TABLE not in main._GENERIC_MIRROR_GIT_TIER
 
 
-def test_daily_pass_reaches_a_held_stock(env, monkeypatch):
-    df = pd.DataFrame({"Date": pd.bdate_range("2025-01-01", periods=300).strftime("%Y-%m-%d"), "Open": 100.0, "High": 101.0, "Low": 99.0, "Close": 100.0, "Volume": 1e6})
+@pytest.mark.parametrize("candle_there", [True, False])
+def test_daily_pass_reaches_a_held_stock(env, monkeypatch, candle_there):
+    """B-2244: not while the previous session's daily candle is missing (here: 5 weekdays older)."""
+    prev = main._nc_trading_day(main.ist_now().date(), -1)
+    last = prev if candle_there else prev - pd.offsets.BDay(5)
+    df = pd.DataFrame({"Date": pd.bdate_range(end=last, periods=300).strftime("%Y-%m-%d"), "Open": 100.0, "High": 101.0, "Low": 99.0, "Close": 100.0, "Volume": 1e6})
     monkeypatch.setattr(main, "SWING_WATCHLIST", [S])
     monkeypatch.setattr(main, "_swing_prefetch_daily", lambda syms: {s: (df, None) for s in syms})
     monkeypatch.setattr(main, "_scan_only_swing_long_cells", lambda *a, **k: [("good_a", sig())] if k.get("evaluate") else [])
     for n in ("_run_sector_rotation_entries", "_run_pattern_cell_entries", "_run_short_swing_pass", "_run_short_swing_1h_pass", "_run_long_swing_1h_pass", "_maybe_sync_real_swing_stop_loss"):
         monkeypatch.setattr(main, n, lambda *a, **k: None)
+    monkeypatch.setattr(main, "gap_and_go_exit_reason", lambda *a, **k: None)
+    before = state(env)
     main._run_swing_scan_pass(env.db)
+    if not candle_there:
+        assert state(env) == before and before["real"] == []
+        return
     assert state(env)["real"][0]["strategy"] == "good_a" and state(env)["paper"][0]["strategy"] == "good_a"
 
 

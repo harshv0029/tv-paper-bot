@@ -35771,6 +35771,30 @@ def _swing_stopout_cluster(conn) -> bool:
         return False
 
 
+_SWING_STALE_DAILY: set = set()  # B-2244: symbols whose previous session's daily candle was missing in the current swing pass
+
+
+def _daily_candle_missing(df, today: str) -> bool:
+    """B-2244 (Yahoo had no candle of 28-Dec-2026 for the traded stocks the next morning): True when the last finished daily
+    candle is older than the previous regular NSE session, so a rule would read an old day as yesterday. An unreadable
+    date counts as missing: no entry on a candle whose day is not known."""
+    try:
+        prev = dt.date.fromisoformat(str(today)[:10]) - dt.timedelta(days=1)
+        while not _nse_regular_trading_day(prev):
+            prev -= dt.timedelta(days=1)
+        return dt.date.fromisoformat(_bar_day(df)) < prev
+    except Exception:  # noqa: BLE001
+        return True
+
+
+def _stale_daily_blocks(symbol, engine: str) -> bool:
+    """B-2244: True (and logged) when `symbol` may not open a new daily-candle trade in this pass. Entries only."""
+    if symbol not in _SWING_STALE_DAILY:
+        return False
+    _remark(None, engine, "skipped_daily_candle_missing", symbol, "previous session's daily candle not there yet; tried again next pass")
+    return True
+
+
 def _run_swing_scan_pass(conn):
     """Once-per-day (IST) daily-bar scan for every symbol in SWING_WATCHLIST:
     checks exits for open swing positions first, then entries for flat ones.
@@ -35835,6 +35859,7 @@ def _run_swing_scan_pass(conn):
     _prefetched = _swing_prefetch_daily(list(SWING_WATCHLIST))
 
     _SWING_LIVE_PX.clear()
+    _SWING_STALE_DAILY.clear()
     _SWING_LIVE_OHL.clear()  # B-2063: today's open/high are per pass, never carried over
     _oneil_daily_fetch_index()  # B-1463: ^NSEI once per pass for the O'Neil 1d/1w index cells (None -> fail closed)
     # B-1468: RS ranks for the oneil_rsscreen cells, from the frames this pass already fetched (none -> fail closed)
@@ -35877,6 +35902,11 @@ def _run_swing_scan_pass(conn):
             _note_swing_skipped(symbol, "under 50 completed daily bars")
             continue
         dfs[symbol] = df
+        if _daily_candle_missing(df, today):  # B-2244: exits still read this frame; new entries wait for the candle
+            _SWING_STALE_DAILY.add(symbol)
+    if _SWING_STALE_DAILY:
+        print(f"[SWING] B-2244 previous session's daily candle missing for {len(_SWING_STALE_DAILY)} of {len(dfs)} symbols: no new "
+              "daily-candle entries in them this pass")
 
     try:
         rs_pct = _compute_minervini_rs_percentiles({sym: df["Close"].to_numpy() for sym, df in dfs.items()})
@@ -35891,7 +35921,7 @@ def _run_swing_scan_pass(conn):
             _fired = _scan_only_swing_long_cells(df, rs_pct.get(symbol), count=_blocked_pre, evaluate=_blocked_pre, symbol=symbol)
         except Exception:
             _blocked_pre = False
-        if _blocked_pre and _phold.swing_daily(sys.modules[__name__], conn, symbol, df, _fired, capital, today) == "released":
+        if _blocked_pre and symbol not in _SWING_STALE_DAILY and _phold.swing_daily(sys.modules[__name__], conn, symbol, df, _fired, capital, today) == "released":
             continue  # B-2201: held on paper only; the real entry went through and owns the stock now
         if symbol in _done_syms:
             continue  # B-419: this symbol already entered/exited today; a repeat pass must not flip it again
@@ -36127,6 +36157,8 @@ def _run_swing_scan_pass(conn):
                     print(f"[REAL SWING] exit mirror failed for {symbol} (non-fatal, paper exit already recorded): {e}")
             continue  # never also check for a new entry the same day a position is/was open
 
+        if _stale_daily_blocks(symbol, "swing"):  # B-2244
+            continue
         cfg = NSE_STOCK_PARAM_OVERRIDES.get(symbol, NSE_STOCK_DEFAULT_PARAMS)
         risk_pct = cfg["risk_pct"]
         fx = 1.0  # SWING_WATCHLIST is NSE (.NS) equities only
@@ -38400,6 +38432,8 @@ def _run_short_swing_pass(conn, dfs, capital, today, done_syms):
                 continue
             if symbol in done_syms:
                 continue
+            if _stale_daily_blocks(symbol, "swing_short"):  # B-2244
+                continue
             cfg = NSE_STOCK_PARAM_OVERRIDES.get(symbol, NSE_STOCK_DEFAULT_PARAMS)
             if _short_swing_try_entry(conn, symbol, df, capital, cfg["risk_pct"], today, 1.0):
                 continue
@@ -39245,6 +39279,8 @@ def _run_sector_rotation_cell(conn, dfs: dict, capital, today: str, tag: str = S
         _record_symbol_strategy_scan(tag)
     risk_pct = NSE_STOCK_DEFAULT_PARAMS["risk_pct"]
     for sym in sector_rotation_picks(dfs, L=SECTOR_ROT_CELL_L.get(tag, SECTOR_ROT_L), N=n):
+        if _stale_daily_blocks(sym, "swing"):  # B-2244
+            continue
         _held = conn.execute("SELECT 1 FROM signal_state_swing WHERE symbol = ?", (sym,)).fetchone()
         if _held and not (_is_strategy_viable_for_real_money(tag) and _phold.may_release(sys.modules[__name__], conn, "swing", sym)):  # B-2201
             continue

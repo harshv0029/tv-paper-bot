@@ -17,8 +17,15 @@ from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
+import pytest
 
 import main
+
+
+@pytest.fixture(autouse=True)
+def _fixture_dates_are_current(monkeypatch):
+    """The candles below are dated years back; these tests are about which rule wins, the date check is in test_b2244_*."""
+    monkeypatch.setattr(main, "_daily_candle_missing", lambda df, today: False)
 
 
 def _power_play_fixture(launch_bars=25, launch_start=100.0, launch_peak=210.0,
