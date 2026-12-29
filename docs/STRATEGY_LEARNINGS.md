@@ -3633,3 +3633,17 @@ at the close, 0.8% of every leg sold (3% as a stress), naked and with bought win
 - Not testable yet: stock options (not in the daily store), commodity options (one day stored), currency options, the intraday 3x trigger.
 Profit-booking / exit takeaway: booking the cheap winning leg at 3x and re-selling at the expensive leg's premium beat holding both
 legs; it does not cap the loss, and capping it with wings costs the whole edge.
+- Capital per lot (estimate, 2026-12-29: Kotak margin of one sold leg + 2% of contract value for the second, lakh rupees): weekly NIFTY
+  1.94, SENSEX 2.31; monthly NIFTY 1.62, BANKNIFTY 1.72, FINNIFTY 1.57, MIDCPNIFTY 1.61, SENSEX 1.98; weekly + monthly NIFTY 3.56,
+  SENSEX 4.29. The planned stop (2x premium) is about 13,200-16,500 rupees a lot, so the 1% rule needs an account of 26-33 lakh.
+- Stocks: not tested, the store has no daily stock-option prices and only 11 separate days of option candles.
+
+## 2026-12-29 "Sneaky pivot" (B-2253, user commentary)
+Rule: 15-min chart, previous day's high/low plus the next swing level beyond each. Buy only at the lower two lines, sell only at the
+upper two: a strong candle into the line (the opening one), then a long-wick "sneaky" candle, enter when the next bar breaks it, stop
+beyond the wick, target the opposite line. Tested on the 250 real-money stocks and 17 indices, both directions, 5m/15m/30m (16-Jul to
+22-Dec-2026) and 1h (Jan-2024 to 22-Dec-2026), 4 stop widths x 8 exits, same-day exit.
+- The levels do add something: at the lines the 15m opening pattern has gross PF 1.42 and +0.13% a trade; the same candles away from
+  the lines are 0.99-1.02. But the average before cost is only -0.05% to +0.21% a trade against our 0.8% cost.
+- PFnet as taught (15m, opening candle) 0.24; the best of the 512 cells is 0.33. No wiring, real or paper.
+Profit-booking / exit takeaway: no stop width, target or trail changes the answer; a move this small cannot pay the share cost.
