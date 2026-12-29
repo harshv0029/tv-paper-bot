@@ -3708,3 +3708,5 @@ Profit-booking / exit takeaway: no stop width, target or trail changes the answe
 - 1.9% of trades lose more than 2.2x the premium (gaps); the worst lost 14.9x its premium, 5.9% of the share price at worst.
 - Money: planned loss of one lot about Rs 5,400 (2026 median), so the 1% rule needs about Rs 10.8 lakh cash (cheapest stock Rs 4 lakh), before margin.
 - Profit-booking / exit takeaway: leaving 4 sessions before expiry beats holding to expiry, and a stop inside the day costs about a third of the profit factor against a close-only stop, but it is the version that can rest at Kotak.
+- Shipped code (fno_stkstrangle_paper.py) replayed day by day, 2026-12-30: all stocks 1.69 (7,535 trades), the same as the research. On the 60 stocks with the most option contracts traded in the year before, which is what is built: 1.59 (95% 1.18-2.10, 3,144 trades, won 80%, worst -3.9% of the share price); by year 2022 1.43, 2023 2.03, 2024 1.02, 2025 2.03, 2026 1.90. 15 of 58 months lost; worst November 2024. All pairs of a month are sold the same day, so they lose together.
+- Fewer, busier names were weaker: top 20 1.35, top 40 1.50, top 60 1.57, all 1.67 (research runs).
