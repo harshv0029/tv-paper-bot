@@ -3659,7 +3659,7 @@ Profit-booking / exit takeaway: no stop width, target or trail changes the answe
 ## 2026-12-29 IST: news trades and news exits measured (B-2254)
 - New news trades, 0.8% cost, 16-Nov to 29-Dec: buys 15 closed PFnet 0.06, shorts 4 closed 0.34; the 40 paper variants (272 closed trades on about 28 events): every one below 1, best 0.46.
 - Real bad-news exits against the same position's stop or the 15:10 close (5-minute bars): GAIL 15-Dec -36, MAHABANK 21-Dec about +116, BHARATFORG short 8-Dec about +80 (rupees; the last two use bar prices). 2 of 3 better, about +160 together. Three cases are no proof.
-- The MAHABANK fraud news was one day old for traders by the exit, and it still fell 5.8% by the next close.
+- MAHABANK closed 5.8% below the exit price the next day.
 - Profit-booking / exit takeaway: bad news helped as an exit and failed as an entry. History needed for proof: dated headlines from before Nov-2026.
 
 ## 2026-12-29 IST: MCX natural gas calendar spread, sell near month and buy next month (B-2255, user commentary)
