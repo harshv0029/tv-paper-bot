@@ -124,6 +124,12 @@
       "type": "deposit",
       "amount_inr": 48488.02,
       "detail": "Gmail payment-successful 08:52 IST"
+    },
+    {
+      "date": "2026-12-29",
+      "type": "deposit",
+      "amount_inr": 60000.0,
+      "detail": "Gmail payment-successful 12:33 IST"
     }
   ]
 }
