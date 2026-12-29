@@ -1,0 +1,71 @@
+{
+  "rows": [
+    {
+      "tf": "15m",
+      "since": "2026-12-28",
+      "last_day": "2026-12-28",
+      "stocks": 251,
+      "missing": 0,
+      "signals": 2102,
+      "trades": 55838,
+      "seconds": 12.28,
+      "ran_ts": 1798452943.6464279
+    },
+    {
+      "tf": "1d",
+      "since": "2026-12-24",
+      "last_day": "2026-12-24",
+      "stocks": 251,
+      "missing": 0,
+      "signals": 70,
+      "trades": 27,
+      "seconds": 6.66,
+      "ran_ts": 1798452943.6516938
+    },
+    {
+      "tf": "1h",
+      "since": "2026-12-24",
+      "last_day": "2026-12-24",
+      "stocks": 251,
+      "missing": 0,
+      "signals": 4,
+      "trades": 0,
+      "seconds": 7.52,
+      "ran_ts": 1798452943.6537979
+    },
+    {
+      "tf": "1m",
+      "since": "2026-12-28",
+      "last_day": "2026-12-28",
+      "stocks": 251,
+      "missing": 0,
+      "signals": 17,
+      "trades": 17,
+      "seconds": 1.24,
+      "ran_ts": 1798452943.65472
+    },
+    {
+      "tf": "4h",
+      "since": "2026-12-24",
+      "last_day": "2026-12-24",
+      "stocks": 251,
+      "missing": 0,
+      "signals": 60,
+      "trades": 13,
+      "seconds": 6.53,
+      "ran_ts": 1798452943.6564102
+    },
+    {
+      "tf": "5m",
+      "since": "2026-12-28",
+      "last_day": "2026-12-28",
+      "stocks": 251,
+      "missing": 0,
+      "signals": 4771,
+      "trades": 116683,
+      "seconds": 23.86,
+      "ran_ts": 1798452943.664569
+    }
+  ],
+  "synced_at_utc": "2026-12-28T10:34:23Z"
+}

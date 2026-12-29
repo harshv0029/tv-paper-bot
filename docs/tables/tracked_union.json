@@ -1,36 +1,36 @@
 {
   "rows": [
     {
-      "kotak_trading_symbol": "ABCAPITAL-EQ",
-      "symbol": "ABCAPITAL.NS",
+      "kotak_trading_symbol": "INDIGO-EQ",
+      "symbol": "INDIGO.NS",
       "qty": 1,
       "is_short": 0,
       "owner": "swing",
-      "source": "holding",
-      "entry_price": 416.15,
-      "stop_loss": 348.38214547293524,
-      "sl_trigger_price": 373.25,
-      "strategy": "oneil_leaders__firsthigh__long__1w__atr3_h26_srcmain__nonovl__v2",
-      "entry_order_id": "261127000019570",
-      "opened_at": 1795751692.4360433,
-      "day": "2026-11-27",
-      "first_seen_day": "2026-11-28"
+      "source": "position",
+      "entry_price": 5314.5,
+      "stop_loss": 5154.58,
+      "sl_trigger_price": 5158.0,
+      "strategy": "news_event__confirmed__long__1d__v1",
+      "entry_order_id": "261229000624490",
+      "opened_at": 1798533034.8085518,
+      "day": "2026-12-29",
+      "first_seen_day": "2026-12-29"
     },
     {
-      "kotak_trading_symbol": "ICICIGI-EQ",
-      "symbol": "ICICIGI.NS",
-      "qty": 3,
+      "kotak_trading_symbol": "NAUKRI-EQ",
+      "symbol": "NAUKRI.NS",
+      "qty": 7,
       "is_short": 0,
       "owner": "swing",
-      "source": "holding",
-      "entry_price": 1644.2,
-      "stop_loss": 1612.03,
-      "sl_trigger_price": 1614.3,
-      "strategy": "macddiv__hist_any__long__1h__atr3_w5__nonovl__v2",
-      "entry_order_id": "261222000014047",
-      "opened_at": 1797911125.221264,
-      "day": "2026-12-22",
-      "first_seen_day": "2026-12-22"
+      "source": "position",
+      "entry_price": 1142.6,
+      "stop_loss": 1107.59,
+      "sl_trigger_price": 1108.0,
+      "strategy": "am_capitulation__fade__long__4h__atr1d5_exittgt3r_hold30_m4d0__v1",
+      "entry_order_id": "261229000504337",
+      "opened_at": 1798528914.9536986,
+      "day": "2026-12-29",
+      "first_seen_day": "2026-12-29"
     },
     {
       "kotak_trading_symbol": "ZYDUSLIFE-EQ",
@@ -49,5 +49,5 @@
       "first_seen_day": "2026-11-09"
     }
   ],
-  "synced_at_utc": "2026-12-23T09:21:06Z"
+  "synced_at_utc": "2026-12-29T10:14:14Z"
 }
