@@ -1,0 +1,5 @@
+{"day": "2026-12-30", "rows": [
+{"count":91,"engine":"buy","first_ts":1798569345,"last_symbol":"INDUSTOWER.NS","last_ts":1798569351,"reason":"not_scanned_viability_gate_closed","symbols":91,"tag":"orb-universal-score"},
+{"count":91,"engine":"short","first_ts":1798569345,"last_symbol":"INDUSTOWER.NS","last_ts":1798569351,"reason":"not_scanned_viability_gate_closed","symbols":91,"tag":"orb-range-short"},
+{"count":91,"engine":"short","first_ts":1798569345,"last_symbol":"INDUSTOWER.NS","last_ts":1798569351,"reason":"not_scanned_viability_gate_closed","symbols":91,"tag":"orb-trend-short"}
+]}
