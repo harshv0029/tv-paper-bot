@@ -1,6 +1,22 @@
 {
  "rows": [
   {
+   "day": null,
+   "entry_order_id": null,
+   "entry_price": 1644.53,
+   "first_seen_day": "2026-12-30",
+   "is_short": 0,
+   "kotak_trading_symbol": "ICICIGI-EQ",
+   "opened_at": null,
+   "owner": "untracked",
+   "qty": 3,
+   "sl_trigger_price": null,
+   "source": "holding",
+   "stop_loss": null,
+   "strategy": null,
+   "symbol": null
+  },
+  {
    "day": "2026-12-29",
    "entry_order_id": "261229000624490",
    "entry_price": 5314.5,
@@ -15,6 +31,22 @@
    "stop_loss": 5154.58,
    "strategy": "news_event__confirmed__long__1d__v1",
    "symbol": "INDIGO.NS"
+  },
+  {
+   "day": null,
+   "entry_order_id": null,
+   "entry_price": 27.9962,
+   "first_seen_day": "2026-12-30",
+   "is_short": 0,
+   "kotak_trading_symbol": "IOB-EQ",
+   "opened_at": null,
+   "owner": "untracked",
+   "qty": 188,
+   "sl_trigger_price": null,
+   "source": "holding",
+   "stop_loss": null,
+   "strategy": null,
+   "symbol": null
   },
   {
    "day": "2026-12-29",
