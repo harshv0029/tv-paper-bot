@@ -182675,7 +182675,31 @@
    "prev_state": "none",
    "new_state": "resting SELL trigger Rs1108.00",
    "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+   "id": 58853,
+   "ts": 1798533034.817402,
+   "symbol": "INDIGO.NS",
+   "kotak_trading_symbol": "INDIGO-EQ",
+   "leg": "entry",
+   "event": "confirmed",
+   "order_id": "261229000624490",
+   "prev_state": "no position",
+   "new_state": "long 1 @ Rs5314.50",
+   "detail": "reason: news entry: confirmed + confident good news (news_event__confirmed__long__1d__v1); viability gate skipped by user override 2026-11-10, sized by the 1%-risk rule (B-2066)"
+  },
+  {
+   "id": 58854,
+   "ts": 1798533046.8410647,
+   "symbol": "INDIGO.NS",
+   "kotak_trading_symbol": "INDIGO-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261229000624791",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs5158.00",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
   }
  ],
- "synced_at_utc": "2026-12-29T07:22:39Z"
+ "synced_at_utc": "2026-12-29T08:31:12Z"
 }
