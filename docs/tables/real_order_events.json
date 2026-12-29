@@ -182519,7 +182519,19 @@
    "prev_state": "resting",
    "new_state": "filled @ Rs27.72",
    "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=S qty=188"
+  },
+  {
+   "id": 58840,
+   "ts": 1798517362.3444552,
+   "symbol": "TATACONSUM.NS",
+   "kotak_trading_symbol": "TATACONSUM-EQ",
+   "leg": "entry",
+   "event": "confirmed",
+   "order_id": "261229000115531",
+   "prev_state": "no position",
+   "new_state": "long 8 @ Rs1074.00",
+   "detail": "reason: paper long entry signal from strategy chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve10d0e4_z1d0__v1 passed the PFnet gate"
   }
  ],
- "synced_at_utc": "2026-12-29T03:47:58Z"
+ "synced_at_utc": "2026-12-29T04:09:57Z"
 }
