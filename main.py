@@ -28840,6 +28840,10 @@ def _news_exit_real_holdings(conn, now_ts: float) -> list:
     return done
 
 
+# B-2254 (user 2026-12-29: "new entry should be moved to paper only for now ... exit criteria should be decided by unfavourable
+# news to already holding position"): news opens no real position. News exits are untouched: _news_exit_real_holdings (every real
+# share position, any strategy) and _news_real_close (a position the news tag still holds).
+NEWS_REAL_ENTRIES = False
 NEWS_REAL_QTY_CAP = None  # B-1543 cap of 1 share lifted by B-2066 (user 2026-12-21 "Move to normal risk based sizing"): real news
 # longs and shorts are sized by the engines' own 1%-risk formula (usable = Net / CAPITAL_TRANCHES), daily cap and loss budget.
 NEWS_PAPER_QTY = 1  # B-2066: the paper news rows stay 1 share (paper P&L per share); real size comes from the risk formula
@@ -28885,6 +28889,13 @@ def _news_real_open(conn, symbol: str, direction: str, ltp: float, stop: float, 
     loss cap, placeable SL) still applies and logs its own skipped_* status. Shorts stay paper: an overnight cash
     short is unconfirmed at Kotak (B-871) and an intraday short is squared off at 15:14, which cannot "track until the
     sentiment weakens". One attempt only: a rejected entry leaves no pending row to chase. Never raises."""
+    if not NEWS_REAL_ENTRIES:  # B-2254: paper only, buys and shorts; before any row, paper owner or Kotak call is touched
+        try:
+            _log_real_attempt(conn, symbol, "S" if direction == "short" else "B", "skipped_news_paper_only",
+                              strategy=NEWS_TRADE_TAGS.get(direction), price_est=ltp, detail="B-2254: news opens paper trades only; news exits stay on")
+        except Exception as e:  # noqa: BLE001
+            print(f"[NEWS REAL] {symbol}: paper-only skip not logged: {e}")
+        return False
     if direction == "short":
         return _news_real_open_short(conn, symbol, ltp, stop, now_ts)  # B-1552
     if direction != "long":
@@ -29420,13 +29431,12 @@ def news_monitor_view(days: int = 30):
                               "publishers, the stock score agrees, and a live tick exists",
                               "entry: a NEW real entry is skipped (skipped_news_avoid) when stock news against it is confirmed "
                               "by 2+ trusted publishers, the stock score agrees, and a live tick exists",
-                              "buy: good news confirmed by 2+ trusted publishers with an agreeing score and a live tick buys "
-                              "real shares sized by the 1%-risk rule (swing engine, 3% resting stop, viability gate skipped); sold when "
-                              "the sentiment weakens, the news reverses, the stop hits, or after one week"],
+                              "new news trades: PAPER ONLY since 30-Dec-2026 (B-2254), buys and shorts; a real position opened by news before that "
+                              "is still sold when the sentiment weakens, the news reverses, the stop hits, or after one week"],
                "pass_state": _news_pass_status(),  # B-1547
                "actionable_now": [{"symbol": k[0], "direction": k[1], **v} for k, v in list(_NEWS_ACTIONABLE.items())],
                "sector_blocks_today": [{"sector": k, **v} for k, v in list(_NEWS_SECTOR_BLOCK.items())],  # B-2028
-               "mode_note": "live: blocks entries, exits holdings, and buys 1 real share on confirmed + confident good news and shorts 1 real share intraday (MIS, covered by 15:14 IST) on confirmed + confident bad news, each with a live tick (viability gate skipped, user override). Adds: paper",
+               "mode_note": "live: blocks entries and exits holdings on confirmed + confident news against them, with a live tick. New news trades (buy and short) and adds: paper only (B-2254)",
                "caused": [r for r in rows if r["mode"] == "live"], "events": rows[:400]}
         try:
             ms = news_signals.market_and_sector_scores()
