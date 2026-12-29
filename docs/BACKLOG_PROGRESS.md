@@ -94,7 +94,7 @@ Total rows: 1995 | closed: 1908 | not closed: 87
 | B-2228 | P1 | OPEN | 2026-12-28 user: "Make sure that on next sdk upgrade / Or any software upgrade or change / U must do all ne... | open:, needs |
 | B-2235 | P1 | OPEN | 2026-12-28 13:43 IST full test run on pandas 3.1.2 / yfinance 1.9.0 (B-2228) |  |
 | B-2240 | P1 | OPEN | 2026-12-28 17:00 IST daily discovery (B-2022 grant: paper only, no ask needed) | open: |
-| B-2245 | P1 | OPEN | 2026-12-29 10:50 IST, user: "Not many trades got in today / Check once" | open:, needs |
+| B-2245 | P1 | OPEN | 2026-12-29 10:50 IST, user: "Not many trades got in today / Check once" | open: |
 | B-311 | P2 | PARKED | User deferred 'later' | blocked, owner |
 | B-870 | P2 | DONE-ON-BRANCH | 2026-10-12 IST, 4h candle owed note (B-16/B-341/B-424..B-452): yfinance has no 4h, so 4h needs a 1h resample | owed, needs |
 | B-1454 | P2 | FROM | 2026-11-03 00:35 IST | needs |

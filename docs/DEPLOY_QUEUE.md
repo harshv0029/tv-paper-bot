@@ -6,6 +6,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
+| B-2245 size checked first: a stock too small to buy (0 shares or under Rs 4,720) takes no daily pattern place, no paper trade and no Kotak read; tried again next pass. For 30-Dec-2026 08:30 IST. Check after deploy: /strategy-remarks shows skips with "B-2245 size checked first"; the 3 pattern places are not used by too-small stocks and no paper trade is opened for them | a18da1bf1 (full suite 6339 passed, 8 skipped in 520.57s) | 29-Dec-2026 ~11:45, user "Yes, commit and queue it for 8:30" | Real swing entry: only refuses earlier; no size, stop or exit change |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
