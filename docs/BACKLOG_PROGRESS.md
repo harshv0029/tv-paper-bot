@@ -120,8 +120,8 @@ Total rows: 2009 | closed: 1913 | not closed: 96
 | B-2216 | P2 | OPEN | 2026-12-24 /market-rule-news: NSE, BSE and MCX published the 2027 holiday lists | open: |
 | B-2242 | P2 | OPEN | 2026-12-28 18:00 IST, backlog check | verify |
 | B-2250 | P2 | OPEN | 2026-12-29 16:05 IST daily review, /strategy-remarks and /entry-funnel | open:, owner |
-| B-2257 | P2 | OPEN | 2026-12-29 22:56 IST, user commentary: NIFTY weekly call ratio, buy 1 / sell 1 / sell 3, stop at the upper ... | open:, needs, waiting |
-| B-2258 | P2 | OPEN | 2026-12-29 23:18 IST, user commentary: sell a weekly NIFTY call at about 25 every week, hedge 100 points hi... | open:, waiting |
+| B-2257 | P2 | OPEN | 2026-12-29 22:56 IST, user commentary: NIFTY weekly call ratio, buy 1 / sell 1 / sell 3, stop at the upper ... | owed, open:, needs |
+| B-2258 | P2 | OPEN | 2026-12-29 23:18 IST, user commentary: sell a weekly NIFTY call at about 25 every week, hedge 100 points hi... | owed, open: |
 | B-2259 | P2 | OPEN | 2026-12-29 23:40 IST, from the B-2252 check-in: sold strangle on stock options | open:, needs |
 | B-1531 | P3 | OPEN | 2026-11-09 | needs, follow-up |
 | B-2164 | P3 | OPEN | Ahuja, Alpha Masters, chapter 8, Chanos (B-2109 page-by-page read 2026-12-22) | open: |
@@ -129,7 +129,7 @@ Total rows: 2009 | closed: 1913 | not closed: 96
 | B-2212 | P3 | OPEN | 2026-12-24 15:24 IST: the option candle export run by hand put 15.5 MB (10 days, 590,000 candles) into git ... | open: |
 | B-2215 | P3 | OPEN | 2026-12-24 review | open: |
 | B-2255 | P3 | OPEN | 2026-12-29 22:43 IST, user commentary: MCX NATGASMINI calendar spread, sell January, buy February, plus an ... | open:, needs |
-| B-2256 | P3 | OPEN | 2026-12-29 22:46 IST, user commentary: orderBlock.com, top 20 buying and selling stocks, trade the top 3 th... | open:, waiting |
+| B-2256 | P3 | OPEN | 2026-12-29 22:46 IST, user commentary: orderBlock.com, top 20 buying and selling stocks, trade the top 3 th... | owed, open: |
 | B-926 | P? | P2 | ready-to-build | needs |
 | B-931 | P? | P2 | ready-to-build | needs |
 | B-942 | P? | P2 | ready-to-build | needs |
