@@ -22,7 +22,7 @@ def test_bse_option_fee_changes_on_its_day(monkeypatch):
     assert main._estimate_statutory_charges_inr("nse_fo", "NIFTY27JAN26000CE", "NRML", 100_000, 100_000) == nse
 
 
-@pytest.mark.parametrize("day,open_", [("2027-01-25", True), ("2027-01-26", False), ("2027-03-26", False), ("2026-12-25", False), ("2027-01-01", True)])
+@pytest.mark.parametrize("day,open_", [("2027-01-25", True), ("2027-01-26", False), ("2027-03-26", False), ("2026-12-25", False), ("2027-01-01", False), ("2027-01-04", True)])
 def test_mcx_full_closes(day, open_):
     now = dt.datetime.fromisoformat(day + "T18:00:00")
     assert main.category_market_open("commodity", now) is open_ and main._mcx_session_live(now) is open_

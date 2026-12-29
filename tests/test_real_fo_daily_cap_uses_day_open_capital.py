@@ -35,13 +35,11 @@ def test_removed_setting_no_longer_exists():
 
 def test_over_day_open_capital_is_skipped_not_a_fixed_threshold():
     _fresh_db()
-    # notional = lot_size(10) * premium(500) = 5000; day-open capital of
-    # just 1000 must reject it, even though the old fixed default
-    # (Rs 2000) would also have rejected it - the point is this now
-    # tracks a LIVE capital figure, not a configured constant.
+    # GOLDM is quoted per 10 g with the lot in grams (B-1269), so notional = 10 * 500 / 10 = 500;
+    # day-open capital of just 100 must reject it - a LIVE capital figure, not a configured constant.
     with patch("main.is_real_fo_trading_enabled", return_value=True), \
          patch("main._is_strategy_viable_for_real_money", return_value=True), \
-         patch("main._day_open_capital_inr", return_value=1000.0), \
+         patch("main._day_open_capital_inr", return_value=100.0), \
          patch("nse_fo_chain.select_nse_option_contract", return_value=(_CONTRACT, None)):
         with closing(main.get_db()) as conn:
             main._maybe_place_real_fo_call_entry(conn, "^NSEI", spot=25000.0, strategy_tag="orb-universal-score")
@@ -49,12 +47,12 @@ def test_over_day_open_capital_is_skipped_not_a_fixed_threshold():
                 "SELECT status, detail FROM real_fo_trades WHERE leg_key = 'NIFTY:CALL'"
             ).fetchone()
     assert row["status"] == "skipped_over_daily_cap"
-    assert "1000.00" in row["detail"]
+    assert "500.00" in row["detail"] and "100.00" in row["detail"]
 
 
 def test_higher_day_open_capital_clears_the_cap_gate():
     _fresh_db()
-    # Same 5000 notional, but day-open capital of 100000 (well above the
+    # Same 500 notional, but day-open capital of 100000 (well above the
     # old fixed Rs 2000 default) now clears the cap check - proving the
     # gate scales with real capital instead of being stuck at a constant.
     # Stopped at the NEXT gate (real loss budget) via a clean, distinct

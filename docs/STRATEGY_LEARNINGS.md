@@ -3560,3 +3560,44 @@ silver and crude prices. Entries at any time of the day, not strategy signals, s
 - 229 daily pattern rules: 159 above PFnet 1 on the full list, only 4 meet View 1.
 - Small samples inflated the result most: hourly O'Neil cells with 36 to 200 trades showed 1.25 to 2.68.
 - Profit-booking / exit takeaway: no exit variant (fixed, trailing 2% / 5%, breakeven, 1.5R / 3R target) rescued the hourly O'Neil entries on the full list, so the entry, not the exit, is what fails.
+
+## 2026-12-28: 15m Kalman rules, exit inside the unfinished candle and where the profit comes from (B-2230)
+- Same entries, Oct to Dec-2026, full NSE list, 0.8% cost: exit on closed candles 1.13 (buy z1), 1.28 (buy z2), 1.21 (short); exit also inside the candle, as live, 1.24, 1.32, 1.31.
+- Stocks trading over Rs 10 crore a day: 0.35, 0.57, 0.56 at 0.8%; 0.74, 0.94, 1.08 at the real same-day cost of about 0.17%.
+- Lesson: a full-NSE PFnet above 1 can come entirely from stocks too thin for the bot to trade. Report the liquid group next to the pooled number.
+- Profit-booking / exit takeaway: keep the live exit (sell as soon as price is back at the average); the weak part is the entry on liquid stocks, not the exit.
+
+## 2026-12-28: RSI 80/20 reversal, flag pattern and the "not overpriced" option rule (B-1665, B-617, B-1722)
+- RSI 80/20 on the bot's own functions, 250 traded stocks, 0.8% cost: daily buy 1.42 (633 trades), 4h buy 1.12 (later half 0.97), 1h 0.76, all shorts under 0.7. 2024 and 2025 lost on the daily buy.
+- Flag breakout: only the daily buy is above 1 (1.23 to 1.30, 87 trades); every smaller candle and every short loses.
+- Index options sold after 15 minutes: contracts with implied volatility above 1.25x the index median lost on all 7 days; 1.1 to 1.25x gave 0.12.
+- Profit-booking / exit takeaway: for RSI 80/20 the target, breakeven and trailing exits change the daily result by less than 0.02; the plain exit (RSI above 50) is enough.
+
+## 2026-12-28: daily review, 7 real trades, -Rs 105 before charges
+- The 15-minute Kalman buys: LAURUSLABS +7, CUPID -38, BOSCHLTD -45. All three stocks closed 2.6% to 8% down on the day; the signal exits kept the losses small.
+- YESBANK short -114: the stock rose 7.7% on the day; the signal exit at 20.91 came before the stop at 21.41 and the 21.20 close.
+- Index paper trades are charged 0.8% on a same-day index move, so their win rate (0 of 139) says nothing about the option trade (B-2238).
+- Profit-booking / exit takeaway: signal exits beat holding to the close on CUPID (Rs 247) and YESBANK (Rs 49); no exit gave up more than Rs 40.
+
+## 2026-12-28 View 5 news daily learning
+- No real news trades, 532 headlines seen in 4 days. "Entry allowed" calls scored 6, 1 right (17%); too few to act on.
+- Paper news buys so far: 15 closed, 13% won, PFnet 0.06; shorts 4 closed, PFnet 0.34.
+- Profit-booking / exit takeaway: none from today; news buys still lose, no rule change from one day.
+
+## 2026-12-28 B-2022 daily discovery run 6: the turn of the month (View 8), 36,300 cells, two wired on paper
+- Data: 277 F&O names, Jan-2021 to Dec-2026, 71 months. 17 rankings tried, 20 names at each month end and week end, both directions, 0.10% futures cost.
+- HOLDS: buying every F&O stock on the first trading day of the month and selling on day 3 gives PFnet 1.53 (month t 2.5; NIFTY +0.47% on average).
+  The effect starts two sessions earlier. In the middle of the month the same buy loses (0.59 to 0.76, 6 to 8 sessions before the month end).
+- HOLDS on top of it: the 20 stocks whose last 63 sessions gained most overnight and least inside the day move more both ways. Bought at the
+  month end 1.90 (n 1,396), sold short 10 sessions before the month end 1.52 (n 1,399). Same direction for 42 to 126 days and for 10 to 30 names.
+- WEAK SPOTS: the long lost in 2024 (0.70), the short in 2025 (0.71) and is only 1.13 in 2024-26. All trades of a month start together: 71 results,
+  not 1,400. Worst month -7.3% and -9.1% a trade. The best of 12 start days was not picked for the short (9 sessions would show 1.78).
+- NO EDGE OF THEIR OWN: lottery stocks, own risk, skew, volume shocks, reversal after market moves, same month of earlier years, nearness to the
+  52-week high. They look like 1.3 to 1.8 at a month end only because every stock does.
+- Options: a NIFTY or BANKNIFTY call bought at the open and sold at the close on those days 1.18 / 1.16, but 0.52 to 0.84 in 2024 and 2025; not wired.
+  The two-leg test used daily open and close prices of thin strikes and gives impossible results (8.2 on one side), so it proves nothing.
+- Lesson: always compare a monthly rule with buying every stock on the same days. The expiry rule of run 5 (bought the day after the expiry) falls
+  0 to 4 sessions from the month end, so part of its 2.76 is this effect.
+- Profit-booking / exit takeaway: long out on day 3, short on day 5; targets, breakeven and stops from 2.5 to 4 ATR change nothing.
+
+- 2026-12-29 05:05 IST weekly context review (B-2243): waiting on a long test run with repeated status reads costs context; start it in the background, do other work, read the result once. Tool lists of unused connectors are the largest part loaded every time and only the user can switch them off. Profit-booking / exit takeaway: none (process entry).

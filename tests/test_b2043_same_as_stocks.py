@@ -313,3 +313,9 @@ def test_safety_net_mcx_window_sells_mcx_leg_same_day(monkeypatch):
           "NIFTYZCE": {"leg_key": "NIFTY:CALL", "strategy_tag": P + "t"}}
     out = main._b2045_safety_net(_Conn(db, order), now=t)
     assert out["open"] == 1 and out["sold"] == 1 and closed == ["GOLDM:CALL"]
+
+
+@pytest.fixture(autouse=True)
+def _index_real_on(monkeypatch):
+    """These tests check the real buy path, which B-2227 keeps switched off."""
+    monkeypatch.setattr(main, "INDEX_OPTION_REAL", True)

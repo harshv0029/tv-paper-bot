@@ -72,7 +72,8 @@ def margin_call_exit(positions, equity, margin_available, margin_required):
 
 
 def simulate_marked_ledger(trades, dates, equity=1.0, max_open=10, margin_frac=0.2, risk_frac_of_eq=0.01,
-                           worst_first_on_full=True, margin_exit=True):
+                           worst_first_on_full=True, margin_exit=True, cost=0.0,
+                           cap_notional=False):
     """B-743: dated, mark-to-market portfolio ledger for the Vince rules. Research only, pure.
 
     trades: dicts(id, side(+1/-1), entry_date, exit_date, entry, stop, marks{date: price}); a trade with no stop
@@ -82,6 +83,11 @@ def simulate_marked_ledger(trades, dates, equity=1.0, max_open=10, margin_frac=0
     margin_call_exit() closes worst mark-to-market first (never topped up), (4) admit entries; when full and
     worst_first_on_full, the worst open position is liquidated to make room only if it is currently losing (a
     winner is never closed to admit a new trade). No adds exist, so never-average-down is structural.
+    A trade that ends on its entry bar is closed there (until 2026-12-24 it was never closed and blocked its place to the end of
+    the data). With `ret` (the trade's own net return) an exit books that return, else the last mark; every close the ledger forces
+    itself pays `cost` (round trip, share of the entry value).
+    cap_notional: one position is never bigger than the account can carry with every place taken (equity / (max_open x margin)),
+    else a very tight stop buys many times the account. Entries stop once the equity is gone.
     Returns dict(final_equity, n_closed, n_refused, closes=[(id, date, pnl, reason)], max_dd_pct)."""
     by_entry, closes, refused = {}, [], 0
     for t in trades:
@@ -93,7 +99,11 @@ def simulate_marked_ledger(trades, dates, equity=1.0, max_open=10, margin_frac=0
 
     def close(pid, d, reason):
         p = open_p.pop(pid)
-        pnl = (p["last"] - p["t"]["entry"]) * p["t"]["side"] * p["qty"]
+        t = p["t"]
+        if reason == "exit" and t.get("ret") is not None:
+            pnl = t["ret"] * t["entry"] * p["qty"]
+        else:
+            pnl = ((p["last"] - t["entry"]) * t["side"] - cost * t["entry"]) * p["qty"]
         st["eq"] += pnl
         st["peak"] = max(st["peak"], st["eq"])
         st["dd"] = max(st["dd"], 1 - st["eq"] / st["peak"])
@@ -127,7 +137,14 @@ def simulate_marked_ledger(trades, dates, equity=1.0, max_open=10, margin_frac=0
                 if (wp["last"] - wp["t"]["entry"]) * wp["t"]["side"] >= 0:
                     continue
                 close(worst, d, "worst_first_make_room")
-            open_p[t["id"]] = {"t": t, "qty": risk_frac_of_eq * st["eq"] / dist, "last": t["entry"]}
+            if st["eq"] <= 0:
+                break
+            qty = risk_frac_of_eq * st["eq"] / dist
+            if cap_notional:
+                qty = min(qty, st["eq"] / (max_open * margin_frac) / t["entry"])
+            open_p[t["id"]] = {"t": t, "qty": qty, "last": t["entry"]}
+            if t["exit_date"] <= d:
+                close(t["id"], d, "exit")
     for pid in list(open_p):
         close(pid, dates[-1] if dates else "", "end_of_data")
     return {"final_equity": round(st["eq"], 6), "n_closed": len(closes), "n_refused": refused, "closes": closes,
@@ -146,7 +163,7 @@ def ledger_trades_from_collect(streams, paths, key):
         entry, sf = float(row[5]), float(row[3])
         stop = entry * (1 - side * sf) if sf > 0 and entry > 0 else None
         out.append({"id": f"{key}#{j}" + (f"@{row[8]}" if len(row) > 8 else ""), "side": side,
-                    "entry_date": row[0], "exit_date": row[1], "entry": entry, "stop": stop,
+                    "entry_date": row[0], "exit_date": row[1], "entry": entry, "stop": stop, "ret": float(row[2]),
                     "marks": {int(d): float(px) for d, px in zip(pth[0], pth[1])}})
     return out
 

@@ -21,6 +21,7 @@ def _setup(tmp_path, monkeypatch, viable=True, prices=None):
     main._FNO_FUT_SKIPS.clear()
     px = prices if prices is not None else {"F1": 405.0, "P400": 8.0, "P390": 4.0, "P380": 2.0, "C410": 7.0}
     monkeypatch.setattr(main, "_is_strategy_viable_for_real_money", lambda tag, check_switch=True: viable)
+    monkeypatch.setattr(main, "_is_strategy_paper_viable", lambda tag, v=None: viable)
     monkeypatch.setattr(main, "_fno_fut_legs", lambda: LEGS)
     monkeypatch.setattr(main, "_fno_fut_price", lambda tok, now_ts, fresh_s=600: px.get(str(tok)) if tok else None)
     return px

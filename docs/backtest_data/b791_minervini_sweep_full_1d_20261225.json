@@ -1,0 +1,308 @@
+{
+ "results": {
+  "minervini_vcp__atrtrail__long__1d__atr2_h60__v1": {
+   "pfnet_gross": 1.232,
+   "pfnet": 1.019,
+   "win_pct": 34.5,
+   "n": 3819,
+   "avg_net_pct": 0.081,
+   "avg_held_bars": 12.45,
+   "exits": {
+    "trail_stop": 3706,
+    "initial_stop": 72,
+    "max_hold": 41
+   },
+   "exit_detail": {
+    "trail_stop": {
+     "n": 3706,
+     "pfnet": 1.032,
+     "pfnet_gross": 1.25,
+     "win_pct": 34.7,
+     "avg_held_bars": 12.25
+    },
+    "initial_stop": {
+     "n": 72,
+     "pfnet": 0.0,
+     "pfnet_gross": 0.0,
+     "win_pct": 0.0,
+     "avg_held_bars": 5.43
+    },
+    "max_hold": {
+     "n": 41,
+     "pfnet": 15.824,
+     "pfnet_gross": 23.477,
+     "win_pct": 75.6,
+     "avg_held_bars": 42.59
+    }
+   },
+   "universe_size": 2655,
+   "cost_round_trip": 0.008
+  },
+  "minervini_vcp__atrtrail__long__1d__atr3_h60__v1": {
+   "pfnet_gross": 1.323,
+   "pfnet": 1.145,
+   "win_pct": 38.1,
+   "n": 3819,
+   "avg_net_pct": 0.778,
+   "avg_held_bars": 21.62,
+   "exits": {
+    "trail_stop": 3204,
+    "max_hold": 246,
+    "initial_stop": 369
+   },
+   "exit_detail": {
+    "trail_stop": {
+     "n": 3204,
+     "pfnet": 1.21,
+     "pfnet_gross": 1.403,
+     "win_pct": 39.1,
+     "avg_held_bars": 20.24
+    },
+    "max_hold": {
+     "n": 246,
+     "pfnet": 16.463,
+     "pfnet_gross": 20.321,
+     "win_pct": 82.5,
+     "avg_held_bars": 55.3
+    },
+    "initial_stop": {
+     "n": 369,
+     "pfnet": 0.0,
+     "pfnet_gross": 0.0,
+     "win_pct": 0.0,
+     "avg_held_bars": 11.17
+    }
+   },
+   "universe_size": 2655,
+   "cost_round_trip": 0.008
+  },
+  "minervini_vcp__atrtrail__long__1d__atr4_h60__v1": {
+   "pfnet_gross": 1.503,
+   "pfnet": 1.329,
+   "win_pct": 41.8,
+   "n": 3819,
+   "avg_net_pct": 1.941,
+   "avg_held_bars": 29.87,
+   "exits": {
+    "trail_stop": 2479,
+    "max_hold": 656,
+    "initial_stop": 684
+   },
+   "exit_detail": {
+    "trail_stop": {
+     "n": 2479,
+     "pfnet": 1.439,
+     "pfnet_gross": 1.633,
+     "win_pct": 42.9,
+     "avg_held_bars": 26.53
+    },
+    "max_hold": {
+     "n": 656,
+     "pfnet": 10.863,
+     "pfnet_gross": 12.621,
+     "win_pct": 81.1,
+     "avg_held_bars": 58.1
+    },
+    "initial_stop": {
+     "n": 684,
+     "pfnet": 0.0,
+     "pfnet_gross": 0.0,
+     "win_pct": 0.0,
+     "avg_held_bars": 14.89
+    }
+   },
+   "universe_size": 2655,
+   "cost_round_trip": 0.008
+  },
+  "minervini_vcp__atrtrail__long__1d__atr6_h60__v1": {
+   "pfnet_gross": 1.61,
+   "pfnet": 1.447,
+   "win_pct": 43.1,
+   "n": 3819,
+   "avg_net_pct": 2.94,
+   "avg_held_bars": 39.01,
+   "exits": {
+    "max_hold": 1448,
+    "initial_stop": 1141,
+    "trail_stop": 1230
+   },
+   "exit_detail": {
+    "max_hold": {
+     "n": 1448,
+     "pfnet": 7.387,
+     "pfnet_gross": 8.5,
+     "win_pct": 74.2,
+     "avg_held_bars": 59.11
+    },
+    "initial_stop": {
+     "n": 1141,
+     "pfnet": 0.0,
+     "pfnet_gross": 0.0,
+     "win_pct": 0.0,
+     "avg_held_bars": 19.61
+    },
+    "trail_stop": {
+     "n": 1230,
+     "pfnet": 1.932,
+     "pfnet_gross": 2.145,
+     "win_pct": 46.5,
+     "avg_held_bars": 33.35
+    }
+   },
+   "universe_size": 2655,
+   "cost_round_trip": 0.008
+  },
+  "minervini_vcp__atrtrail__short__1d__atr2_h60__v1": {
+   "pfnet_gross": 0.779,
+   "pfnet": 0.619,
+   "win_pct": 32.6,
+   "n": 3671,
+   "avg_net_pct": -1.626,
+   "avg_held_bars": 13.79,
+   "exits": {
+    "trail_stop": 3410,
+    "max_hold": 121,
+    "initial_stop": 140
+   },
+   "exit_detail": {
+    "trail_stop": {
+     "n": 3410,
+     "pfnet": 0.552,
+     "pfnet_gross": 0.705,
+     "win_pct": 31.9,
+     "avg_held_bars": 13.31
+    },
+    "max_hold": {
+     "n": 121,
+     "pfnet": 52.21,
+     "pfnet_gross": 75.86,
+     "win_pct": 89.3,
+     "avg_held_bars": 38.07
+    },
+    "initial_stop": {
+     "n": 140,
+     "pfnet": 0.0,
+     "pfnet_gross": 0.0,
+     "win_pct": 0.0,
+     "avg_held_bars": 4.46
+    }
+   },
+   "universe_size": 2655,
+   "cost_round_trip": 0.008
+  },
+  "minervini_vcp__atrtrail__short__1d__atr3_h60__v1": {
+   "pfnet_gross": 0.716,
+   "pfnet": 0.603,
+   "win_pct": 32.8,
+   "n": 3671,
+   "avg_net_pct": -2.281,
+   "avg_held_bars": 22.25,
+   "exits": {
+    "trail_stop": 2858,
+    "max_hold": 401,
+    "initial_stop": 412
+   },
+   "exit_detail": {
+    "trail_stop": {
+     "n": 2858,
+     "pfnet": 0.394,
+     "pfnet_gross": 0.481,
+     "win_pct": 29.0,
+     "avg_held_bars": 20.17
+    },
+    "max_hold": {
+     "n": 401,
+     "pfnet": 43.618,
+     "pfnet_gross": 53.927,
+     "win_pct": 93.0,
+     "avg_held_bars": 51.46
+    },
+    "initial_stop": {
+     "n": 412,
+     "pfnet": 0.0,
+     "pfnet_gross": 0.0,
+     "win_pct": 0.0,
+     "avg_held_bars": 8.3
+    }
+   },
+   "universe_size": 2655,
+   "cost_round_trip": 0.008
+  },
+  "minervini_vcp__atrtrail__short__1d__atr4_h60__v1": {
+   "pfnet_gross": 0.749,
+   "pfnet": 0.649,
+   "win_pct": 35.2,
+   "n": 3671,
+   "avg_net_pct": -2.365,
+   "avg_held_bars": 29.01,
+   "exits": {
+    "initial_stop": 777,
+    "trail_stop": 2048,
+    "max_hold": 846
+   },
+   "exit_detail": {
+    "initial_stop": {
+     "n": 777,
+     "pfnet": 0.0,
+     "pfnet_gross": 0.0,
+     "win_pct": 0.0,
+     "avg_held_bars": 11.61
+    },
+    "trail_stop": {
+     "n": 2048,
+     "pfnet": 0.261,
+     "pfnet_gross": 0.313,
+     "win_pct": 25.5,
+     "avg_held_bars": 24.77
+    },
+    "max_hold": {
+     "n": 846,
+     "pfnet": 26.426,
+     "pfnet_gross": 31.964,
+     "win_pct": 90.8,
+     "avg_held_bars": 55.28
+    }
+   },
+   "universe_size": 2655,
+   "cost_round_trip": 0.008
+  },
+  "minervini_vcp__atrtrail__short__1d__atr6_h60__v1": {
+   "pfnet_gross": 0.781,
+   "pfnet": 0.69,
+   "win_pct": 38.2,
+   "n": 3671,
+   "avg_net_pct": -2.374,
+   "avg_held_bars": 35.89,
+   "exits": {
+    "initial_stop": 1327,
+    "trail_stop": 909,
+    "max_hold": 1435
+   },
+   "exit_detail": {
+    "initial_stop": {
+     "n": 1327,
+     "pfnet": 0.0,
+     "pfnet_gross": 0.0,
+     "win_pct": 0.0,
+     "avg_held_bars": 15.81
+    },
+    "trail_stop": {
+     "n": 909,
+     "pfnet": 0.134,
+     "pfnet_gross": 0.16,
+     "win_pct": 20.0,
+     "avg_held_bars": 32.02
+    },
+    "max_hold": {
+     "n": 1435,
+     "pfnet": 12.503,
+     "pfnet_gross": 14.869,
+     "win_pct": 85.0,
+     "avg_held_bars": 56.91
+    }
+   },
+   "universe_size": 2655,
+   "cost_round_trip": 0.008
+  }
+ }
+}

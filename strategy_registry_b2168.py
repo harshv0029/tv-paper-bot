@@ -21,8 +21,13 @@ import fut_combos
 
 _DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "backtest_data")
 _BEST, _CELLS = os.path.join(_DIR, "store_replay_20261223_best.json"), os.path.join(_DIR, "store_replay_20261223_cells.csv.gz")
-DAYS = {"20261223": (_BEST, _CELLS), "20261224": tuple(p.replace("20261223", "20261224") for p in (_BEST, _CELLS))}
-ROW_OF = {"consol": "B-1599", "bars": "B-1599", "gaps": "B-1536", "osc": "B-1665", "chan_tsm": "B-1586", "chan_vwma": "B-1587", "brk20": "B-1667",
+DAYS = {"20261223": (_BEST, _CELLS), "20261224": tuple(p.replace("20261223", "20261224") for p in (_BEST, _CELLS)),
+        "20261224b": tuple(p.replace("20261223", "20261224b") for p in (_BEST, _CELLS)),  # runs that ended during 24-Dec
+        "20261225": tuple(p.replace("20261223", "20261225") for p in (_BEST, _CELLS))}  # and in the night of 24 / 25-Dec
+ROW_NIGHT = {"bookexit": "B-505", "trademgmt_entry": "B-561", "stopoffset": "B-1614", "minervini_vcp": "B-791", "gap_and_go": "B-421", "power_play": "B-421",
+             "order_block_delta": "B-421", "brk20_min_rr": "B-1151", "oneil_pivot": "B-831", "oneil_leaders": "B-831", "oneil_cup_handle": "B-831",
+             "starc": "B-1295", "gap": "B-1295", "minervini_vcp_port": "B-1534", "order_block_port": "B-1534", "volume_profile_port": "B-1534"}  # set 20261225; the rest = pattern cells
+ROW_OF = {"pfovl": "B-2188", "lunar": "B-926", "month": "B-943", "base": "B-944", "consol": "B-1599", "bars": "B-1599", "gaps": "B-1536", "osc": "B-1665", "chan_tsm": "B-1586", "chan_vwma": "B-1587", "brk20": "B-1667",
           "dip_month": "B-1668", "brk20_month": "B-1668", "flag": "B-617", "flag_ema": "B-617", "dip_struct": "B-1585", "brk20_struct": "B-1585", "minervini_vcp_port": "B-1534", "order_block_port": "B-1534",
           "volume_profile_port": "B-1534", "chan_kalman": "B-1502", "rs80": "B-1583", "near52": "B-1583", "above200": "B-1583", "golden": "B-1583",
           "oneil_pivot": "B-489", "oneil_flatbase": "B-489", "oneil_newhigh": "B-489", "oneil_rsscreen": "B-489", "vol14": "B-1583", "mktturn": "B-1583", "goodnews": "B-1892", "badnews": "B-1892",
@@ -32,7 +37,7 @@ ROW_OF = {"consol": "B-1599", "bars": "B-1599", "gaps": "B-1536", "osc": "B-1665
           "twotf": "B-2163", "groupwash": "B-2142", "rankscore": "B-2154", "crashsector": "B-2162", "herrick": "B-2118", "rollreturn": "B-2151"}
 ROW_OF.update({e: "B-2194" for e in ("washout", "brk55oi", "zigzag10", "rsi20", "flush4", "roll10", *(f"idx{x}" for x in ("washout", "brk20", "flush4", "rsi20", "zigzag10")))})
 DEFAULT_ROW = "B-2168"
-SOURCES = {r: f"scripts/store_replay.py ({r})" for r in {*ROW_OF.values(), DEFAULT_ROW}}
+SOURCES = {r: f"scripts/store_replay.py ({r})" for r in {*ROW_OF.values(), *ROW_NIGHT.values(), "B-605", "B-1485", DEFAULT_ROW, "B-474 to B-500"}}
 KEEP = ("chan_alexander__zigzag_mr__long__1d__atr1d0_exitfixed_hold30_vix20_x0d1__v1",      # zigzag_vix_paper.py
         "rollreturn__highest_mr__long__1d__atr4d0_exitfixed_f1day_hold20_n10_c0d35__v1")    # oi_washout.py: cells that trade on paper
 PLAN = {KEEP[1]: "PAPER ONLY. ACTIVE paper plan in View 8 (oi_washout.py, B-2151): the 10 stock futures with the highest roll return on the first session of a month, "
@@ -84,7 +89,7 @@ def write(files, day="20261223"):
     for r in rows:
         p = r[0].split("__")
         full = p[4] + (runs[r[1]]["suffix"] if r[0] in fut_combos.RULES else "")  # a cell under its own paper tag stays in its rule's group
-        rule = "_".join(q for q in full.split("_") if not q.startswith(("atr", "exit", "pct", "tgt", "mh", *(("hold",) if p[0].startswith("idx") else ()))))
+        rule = "_".join(q for q in full.split("_") if not q.startswith(("atr", "exit", "pct", "tgt", "mh", "xm", *(("hold",) if p[0].startswith("idx") else ()))))
         groups.setdefault((p[0], p[1], p[2], p[3], rule), []).append(r)
     best = []
     for g in groups.values():
@@ -127,7 +132,7 @@ def _build_day(day):
         fut, intraday = "futures" in k["universe"], tf in ("1m", "5m", "15m")
         bad = r["pfnet"] is None or r["pfnet"] >= 99  # no losing (or no winning) trade: undefined, fail closed (B-1232)
         pf, pg = (0.0, 0.0) if bad else (r["pfnet"], r["pfgross"] if r["pfgross"] and r["pfgross"] < 99 else 0.0)
-        ref = f"stored-data replay {day[:4]}-{day[4:6]}-{day[6:]} ({tf}, {k['from']} to {k['to']}, {k['universe']})"
+        ref = f"stored-data replay {day[:4]}-{day[4:6]}-{day[6:8]} ({tf}, {k['from']} to {k['to']}, {k['universe']})"
         cost = "the bot's own futures and option charges" if k["cost"] == "own" else f"{k['cost']}% cost"
         split = (f"before {k['later_from']} {r['early_pf']} (n {r['early_n']}), after {r['later_pf']} (n {r['later_n']}); stocks over Rs 10 crore a day {r['liquid_pf']} (n {r['liquid_n']})"
                  if r["early_n"] or r["later_n"] else "the run kept no split by period or traded value")
@@ -137,7 +142,8 @@ def _build_day(day):
             status=sr.StrategyStatus.RESEARCH, entry_fn=None,
             metrics=sr.Metrics(pfnet=pf, pfgross=pg, win_rate_pct=r["win_pct"], n_trades=r["n"], avg_held_hrs=r["avg_held_bars"] * sr.market_hours_per_bar(tf) if r["avg_held_bars"] else r["avg_held_hours"], avg_held_bars=r["avg_held_bars"],
                                avg_held_raw_unit=f"{tf} bars", universe=k["universe"], run_ref=ref),
-            source=SOURCES["B-2194" if "fb2194" in r["tag"] else ROW_OF.get(fam, DEFAULT_ROW)],
+            source=SOURCES["B-605" if "scalein" in r["tag"] else "B-1534" if fam.endswith("_port") else "B-1295" if fam in ("starc", "gap") and side == "short" else
+                           "B-1485" if fam in ("starc", "gap") else ROW_NIGHT.get(fam, "B-1485")] if day == "20261225" else SOURCES["B-2194" if "fb2194" in r["tag"] else "B-474 to B-500" if fam.startswith("oneil_") and ("_flt" in r["tag"] or "_xm" in r["tag"] or fam not in ROW_OF) else ROW_OF.get(fam, DEFAULT_ROW)],
             evidence=(f"{ref}: {'the cell traded on paper, one' if r['tag'] in KEEP else 'best'} of {cells} stop / exit cells, PFnet {r['pfnet']} at {cost}, avg net {r['avg_net_pct']}%/trade, {r['ret_per_day_pct']}% a day, win "
                       f"{r['win_pct']}%, n={r['n']}; {split}"),
             notes=(f"{PLAN.get(r['tag'], '')}median PFnet of its cells {med}, above 1.00: {above}, above 1.00 in both periods: {both}. The best of many cells flatters: read the median. Research only, "

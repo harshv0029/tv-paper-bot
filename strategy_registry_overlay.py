@@ -33,7 +33,7 @@ def build():
                     universe="2351 fetched of 2688 listed (NSE harness universe)", run_ref=_REF),
                 source="scripts/portfolio_overlay_research.py",
                 evidence=f"{_REF}: PFnet {r['pfnet']} (CI95 {r.get('pfnet_ci95_lo')}-{r.get('pfnet_ci95_hi')}), gross {r.get('pf_gross')}, win {r['win_pct']}%, n={r['n']}, avg_hold {r['avg_hold_bars']} bars, expectancy {r.get('expectancy_pct')}%, W/L {r.get('win_loss_ratio')}, ac1 {r.get('ac1')}, PFnet at cost 0.4/0.8/1.2%: {r.get('pfnet_at_cost_0.4pct')}/{r.get('pfnet_at_cost_0.8pct')}/{r.get('pfnet_at_cost_1.2pct')}; exits {json.dumps(r.get('exit_reasons'), separators=(',', ':'))}",
-                notes="Portfolio-overlay slice of brk20 entry (diagnostic); main.py port + replay owed before wiring; ATR stop in every cell. Viability derived from PFnet vs PFNET_LIVE_FLOOR."))
+                notes=("WRONG, use __v2 (B-2188): with a full book this run took the trades that stopped out first. " if "_k" in tag else "") + "Portfolio-overlay slice of brk20 entry (diagnostic); main.py port + replay owed before wiring; ATR stop in every cell. Viability derived from PFnet vs PFNET_LIVE_FLOOR."))
         except Exception:
             continue
     return out

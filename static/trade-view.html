@@ -2057,10 +2057,12 @@ function renderTradeLog(summary, history, realTrades, botRealTrades, openRealPos
   // that trade happened today" - this app's own trades table never had a
   // row for anything traded directly on Kotak; /real-trades-today (no
   // token, same as /real-pnl-today) is Kotak's own ground truth instead.
+  // B-397: the closed rows come from Kotak for every segment, so the type is read from its trading symbol
+  const realTradeType = s => /\dCE$/.test(s) ? "CALL" : /\dPE$/.test(s) ? "PUT" : /\d[A-Z]{3}FUT$/.test(s) ? "Future" : "Equity";
   const realRows = (realTrades || []).map(t => `<tr class="real-trade-row">
       <td><span class="log-status" style="background:rgba(168,85,247,.18);color:#c084fc;">REAL</span></td>
       <td class="sym">${t.symbol}</td>
-      <td class="log-type">Equity</td>
+      <td class="log-type">${realTradeType(t.symbol || "")}</td>
       <td class="log-type">${strategyLabel(t.strategy)}</td>
       <td class="num">${fmt(t.entry_price_native, 2)}</td>
       <td class="num">${fmt(t.exit_price_native, 2)}</td>

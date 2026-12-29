@@ -77,6 +77,7 @@ of trusting the transfer pack's prose.
   first application of this rule and why a full TREND-side short mirror
   was scoped out of that first pass (a separate, larger undertaking, not
   a rule exception).
+- **REPLACED 2026-12-28 by "Backtest universe: the symbols in real-money trading" (B-2233). The next rule is kept as history.**
 - **Thumb rule (2026-09-29, explicit user instruction): every backtest/
   research pass from now on runs on the FULL NSE universe (~2,680 real
   symbols, via `main._load_nse_universe_from_file()`), not a 52-symbol
@@ -824,7 +825,49 @@ User 2026-12-18: "Make it a thumb rule. Not to assume. But always pull or fetch 
   backup GTT stop for a holding that already has a stop on Kotak (two stops on the same shares can both sell). GTT is suggested only for buying a
   missed swing stock at a set price; no index/option GTT. The bot itself has no GTT orders (Kotak app only).
 
-## Backtest universe: always the full NSE list (user 2026-12-23, B-2195)
-User: "keep them real. because the whole nse set is broader term and broader data for backtesting. keep broader for all type of
-backtesting." **User 2026-12-23 (B-2195): "keep broader for all type of backtesting".** The full-NSE PFnet decides wiring and real entry. A result on
-only the bot's own ~250 stocks may be shown as information; it never closes a strategy unless the user says so for that case.
+## Backtest universe: the symbols in real-money trading (user 2026-12-28, B-2233)
+User: "98 rules had been earlier tested on 200 symbols then it's good enough / No need to re test / Follow the same for less than 6month older
+tested strategies / If new tests are to be done or test after 6m of older strategies / Then u can expand it to latest set of symbols
+currently in real money trading / As currently its 250". Also 2026-12-28: "200 stock testing is good enough for real money".
+- A result on about 200 stocks, less than 6 months old, decides wiring and real entry under the existing gates. No re-test on more stocks.
+- A new test, or the re-test due at 6 months (`scripts/retest_due.py`), uses the list the bot trades at that time: `main.NSE_FULL_UNIVERSE`
+  without the ETFs (250 stocks on 2026-12-28). State the list size and date with every result.
+- A full-NSE result already in the registry stays as information. It does not take real money away from a rule that passed on about 200 stocks.
+- PFnet > 1, the View 1 gate, sizing, stops and loss limits are unchanged.
+- Replaces the 2026-12-23 rule (B-2195, "keep broader for all type of backtesting", full NSE decides) and the 2026-09-29 full-universe rule.
+
+## Software upgrade checks (user 2026-12-28, B-2228)
+User: "Make sure that on next sdk upgrade / Or any software upgrade or change / U must do all necessary checks". Applies to the Kotak SDK,
+every Python package, Python itself, Render, Upstash, GitHub Actions and the data providers. Why: the 3.0.1 to 3.0.13 upgrade (26-Dec-2026)
+was checked on orders, stops and ticks, not on the contract search. NSE option expiries came back 10 years early, so the bot could not buy a
+real NSE stock or index option on 28-Dec (B-2224).
+No upgrade is queued for a deploy until every step is done and its result is written in `docs/KOTAK_UPDATES.md` (other software: its backlog row):
+1. Read the full release notes and compare the package code of the old and new version file by file, not only the notes.
+2. List every call and every answer field the bot uses. Compare old and new answers for each one: names, types, units, dates, time zones,
+   empty and error answers. For Kotak: login, limits, holdings, positions, order book, trade book, place / modify / cancel, contract search,
+   quotes, live feed.
+3. Install the exact new version where the tests run, print the version, then run the full suite. A suite run on the old version does not count.
+4. Check each category with real answers: buy, short, swing, swing short, bidirectional, futures, single-leg options (index, stock, commodity,
+   View 6), multi-leg, commodity, currency. For contracts on nse_fo, bse_fo and mcx_fo: expiry in the future, strike, lot size, call/put.
+5. Write the way back (old version and its commit) before the deploy, and whether the old version still works.
+6. After the deploy, and again after the first market open, repeat step 4 on the live bot. Read-only calls first, then the first real order of
+   each kind. A category not seen working is reported to the user as "not verified", never as fine.
+7. One upgrade per deploy, never mixed with a strategy change.
+
+## Options views detail (moved word for word from CLAUDE.md, 2026-12-29 weekly context review)
+- Single-leg options (user 2026-11-27, B-1757): candidates come from each index's ATM +-10 strike legs (CE+PE), chosen by
+  our own logic, plus (user 2026-12-01, B-1786) each index's top-5 most-traded contracts, for every View 6
+  variant. No exit by most-active rank. Real single-leg entries are gated by View 6's own option viability
+  rule (B-1794, user 2026-12-01), not View 1. Sizing (B-1797): the same daily risk cap as View 4
+  (realised loss + open reserved risk) and at most 50% of free Kotak cash across all single-leg options.
+  Wired live (B-1799): real leg mirrors the paper entry (last entry 14:45), Kotak SL trails at the variant's
+  trail, sold when the paper twin closes, swept 15:10 IST.
+  Display name (B-1800, user 2026-12-01): `<roll>_SINGLE_<tag>`, roll = age (oldest = 1) from append-only
+  `docs/view6_rolls.json`; run `scripts/view6_rolls.py` after adding a variant. Tags stay immutable.
+- View 7 multi-leg options (B-1801, user 2026-12-01): PAPER ONLY, `fno_multileg.py` + `_fno_ml_*`, /trade-view7, own
+  viability rule (definition only), names `<roll>_MULTI_<tag>` (`docs/view7_rolls.json`, `scripts/view7_rolls.py`).
+- Views 8/9 (B-1930, user 2026-12-08): PAPER ONLY, `fno_futhedge.py` + `_fno_fut_*`. A View 1-viable buy/short/swing/
+  swing-short paper entry on an F&O stock opens 1 lot of its future (View 8) and future + bought put/call hedge (View 9);
+  closes when that paper trade closes. /trade-view8, /trade-view9, /fno-fut-paper.
+- Telegram (B-1933, user 2026-12-08): `telegram_notify.py` + `_tg_*` send a card per viability-passed real attempt (re-sent on any
+  change) and :20 / 16:00 status; the watchdog and 4 PM review also dispatch `telegram-notify.yml`. Never put account ids in a message.

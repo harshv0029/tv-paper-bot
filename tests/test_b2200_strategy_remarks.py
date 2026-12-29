@@ -5,6 +5,8 @@ import sqlite3
 from contextlib import closing
 from types import SimpleNamespace
 
+import re
+
 import pytest
 
 import main
@@ -112,6 +114,7 @@ def test_option_leg_skip_is_filed_under_the_strategy(engine, prefix):
 
 def test_leg_already_open_names_the_strategy_that_was_refused(monkeypatch):
     """B-2199 (b): this skip row carries no strategy in its detail; the remark takes it from the running call."""
+    monkeypatch.setattr(main, "_commodity_option_paper_only", lambda tag: None)  # B-2227: the leg check comes after the paper-only rule
     monkeypatch.setattr(main, "is_real_fo_trading_enabled", lambda: True)
     monkeypatch.setattr(main, "_is_strategy_viable_for_real_money", lambda t: True)
     sym, u = "CL=F", main._REAL_OPTION_UNDERLYING["CL=F"]
@@ -137,6 +140,29 @@ def test_view6_real_skip_is_filed_under_its_strategy(monkeypatch):
         buy(c, "K", "NIFTY", {}, v["tag"])
     assert {(r["engine"], r["reason"]) for r in _rows(tag=v["tag"])} == {
         ("view6", "skipped_real_fo_off"), ("view6", "skipped_spread_too_wide")}
+
+
+def test_b2236_retry_of_the_same_swing_paper_trade_is_not_a_new_trade():
+    @main._remark_real_mirror(None, 5, one_a_day=True)
+    def swing(conn, symbol, qty, px, sl, strategy):
+        return symbol
+    for s in ("A.NS", "A.NS", "B.NS", "A.NS"):
+        assert swing(None, s, 1, 2.0, 1.0, "gap_and_go") == s  # every call still goes through
+    got = {r["reason"]: r["count"] for r in _rows(tag="gap_and_go")}
+    assert got["paper_opened"] == 2 and got["real_entry_retried"] == 2
+
+    @main._remark_real_mirror(None, 5)
+    def other(conn, symbol, qty, px, sl, strategy):
+        return None
+    for _ in range(2):  # other engines can open a second real trade the same day
+        other(None, "C.NS", 1, 2.0, 1.0, "gap_and_go")
+    assert {r["reason"]: r["count"] for r in _rows(tag="gap_and_go")}["paper_opened"] == 4
+
+
+def test_b2236_only_the_two_swing_entries_count_one_trade_a_day():
+    src = open(main.__file__, encoding="utf-8").read()
+    marked = re.findall(r"@_remark_real_mirror\([^\n]*one_a_day=True\)[^\n]*\ndef (\w+)", src)
+    assert marked == ["_maybe_place_real_swing_entry", "_maybe_place_real_swing_short_entry"]
 
 
 def test_real_mirror_that_returns_without_a_word_is_said():
@@ -336,3 +362,16 @@ def test_no_trading_rule_reads_the_remarks():
     assert main.strategy_remarks_endpoint(day=DAY, limit=3)["shown"] == 3
     with pytest.raises(main.HTTPException):
         main.strategy_remarks_endpoint(day="x")
+
+
+def test_the_list_never_scans_the_registry_per_strategy_b2231(monkeypatch):
+    # one registry search a rule (10,000 rules x 139,000 rows) held the server for about 10 minutes
+    def boom(_):
+        raise AssertionError("registry searched per strategy")
+    monkeypatch.setattr(main, "_mcx_replay_clears_floor", boom)
+    main._remark(None, "index", "x")
+    with closing(main.get_db()) as c:
+        rows = main._strategy_remarks_all(c, DAY)
+    below = {r["tag"] for r in rows if r["reason"] == "not_scanned_replay_below_floor"}
+    monkeypatch.undo()
+    assert below and not any(main._mcx_replay_clears_floor(t) for t in sorted(below)[:20])

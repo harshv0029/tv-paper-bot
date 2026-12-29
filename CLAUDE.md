@@ -54,6 +54,8 @@ full file wins.
   small runs next, big matrices last.
 - Whenever you wait on a platform, arm a `send_later` check-in at the expected finish time.
   Never sit idle: start the next backlog item meanwhile.
+- **Software upgrades (user 2026-12-28, B-2228):** no SDK, package or platform change is queued until the 7-step check in the full file
+  ("Software upgrade checks") is done for every category, on the new version, and repeated live after the deploy and the first open.
 - All times shown to the user are IST, labelled. Convert UTC at the tool boundary.
 - Subagents never push, dispatch, deploy, call Kotak or Render, or post to GitHub. The
   coordinator merges their work by patch, runs the suite, and pushes once.
@@ -105,10 +107,10 @@ full file wins.
 - Wiring: pooled PFnet > 1.00 (strict) is the only wiring condition. Wire every variant
   that can enter. The user's View 1 viability definition gates real entry. Order variants
   by return per day. Never store a viability flag; derive it from the raw metrics.
-- **User 2026-12-23 (B-2195): "keep broader for all type of backtesting".** The full-NSE PFnet decides wiring and real entry. A result on
-  only the bot's own ~250 stocks may be shown as information; it never closes a strategy unless the user says so for that case.
-- Every backtest runs on the full NSE universe (`_load_nse_universe_from_file()`, not
-  `NSE_FULL_UNIVERSE`). Call the real `main.py` functions. Test both directions, every
+- **Test universe (user 2026-12-28, B-2233; replaces B-2195 "full NSE decides"):** a test on about 200 stocks that is less than 6 months old
+  is good enough for wiring and real money. Do not re-test it on more stocks; a full-NSE number is information only.
+- Every NEW backtest and every 6-month re-test runs on the symbols currently in real-money trading (250 today: `main.NSE_FULL_UNIVERSE`
+  without the ETFs), not the full NSE list. Call the real `main.py` functions. Test both directions, every
   candle size (1m/5m/15m/1h/4h, plus 1d where it fits) and the ATR/param sweep. For fixed
   stops, also test the trailing-stop set.
 - Stop/exit thumb rule (user 2026-12-08, B-1907, "Always"): every backtest also sweeps the stop width from
@@ -130,20 +132,9 @@ full file wins.
 - Re-test every registry tag every 6 months (`scripts/retest_due.py`).
 - Market rule news (B-1864, user 2026-12-03): the daily review reads `/market-rule-news`; every `new` item is checked against the bot, fixed before its effective date, and recorded in `docs/market_rule_news_seen.json`.
 - NSE official MCP (`mcp__NSE_Bhavcopy__*`, `mcp__NSE_LIVE__*`, B-1669): user 2026-11-22 "use them whenever you think useful". Research, reviews and data checks only; never a real entry/SL source (1-3 min delayed, informational terms).
-- Single-leg options (user 2026-11-27, B-1757): candidates come from each index's ATM +-10 strike legs (CE+PE), chosen by
-  our own logic, plus (user 2026-12-01, B-1786) each index's top-5 most-traded contracts, for every View 6
-  variant. No exit by most-active rank. Real single-leg entries are gated by View 6's own option viability
-  rule (B-1794, user 2026-12-01), not View 1. Sizing (B-1797): the same daily risk cap as View 4
-  (realised loss + open reserved risk) and at most 50% of free Kotak cash across all single-leg options.
-  Wired live (B-1799): real leg mirrors the paper entry (last entry 14:45), Kotak SL trails at the variant's
-  trail, sold when the paper twin closes, swept 15:10 IST.
-  Display name (B-1800, user 2026-12-01): `<roll>_SINGLE_<tag>`, roll = age (oldest = 1) from append-only
-  `docs/view6_rolls.json`; run `scripts/view6_rolls.py` after adding a variant. Tags stay immutable.
-- View 7 multi-leg options (B-1801, user 2026-12-01): PAPER ONLY, `fno_multileg.py` + `_fno_ml_*`, /trade-view7, own
-  viability rule (definition only), names `<roll>_MULTI_<tag>` (`docs/view7_rolls.json`, `scripts/view7_rolls.py`).
-- Views 8/9 (B-1930, user 2026-12-08): PAPER ONLY, `fno_futhedge.py` + `_fno_fut_*`. A View 1-viable buy/short/swing/
-  swing-short paper entry on an F&O stock opens 1 lot of its future (View 8) and future + bought put/call hedge (View 9);
-  closes when that paper trade closes. /trade-view8, /trade-view9, /fno-fut-paper.
+- Single-leg options (View 6, B-1757): real entries are gated by View 6's own viability, not View 1; the View 4 daily risk cap applies, at most 50% of
+  free cash; last entry 14:45, swept 15:10 IST. After adding a variant run `scripts/view6_rolls.py`. Detail: full file, "Options views detail".
+- Views 7, 8 and 9 (multi-leg options, futures, hedged futures) are PAPER ONLY. Names, files and pages: full file, "Options views detail".
 - **Thumb rule (user 2026-12-18, B-2047): never assume, always fetch before replying.** Every factual claim is read from its
   source (Kotak/Render endpoints, code, git, Gmail, NSE MCP) first; no guessed causes. Unfetchable = say "not verified" + what is needed.
 - **Thumb rule (user 2026-12-18, B-2046): every scheduled task, alarm check-in and reminder fires into THIS chat only**
@@ -152,8 +143,7 @@ full file wins.
   leg (index, stock or MCX, CE/PE, any engine/view) is sold before its exchange close (index 15:20 IST; MCX the day's MCX exit
   minute), multi-day drivers included; a leg still open at close - 5 min = RED alarm + forced exit. Detail: full rules file.
 - **Thumb rule (user 2026-12-16, B-2025): Telegram cards stay RAW.** Never change their format, keying or content to make them read better; explain a confusing card in chat instead.
-- Telegram (B-1933, user 2026-12-08): `telegram_notify.py` + `_tg_*` send a card per viability-passed real attempt (re-sent on any
-  change) and :20 / 16:00 status; the watchdog and 4 PM review also dispatch `telegram-notify.yml`. Never put account ids in a message.
+- Never put account ids in a Telegram message. The watchdog and 4 PM review also dispatch `telegram-notify.yml` (B-1933, detail in the full file).
 - `docs/STRATEGY_LEARNINGS.md`: add an entry for every strategy, result or exit discussion.
   End each entry with a "Profit-booking / exit takeaway" line.
 

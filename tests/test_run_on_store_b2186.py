@@ -43,6 +43,7 @@ def test_15m_is_built_from_5m_and_carries_ist(store):
 
 def test_yf_download_weekly_dividend_adjusted(store):
     d = r.yf_download(["A.NS", "B.NS"], period="max", interval="1wk")
+    assert d.index.name == "Date"  # scripts that call reset_index() need the name yfinance gives
     w = d["A.NS"]
     assert "B.NS" not in d.columns.get_level_values(0) and (w.index.dayofweek == 0).all()
     assert w["Close"].iloc[0] == pytest.approx(104 * 0.5) and w["Open"].iloc[0] == pytest.approx(99 * 0.5)

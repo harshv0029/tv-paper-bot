@@ -63,9 +63,8 @@ def test_matrix_rows_entries_and_pct(monkeypatch):
     finally:
         main._current_scan_symbol.reset(tok)
     out = main._strategy_symbol_matrix_compute()
-    rows = [r for r in out["by_symbol"] if r["strategy"] == tag and r["symbol"] == "ZZZ.NS"]
-    assert rows
-    r = rows[0]
+    assert "ZZZ.NS" in out["symbols_seen"]
+    r = out["cell"](tag, "ZZZ.NS")
     assert r["entries_today"] == 1 and r["entries_total"] == 1
     assert r["pct_profitable"] == 100.0
     assert r["scans_today"] == 1 and r["scans_30s"] == 1 and r["scans_1h"] == 1
@@ -78,7 +77,7 @@ def test_endpoint_and_pages():
     _fresh_db()
     cl = TestClient(main.app)
     j = cl.get("/strategy-symbol-matrix").json()
-    assert {"by_strategy", "by_symbol", "notes"} <= set(j)
+    assert {"by_strategy", "notes"} <= set(j)
     for p in ("/trade-view2", "/trade-view3"):
         r = cl.get(p)
         assert r.status_code == 200 and "strategy-symbol-matrix" in r.text

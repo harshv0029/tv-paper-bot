@@ -1,0 +1,120 @@
+{
+ "tag": "gap_and_go__exitexhaust__long__1d__atr2d5_hold30_trail6d0_xroc__v2",
+ "stocks": 2773,
+ "result": {
+  "all": {
+   "close": {
+    "n": 12302,
+    "win": 55.3,
+    "avg": 0.938,
+    "pfnet": 1.199
+   },
+   "next_open": {
+    "n": 12302,
+    "win": 54.9,
+    "avg": 1.08,
+    "pfnet": 1.228
+   },
+   "rule_exits": 8089,
+   "gap_mean_pct": 0.211,
+   "gap_median_pct": 0.161,
+   "gap_p10": -2.05,
+   "gap_p90": 2.49,
+   "rule_exit_close": {
+    "n": 8089,
+    "win": 83.5,
+    "avg": 7.85,
+    "pfnet": 12.324
+   },
+   "rule_exit_next_open": {
+    "n": 8089,
+    "win": 83.0,
+    "avg": 8.064,
+    "pfnet": 12.296
+   },
+   "reasons": {
+    "exhaustion_exit": 6437,
+    "stop_hit": 4055,
+    "max_hold_timeout": 1652,
+    "open": 117,
+    "trail_stop_hit": 41
+   }
+  },
+  "over 10 crore a day": {
+   "close": {
+    "n": 3789,
+    "win": 55.9,
+    "avg": 0.469,
+    "pfnet": 1.113
+   },
+   "next_open": {
+    "n": 3789,
+    "win": 56.2,
+    "avg": 0.581,
+    "pfnet": 1.139
+   },
+   "rule_exits": 2553,
+   "gap_mean_pct": 0.164,
+   "gap_median_pct": 0.177,
+   "gap_p10": -1.03,
+   "gap_p90": 1.31,
+   "rule_exit_close": {
+    "n": 2553,
+    "win": 82.6,
+    "avg": 6.3,
+    "pfnet": 12.356
+   },
+   "rule_exit_next_open": {
+    "n": 2553,
+    "win": 83.1,
+    "avg": 6.467,
+    "pfnet": 12.084
+   },
+   "reasons": {
+    "exhaustion_exit": 1931,
+    "stop_hit": 1200,
+    "max_hold_timeout": 622,
+    "open": 28,
+    "trail_stop_hit": 8
+   }
+  },
+  "from 2025": {
+   "close": {
+    "n": 5099,
+    "win": 52.5,
+    "avg": -0.032,
+    "pfnet": 0.993
+   },
+   "next_open": {
+    "n": 5099,
+    "win": 52.1,
+    "avg": 0.013,
+    "pfnet": 1.003
+   },
+   "rule_exits": 3243,
+   "gap_mean_pct": 0.081,
+   "gap_median_pct": 0.033,
+   "gap_p10": -2.0,
+   "gap_p90": 2.0,
+   "rule_exit_close": {
+    "n": 3243,
+    "win": 81.3,
+    "avg": 6.782,
+    "pfnet": 9.821
+   },
+   "rule_exit_next_open": {
+    "n": 3243,
+    "win": 80.7,
+    "avg": 6.854,
+    "pfnet": 9.585
+   },
+   "reasons": {
+    "exhaustion_exit": 2498,
+    "stop_hit": 1718,
+    "max_hold_timeout": 745,
+    "open": 117,
+    "trail_stop_hit": 21
+   }
+  }
+ }
+}

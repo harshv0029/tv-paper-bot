@@ -23,7 +23,13 @@ buying every stock future that day).
 B-2218 (B-2022 daily discovery, 24-Dec-2026): fourth and fifth variant, the drift around the monthly expiry. Of the stock futures that lost
 more than 0.5 ATR14 x sqrt(20) in 20 days, the 20 weakest are (a) bought the day after the monthly expiry, (b) sold short four trading days
 before the expiry day. Both: stop 4 x ATR, breakeven at 0.5R, out near the close of the 5th trading day (docs/research/
-expiry_drift_20261224.py: PFnet 2.76 on 1,120 trades and 1.76 on 1,127 at 0.10% cost)."""
+expiry_drift_20261224.py: PFnet 2.76 on 1,120 trades and 1.76 on 1,127 at 0.10% cost).
+
+B-2240 (B-2022 daily discovery, 28-Dec-2026): sixth and seventh variant, the turn of the month. The 20 stock futures whose last 63 sessions
+gained most overnight (open against the close before) compared with inside the day (close against open) are (a) bought on the first
+trading day of a month, out near the close of the 3rd day, (b) sold short when 9 trading days of the month are left after that day, out near
+the close of the 5th day. Both: stop 4 x ATR, no breakeven step (docs/research/month_turn_20261228.py: PFnet 1.90 on 1,396 trades and 1.52
+on 1,399 at 0.10% cost; every stock on the same days 1.53 and 1.15)."""
 from __future__ import annotations
 
 import datetime as dt
@@ -39,19 +45,24 @@ TAG_BRK = "fno_oi_brk__brk55dnoidn5_stk__long__1d__atr1d5_be0d5_h3__v1"
 TAG_ROLL = "rollreturn__highest_mr__long__1d__atr4d0_exitfixed_f1day_hold20_n10_c0d35__v1"
 TAG_EXP_L = "expiry_fut__exp0_weak20__long__1d__atr4d0_be0d5_h5__v1"
 TAG_EXP_S = "expiry_fut__expm5_weak20__short__1d__atr4d0_be0d5_h5__v1"
-VARIANTS = tuple({"view": 8, "tag": t, "hedge": None} for t in (TAG, TAG_BRK, TAG_ROLL, TAG_EXP_L, TAG_EXP_S)) + tuple(
+TAG_MON_L = "month_fut__last_night63__long__1d__atr4d0_exitfixed_h3__v1"
+TAG_MON_S = "month_fut__left10_night63__short__1d__atr4d0_exitfixed_h5__v1"
+VARIANTS = tuple({"view": 8, "tag": t, "hedge": None} for t in (TAG, TAG_BRK, TAG_ROLL, TAG_EXP_L, TAG_EXP_S, TAG_MON_L, TAG_MON_S)) + tuple(
     {"view": r["view"], "tag": t, "hedge": r["hedge"]} for t, r in fut_combos.RULES.items())  # B-2194: Views 8 and 9
 WINDOW, OI_DROP, PX_ATR = 5, 0.10, 0.5
 BRK_DAYS, BRK_OI_DROP = 55, 0.05
 ROLL_TOP, ROLL_MIN_LEFT, ROLL_MAX = 10, 3, 1.0  # stocks bought; days the near contract must have left (more than); yearly return seen as a bad print
 ATR_K, BE_R, HOLD_DAYS = 4.0, 0.5, 10
 WEAK_DAYS, WEAK_ATR, WEAK_TOP, PRE_EXPIRY = 20, 0.5, 20, 5  # B-2218
+NIGHT_DAYS, NIGHT_TOP, NIGHT_MAX, NIGHT_MIN_STOCKS, MONTH_LEFT = 63, 20, 0.35, 60, 10  # B-2240
 # tag -> key of its signals in the list, stop in ATR, trading days held, name of the source strategy, R at which the stop moves to entry
 RULES = {TAG: {"key": "signals", "atr_k": ATR_K, "hold": HOLD_DAYS, "src": "oi_washout_w5_t10", "be": BE_R},
          TAG_BRK: {"key": "breakdowns", "atr_k": 1.5, "hold": 3, "src": "brk55_dn_oidn5", "be": BE_R},
          TAG_ROLL: {"key": "rolls", "atr_k": 4.0, "hold": 20, "src": "roll_return_top10", "be": None},
          TAG_EXP_L: {"key": "expiry_long", "atr_k": 4.0, "hold": 5, "src": "expiry_weak20_long", "be": BE_R},
          TAG_EXP_S: {"key": "expiry_short", "atr_k": 4.0, "hold": 5, "src": "expiry_weak20_short", "be": BE_R, "side": -1, "days_to_exp": PRE_EXPIRY},
+         TAG_MON_L: {"key": "month_long", "atr_k": 4.0, "hold": 3, "src": "month_turn_night63_long", "be": None, "month_left": 0},
+         TAG_MON_S: {"key": "month_short", "atr_k": 4.0, "hold": 5, "src": "month_mid_night63_short", "be": None, "side": -1, "month_left": MONTH_LEFT},
          **fut_combos.RULES}
 OPEN_FROM_MIN, OPEN_TO_MIN = 9 * 60 + 16, 10 * 60 + 30
 DAY_END_MIN, EXPIRY_MIN = 15 * 60 + 20, 15 * 60 + 15
@@ -94,6 +105,11 @@ def compute(cash, oi, day) -> dict:
                "oi_chg_pct": round(float(doi * 100), 2), "move_atr": round(float(move), 3)}
         if len(x) > WEAK_DAYS:  # B-2218
             row["move20_atr"] = round(float((c.iloc[-1] / c.iloc[-1 - WEAK_DAYS] - 1) / (atr / c.iloc[-1] * math.sqrt(WEAK_DAYS))), 3)
+        if len(x) > NIGHT_DAYS:  # B-2240: what the stock gained overnight less what it gained inside the day
+            op = (x["o"] * r).iloc[-NIGHT_DAYS:]
+            night, intra = op / c.shift().iloc[-NIGHT_DAYS:] - 1, c.iloc[-NIGHT_DAYS:] / op - 1
+            if (night.abs() < NIGHT_MAX).all() and intra.notna().all():
+                row["night63"] = round(float((night.sum() - intra.sum()) * 100), 4)
         rows[s] = row
         if abs(doi) < 1.5 and doi < -OI_DROP and move < -PX_ATR:
             fired[s] = row
@@ -139,7 +155,34 @@ def expiry_lists(rows, day, front) -> dict:
     return out
 
 
+def month_lists(rows, day) -> dict:
+    """B-2240: {"month_long": [...], "month_short": [...]} for `day`, highest night63 first. Weekdays only are known here, so a list is made on
+    each day that could be the right one; the live side, which knows the exchange calendar, trades it only when the month has exactly
+    0 (long) or MONTH_LEFT (short) trading days after `day`."""
+    import numpy as np
+    first = np.datetime64(f"{day:%Y-%m-%d}") + 1
+    left = np.busday_count(first, (np.datetime64(f"{day:%Y-%m}") + 1).astype("datetime64[D]"))
+    key = "month_long" if left <= 3 else "month_short" if MONTH_LEFT <= left <= MONTH_LEFT + 4 else None
+    out = {"month_long": [], "month_short": []}
+    top = sorted((r for r in rows.values() if r.get("night63") is not None), key=lambda r: -r["night63"])
+    if key and len(top) >= NIGHT_MIN_STOCKS:
+        out[key] = [dict(r, why=f"63 days: overnight less daytime gain {r['night63']:.1f}%, rank {i}; {'last trading day of the month' if key == 'month_long' else f'{MONTH_LEFT} trading days left in the month'}")
+                    for i, r in enumerate(top[:NIGHT_TOP], 1)]
+    return out
+
+
 # ---------------------------------------------------------------- live side
+def month_days_left(m, day: str) -> int:
+    """Trading days of the month after `day`."""
+    d, n = dt.date.fromisoformat(day), 0
+    mon = d.month
+    while True:
+        d += dt.timedelta(days=1)
+        if d.month != mon:
+            return n
+        n += bool(m._nse_regular_trading_day(d))
+
+
 def _note(m, now_ts, sym, why, detail=""):
     m._FNO_FUT_SKIPS.append({"ts": now_ts, "engine": ENGINE, "symbol": sym, "src_entry_ts": None, "reason": why,
                              "detail": str(detail)[:160]})
@@ -182,7 +225,8 @@ def status() -> dict:
     p = _ST["payload"] or {}
     return {"asked_day": _ST["day"], "signal_date": p.get("signal_date"), "signals": len(p.get("signals") or []),
             "breakdowns": len(p.get("breakdowns") or []), "rolls": len(p.get("rolls") or []),
-            "expiry_long": len(p.get("expiry_long") or []), "expiry_short": len(p.get("expiry_short") or []), "judged": p.get("judged"), "judged_brk": p.get("judged_brk"), "last_error": None if p else _ST["error"]}
+            "expiry_long": len(p.get("expiry_long") or []), "expiry_short": len(p.get("expiry_short") or []),
+            "month_long": len(p.get("month_long") or []), "month_short": len(p.get("month_short") or []), "judged": p.get("judged"), "judged_brk": p.get("judged_brk"), "last_error": None if p else _ST["error"]}
 
 
 def _epoch(day: str) -> int:  # 15:30 IST of the signal day
@@ -243,6 +287,9 @@ def _enter(m, conn, now, now_ts, mins) -> int:
         _ST["done"].add(done)
         if rule.get("days_to_exp") and held_days(m, p["signal_date"], dt.date.fromisoformat(s["front_exp"])) - 1 != rule["days_to_exp"]:
             _note(m, now_ts, u, "skipped_not_the_entry_day", f"{tag}: expiry {s['front_exp']}")  # B-2218: a holiday week, listed on more than one day
+            continue
+        if "month_left" in rule and month_days_left(m, p["signal_date"]) != rule["month_left"]:
+            _note(m, now_ts, u, "skipped_not_the_entry_day", f"{tag}: listed on {p['signal_date']}")  # B-2240: listed on more than one day
             continue
         exp = str(fut.get("expiry"))[:10]
         if mins > OPEN_TO_MIN:

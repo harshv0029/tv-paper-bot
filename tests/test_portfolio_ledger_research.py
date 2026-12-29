@@ -97,3 +97,25 @@ def test_ledger_trades_from_collect_feeds_marked_ledger():
     assert st[0]["side"] == -1 and abs(st[0]["stop"] - 105.0) < 1e-9 and st[1]["stop"] is None
     r = L.simulate_marked_ledger(lt + st, [1, 2, 3])
     assert r["n_refused"] == 1 and r["n_closed"] == 2 and r["final_equity"] > 1.0
+
+
+def test_marked_ledger_trade_that_ends_on_its_entry_bar_frees_its_place():
+    t = [dict(id=i, side=1, entry_date=i, exit_date=i, entry=100.0, stop=90.0, marks={i: 100.0}, ret=-0.05) for i in range(1, 9)]
+    r = L.simulate_marked_ledger(t, list(range(1, 9)), max_open=2)
+    assert r["n_closed"] == 8 and {c[3] for c in r["closes"]} == {"exit"}
+    assert abs(r["final_equity"] - (1 - 0.01 * 0.5) ** 8) < 1e-6  # 1% risk at a 10% stop, 5% lost each time
+
+
+def test_marked_ledger_books_the_net_return_and_charges_forced_closes():
+    a = dict(id="a", side=-1, entry_date=1, exit_date=3, entry=100.0, stop=110.0, marks={2: 105.0, 3: 90.0}, ret=0.092)
+    r = L.simulate_marked_ledger([a], [1, 2, 3], cost=0.008)
+    assert abs(r["final_equity"] - 1.0092) < 1e-6
+    b = dict(id="b", side=-1, entry_date=2, exit_date=4, entry=50.0, stop=55.0, marks={}, ret=0.0)
+    r = L.simulate_marked_ledger([a, b], [1, 2, 3, 4], max_open=1, cost=0.008)
+    assert r["closes"][0][3] == "worst_first_make_room" and abs(r["closes"][0][2] + 0.1 * (0.05 + 0.008)) < 1e-6
+
+
+def test_marked_ledger_a_tight_stop_never_buys_more_than_the_account_carries():
+    t = dict(id="a", side=1, entry_date=1, exit_date=2, entry=100.0, stop=99.99, marks={2: 50.0}, ret=-0.5)
+    r = L.simulate_marked_ledger([t], [1, 2], cap_notional=True)  # 10 places at 20% margin: at most half the account in one
+    assert abs(r["final_equity"] - 0.75) < 1e-6

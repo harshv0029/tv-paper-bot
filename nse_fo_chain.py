@@ -45,9 +45,12 @@ an actual live bug - see _fo_rows) is a plain LIST too, not the
 /kotak-neo/search-scrip diagnostic wrapper.
 """
 import datetime as dt
+import re
+import sys
 import time
 
 import kotak_neo
+import kotak_scrip_lowmem
 
 # Exact Kotak pSymbolName -> its exchange_segment - confirmed live
 # 2026-09-07 for every entry here (see this module's docstring). Index
@@ -254,6 +257,16 @@ def _ist_date() -> dt.date:
     return (dt.datetime.utcnow() + dt.timedelta(hours=5, minutes=30)).date()
 
 
+# B-2068 (2026-12-28): a scrip-master row is a dict of about 70 columns (6 to 7 KB); every F&O stock's CE and PE rows stay in
+# _fo_rows_cache for the day, some hundred MB in total that no memory report showed. Only these columns are ever read.
+_FO_ROW_KEYS = ("pSymbolName", "pTrdSymbol", "pSymbol", "pInstType", "pOptionType", "pExpiryDate", "lExpiryDate",
+                "dStrikePrice;", "lLotSize", "dTickSize", "lPrecision", "pExchSeg")
+
+
+def _slim_fo_row(row: dict) -> dict:
+    return {k: (sys.intern(v) if type(v := row[k]) is str else v) for k in _FO_ROW_KEYS if k in row}
+
+
 def _fo_rows(underlying: str, option_type: str | None = None):
     key = (underlying.upper(), option_type)
     hit = _fo_rows_cache.get(key)
@@ -286,9 +299,10 @@ def _fo_rows_uncached(underlying: str, option_type: str | None = None):
     if segment is None:
         return [], f"no_segment_mapping_for:{underlying}"
     try:
-        resp = kotak_neo.search_scrip(
-            exchange_segment=segment, symbol=fo_symbol.lower(), option_type=option_type,
-        )
+        with kotak_scrip_lowmem.only_columns(*_FO_ROW_KEYS):  # B-2068
+            resp = kotak_neo.search_scrip(
+                exchange_segment=segment, symbol=fo_symbol.lower(), option_type=option_type,
+            )
     except Exception as e:
         return [], f"search_scrip_error:{e}"
     # REAL, CONFIRMED response shape (2026-09-07, found live - a genuine bug
@@ -314,7 +328,7 @@ def _fo_rows_uncached(underlying: str, option_type: str | None = None):
         return [], f"search_scrip_error_response:{err}"
     else:
         return [], f"unexpected_search_scrip_response_type:{type(resp).__name__}"
-    exact = [r for r in rows if str(r.get("pSymbolName", "")).strip().upper() == fo_symbol]
+    exact = [_slim_fo_row(r) for r in rows if str(r.get("pSymbolName", "")).strip().upper() == fo_symbol]
     if not exact:
         return [], f"no_exact_pSymbolName_match_for:{fo_symbol}"
     return exact, None
@@ -663,9 +677,72 @@ def strike_liquid(vol, bid, ask, lot, busiest, oi=None, minutes_open=None, activ
     return True, "ok"
 
 
+NO_WATCH_YET = "no_5min_watch_yet"
+
+
+def quote_div(name) -> float:
+    """B-1269: 10.0 for MCX GOLD and GOLDM (quoted per 10 g, lot and quantity in grams), else 1.0. Takes an underlying or a
+    trading symbol; GOLDGUINEA, GOLDPETAL and GOLDTEN are other contracts, and an ETF or share name never matches."""
+    return 10.0 if re.fullmatch(r"GOLDM?(\d{2}.*)?", str(name or "").upper()) else 1.0
+
+
+def contract_check(segment: str, today=None):
+    """B-2228: (what is wrong or None, contracts read) for the option rows of this exchange segment the bot already holds in
+    memory (no extra search). Each value is compared with the contract's own trading symbol, so a field whose meaning changed
+    after an SDK upgrade shows up. (None, 0) = nothing loaded yet."""
+    today = today or ist_today()
+    held = [(k, h[2]) for k, h in list(_fo_rows_cache.items()) if _UNDERLYING_TO_SEGMENT.get(k[0]) == segment and h[0] == _ist_date()]
+    bad, n = [], 0
+    for (name, _ot), rows in held[:6]:
+        exps = []
+        for r in rows:
+            sym = str(r.get("pTrdSymbol") or "").upper()
+            if not sym.endswith(("CE", "PE")):
+                continue
+            n += 1
+            try:
+                exps.append(_parse_expiry(r["pExpiryDate"]))
+                strike, lot = _to_float(r.get("dStrikePrice;")) / 100.0, int(r["lLotSize"])
+            except Exception as e:  # noqa: BLE001
+                bad.append(f"{sym}: unreadable ({type(e).__name__})")
+                continue
+            if not sym[:-2].endswith(f"{strike:g}"):
+                bad.append(f"{sym}: strike {strike:g}")
+            if lot < 1:
+                bad.append(f"{sym}: lot {lot}")
+            if r.get("pOptionType") and str(r["pOptionType"]).upper() != sym[-2:]:
+                bad.append(f"{sym}: {r['pOptionType']}")
+        near = min((e for e in exps if e >= today), default=None)
+        if exps and (near is None or (near - today).days > 70):
+            bad.append(f"{name}: nearest expiry {near}")
+    return ("; ".join(bad[:3]) + (f" (+{len(bad) - 3} more)" if len(bad) > 3 else "") if bad else None), n
+
+
+def near_miss(near, strike, px, dte) -> float:
+    """B-2209, pure: 0.0 when the strike's delta is inside near = (low, high, delta_fn), else how far outside it is
+    (2 decimals); 1.0 when the delta cannot be read, so a readable strike always goes first."""
+    lo, hi, delta_fn = near
+    try:
+        d = abs(float(delta_fn(strike, px, dte)))
+    except Exception:  # noqa: BLE001
+        return 1.0
+    return round(max(lo - d, d - hi, 0.0), 2)
+
+
+def recent_move(token, now=None, window_s=600, min_span_s=240):
+    """B-2209, from the background watch: highest minus lowest price of the option in the last `window_s` seconds;
+    None when the looks do not span `min_span_s`. Only looks where volume rose count (an old price is not a move)."""
+    now = time.time() if now is None else now
+    h = [x for x in _VOL_SAMPLES.get(str(token), []) if now - x[0] <= window_s]
+    if len(h) < 3 or h[-1][0] - h[0][0] < min_span_s:
+        return None
+    px = [b[2] for a, b in zip(h, h[1:]) if b[1] > a[1] and b[2]]
+    return max(px) - min(px) if px else 0.0
+
+
 def select_nse_option_contract(underlying: str, spot: float, right: str, expiry_ok=None, max_lot_cost=None,
                                min_dte=None, band=SINGLE_LEG_STRIKE_BAND, lots_fn=None, activity_check=False,
-                               pick=None):
+                               pick=None, near=None):
     """Nearest-ATM strike, nearest valid-DTE-window expiry, for
     `underlying`'s `right` ('call'/'put'). Returns (contract_dict, None)
     or (None, reason_str). Mirrors options_pricing.py's
@@ -766,6 +843,9 @@ def select_nse_option_contract(underlying: str, spot: float, right: str, expiry_
             # the band's busiest strike, (c) open interest >= LIQ_MIN_OI_LOTS lots, (d) its bid/ask spread is <= LIQ_MAX_SPREAD_PCT; then the lots are also
             # capped so our quantity is <= LIQ_MAX_QTY_FRAC_OF_VOL of today's volume. Max quantity wins among the
             # liquid strikes only; unreadable volume or spread fails closed.
+            watch_only = activity_check == "watch"  # B-2209: commodity legs never fall back to the 20 s look
+            if watch_only:
+                activity_check = "history"
             mode = activity_check if activity_check in ("history", "double_look", "stock") else ("history" if activity_check else "")
             stock = mode == "stock"
             toks = [str(rows_by[s_]["pSymbol"]) for s_ in steps]
@@ -776,6 +856,8 @@ def select_nse_option_contract(underlying: str, spot: float, right: str, expiry_
             hist = {t: activity_stats(_VOL_SAMPLES.get(t, []), __import__("time").time()) for t in toks}
             if stock:  # B-1965: a stock leg reads the background watch, else a 2-minute triple look
                 mode = "history" if any(hist.values()) else "triple_look"
+            elif watch_only and not any(hist.values()):
+                return None, NO_WATCH_YET  # the caller asks again once the watch has 5 whole minutes
             elif mode == "history" and not any(hist.values()):
                 mode = "double_look"  # B-1960: the background watch has no 5 minutes yet -> 20 s double look instead
             q0 = qm = None
@@ -863,7 +945,7 @@ def select_nse_option_contract(underlying: str, spot: float, right: str, expiry_
                     tried.append(f"{s_:g}:{why} " + shadow_note(shadow_metrics(_VOL_SAMPLES.get(ctx["t"], []), _now, lot,
                                                                               ctx["q"], ctx["t"])))
                     continue
-                n = min(int(lots_fn(px, lot) or 0), int((vol * LIQ_MAX_QTY_FRAC_OF_VOL) // lot))
+                n = min(int(lots_fn(px / quote_div(underlying), lot) or 0), int((vol * LIQ_MAX_QTY_FRAC_OF_VOL) // lot))
                 if side_qty is not None:
                     n = min(n, int(side_qty // (LIQ_BOOK_QTY_MULT * lot)))
                 h = ctx["hist"]
@@ -875,6 +957,12 @@ def select_nse_option_contract(underlying: str, spot: float, right: str, expiry_
                 if most_active:
                     if best is None or float(vol or 0) > best[4]:
                         best = (s_, row, px, max(int(n), 0), float(vol or 0))
+                    continue
+                if near is not None:  # B-2209: strike near the price first, then the most lots
+                    if n >= 1:
+                        key = (near_miss(near, s_, px, dte), -n * lot)
+                        if best is None or key < best[4]:
+                            best = (s_, row, px, n, key)
                     continue
                 if n >= 1 and (best is None or n * lot > best[3] * int(best[1]["lLotSize"])):
                     best = (s_, row, px, n)
@@ -888,7 +976,7 @@ def select_nse_option_contract(underlying: str, spot: float, right: str, expiry_
                 if px is None or px <= 0:
                     tried.append(f"{s_:g}:no_ltp")
                     continue
-                cost = px * int(row["lLotSize"])
+                cost = px / quote_div(underlying) * int(row["lLotSize"])
                 if cost > float(max_lot_cost):
                     tried.append(f"{s_:g}:{cost:.0f}")
                     continue

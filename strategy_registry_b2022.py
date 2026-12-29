@@ -24,6 +24,7 @@ _FNS = ("b2022_secshock_5m_20261216.json",  # run 1: sector-shock proxy
         "b2128_b2130_fno_20261222.json",  # book ideas (user 2026-12-22): OI at breakouts, futures premium; one cell in View 8 (B-2165)
         "b2136_industry_20261222.json",  # book idea B-2136: industry groups; not wired
         "b2218_expiry_drift_20261224.json",  # run 5 (2026-12-24): drift around the monthly expiry, rollover; two cells in View 8
+        "b2240_month_turn_20261228.json",  # run 6 (2026-12-28): turn of the month, ranks across stock futures; two cells in View 8
         "b2075_iv_families_20261221.json")  # B-2075..B-2081 (user 2026-12-21): IV / VIX / Greeks families, Views 5-9, not wired
 
 

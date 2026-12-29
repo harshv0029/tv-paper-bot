@@ -251,6 +251,9 @@ def bull_signals(o, h, l, c, v, idx, rs, cfg, ex):
             F[("oneil_tightness", "range", f"r{fnum(th * 100)}")] = shift(rng) <= th
         adv = shift(c, base) / shift(c, base + cfg["adv_lb"])
         F[("oneil_priorup", "advance", "a30")] = (adv >= 1.30) & (rs > shift(rs, ex["adv_lb_rs"]))
+        if all_bases():  # B-477: the size of the earlier advance
+            for m in (20, 50, 100):
+                F[("oneil_priorup", "advance", f"a{m}")] = (adv >= 1 + m / 100) & (rs > shift(rs, ex["adv_lb_rs"]))
         sup = zero.copy()
         slb = ex["sup_lb"]
         for t in np.flatnonzero(np.nan_to_num(brk_chase.astype(float)) > 0):
@@ -403,6 +406,12 @@ def combo(base_tag, filt_tag):
     return f"{base_tag}__x__{filt_tag}"
 
 
+def all_bases():
+    """Env ALL_BASES=1: only the parts still owed of B-474 to B-500: every filter and every exit mode on the other base entries (one
+    trigger per family), and more sizes of the earlier advance."""
+    return os.environ.get("ALL_BASES", "") == "1"
+
+
 EXIT_MODES = (("base", 0), ("sc", 0), ("belock", 15), ("belock", 20), ("ma10w", 0), ("ma200trend", 0), ("ma200ext", 70),
               ("ma200ext", 100), ("climaxrun", 0), ("climaxvol", 0), ("exhaust", 0), ("gapup", 0), ("churn", 0),
               ("lowclose", 0), ("failrally", 0), ("bigbreak", 0), ("ddpk", 12), ("ddpk", 15), ("giveback", 0),
@@ -413,6 +422,39 @@ def _exit_key(mode, val):
     if mode == "dull":
         return None
     return (mode, val if mode in ("ma200ext", "rswarn") else 0)
+
+
+def other_bases(E, brk, F, X, bars, holds, patrs, side, d, tf, cost, ex, cells):
+    first = {}
+    for (fam, var, _pk), sg in E.items():
+        first.setdefault((fam, var), sg)
+    o, h, l, c, v, atr = bars
+    for (ffam, _fvar, fpk), fm in F.items():  # the new advance sizes on the pivot too
+        for (fam, var), sg in [(("oneil_pivot", "breakout"), brk)] * (ffam == "oneil_priorup" and fpk != "a30") + list(first.items()):
+            for pam in patrs:
+                rows = simulate_x(sg & fm, o, h, l, c, v, atr, holds[1], pam, "base", 0, None, side, cost, ex) if (sg & fm).any() else []
+                if rows:
+                    p = {"h": holds[1], "atr": pam, "flt": ffam.removeprefix("oneil_") + ("" if fpk == "na" else fpk)}
+                    orx.acc_add(cells, ptag(fam, var, d, tf, p), rows)
+    for (fam, var), sg in first.items():
+        for mode, val in EXIT_MODES if sg.any() else ():
+            exit_cells(sg, fam, "exit_" + var, {}, mode, val, X, bars, holds, patrs, side, d, tf, cost, ex, cells)
+
+
+def exit_cells(sg, fam, var, extra, mode, val, X, bars, holds, patrs, side, d, tf, cost, ex, cells):
+    """One exit mode on one trigger (moved out of process_symbol unchanged, so other triggers can use it)."""
+    o, h, l, c, v, atr = bars
+    hold = (ex["dull"] if mode == "dull" else ex["six"]) + 5 if mode in ("dull", "six") else holds[-1]
+    key = None if mode in ("base", "sc", "belock", "ddpk", "giveback", "climaxvol", "exhaust", "dull", "six", "noearly") \
+        else (mode, val if mode in ("ma200ext", "rswarn") else 0)
+    exarr = X.get(key) if key is not None else None
+    if key is not None and exarr is None:
+        return
+    v2 = ex["dull"] if mode == "dull" else (ex["six"] if mode == "six" else val)
+    for pam in patrs:
+        rows = simulate_x(sg, o, h, l, c, v, atr, hold, pam, mode, v2, exarr, side, cost, ex)
+        if rows:
+            orx.acc_add(cells, ptag(fam, var, d, tf, {"h": hold, "atr": pam, **extra, "xm": mode + (str(int(val)) if val else "")}), rows)
 
 
 def process_symbol(df, idx_series, rs_series, cfg, ex, cost, tf, cells, patrs=None):
@@ -434,6 +476,9 @@ def process_symbol(df, idx_series, rs_series, cfg, ex, cost, tf, cells, patrs=No
         atr = atr_arr(h, l, c)
         E, brk, F, X = bull_signals(mo, mh, ml, mc, v, midx, mrs, cfg, ex)
         holds = cfg["holds"]
+        if all_bases():
+            other_bases(E, brk, F, X, (o, h, l, c, v, atr), holds, patrs, side, d, tf, cost, ex, cells)
+            continue
         # entry families
         for (fam, var, pk), sg in E.items():
             if not sg.any():
@@ -461,23 +506,7 @@ def process_symbol(df, idx_series, rs_series, cfg, ex, cost, tf, cells, patrs=No
         # exit modes on the pivot trigger
         if brk.any():
             for mode, val in EXIT_MODES:
-                if mode in ("dull", "six"):
-                    hold = (ex["dull"] if mode == "dull" else ex["six"]) + 5
-                elif mode == "noearly":
-                    hold = holds[-1]
-                else:
-                    hold = holds[-1]
-                key = None if mode in ("base", "sc", "belock", "ddpk", "giveback", "climaxvol", "exhaust", "dull", "six", "noearly") \
-                    else (mode, val if mode in ("ma200ext", "rswarn") else 0)
-                exarr = X.get(key) if key is not None else None
-                if key is not None and exarr is None:
-                    continue
-                v2 = ex["dull"] if mode == "dull" else (ex["six"] if mode == "six" else val)
-                for pam in patrs:
-                    rows = simulate_x(brk, o, h, l, c, v, atr, hold, pam, mode, v2, exarr, side, cost, ex)
-                    if rows:
-                        p = {"h": hold, "atr": pam, "chase": 10, "xm": mode + (str(int(val)) if val else "")}
-                        orx.acc_add(cells, ptag("oneil_pivot", "exit", d, tf, p), rows)
+                exit_cells(brk, "oneil_pivot", "exit", {"chase": 10}, mode, val, X, (o, h, l, c, v, atr), holds, patrs, side, d, tf, cost, ex, cells)
 
 
 def main_run():
