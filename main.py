@@ -46290,6 +46290,20 @@ def _contract_check_tick(now=None) -> None:
         _CONTRACT_CHECK.update(segments={"error": f"{type(e).__name__}: {e}"[:200]})
 
 
+def _feed_check(now=None) -> dict:
+    """B-2246: shares whose live price feed is on the wrong instrument or shows no price. Prices are expected from 09:20 to
+    15:30 IST on trading days, once the feed has been up for 5 minutes. In-memory, never raises."""
+    try:
+        import kotak_live_feed
+        now = now or ist_now()
+        started = kotak_live_feed.get_feed_status().get("started_at_utc") or 0
+        expected = (is_nse_trading_day(now.date()) and 9 * 60 + 20 <= now.hour * 60 + now.minute < 15 * 60 + 30
+                    and 0 < started <= time.time() - 300)
+        return {**kotak_live_feed.feed_check(expected), "prices_expected": expected}
+    except Exception as e:  # noqa: BLE001
+        return {"ok": None, "error": f"{type(e).__name__}: {e}"[:200]}
+
+
 @app.get("/health")
 async def health():
     # B-1359: async so /health never queues behind a full worker-thread pool; every call below is in-memory.
@@ -46316,7 +46330,8 @@ async def health():
             "upstash_stale_db": dict(_UPSTASH_STALE_DB),  # B-1574
             "upstash_slot": {k: _UPSTASH_SLOT_STATE[k] for k in ("slots", "active", "chosen_by", "switches")},
             "instance_lease": instance_lease.status(),  # B-1648
-            "versions": _package_versions(), "contract_check": dict(_CONTRACT_CHECK)}  # B-2228
+            "versions": _package_versions(), "contract_check": dict(_CONTRACT_CHECK),  # B-2228
+            "feed_check": _feed_check()}  # B-2246
 
 
 @app.get("/watchlist")
