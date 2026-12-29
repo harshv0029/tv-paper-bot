@@ -313312,7 +313312,150 @@
       "taken": 0,
       "reason": "real entry: strategy below PFnet floor",
       "hard_gate": 1
+    },
+    {
+      "id": 28484,
+      "ts": 1798522803.534441,
+      "day": "2026-12-29",
+      "strategy_tag": "macddiv__hist_any__long__1h__atr3_w5__nonovl__v2",
+      "symbol": "LICI.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28485,
+      "ts": 1798527074.6309419,
+      "day": "2026-12-29",
+      "strategy_tag": "macddiv__hist_any__long__1h__atr3_w5__nonovl__v2",
+      "symbol": "AIIL.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28486,
+      "ts": 1798527106.4330504,
+      "day": "2026-12-29",
+      "strategy_tag": "ltcm_relval__converge__long__4h__atr4d0_exitbe05r_hold30_z2d0__v1",
+      "symbol": "ASIANPAINT.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28487,
+      "ts": 1798528914.9981415,
+      "day": "2026-12-29",
+      "strategy_tag": "am_capitulation__fade__long__4h__atr1d5_exittgt3r_hold30_m4d0__v1",
+      "symbol": "NAUKRI.NS",
+      "direction": "long",
+      "taken": 1,
+      "reason": "real swing entry placed",
+      "hard_gate": 0
+    },
+    {
+      "id": 28488,
+      "ts": 1798533034.8590765,
+      "day": "2026-12-29",
+      "strategy_tag": "news_event__confirmed__long__1d__v1",
+      "symbol": "INDIGO.NS",
+      "direction": "long",
+      "taken": 1,
+      "reason": "real swing entry placed",
+      "hard_gate": 0
+    },
+    {
+      "id": 28489,
+      "ts": 1798533681.404904,
+      "day": "2026-12-29",
+      "strategy_tag": "afml_cusum__rev__long__1d__atr2d5_exitbe1r_h2d0_hold20__v1",
+      "symbol": "AJANTPHARM.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28490,
+      "ts": 1798533782.516388,
+      "day": "2026-12-29",
+      "strategy_tag": "volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1",
+      "symbol": "DABUR.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28491,
+      "ts": 1798533912.7256446,
+      "day": "2026-12-29",
+      "strategy_tag": "chan2_hedge_spread_bb__ols__long__1d__L60_atr4d0_exitfixed_hold20__v1",
+      "symbol": "KPRMILL.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28492,
+      "ts": 1798534039.9305885,
+      "day": "2026-12-29",
+      "strategy_tag": "afml_cusum__mom__long__1d__atr2d5_exitfixed_h2d0_hold20__v1",
+      "symbol": "POLICYBZR.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28493,
+      "ts": 1798534047.3882127,
+      "day": "2026-12-29",
+      "strategy_tag": "volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1",
+      "symbol": "POWERINDIA.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28494,
+      "ts": 1798534089.1457138,
+      "day": "2026-12-29",
+      "strategy_tag": "dp_sweep_reclaim__swp__long__1d__atr4d0_exitbe05r_hold20_n10__v1",
+      "symbol": "SOLARINDS.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28495,
+      "ts": 1798534095.468677,
+      "day": "2026-12-29",
+      "strategy_tag": "dp_sweep_reclaim__swp__long__1d__atr4d0_exitbe05r_hold20_n10__v1",
+      "symbol": "SRF.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 28496,
+      "ts": 1798534135.197734,
+      "day": "2026-12-29",
+      "strategy_tag": "chan2_hedge_spread_bb__ols__long__1d__L20_atr4d0_exitbe05r_hold20__v1",
+      "symbol": "UBL.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
     }
   ],
-  "synced_at_utc": "2026-12-29T04:42:27Z"
+  "synced_at_utc": "2026-12-29T15:08:00Z"
 }
