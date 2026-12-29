@@ -34751,7 +34751,7 @@ def _real_intraday_qty_basis(symbol, strategy_tag, paper_qty, ltp: float, paper_
     return risk_qty, f"real-capital risk qty {risk_qty} (paper qty {paper_qty})"
 
 
-def _real_swing_qty_by_risk(conn, symbol, ltp: float, stop_loss, short: bool = False) -> int:
+def _real_swing_qty_by_risk(conn, symbol, ltp: float, stop_loss, short: bool = False, refresh: bool = True) -> int:
     """B-1387: real-money swing size from Kotak's own fresh Net, never from the paper size. The paper qty is sized
     against capital minus deployed_notional(), which still counts paper-only positions (strategies gated off real
     money, paper option rows) that never touched the Kotak account, so real buys were starved (NHPC 2026-10-27 IST:
@@ -34765,7 +34765,8 @@ def _real_swing_qty_by_risk(conn, symbol, ltp: float, stop_loss, short: bool = F
     dist = (stop - ltp) if short else (ltp - stop)
     if stop <= 0 or ltp <= 0 or dist <= 0:
         return 0
-    _refresh_real_capital_cache()  # Kotak-first: fresh Net immediately before the order decision
+    if refresh:
+        _refresh_real_capital_cache()  # Kotak-first: fresh Net immediately before the order decision
     capital = get_scheduler_capital_inr()
     usable = max(0.0, capital) / CAPITAL_TRANCHES
     risk_pct = min(NSE_STOCK_PARAM_OVERRIDES.get(symbol, NSE_STOCK_DEFAULT_PARAMS)["risk_pct"], REAL_RISK_PCT_MAX)  # B-2169
@@ -34792,6 +34793,25 @@ def _dp_min_notional_block(qty, price) -> str | None:
         return None
     return (f"position Rs{notional:.2f} < Rs{DP_MIN_NOTIONAL_INR:,.0f} minimum: DP charge Rs{DP_CHARGE_PER_SELL_INR:.2f} "
             f"would be {100.0 * DP_CHARGE_PER_SELL_INR / notional:.2f}% (max {DP_MAX_PCT_OF_NOTIONAL}%)")
+
+
+def _swing_too_small(conn, symbol, price, stop_loss):
+    """B-2245: (skip status, detail) when a delivery buy at this price and stop cannot be sized today: 0 shares at the 1% risk, or under
+    DP_MIN_NOTIONAL_INR. Same formula as the real order (_real_swing_qty_by_risk) on the last known Kotak cash, so no Kotak read. None =
+    big enough, or not known: then the order path decides as before. It only ever says no earlier; it never lets an order through."""
+    try:
+        price, capital = float(price), float(get_scheduler_capital_inr() or 0)
+        if capital <= 0 or price <= 0 or not stop_loss:
+            return None
+        qty = int(min(_real_swing_qty_by_risk(conn, symbol, price, stop_loss, refresh=False), math.floor(capital / price)))
+        if qty <= 0:
+            return "skipped_insufficient_real_qty", (f"B-2245 size checked first: 0 shares at the 1% risk, 1 share = Rs{price:.2f}, "
+                                                     f"stop Rs{float(stop_loss):.2f}")
+        why = _dp_min_notional_block(qty, price)
+        return ("skipped_dp_min_notional", "B-2245 size checked first: " + why) if why else None
+    except Exception as e:  # noqa: BLE001 - unknown = as before, the order path decides
+        print(f"[SWING] {symbol}: size check failed, the order path decides: {e}")
+        return None
 
 
 def _pfnet_with_extra_cost(m, extra_pct: float):
@@ -39516,17 +39536,33 @@ def _pattern_live_px(sym: str, df, today: str):
         return None
 
 
-def _pattern_opened_today(conn) -> int:
-    """New pattern entries already stored today (IST), open or closed again."""
+def _pattern_opened_today(conn) -> tuple:
+    """New pattern entries already stored today (IST), open or closed again: (all, those a rule allowed real money took). B-2245: a
+    paper-only entry never uses up a place of a rule that is allowed real money."""
     tags = {c[0] for c in _PATTERN_LIVE_CELLS}
-    n = 0
+    n = real = 0
     for (raw,) in conn.execute("SELECT raw_payload FROM trades WHERE action = 'buy' AND strategy = ? AND ts >= ?",
                                (SWING_STRATEGY_TAG, ist_midnight_epoch(ist_now()))).fetchall():
         try:
-            n += json.loads(raw).get("entry_reason") in tags
+            d = json.loads(raw)
+            if d.get("entry_reason") in tags:
+                n += 1
+                real += not d.get("paper_only")
         except Exception:  # noqa: BLE001
             continue
-    return n
+    return n, real
+
+
+def _pattern_too_small(conn, sym, df, today, cell) -> bool:
+    """B-2245: a rule allowed real money on a stock the account cannot buy with that rule's stop. Logged; it takes no place, opens no paper
+    trade (that would hold the stock) and asks Kotak nothing. Looked at again on the next pass, so it enters once the size fits."""
+    px, atr_v = _pattern_live_px(sym, df, today), _compute_atr_value(df, 14)
+    if not is_real_swing_trading_enabled() or not px or not atr_v or atr_v <= 0:
+        return False
+    why = _swing_too_small(conn, sym, px, px - cell[3] * atr_v)
+    if why:
+        _log_real_attempt(conn, sym, "B", why[0], price_est=px, strategy=cell[0], detail=why[1])
+    return bool(why)
 
 
 def _run_pattern_cell_entries_inner(conn, dfs: dict, capital, today: str):
@@ -39535,7 +39571,7 @@ def _run_pattern_cell_entries_inner(conn, dfs: dict, capital, today: str):
         _record_strategy_scan(c[0])
     risk_pct = NSE_STOCK_DEFAULT_PARAMS["risk_pct"]
     # B-2213: the limit is a true daily one, counted from today's stored entries (it used to restart every 15-minute pass)
-    opened = _pattern_opened_today(conn)
+    opened, opened_real = _pattern_opened_today(conn)
     _ok = _viability_once_switch()
     real_ok = {c[0] for c in _PATTERN_LIVE_CELLS if _ok(c[0])}
     # Rank today's candidates by the quality (list position = PFnet order) of the best cell each symbol matches, so the
@@ -39573,14 +39609,17 @@ def _run_pattern_cell_entries_inner(conn, dfs: dict, capital, today: str):
             ranked.append((*min(_hits), sym))
     for _paper_only, _best, sym in sorted(ranked):
         df = dfs[sym]
-        if opened >= PATTERN_MAX_NEW_PER_DAY:
+        if (opened if _paper_only else opened_real) >= PATTERN_MAX_NEW_PER_DAY:
             _remark(_PATTERN_LIVE_CELLS[_best][0], "swing", "skipped_pattern_daily_limit", sym)
+            continue
+        if not _paper_only and _pattern_too_small(conn, sym, df, today, _PATTERN_LIVE_CELLS[_best]):
             continue
         if sym in held_hit:  # B-2201: only the real entry counts; refused = the paper holder stays
             tag, _rule, _hold, k = held_hit[sym]
             _px, atr_v = _pattern_live_px(sym, df, today), _compute_atr_value(df, 14)
             if atr_v and atr_v > 0:
-                opened += _phold.swing_enter(sys.modules[__name__], conn, sym, tag, _px, _px - k * atr_v, float(atr_v), today, risk_pct, capital) == "released"
+                _done = _phold.swing_enter(sys.modules[__name__], conn, sym, tag, _px, _px - k * atr_v, float(atr_v), today, risk_pct, capital) == "released"
+                opened, opened_real = opened + _done, opened_real + _done
             continue
         for tag, _rule, _hold, k in (_PATTERN_LIVE_CELLS[_best],):  # the ranked cell
             entry_price = _pattern_live_px(sym, df, today)  # B-2213: was yesterday's close
@@ -39602,10 +39641,11 @@ def _run_pattern_cell_entries_inner(conn, dfs: dict, capital, today: str):
                 "INSERT INTO trades (ts, symbol, action, qty, price, fx_to_inr, strategy, raw_payload) "
                 "VALUES (?, ?, 'buy', ?, ?, ?, ?, ?)",
                 (time.time(), sym, qty, entry_price, 1.0, SWING_STRATEGY_TAG,
-                 json.dumps({"entry_reason": tag, "stop_loss": stop_loss, "atr_at_entry": float(atr_v)})),
+                 json.dumps({"entry_reason": tag, "stop_loss": stop_loss, "atr_at_entry": float(atr_v),
+                             **({"paper_only": True} if _paper_only else {})})),
             )
             conn.commit()
-            opened += 1
+            opened, opened_real = opened + 1, opened_real + (not _paper_only)
             print(f"[SWING] entry {sym} ({tag}) qty={qty} @ {entry_price:.2f} stop={stop_loss:.2f}")
             try:
                 _maybe_place_real_swing_entry(conn, sym, qty, entry_price, stop_loss, tag)
