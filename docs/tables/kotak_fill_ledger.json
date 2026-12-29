@@ -2986,8 +2986,20 @@
    "buy_amt": 0.0,
    "sell_qty": 188.0,
    "sell_amt": 5211.36,
-   "updated_at": 1798517226.2644851
+   "updated_at": 1798517529.8214455
+  },
+  {
+   "day": "2026-12-29",
+   "trdsym": "TATACONSUM-EQ",
+   "prod": "MIS",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 8.0,
+   "buy_amt": 8592.0,
+   "sell_qty": 0.0,
+   "sell_amt": 0.0,
+   "updated_at": 1798517529.8214455
   }
  ],
- "synced_at_utc": "2026-12-29T04:07:14Z"
+ "synced_at_utc": "2026-12-29T04:12:31Z"
 }
