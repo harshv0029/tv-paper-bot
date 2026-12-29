@@ -23,7 +23,8 @@ ledger (36 weeks, 06-Apr-2026 to 12-Dec-2026), read 2026-12-18 IST. No account i
 | Equity delivery (CNC) | STT | 0.1% of buy and sell value, whole rupees per scrip | 0.1% both sides | none |
 | Equity delivery (CNC) | Exchange txn | 0.00307% of turnover | 0.00297% | small |
 | Equity delivery (CNC) | Stamp | 0.015% of buy value | 0.015% | none |
-| Equity delivery (CNC) | DP charge | Rs 23.60 per scrip per sell day (ledger: 80 x 23.60 = Rs 1,888) | Rs 23.60 | none |
+| Equity delivery (CNC) | DP charge | Rs 23.60 per scrip per sell day (ledger to 24-Dec-2026: 88 x 23.60 = Rs 2,076.80, every share sale day matched) | Rs 23.60 | none |
+| ETF delivery (CNC) | DP charge | none on all 5 ETF sales (10-Sep to 27-Oct-2026: midcap, silver, gold, bond, 5-year bond) | Rs 23.60 | bot over-counts on ETFs |
 | Equity intraday | Kotak 15:05 IST square-off | 2.5% brokerage on the square-off order (DABUR 30-Oct Rs 9.18, BANKINDIA 27-Nov Rs 19.59) | avoided: shorts covered before 15:05 (main.py:~15717) | none if the bot exits first |
 | Index options (NSE: NIFTY) | STT | **0.15% of sell premium** (measured 0.150%) | **0.10%** | **bot under-counts by a third** |
 | Index options (NSE) | Exchange txn | 0.0355% of premium turnover | 0.03503% | small |
@@ -35,7 +36,8 @@ ledger (36 weeks, 06-Apr-2026 to 12-Dec-2026), read 2026-12-18 IST. No account i
 | Options | Brokerage on an order placed outside the bot | Rs 10 flat per order (NIFTY 29-Jun 15:00; SIEMENS PE sell 17-Dec 10:32, journalled "UNLOGGED") | 0 | applies only to orders not placed by the bot |
 | Equity (Sep-2026 only) | Brokerage | 0.05% on 89 trades (Rs 23.70), none since 01-Oct | 0 | historical; plan changed |
 | Stock/index futures | all | no futures trades in any contract note | STT 0.02%, exch 0.00173%, stamp 0.002% | **not verified** |
-| MCX futures/options | all | no MCX trades in any contract note | CTT 0.01%/0.05%, exch per table | **not verified** |
+| MCX options (NATGASMINI, 4 round trips 18 to 28-Dec-2026) | all | CTT 0.05% of sell value (Rs 17.00); exchange + SEBI + stamp 0.043% of turnover; brokerage 0; GST 18% (Tax P&L and transaction statement, equal to the ledger) | CTT 0.05%, exch per table | none on CTT |
+| MCX futures | all | no trades yet | CTT 0.01%, exch per table | **not verified** |
 
 ## Totals paid, 07-Sep-2026 to 17-Dec-2026 (bot era)
 
