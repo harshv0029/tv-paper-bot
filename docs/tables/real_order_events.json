@@ -182555,7 +182555,43 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"brk20_min_rr__main_replay__long__1h__atr3_rr4__v1\", \"opened_at\": 1798444062.4171312, \"day\": \"2026-12-28\", \"entry_price\": 27.99, \"stop_loss\": 27.33, \"qty\": 188}}"
+  },
+  {
+   "id": 58843,
+   "ts": 1798521296.6454136,
+   "symbol": "TATACONSUM.NS",
+   "kotak_trading_symbol": "TATACONSUM-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 8 @ Rs1074.00",
+   "new_state": "cancel resting SL/target, then market SELL to be sent to Kotak",
+   "detail": "reason: intraday paper exit: exited_state_exit"
+  },
+  {
+   "id": 58844,
+   "ts": 1798521302.3264387,
+   "symbol": "TATACONSUM.NS",
+   "kotak_trading_symbol": "TATACONSUM-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261229000116054",
+   "prev_state": "resting",
+   "new_state": "cancelled (position exiting)",
+   "detail": "reason: intraday paper exit: exited_state_exit"
+  },
+  {
+   "id": 58845,
+   "ts": 1798521308.0581324,
+   "symbol": "TATACONSUM.NS",
+   "kotak_trading_symbol": "TATACONSUM-EQ",
+   "leg": "exit",
+   "event": "confirmed",
+   "order_id": "261229000266038",
+   "prev_state": "long 8 @ Rs1074.00",
+   "new_state": "closed, 8 @ Rs1081.50",
+   "detail": "reason: intraday paper exit: exited_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-29T04:56:36Z"
+ "synced_at_utc": "2026-12-29T05:17:01Z"
 }
