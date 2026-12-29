@@ -69,7 +69,7 @@ Total rows: 2001 | closed: 1912 | not closed: 89
 | B-2241 | P0 | OPEN | 2026-12-28 18:00 IST, backlog check | needs |
 | B-2244 | P0 | OPEN | 2026-12-29 07:50 IST, morning data check | owed, needs |
 | B-2246 | P0 | OPEN | 2026-12-29 12:20 IST watchdog, skipped_no_live_tick on MOTHERSON |  |
-| B-2248 | P0 | OPEN | 2026-12-29 16:05 IST daily review, failed Actions run | open: |
+| B-2248 | P0 | OPEN | 2026-12-29 16:05 IST daily review, failed Actions run |  |
 | B-1723 | P1 | OPEN | 2026-11-25 14:35 IST | owed, blocked |
 | B-1818 | P1 | OPEN | 2026-12-02 12:28 IST: View 6 real leg_key is V6:<contract>, not per variant, so 1_SINGLE and 2_SINGLE on th... | needs, owner |
 | B-1901 | P1 | OPEN | 2026-12-07 from B-1896 user decision ("trade them on stock futures where the stock has F&O"): real stock-fu... | needs, owner |
