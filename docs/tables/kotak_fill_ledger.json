@@ -2975,7 +2975,19 @@
    "sell_qty": 170.0,
    "sell_amt": 3440.8,
    "updated_at": 1798482352.9598553
+  },
+  {
+   "day": "2026-12-29",
+   "trdsym": "IOB-EQ",
+   "prod": "CNC",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 188.0,
+   "sell_amt": 5211.36,
+   "updated_at": 1798516305.5182543
   }
  ],
- "synced_at_utc": "2026-12-29T03:34:52Z"
+ "synced_at_utc": "2026-12-29T03:51:54Z"
 }
