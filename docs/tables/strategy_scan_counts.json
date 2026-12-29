@@ -240693,12 +240693,12 @@
   {
    "day": "2026-12-29",
    "tag": "bollinger_mean_reversion__cl__long__1d__atrnone__v1",
-   "n": 60
+   "n": 61
   },
   {
    "day": "2026-12-29",
    "tag": "bollinger_mean_reversion__cl__short__1d__atrnone__v1",
-   "n": 60
+   "n": 61
   },
   {
    "day": "2026-12-29",
@@ -249453,7 +249453,7 @@
   {
    "day": "2026-12-29",
    "tag": "donchian_breakout__gc__long__1d__atrnone__v1",
-   "n": 60
+   "n": 61
   },
   {
    "day": "2026-12-29",
@@ -256658,7 +256658,7 @@
   {
    "day": "2026-12-29",
    "tag": "supertrend__ng__long__1d__atrnone__v1",
-   "n": 60
+   "n": 61
   },
   {
    "day": "2026-12-29",
@@ -256816,5 +256816,5 @@
    "n": 15
   }
  ],
- "synced_at_utc": "2026-12-29T15:49:44Z"
+ "synced_at_utc": "2026-12-29T15:51:36Z"
 }
