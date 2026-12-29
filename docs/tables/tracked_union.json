@@ -17,6 +17,22 @@
    "symbol": "ICICIGI.NS"
   },
   {
+   "day": "2026-12-29",
+   "entry_order_id": "261229000115531",
+   "entry_price": 1074.0,
+   "first_seen_day": "2026-12-29",
+   "is_short": 0,
+   "kotak_trading_symbol": "TATACONSUM-EQ",
+   "opened_at": 1798517362.2723963,
+   "owner": "intraday",
+   "qty": 8,
+   "sl_trigger_price": 1049.2,
+   "source": "position",
+   "stop_loss": null,
+   "strategy": "chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve10d0e4_z1d0__v1",
+   "symbol": "TATACONSUM.NS"
+  },
+  {
    "day": "2026-11-09",
    "entry_order_id": "261109000519865",
    "entry_price": 1207.5,
