@@ -3655,3 +3655,24 @@ Profit-booking / exit takeaway: no stop width, target or trail changes the answe
 - Bought options: index 10 contract-days, 1 won, net -1,668; stock 5, 1 won, net +2,492 (SIEMENS put alone +3,153); MCX 4, 0 won, net -351.
 - Trades are lots merged by share, sale day and same-day or delivery; long and short are not split in the Kotak report. Small groups: direction, not proof.
 - Profit-booking / exit takeaway: early delivery exits are mostly stops hit at once, so look at the entry first; a longer hold is not proven by this split.
+
+## 2026-12-29 IST: news trades and news exits measured (B-2254)
+- New news trades, 0.8% cost, 16-Nov to 29-Dec: buys 15 closed PFnet 0.06, shorts 4 closed 0.34; the 40 paper variants (272 closed trades on about 28 events): every one below 1, best 0.46.
+- Real bad-news exits against the same position's stop or the 15:10 close (5-minute bars): GAIL 15-Dec -36, MAHABANK 21-Dec about +116, BHARATFORG short 8-Dec about +80 (rupees; the last two use bar prices). 2 of 3 better, about +160 together. Three cases are no proof.
+- The MAHABANK fraud news was one day old for traders by the exit, and it still fell 5.8% by the next close.
+- Profit-booking / exit takeaway: bad news helped as an exit and failed as an entry. History needed for proof: dated headlines from before Nov-2026.
+
+## 2026-12-29 IST: MCX natural gas calendar spread, sell near month and buy next month (B-2255, user commentary)
+- Data: Henry Hub contract months, daily, 2007 to 20-May-2026 (MCX gas follows this price; MCX's own contract history is refused, B-446). Closes only, entry at the next close, out 5 days before expiry, 0.2% for the four orders.
+- As taught, near month above the next: gap over 0 / 1 / 2 / 3%: one day PFnet 0.59 / 0.70 / 0.85 / 1.03, 10 days 0.56 / 0.54 / 0.58 / 0.60. Best stop and target (2% / 1%, gap over 2%) 1.27, 53 trades, 95% range 0.68-2.41, 0.96 without the best 3. Of the cells that sell the near month 47 of about 620 are above 1, 9 in both halves: chance.
+- January against February, one day: 0.38 to 0.61.
+- A one-day gain of 2.4% of the price (what the video shows) came on 1.2% of days, a loss that big on 1.3%. Worst 10-day trade -30.3% (16-Jan-2026, winter squeeze), about Rs 72,000 on 3 mini lots at a price of 318.
+- The other way round (next month above near by over 3%: BUY near, sell next, stop 2%) 1.57 on 105 trades, both halves above 1, 95% range 0.88-2.66, 1.19 without the best 3. A lead only: found among 1,280 cells, needs MCX prices of both months.
+- The option hedge was not described and not tested.
+- Profit-booking / exit takeaway: small target with a stop is the only taught form near break-even; holding for full convergence loses, because a winter squeeze widens the gap without limit.
+
+## 2026-12-29 IST: top 3 of the morning big-player buying and selling lists (B-2256, user commentary)
+- The site's ranking is not public to us; rebuilt six ways from price and volume (money flow, money flow against the usual, volume surge by side and by move, day change, turnover). 250 stocks, buy top 3 and short top 3, same-day exit, 0.17% cost, 1,428 cells. Entry rule, stop and exit were cut off in the text.
+- 5-minute candles 16-Jul to 22-Dec-2026, stop 1%, out 15:10: ranked at 09:30 PFnet 0.89 / 0.93, at 09:45 1.20 / 1.16 (588 trades, 95% range 0.95-1.48, 1.01 without the best 5 days), at 10:15 1.00 / 0.86. Top 20 instead of top 3 at 09:45: 0.82. At 0.8% cost 0.49. Fading the lists: 1 of 612 cells above 1 in both halves.
+- 1-hour candles from Jan-2024, ranked at 11:15 on the 10:15 candle's volume: 0.76 to 0.84, below 1 in every year. 0 of 408 first-hour cells above 1 in both halves, but the store has no volume for the opening candle on about 80% of stock-days, so the first-hour ranking is weak.
+- Profit-booking / exit takeaway: a 1% stop and holding to 15:10 beat fixed targets; the peak at 09:45 with weaker neighbours reads as luck until more days are in.
