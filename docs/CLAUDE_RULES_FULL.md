@@ -864,6 +864,11 @@ No upgrade is queued for a deploy until every step is done and its result is wri
   trail, sold when the paper twin closes, swept 15:10 IST.
   Display name (B-1800, user 2026-12-01): `<roll>_SINGLE_<tag>`, roll = age (oldest = 1) from append-only
   `docs/view6_rolls.json`; run `scripts/view6_rolls.py` after adding a variant. Tags stay immutable.
+- Sold strangles with the 3x adjustment (B-2252, user 2026-12-29 "wire it for real money execution after risk factoring", "deploy for real money",
+  "keep it wired for real money"): the one real path of View 7, `fo_strangle_real.py`, following the paper strangles one lot at a time. Limits: F&O
+  switch and ALL TRADING on, View 1 viability on the backtest numbers, planned loss (2x the premium + costs) within 1% of half the free cash and
+  within today's loss room, Kotak's margin for both legs added plus that loss within half the free cash, a stop at Kotak per leg, never one leg
+  alone. They are held to expiry, so they are the only sold options kept overnight (no stop at Kotak 15:30 to 09:15 IST).
 - View 7 multi-leg options (B-1801, user 2026-12-01): PAPER ONLY, `fno_multileg.py` + `_fno_ml_*`, /trade-view7, own
   viability rule (definition only), names `<roll>_MULTI_<tag>` (`docs/view7_rolls.json`, `scripts/view7_rolls.py`).
 - Views 8/9 (B-1930, user 2026-12-08): PAPER ONLY, `fno_futhedge.py` + `_fno_fut_*`. A View 1-viable buy/short/swing/

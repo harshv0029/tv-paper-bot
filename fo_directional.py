@@ -2,7 +2,8 @@
 a time, each with a stop at Kotak from the fill on. fo_choice.choose() decides; this module sends, protects, closes and records.
 
 Both switches in main (FO_SELL_OPTION_REAL, FO_FUTURE_REAL) ship OFF: then no function here opens anything. Protection, exits and
-records of legs that exist run whatever the switches say. The legs live in their own table, so no function written for bought options
+records of legs that exist run whatever the switches say. fo_strangle_real.py (B-2252, sold strangles) opens its legs here too, under
+its own limits, and is the one user that keeps sold options overnight. The legs live in their own table, so no function written for bought options
 (where SELL means close) can ever touch them.
 
 Order of an entry: the row is written BEFORE the order ("opening"), so a restart between the order and the stop still finds the leg;
@@ -50,12 +51,16 @@ def held_symbol(conn, symbol) -> bool:
 
 def reserved_inr(conn) -> float:
     """Loss still possible at the stops of the open legs, charges left out as for the other categories."""
-    tot = 0.0
+    tot, pairs = 0.0, {}
     for r in rows(conn):
         stop = float(r["sl_trigger_price"] or r["stop_price"])
         dist = stop - r["entry_price"] if r["side"] == "S" else r["entry_price"] - stop
-        tot += r["qty"] * (max(dist, 0.0) + stop * K.LIMIT_GAP_PCT[r["kind"]] / 100.0)
-    return round(tot, 2)
+        one = r["qty"] * (max(dist, 0.0) + stop * K.LIMIT_GAP_PCT[r["kind"]] / 100.0)
+        if r["src"] == "strangle":  # B-2252: each leg's stop already stands for the loss of the whole strangle
+            pairs[r["src_key"]] = max(pairs.get(r["src_key"], 0.0), one)
+        else:
+            tot += one
+    return round(tot + sum(pairs.values()), 2)
 
 
 def charges(m, kind, price, qty) -> float:
@@ -283,6 +288,9 @@ def _must_close(m, r):
     now = m.ist_now()
     if r["state"] in ("exit_due", "closing"):
         return "exit still owed (the paper trade closed, or an earlier exit did not go through)"
+    if r["src"] == "strangle":  # B-2252 (user 2026-12-29): the only sold options kept overnight, out on expiry day
+        import fo_strangle_real
+        return fo_strangle_real.must_close(m, r)
     if r["kind"] == "option" and (r["day"] < now.strftime("%Y-%m-%d") or now.hour * 60 + now.minute >= m.FNO_V6_REAL_FORCE_EXIT_MIN):
         return "a sold option is never kept overnight"
     if r["kind"] == "future" and r["expiry"] and nse_fo_chain.must_force_close_before_expiry(r["underlying"], r["expiry"]):

@@ -41360,6 +41360,12 @@ def _fo_dir_tick(conn):
     return _fod.sync_all(sys.modules[__name__], conn, "tick")
 
 
+def _fo_strangle_tick(conn):
+    """B-2252 (user 2026-12-29 "keep it wired for real money"): real sold strangles follow View 7's paper ones, inside every limit."""
+    import fo_strangle_real
+    return fo_strangle_real.tick(sys.modules[__name__], conn)
+
+
 def _fo_seller_tag(tag: str) -> str:
     """Tag of the seller twin of a View 6 variant (paper trades under it give the seller its own PFnet)."""
     return f"{tag}__sold"
@@ -41405,6 +41411,7 @@ def _fo_tick_steps():
     real_on = is_real_fo_trading_enabled()
     steps = [_maybe_sync_real_fo_option_stop_losses] if real_on else []
     steps.append(_fo_dir_tick)  # B-2191 / B-2193: protects and closes open legs whatever the switches say; no leg = one small read
+    steps.append(_fo_strangle_tick)  # B-2252: after the stops of the open legs
     steps.append(_run_mcx_daily_scan)  # B-1282: first, so the slow strike scan can never starve it (futures counted 1 scan/day); entries gated inside
     # B-2023 MCX intraday/swing engine (_mcx_ip_tick) runs on its own mcx-ip thread since B-2038, not here
     steps.append(_updated_pfnet_tick)  # B-2036: price closed real trades, refresh updated_pfnet (every 5 min)

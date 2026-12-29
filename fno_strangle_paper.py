@@ -13,7 +13,7 @@ Differences from the backtest: the 3x rule and the stop are checked every 3 minu
 
 Rows live in View 7's own table (structure "sstrang") and are held over several days, so main.py's same-day View 7 rules skip
 them. A booked leg stays in `legs` with "out": true and its exit price frozen, so View 7's mark, P&L and cost cover the rolls.
-Prices are Kotak's read-only quotes. There is no order call in this file."""
+Prices are Kotak's read-only quotes. There is no order call in this file; the real side is fo_strangle_real.py."""
 from __future__ import annotations
 
 import datetime as dt
