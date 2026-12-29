@@ -147,6 +147,6 @@ Total rows: 2003 | closed: 1913 | not closed: 90
 | B-1190 | P2 | PARTIAL | 2026-10-14 IST, main.py port step for B-937 (viable family base/cup_cheat_3c/long/1h, swing) | owed, needs |
 | B-1190 | P2 | PARTIAL | 2026-10-14 IST, main.py port step for B-937 (viable family base/cup_cheat_3c/long/1h, swing) | owed, needs |
 | B-1831 | P2 | OPEN | 2026-12-02 View 5: held positions with stock news score <= -0.2 fell -2.74% next session (n=8, 1 up) vs fla... | needs |
-| B-2252 | P2 | OPEN | 2026-12-29 21:00 IST, user commentary: sold strangle, adjust when one leg is 3x the other; weekly, monthly ... | open:, needs |
+| B-2252 | P2 | OPEN | 2026-12-29 21:00 IST, user commentary: sold strangle, adjust when one leg is 3x the other; weekly, monthly ... | open: |
 | B-1295 | P3 | OPEN | [2026-10-20 IST: sweep workflow pl1d-short-atr-hold-sweep.yml built, not yet run] ATR-multiple and candle-s... | needs |
 | B-726 | P? | P2 | RUN-REGISTERED-1TF, CANDLE-SWEEP OWED (B-1479 2026-11-09) | owed, needs |
