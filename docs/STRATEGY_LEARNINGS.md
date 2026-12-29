@@ -3601,3 +3601,11 @@ silver and crude prices. Entries at any time of the day, not strategy signals, s
 - Profit-booking / exit takeaway: long out on day 3, short on day 5; targets, breakeven and stops from 2.5 to 4 ATR change nothing.
 
 - 2026-12-29 05:05 IST weekly context review (B-2243): waiting on a long test run with repeated status reads costs context; start it in the background, do other work, read the result once. Tool lists of unused connectors are the largest part loaded every time and only the user can switch them off. Profit-booking / exit takeaway: none (process entry).
+
+## 2026-12-29 IST: daily pattern rules with tighter stops (B-2245)
+- Question: 1,767 of the 1,780 wired daily pattern rules use a 4 or 6 ATR stop, which the account cannot size (1% risk = Rs 218, minimum Rs 4,720). Do they still pay with 1 / 1.5 / 2.5 ATR?
+- Test: 1,721 rule-and-hold pairs, 250 stocks the bot scans, daily candles to 22-Dec-2026, next open, 0.8% cost. Buyable trades also pay the Rs 23.60 depository charge. Halves split at 01-Jan-2024. The simulation gave the same trades as scripts/pattern_lab.py on a sample of 10 stocks.
+- Median PFnet over all trades falls with the stop: 6 ATR 1.235, 4 ATR 1.187, 2.5 ATR 1.094, 1.5 ATR 1.004, 1 ATR 0.930. On buyable trades only 18 of 4,255 rule-and-stop pairs were above 1 in both halves, fewer than chance.
+- Targets, breakeven and trailing stops on the 241 nearest rules: 49 of 7,362 cells passed, the same 18 rules. A plain stop with the time exit was best most often.
+- four_pct_reversal x lunar_full_new, 1 ATR: 1.15 on 2,955 buyable trades, but 0.97 without its best 5 days and 1.00 when each day counts once.
+- Profit-booking / exit takeaway: these signals earn from being given room; a tight stop or a short trail takes the profit away. More real trades must come from rules built for a small account (intraday, hourly), not from squeezing these stops.
