@@ -598,3 +598,12 @@ def _kotak_balance_reads_ok_except_its_own_tests(request, monkeypatch):
     import main
     monkeypatch.setattr(main, "_kotak_balance_unread", lambda: None)
     monkeypatch.setattr(main, "REAL_BALANCE_REREAD_WAIT_SEC", 0)
+
+
+@pytest.fixture(autouse=True)
+def _no_top3_list_thread(request, monkeypatch):
+    """B-2256: a scan inside a test must not start the morning list's background downloads (they would leak into the next test)."""
+    if "test_b2256" not in request.node.nodeid:
+        import top3_break
+        monkeypatch.setattr(top3_break, "ensure", lambda *a, **k: False)
+    yield

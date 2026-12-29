@@ -51,6 +51,12 @@
   "fno_multileg__sstrang_weekly__neutral_short__3m__p0d2_adj3x_sl2x_expiry__v1": 48,
   "fno_multileg__sstrang_monthly10__neutral_short__3m__p0d2_adj3x_sl2x_expiry__v1": 49,
   "fno_multileg__sstrang_wcall_mput__neutral_short__3m__p0d2_adj3x_sl2x_expiry__v1": 50,
-  "fno_multileg__sstrang_weekly_monthly__neutral_short__3m__p0d2_adj3x_sl2x_expiry__v1": 51
+  "fno_multileg__sstrang_weekly_monthly__neutral_short__3m__p0d2_adj3x_sl2x_expiry__v1": 51,
+  "fno_multileg__ratio3_put3__bearish__1m__w0d6_1d6_breakeven_expiry__v1": 52,
+  "fno_multileg__ratio3_call_nifty3__bullish__1m__w0d6_1d6_breakeven_expiry__v1": 53,
+  "fno_multileg__ratio3_call_sensex4__bullish__1m__w0d6_1d6_breakeven_expiry__v1": 54,
+  "fno_multileg__osale_nifty_call3__bearish__1m__p0d1_sl3x_half1d5x_expiry__v1": 55,
+  "fno_multileg__osale_sensex_call5__bearish__1m__p0d1_sl3x_half1d5x_expiry__v1": 56,
+  "fno_multileg__osale_nifty_put2__bullish__1m__p0d1_sl3x_half1d5x_expiry__v1": 57
  }
 }

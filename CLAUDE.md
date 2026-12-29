@@ -134,8 +134,9 @@ full file wins.
 - NSE official MCP (`mcp__NSE_Bhavcopy__*`, `mcp__NSE_LIVE__*`, B-1669): user 2026-11-22 "use them whenever you think useful". Research, reviews and data checks only; never a real entry/SL source (1-3 min delayed, informational terms).
 - Single-leg options (View 6, B-1757): real entries are gated by View 6's own viability, not View 1; the View 4 daily risk cap applies, at most 50% of
   free cash; last entry 14:45, swept 15:10 IST. After adding a variant run `scripts/view6_rolls.py`. Detail: full file, "Options views detail".
-- Views 7, 8 and 9 (multi-leg options, futures, hedged futures) are PAPER ONLY, except View 7's sold strangles (B-2252, user 2026-12-29:
-  real through `fo_strangle_real.py`, inside every limit; the only sold options kept overnight). Names, files and pages: full file, "Options views detail".
+- Views 7, 8 and 9 (multi-leg options, futures, hedged futures) are PAPER ONLY, except these View 7 cells, real inside every limit and the only
+  sold options kept overnight (user 2026-12-29): sold strangles (B-2252, `fo_strangle_real.py`), ratio spreads (B-2257, `fo_ratio_real.py`),
+  weekly option sales (B-2258, `fo_optsale_real.py`). Names, files and pages: full file, "Options views detail".
 - **Thumb rule (user 2026-12-18, B-2047): never assume, always fetch before replying.** Every factual claim is read from its
   source (Kotak/Render endpoints, code, git, Gmail, NSE MCP) first; no guessed causes. Unfetchable = say "not verified" + what is needed.
 - **Thumb rule (user 2026-12-18, B-2046): every scheduled task, alarm check-in and reminder fires into THIS chat only**

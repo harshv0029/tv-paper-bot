@@ -28,8 +28,8 @@ STATS = {"weekly": (1.38, 877, 28.1), "monthly10": (1.90, 230, 60.0), "wcall_mpu
 KIND = {v["tag"]: v["kind"] for v in P.variants()}
 
 
-def viable(m, kind) -> tuple:
-    pf, n, hold = STATS[kind]
+def viable(m, kind, stats=None) -> tuple:
+    pf, n, hold = (stats or STATS)[kind]
     from contextlib import closing
     with closing(m.get_db()) as c:
         if not m.is_trading_enabled(c):

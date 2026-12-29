@@ -3,7 +3,7 @@ a time, each with a stop at Kotak from the fill on. fo_choice.choose() decides; 
 
 Both switches in main (FO_SELL_OPTION_REAL, FO_FUTURE_REAL) ship OFF: then no function here opens anything. Protection, exits and
 records of legs that exist run whatever the switches say. fo_strangle_real.py (B-2252, sold strangles) opens its legs here too, under
-its own limits, and is the one user that keeps sold options overnight. The legs live in their own table, so no function written for bought options
+its own limits, as do fo_ratio_real.py (B-2257) and fo_optsale_real.py (B-2258); only those three keep sold options overnight. The legs live in their own table, so no function written for bought options
 (where SELL means close) can ever touch them.
 
 Order of an entry: the row is written BEFORE the order ("opening"), so a restart between the order and the stop still finds the leg;
@@ -291,6 +291,12 @@ def _must_close(m, r):
     if r["src"] == "strangle":  # B-2252 (user 2026-12-29): the only sold options kept overnight, out on expiry day
         import fo_strangle_real
         return fo_strangle_real.must_close(m, r)
+    if r["src"] == "ratio":  # B-2257 (user 2026-12-29): the same for the ratio spreads
+        import fo_ratio_real
+        return fo_ratio_real.must_close(m, r)
+    if r["src"] == "sale":  # B-2258: and for the weekly option sales
+        import fo_optsale_real
+        return fo_optsale_real.must_close(m, r)
     if r["kind"] == "option" and (r["day"] < now.strftime("%Y-%m-%d") or now.hour * 60 + now.minute >= m.FNO_V6_REAL_FORCE_EXIT_MIN):
         return "a sold option is never kept overnight"
     if r["kind"] == "future" and r["expiry"] and nse_fo_chain.must_force_close_before_expiry(r["underlying"], r["expiry"]):

@@ -97,6 +97,7 @@ import zigzag_vix_paper as _zzp  # B-2168: PAPER ONLY rule, own table, no order 
 import paper_hold as _phold  # B-2201: a paper-only holder never keeps a strategy allowed real money off a stock
 import mcx_strike_log as _msl  # B-2210: record only, no decision reads it
 import fo_directional as _fod  # B-2191 / B-2193: sold options and stock futures, own table; both switches ship OFF
+import top3_break as _top3  # B-2256: top 3 of the morning's buying and selling, same-day buy and short engines
 import book_paper as _bkp  # B-1896 A2: books 7-12 same-day cells and multi-day shorts, PAPER ONLY, own tables, no order path
 import share_paper as _shp  # B-2190: daily / weekly share rules above 1.00, PAPER ONLY, no order path
 import book789  # B-1886: books 7/8/9 strategy families (UNWIRED research ports)
@@ -15237,10 +15238,11 @@ def _auto_signal_core(
             if live_price is not None and last_close > 0 and not (0.5 < live_price / last_close < 2.0):
                 live_price = None
             exit_price = live_price if (live_price is not None and live_price > 0) else last_close
-            if row["strategy"] in CHAN_LONG_CELLS or row["strategy"] in CHAN_GAP_LONG_CELLS:
+            if row["strategy"] in CHAN_LONG_CELLS or row["strategy"] in CHAN_GAP_LONG_CELLS or row["strategy"] == _top3.TAG_LONG:
                 # B-960: chan_kalman long is managed by its own tag-keyed rules (fixed stop, state exit, max hold,
                 # 15:10 flatten); it never touches the trailing/target/staged-ladder machinery below.
-                _why = (_chan_gap_manage(row, df, mins_now, exit_price, halted) if row["strategy"] in CHAN_GAP_LONG_CELLS
+                _why = (_top3_long_manage(row, mins_now, exit_price, halted) if row["strategy"] == _top3.TAG_LONG
+                        else _chan_gap_manage(row, df, mins_now, exit_price, halted) if row["strategy"] in CHAN_GAP_LONG_CELLS
                         else _chan_long_manage(row, df, ts_utc, interval, mins_now, exit_price, halted, symbol=symbol))
                 if _why:
                     _qty, _fx = row["qty"], row["fx_to_inr"]
@@ -15569,6 +15571,10 @@ def _auto_signal_core(
                                               agg_blocked=agg_blocked)
             if _gap_l is not None:
                 return _gap_l
+            _t3 = _top3_try_entry(conn, symbol, df, ts_utc, "long", last_close, today_str, mins_now, interval, capital,
+                                  risk_per_trade_pct, fx_to_inr, currency, result, agg_blocked=agg_blocked)  # B-2256
+            if _t3 is not None:
+                return _t3
 
         if _phold.real_only():  # B-2201: second look at a stock held on paper; only the real-money cells above may enter
             result["action_taken"] = "paper_hold_no_real_signal"
@@ -16132,7 +16138,7 @@ CHAN_SHORT_CELL_INTERVAL = {_t: ("15m" if "__short__15m__" in _t else "5m") for 
 # chan short real-order discipline (SL in the entry request, unwind on SL failure, 15:10 market cover), so those call sites test
 # CHAN_INTRADAY_SHORT_TAGS. Registry row: PFnet 1.297, n 1127 (research harness, chan-research.yml run 38183172728); REPLAY_OWED.
 CHAN_GAP_SHORT_TAG = "chan_gap__short_on_gap__short__1d__atr1d5_top10__v1"
-CHAN_INTRADAY_SHORT_TAGS = frozenset(CHAN_SHORT_CELLS) | {CHAN_GAP_SHORT_TAG}
+CHAN_INTRADAY_SHORT_TAGS = frozenset(CHAN_SHORT_CELLS) | {CHAN_GAP_SHORT_TAG, _top3.TAG_SHORT}  # B-2256: + top 3
 
 
 def _chan_short_df_for(symbol, iv):
@@ -16581,7 +16587,110 @@ def _chan_gap_long_try_entry(conn, symbol, df, ts_utc, last_close, today_str, in
     return result
 
 
-CHAN_INTRADAY_LONG_TAGS = frozenset(CHAN_LONG_CELLS) | frozenset(CHAN_GAP_LONG_CELLS)  # buy-engine flatten/unwind set
+# ---- B-2256: top 3 of the morning's buying (long) and selling (short), rules in top3_break.py. One entry per stock and day; the stop
+# is fixed at 1% and rests at Kotak from the fill on; longs leave 15:10, shorts 14:50 IST with the other same-day positions.
+def _top3_load(symbol, period):
+    d = fetch_ohlc(symbol, period, "5m")
+    if period != "5d":  # the long frame is reduced to 10 numbers at once: not kept in the shared cache
+        with data_fetch._CACHE_LOCK:
+            data_fetch._DATA_CACHE.pop((symbol, period, "5m"), None)
+    t = pd.to_datetime(d["Date"])
+    t = t.dt.tz_convert("Asia/Kolkata") if t.dt.tz is not None else t.dt.tz_localize("UTC").dt.tz_convert("Asia/Kolkata")
+    return _top3.days_of(d, t)
+
+
+def _top3_long_manage(row, mins_now, exit_price, halted):
+    if halted:
+        return "daily_loss_cap_hit"
+    if exit_price <= row["stop_loss"]:
+        return "stop_hit"
+    return "flatten_1515" if mins_now >= CHAN_LONG_FLATTEN_START_MIN else None
+
+
+def _top3_done_today(conn, symbol, side, today_str) -> bool:
+    """This rule already traded the stock today, on paper or at Kotak."""
+    t0 = ist_midnight_epoch(ist_now())
+    tag = _top3.TAGS[side]
+    if side == "long":
+        return bool(conn.execute("SELECT 1 FROM trades WHERE symbol = ? AND action = 'buy' AND ts >= ? AND strategy = ?", (symbol, t0, tag)).fetchone())
+    return bool(conn.execute("SELECT 1 FROM short_trades_closed WHERE symbol = ? AND ts >= ? AND strategy = ?", (symbol, t0, tag)).fetchone())
+
+
+def _top3_try_entry(conn, symbol, df, ts_utc, side, last_close, today_str, mins_now, interval, capital, risk_per_trade_pct,
+                    fx_to_inr, currency, result, agg_blocked=False):
+    """Paper entry of the top-3 rule (the real order follows it like every same-day entry). Result when it entered, else None."""
+    if interval != "5m" or not symbol.endswith(".NS") or symbol in ETF_SYMBOLS or not CHAN_GAP_FIRST_BAR_DONE_MIN <= mins_now < _top3.ENTRY_LAST_MIN:
+        return None
+    tag = _top3.TAGS[side]
+    try:
+        syms = [c["symbol"] for c in WATCHLIST if str(c["symbol"]).endswith(".NS") and c["symbol"] not in ETF_SYMBOLS]
+        if not _top3.ensure(today_str, mins_now, syms, _top3_load):
+            return None
+        _record_strategy_scan(tag)
+        if _top3.STATE["selected"].get(symbol) != side:
+            return None
+        dfc = _chan_completed_frame(_chan_short_frame(df, ts_utc), interval)
+        sig = _top3.signal(_top3.days_of(dfc, dfc.index.tz_convert("Asia/Kolkata")).get(today_str) or {}, side, mins_now)
+    except Exception as e:  # noqa: BLE001 - no candles, no signal
+        _remark_error(tag, side, "signal check", e)
+        return None
+    if not sig:
+        return None
+    if not _is_strategy_viable_for_real_money(tag) or agg_blocked:
+        _record_blocked_trigger(tag)  # fired, a gate is closed now: no position opened
+        return None
+    if conn.execute("SELECT 1 FROM signal_state_short WHERE symbol = ? AND status = 'short'" if side == "long" else
+                    "SELECT 1 FROM signal_state WHERE symbol = ? AND status = 'long'", (symbol,)).fetchone():
+        _remark(tag, side, "skipped_held_the_other_way", symbol)
+        return None
+    if _top3_done_today(conn, symbol, side, today_str):
+        return None
+    liq_ok, _ = _liquidity_gate(df)
+    if not liq_ok or _likely_lower_circuit_locked(df, today_str):
+        _remark(tag, side, "skipped_liquidity_or_circuit", symbol)
+        return None
+    import kotak_live_feed
+    tick = kotak_live_feed.get_live_tick(symbol)
+    px = float(tick["ltp"]) if tick and tick.get("ltp") else 0.0
+    if not px > 0 or not 0.5 < px / float(last_close) < 2.0 or (px - (sig["block_high"] if side == "long" else sig["block_low"])) * (1 if side == "long" else -1) < 0:
+        _remark(tag, side, "skipped_no_live_price_beyond_the_candle", symbol)
+        return None
+    stop_loss = _top3.stop_price(px, side)
+    unit_inr = px * fx_to_inr
+    usable = _chan_gap_paper_usable(conn, capital, real_mirrored=True)  # B-1452: the paper row is the gateway of the real order
+    qty = _chan_gap_paper_qty(min(usable * risk_per_trade_pct / 100 / (abs(px - stop_loss) * fx_to_inr), usable / unit_inr), unit_inr, capital, True) \
+        if unit_inr > 0 else 0
+    if qty <= 0:
+        return None
+    payload = {"symbol": symbol, "action": "buy" if side == "long" else "sell_to_open", "qty": qty, "price": px, "currency": currency, "fx_to_inr": fx_to_inr,
+               "strategy": tag, "entry_reason": f"top 3 {'buying' if side == 'long' else 'selling'}, big candle {sig['block_low']:.2f}-{sig['block_high']:.2f} broken",
+               "stop_loss": stop_loss, "notional_native": round(qty * px, 2), "notional_inr": round(qty * unit_inr, 2)}
+    now_ts = time.time()
+    if side == "long":
+        if _is_t1_restricted(conn, symbol):
+            result["action_taken"] = "skipped_t1_restricted"
+            return result
+        payload["target"] = target = round(px * 10, 4)  # unreachable on purpose: the exits are the stop and the flatten
+        apply_paper_trade(conn, symbol, "buy", qty, px)
+        conn.execute("INSERT INTO trades (ts, symbol, action, qty, price, fx_to_inr, strategy, raw_payload) VALUES (?, ?, 'buy', ?, ?, ?, ?, ?)",
+                     (now_ts, symbol, qty, px, fx_to_inr, tag, json.dumps(payload)))
+        cols = dict(symbol=symbol, day=today_str, status="long", entry_price=px, stop_loss=stop_loss, initial_stop_loss=stop_loss, target=target, qty=qty,
+                    entry_ts=now_ts, orb_high=None, orb_low=stop_loss, fx_to_inr=fx_to_inr, interval=interval, exit_legs_json=None,
+                    entry_regime="top3", strategy=tag)
+        table = "signal_state"
+    else:
+        payload["target"] = target = round(px * 0.01, 4)
+        cols = dict(symbol=symbol, day=today_str, status="short", entry_price=px, stop_loss=stop_loss, initial_stop_loss=stop_loss, target=target, qty=qty,
+                    entry_ts=now_ts, fx_to_inr=fx_to_inr, interval=interval, entry_regime="top3", peak_ltp=px, strategy=tag, exit_legs_json=None)
+        table = "signal_state_short"
+    conn.execute(f"INSERT INTO {table} ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))}) ON CONFLICT(symbol) DO UPDATE SET "
+                 + ", ".join(f"{c}=excluded.{c}" for c in cols if c != "symbol"), tuple(cols.values()))
+    conn.commit()
+    result.update(action_taken="entered_long" if side == "long" else "entered_short", entry=payload)
+    return result
+
+
+CHAN_INTRADAY_LONG_TAGS = frozenset(CHAN_LONG_CELLS) | frozenset(CHAN_GAP_LONG_CELLS) | {_top3.TAG_LONG}  # B-2256: + top 3; buy-engine flatten/unwind set
 
 
 def _chan_short_frame(df, ts_utc):
@@ -16617,7 +16726,7 @@ def _chan_short_manage(conn, symbol, row, df, ts_utc, interval, mins_now, exit_p
     if mins_now >= CHAN_SHORT_FLATTEN_START_MIN:
         return "flatten_1515"
     try:
-        if row["strategy"] == CHAN_GAP_SHORT_TAG:
+        if row["strategy"] in (CHAN_GAP_SHORT_TAG, _top3.TAG_SHORT):
             return None  # B-981: stop / flatten only (same-day open-to-close), no kalman state exit
     except Exception:
         pass
@@ -16953,6 +17062,10 @@ def _short_signal_core(
                                               risk_per_trade_pct, fx_to_inr, currency, result)
                 if _chan is not None:
                     return _chan
+            _t3 = _top3_try_entry(conn, symbol, df, ts_utc, "short", last_close, today_str, mins_now, interval, capital,
+                                  risk_per_trade_pct, fx_to_inr, currency, result)  # B-2256
+            if _t3 is not None:
+                return _t3
 
         if _phold.real_only():  # B-2201
             result["action_taken"] = "paper_hold_no_real_signal"
@@ -17750,6 +17863,7 @@ _STRATEGY_TAG_TO_REGISTRY_NAME = {
     "orb-range-short": "range_short_staged_ladder",
     **{_t: _t for _t in CHAN_SHORT_CELLS},
     **{_t: _t for _t in CHAN_LONG_CELLS},
+    **{_t: _t for _t in _top3.TAGS.values()},
     **{_t: CHAN_GAP_REGISTRY_NAME.get(_t, _t) for _t in CHAN_GAP_LONG_CELLS},
     # Swing's own real-entry call sites pass a plain label (see
     # _maybe_place_real_swing_entry's call sites), not an ORB-prefixed
@@ -20000,6 +20114,12 @@ def _maybe_place_real_short_entry(conn, symbol: str):
         _log_signal_shadow(conn, strategy_tag if 0<2 else strategy, symbol, 'short', False, 'real entry: strategy below PFnet floor', hard_gate=True)
         return
 
+    if strategy_tag == _top3.TAG_SHORT:
+        _n = ist_now()
+        if _n.hour * 60 + _n.minute >= _top3.ENTRY_LAST_MIN + 5:
+            _log_real_attempt(conn, symbol, "S", "skipped_after_entry_cutoff", detail="B-2256 top 3: no new real entries from 14:45 IST")
+            return
+
     if strategy_tag in CHAN_SHORT_CELLS:
         _n = ist_now()
         if _n.hour * 60 + _n.minute >= CHAN_SHORT_ENTRY_CUTOFF_MIN:
@@ -20597,6 +20717,12 @@ def _maybe_place_real_entry(conn, symbol: str):
         if _n.hour * 60 + _n.minute >= CHAN_GAP_ENTRY_CUTOFF_MIN + 15:
             _lra_tag(conn, symbol, "B", "skipped_after_entry_cutoff",
                               detail="chan_gap buy-on-gap: no new real entries after 10:30 IST (research enters at the open)")
+            return
+
+    if strategy_tag == _top3.TAG_LONG:
+        _n = ist_now()
+        if _n.hour * 60 + _n.minute >= _top3.ENTRY_LAST_MIN + 5:
+            _lra_tag(conn, symbol, "B", "skipped_after_entry_cutoff", detail="B-2256 top 3: no new real entries from 14:45 IST")
             return
 
     if strategy_tag in CHAN_LONG_CELLS:
@@ -33860,12 +33986,14 @@ def _scan_only_intraday_cells(symbol: str, side: str):
             for t in CHAN_LONG_CELLS:
                 _scan_cell(t, None, count=True)
             if symbol.endswith(".NS"):
-                for t in CHAN_GAP_LONG_CELLS:
+                for t in (*CHAN_GAP_LONG_CELLS, _top3.TAG_LONG):
                     _scan_cell(t, None, count=True)
         else:
             for t in CHAN_SHORT_CELLS:
                 if CHAN_SHORT_CELL_INTERVAL.get(t) in ("5m", "15m"):
                     _scan_cell(t, None, count=True)
+            if symbol.endswith(".NS"):
+                _scan_cell(_top3.TAG_SHORT, None, count=True)
     except Exception:
         pass
 
@@ -41376,6 +41504,18 @@ def _fo_strangle_tick(conn):
     return fo_strangle_real.tick(sys.modules[__name__], conn)
 
 
+def _fo_ratio_tick(conn):
+    """B-2257 (user 2026-12-29 "wire it for real money"): real ratio spreads follow View 7's paper ones, inside every limit."""
+    import fo_ratio_real
+    return fo_ratio_real.tick(sys.modules[__name__], conn)
+
+
+def _fo_optsale_tick(conn):
+    """B-2258 (user 2026-12-29 "wire it for real money"): real weekly option sales follow View 7's paper ones, inside every limit."""
+    import fo_optsale_real
+    return fo_optsale_real.tick(sys.modules[__name__], conn)
+
+
 def _fo_seller_tag(tag: str) -> str:
     """Tag of the seller twin of a View 6 variant (paper trades under it give the seller its own PFnet)."""
     return f"{tag}__sold"
@@ -41422,6 +41562,8 @@ def _fo_tick_steps():
     steps = [_maybe_sync_real_fo_option_stop_losses] if real_on else []
     steps.append(_fo_dir_tick)  # B-2191 / B-2193: protects and closes open legs whatever the switches say; no leg = one small read
     steps.append(_fo_strangle_tick)  # B-2252: after the stops of the open legs
+    steps.append(_fo_ratio_tick)  # B-2257
+    steps.append(_fo_optsale_tick)  # B-2258
     steps.append(_run_mcx_daily_scan)  # B-1282: first, so the slow strike scan can never starve it (futures counted 1 scan/day); entries gated inside
     # B-2023 MCX intraday/swing engine (_mcx_ip_tick) runs on its own mcx-ip thread since B-2038, not here
     steps.append(_updated_pfnet_tick)  # B-2036: price closed real trades, refresh updated_pfnet (every 5 min)
@@ -44550,7 +44692,7 @@ def _sl_kind(category: str, tag: str | None, symbol: str | None = None) -> str:
     if category in ("options", "option", "fo_option", "mcx_option") or tag.startswith(("single_leg_", "strike_setup_")):
         return "Trail"  # B-1441 every-category check: every single-strike option (NSE or MCX) trails (2026-10-08 rule)
     if category in ("buy", "short_sell"):
-        return "Fixed" if (tag in CHAN_LONG_CELLS or tag in CHAN_GAP_LONG_CELLS or tag in CHAN_SHORT_CELLS) else "Trail"
+        return "Fixed" if (tag in CHAN_LONG_CELLS or tag in CHAN_GAP_LONG_CELLS or tag in CHAN_SHORT_CELLS or tag in _top3.TAGS.values()) else "Trail"
     if category == "swing" and symbol and tag in SWING_EXIT_VARIANTS:
         # B-1500: a position with a stored exit variant states that variant's stop (live = fixed, live_<rule> = trail)
         try:
@@ -45192,6 +45334,8 @@ def _strategy_scan_activity_compute(include_unwired: bool = False):
         _cg = CHAN_GAP_LONG_CELLS.get(tag)
         if _cg == "cap5":  # B-1331 rule cells
             rule = "4.0xATR stop capped 5% below entry"
+        elif tag in _top3.TAGS.values():
+            rule = "1% stop, fixed"
         elif _cg == "fit5":
             rule = "first ATR stop (4.0/2.5/1.5x) within 5%, else no entry"
         return {"sl_pct": round(sum(pcts) / len(pcts), 2) if pcts else None, "sl_open_n": len(pcts), "sl_rule": rule}
@@ -56372,6 +56516,8 @@ def _fno_momo_tick_hook() -> None:
 # fetch). PAPER ONLY: there is no Kotak order call anywhere in this block or in fno_multileg.py.
 import fno_multileg as _fml
 import fno_iv_paper as _ivp  # B-2076..B-2081: IV / VIX family cells for Views 7-9, PAPER ONLY
+import fno_optsale_paper as _osale  # B-2258: one weekly option sold, View 7
+import fno_ratio_paper as _ratio  # B-2257: buy 1, sell 1, sell 3, View 7
 import fno_strangle_paper as _strg  # B-2252: sold strangles with the 3x adjustment, View 7, PAPER ONLY
 
 FNO_ML_CATEGORY = "options_multi"   # TradeCategory.OPTIONS_MULTI, "Multi leg option"
@@ -56531,7 +56677,7 @@ def _fno_ml_step(conn, now=None, now_ts=None, chains=None, pct=None) -> list:
     mins, day, acts = now.hour * 60 + now.minute, now.strftime("%Y-%m-%d"), []
     _fno_ml_void_overheld(conn)
     for row in conn.execute("SELECT * FROM fno_ml_paper_trades WHERE status = 'open' "
-                            "AND structure != 'sstrang'").fetchall():  # B-2252: held over days, fno_strangle_paper owns them
+                            "AND structure NOT IN ('sstrang', 'ratio3', 'osale')").fetchall():  # B-2252 / B-2257 / B-2258: held over days, own modules
         acts += _fno_ml_manage(conn, row, now, now_ts, chains)
     straddle = {}
     for u, (rows, atm) in ((u, (w or ([], None))) for u, w in chains.items()):
@@ -56544,7 +56690,7 @@ def _fno_ml_step(conn, now=None, now_ts=None, chains=None, pct=None) -> list:
             _fml.hist_add(_FNO_ML_PREM_HIST.setdefault(u, []), now_ts, v)
     for var in _fml.VARIANTS:
         _remark(var["tag"], "view7", _srm.SCANNED)  # B-2200
-        if var["structure"] in ("dspread", "sstrang") or var.get("iv") or _fno_ml_open_row(conn, var["tag"]) is not None:
+        if var["structure"] in ("dspread", "sstrang", "ratio3", "osale") or var.get("iv") or _fno_ml_open_row(conn, var["tag"]) is not None:
             continue
         tag = var["tag"]
         if var["structure"] == "ifly":
@@ -56640,7 +56786,7 @@ def _fno_ml_eod_sweep(conn, now=None, now_ts=None) -> list:
     now_ts = time.time() if now_ts is None else now_ts
     mins, day, acts = now.hour * 60 + now.minute, now.strftime("%Y-%m-%d"), []
     for row in conn.execute("SELECT * FROM fno_ml_paper_trades WHERE status = 'open' "
-                            "AND structure != 'sstrang'").fetchall():  # B-2252: held over days, fno_strangle_paper owns them
+                            "AND structure NOT IN ('sstrang', 'ratio3', 'osale')").fetchall():  # B-2252 / B-2257 / B-2258: held over days, own modules
         if row["day"] != day or mins >= _fml.FORCE_EXIT_MIN:
             var = _fml.BY_TAG.get(row["tag"]) or {"structure": row["structure"], "k": 0}
             acts.append(_fno_ml_close(conn, row, var, json.loads(row["legs"]), row["last_value"],
@@ -56665,6 +56811,8 @@ def _fno_ml_tick(conn, snap=None, due=True) -> None:
         _fno_ml_step(conn, pct=(snap or {}).get("index_pct") or {})
         _ivp.view7_enter(sys.modules[__name__], conn, snap)  # B-2078 / B-2079 (never raises)
         _strg.tick(sys.modules[__name__], conn)  # B-2252, every 3 min (never raises)
+        _ratio.tick(sys.modules[__name__], conn)  # B-2257, every minute (never raises)
+        _osale.tick(sys.modules[__name__], conn)  # B-2258, every minute (never raises)
     except Exception as e:  # noqa: BLE001
         _FNO_ML_HEALTH["last_error"] = str(e)[:200]
         _remark_error(None, "view7", "paper pass", e)
