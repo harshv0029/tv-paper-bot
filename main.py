@@ -56194,6 +56194,7 @@ FNO_MOMO_SCAN_LOG_KEEP_DAYS = 10  # B-1719: on-disk window; git history keeps ev
 
 def _fno_momo_scan_log(conn, tag: str, day: str, scan: dict) -> None:
     """B-1719: persists one scan (never raises: the log must not stop the paper step)."""
+    import fno_scan_compact
     _remark(tag, "index_swing_options" if tag in IDXOPT_TAGS else "view6",
             "paper_opened" if scan.get("entered") else (scan.get("skip") or "no_candidate"),
             (scan.get("candidate") or {}).get("contract"))  # B-2200
@@ -56205,7 +56206,7 @@ def _fno_momo_scan_log(conn, tag: str, day: str, scan: dict) -> None:
                      "VALUES (?, ?, ?, ?, ?, ?, ?)",
                      (tag, day, scan.get("ts") or time.time(), 1 if scan.get("entered") else 0, scan.get("skip"),
                       json.dumps(cand_s) if cand_s else None,
-                      json.dumps(scan.get("checked") or [], separators=(",", ":"), default=str)))
+                      json.dumps(fno_scan_compact.compact(scan.get("checked")), separators=(",", ":"), default=str)))  # B-2248
         base = dt.date.fromisoformat(day) if day else (dt.datetime.utcnow() + dt.timedelta(hours=5, minutes=30)).date()
         cutoff = (base - dt.timedelta(days=FNO_MOMO_SCAN_LOG_KEEP_DAYS)).isoformat()
         conn.execute("DELETE FROM fno_momo_scan_log WHERE day < ?", (cutoff,))

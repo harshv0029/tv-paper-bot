@@ -102,7 +102,7 @@ def main(argv):
     c = collections.Counter()
     for r in json.load(open(argv[3]))["rows"]:
         for q in json.loads(r["checked"] or "[]") if str(r["checked"] or "").startswith("[") else []:
-            c[q.get("skip") or "passed"] += 1
+            c[q.get("skip") or "passed"] += q.get("n", 1)  # B-2248: grouped rows carry a count
     n = sum(c.values()) or 1
     out["skips"] = {k: [v, round(100 * v / n, 2)] for k, v in c.most_common()}
     if len(argv) > 4:
