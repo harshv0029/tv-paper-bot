@@ -3647,3 +3647,11 @@ beyond the wick, target the opposite line. Tested on the 250 real-money stocks a
   the lines are 0.99-1.02. But the average before cost is only -0.05% to +0.21% a trade against our 0.8% cost.
 - PFnet as taught (15m, opening candle) 0.24; the best of the 512 cells is 0.33. No wiring, real or paper.
 Profit-booking / exit takeaway: no stop width, target or trail changes the answer; a move this small cannot pay the share cost.
+
+## 2026-12-29 IST: where the real money was made and lost, 07-Sep to 28-Dec (Kotak Tax P&L, statement and ledger)
+- Same-day shares: 264 trades, gross +427, net +172, PFnet 1.08. Size Rs 4,720 and up: 38 trades, net +512, PFnet 1.44, but 0.90 without the best two (both 21-Dec).
+- Delivery shares and ETFs: 94 sales, gross -280, net -2,604 (DP 2,100 with the last one still to post), PFnet 0.19. Sold within 5 days: 44 sales, 1 won. Sold after 6 days or more: 50 sales, gross +841, net -397.
+  The 5 delivery trades of Rs 4,720 and up all lost (net -957), so the minimum size fixes the charge, not the entry.
+- Bought options: index 10 contract-days, 1 won, net -1,668; stock 5, 1 won, net +2,492 (SIEMENS put alone +3,153); MCX 4, 0 won, net -351.
+- Trades are lots merged by share, sale day and same-day or delivery; long and short are not split in the Kotak report. Small groups: direction, not proof.
+- Profit-booking / exit takeaway: early delivery exits are mostly stops hit at once, so look at the entry first; a longer hold is not proven by this split.
