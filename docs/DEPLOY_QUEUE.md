@@ -6,6 +6,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
+| B-2244 no new swing, swing short or sector-rotation entry in a stock whose previous session's daily candle is missing (skipped_daily_candle_missing, tried again each pass); pattern and month-effect rules already checked this; exits, stops, sizes, hourly and intraday rules unchanged | ea7ea7b26 (full suite 6333 passed, 8 skipped, 74 warnings in 515.44s (0:08:35)) | 2026-12-29 user "Yes / Deploy it today only" | Yes: blocks new daily-candle swing entries only |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
