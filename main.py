@@ -19304,6 +19304,7 @@ _REJECT_FLAG_VIABILITY = frozenset({"skipped_strategy_not_viable", OWN_LIST_SKIP
                                     "skipped_dp_min_notional",
                                     "skipped_option_not_viable"})  # + B-1659, B-1662, B-1822 (View 6 rule)
 _REJECT_FLAG_MONEY = frozenset({REAL_LOW_BALANCE_STATUS, "skipped_insufficient_real_qty", "skipped_capital_unavailable",
+                                "skipped_kotak_balance_unread",  # B-2247
                                 "skipped_over_daily_cap", "skipped_margin_unaffordable",
                                 "skipped_only_one_leg_affordable",
                                 "skipped_money"})  # + B-1822 (View 6 50%-of-free-cash budget)
@@ -20017,6 +20018,11 @@ def _maybe_place_real_short_entry(conn, symbol: str):
     qty = int(min(basis_qty, max_by_cap, max_by_capital))
     if _news_short and NEWS_REAL_QTY_CAP:
         qty = min(qty, NEWS_REAL_QTY_CAP)  # B-1552 cap; None since B-2066 (risk-based size)
+    _bal_why = _kotak_balance_unread()  # B-2247
+    if _bal_why:
+        _log_real_attempt(conn, symbol, "S", REAL_BALANCE_UNREAD_STATUS, kotak_trading_symbol=kotak_symbol,
+                          price_est=ltp, detail=_bal_why)
+        return
     if qty <= 0:
         _log_real_attempt(
             conn, symbol, "S", _real_qty_skip_status(max_by_capital), kotak_trading_symbol=kotak_symbol,
@@ -20609,6 +20615,11 @@ def _maybe_place_real_entry(conn, symbol: str):
     max_by_cap = math.floor(remaining_cap_inr / ltp) if ltp > 0 else 0
     max_by_capital = math.floor(real_capital_for_sizing / ltp) if ltp > 0 else 0
     qty = int(min(basis_qty, max_by_cap, max_by_capital))
+    _bal_why = _kotak_balance_unread()  # B-2247
+    if _bal_why:
+        _lra_tag(conn, symbol, "B", REAL_BALANCE_UNREAD_STATUS, kotak_trading_symbol=kotak_symbol,
+                 price_est=ltp, detail=_bal_why)
+        return
     if qty <= 0:
         _lra_tag(
             conn, symbol, "B", _real_qty_skip_status(max_by_capital), kotak_trading_symbol=kotak_symbol,
@@ -31891,6 +31902,30 @@ def _refresh_real_capital_cache():
         _real_capital_cache["error"] = str(e)
 
 
+REAL_BALANCE_UNREAD_STATUS = "skipped_kotak_balance_unread"  # B-2247
+REAL_BALANCE_REREAD_WAIT_SEC = 1.0
+
+
+def _refresh_real_capital_for_order():
+    """B-2247: the Kotak balance read right before a real share order is sized. A failed read is tried once more after
+    a second, so one network blip does not cost a trade. Never raises."""
+    _refresh_real_capital_cache()
+    if _real_capital_cache.get("error"):
+        time.sleep(REAL_BALANCE_REREAD_WAIT_SEC)
+        _refresh_real_capital_cache()
+
+
+def _kotak_balance_unread() -> str | None:
+    """B-2247 (user 2026-12-29 "build and test the balance check"): why a NEW real share entry must be refused because
+    Kotak did not answer the last balance read, else None. The cache then still holds an older balance of any age.
+    Entries only: stops and exits never ask this. The error text itself stays out of the log (it can carry account data)."""
+    if not _real_capital_cache.get("error"):
+        return None
+    at = _real_capital_cache.get("fetched_at") or 0.0
+    age = f"last good read {max(0, int(time.time() - at))} s ago" if at else "no good read since the start"
+    return f"B-2247: Kotak did not give the balance ({age}), no new real entry on an old balance"
+
+
 def get_scheduler_capital_inr() -> float:
     """Real capital for live position sizing, refreshed at most every
     REAL_CAPITAL_CACHE_TTL_SECONDS (see comment above for why not on every
@@ -34717,7 +34752,7 @@ def _real_qty_by_risk(ltp: float, stop_loss, risk_pct: float, short: bool = Fals
     dist = (stop - ltp) if short else (ltp - stop)
     if stop <= 0 or ltp <= 0 or dist <= 0:
         return 0
-    _refresh_real_capital_cache()  # Kotak-first: fresh Net immediately before the order decision
+    _refresh_real_capital_for_order()  # Kotak-first: fresh Net immediately before the order decision
     _net = max(0.0, get_scheduler_capital_inr())
     usable = _net / CAPITAL_TRANCHES
     risk_pct = min(float(risk_pct), REAL_RISK_PCT_MAX)  # B-2169
@@ -34766,7 +34801,7 @@ def _real_swing_qty_by_risk(conn, symbol, ltp: float, stop_loss, short: bool = F
     if stop <= 0 or ltp <= 0 or dist <= 0:
         return 0
     if refresh:
-        _refresh_real_capital_cache()  # Kotak-first: fresh Net immediately before the order decision
+        _refresh_real_capital_for_order()  # Kotak-first: fresh Net immediately before the order decision
     capital = get_scheduler_capital_inr()
     usable = max(0.0, capital) / CAPITAL_TRANCHES
     risk_pct = min(NSE_STOCK_PARAM_OVERRIDES.get(symbol, NSE_STOCK_DEFAULT_PARAMS)["risk_pct"], REAL_RISK_PCT_MAX)  # B-2169
@@ -35068,6 +35103,11 @@ def _maybe_place_real_swing_entry(conn, symbol, paper_qty, paper_entry_price, pa
         qty = min(qty, NEWS_REAL_QTY_CAP)  # B-1543 cap; None since B-2066 (risk-based size)
     _net_at_decision = get_scheduler_capital_inr()  # B-1515: the Net the sizing used (cache, same fetch)
     _size_note = _real_sizing_basis_note(ltp, paper_stop_loss, _net_at_decision, risk_qty)
+    _bal_why = _kotak_balance_unread()  # B-2247
+    if _bal_why:
+        _log_real_attempt(conn, symbol, "B", REAL_BALANCE_UNREAD_STATUS, kotak_trading_symbol=kotak_symbol,
+                          price_est=ltp, strategy=strategy, detail=_bal_why)
+        return
     if qty <= 0:
         _log_real_attempt(
             conn, symbol, "B", _real_qty_skip_status(max_by_capital), kotak_trading_symbol=kotak_symbol,
@@ -38618,6 +38658,11 @@ def _maybe_place_real_swing_short_entry(conn, symbol, paper_qty, paper_entry_pri
     _cap_now = get_scheduler_capital_inr()
     max_by_capital = math.floor(_cap_now / ltp)
     qty = int(min(risk_qty, math.floor(remaining / ltp), max_by_capital))
+    _bal_why = _kotak_balance_unread()  # B-2247
+    if _bal_why:
+        _log_real_attempt(conn, symbol, "S", REAL_BALANCE_UNREAD_STATUS, kotak_trading_symbol=kotak_symbol,
+                          price_est=ltp, strategy=strategy, detail=_bal_why)
+        return
     if qty <= 0:
         _log_real_attempt(conn, symbol, "S", _real_qty_skip_status(max_by_capital), kotak_trading_symbol=kotak_symbol,
                           price_est=ltp, strategy=strategy,
@@ -45667,6 +45712,7 @@ def daily_summary(capital: float = 400000, daily_risk_pct: float = 2.0):
         "skipped_no_live_tick": "no live price tick available at entry time",
         "skipped_error": "the option try stopped on an error (see the detail)",
         "skipped_insufficient_real_qty": "sized to 0 shares (daily loss cap / available capital too low)",
+        "skipped_kotak_balance_unread": "Kotak did not give the account balance, refused to size on an old one",
         "skipped_low_balance": "Kotak balance too low to buy even 1 share",
         "skipped_real_pnl_unknown": "could not confirm today's real P&L from Kotak, refused to trade blind",
         "skipped_real_daily_loss_cap_hit": "real daily loss cap already hit",
@@ -49418,6 +49464,7 @@ MARKET_OPEN_SEGMENTS = ("nse", "mcx")
 OPEN_TRIGGER_REPLAY_MINUTES = 30  # queued triggers are retried from the open event until open + 30 min
 # A replay that ends in one of these stays queued for the next tick (transient); any other skipped_*/failed is final.
 OPEN_TRIGGER_RETRY_STATUSES = frozenset({"skipped_market_closed", "skipped_no_live_tick", "skipped_real_pnl_unknown",
+                                         "skipped_kotak_balance_unread",  # B-2247
                                          "skipped_replay_error"})
 _OPEN_TRIGGER_PLACED = ("confirmed", "placed", "filled", "ok")
 _MARKET_OPEN_STATE: dict = {}  # segment -> {"open": bool, "fired_day": str, "fired_at": epoch}
