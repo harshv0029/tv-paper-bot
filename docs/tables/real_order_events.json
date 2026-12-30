@@ -183695,7 +183695,19 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"news_event__confirmed__long__1d__v1\", \"opened_at\": 1798533034.8085518, \"day\": \"2026-12-29\", \"entry_price\": 5314.5, \"stop_loss\": 5154.58, \"qty\": 1}}"
+  },
+  {
+   "id": 15309,
+   "ts": 1798622532.3832765,
+   "symbol": "THERMAX.NS",
+   "kotak_trading_symbol": null,
+   "leg": "short_cover",
+   "event": "skipped_no_real_row",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "no real short row in this app; no order sent",
+   "detail": "reason: short paper exit: exited_short_flatten_1515"
   }
  ],
- "synced_at_utc": "2026-12-30T07:05:55Z"
+ "synced_at_utc": "2026-12-30T09:22:20Z"
 }
