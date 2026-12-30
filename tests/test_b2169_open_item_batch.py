@@ -15,7 +15,6 @@ R = pathlib.Path(__file__).resolve().parents[1]
 def net(monkeypatch):
     monkeypatch.setattr(main, "_refresh_real_capital_cache", lambda *a, **k: None)
     monkeypatch.setattr(main, "get_scheduler_capital_inr", lambda *a, **k: 40000.0)
-    monkeypatch.setattr(main, "_swing_stopout_cluster", lambda c: False)
 
 
 @pytest.mark.parametrize("short", [False, True])

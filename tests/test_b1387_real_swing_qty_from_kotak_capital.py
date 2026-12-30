@@ -3,21 +3,15 @@
 import main
 
 
-def _setup(monkeypatch, net, cluster=False):
+def _setup(monkeypatch, net):
     monkeypatch.setattr(main, "_refresh_real_capital_cache", lambda: None)
     monkeypatch.setattr(main, "get_scheduler_capital_inr", lambda: net)
-    monkeypatch.setattr(main, "_swing_stopout_cluster", lambda conn: cluster)
 
 
 def test_nhpc_numbers_give_nine(monkeypatch):
     _setup(monkeypatch, 8849.87)
     # usable 4,424.94; 1% risk 44.25; stop distance 4.45 -> 9.94 -> 9 (capital cap 4424.94/72.74 = 60)
     assert main._real_swing_qty_by_risk(None, "NHPC.NS", 72.74, 68.29) == 9
-
-
-def test_cluster_halves(monkeypatch):
-    _setup(monkeypatch, 8849.87, cluster=True)
-    assert main._real_swing_qty_by_risk(None, "NHPC.NS", 72.74, 68.29) == 4
 
 
 def test_capital_cap_binds(monkeypatch):

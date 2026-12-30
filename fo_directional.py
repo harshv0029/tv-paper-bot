@@ -382,6 +382,10 @@ def try_sell_option(m, conn, bought: dict, tag: str, stop_frac: float, why: str)
         if traded_today(m, conn, key):
             return "as_today"
         px = float(c["premium"])
+        low = m._win_rate_lot_block(conn, m._fo_seller_tag(tag))  # B-2262
+        if low:
+            m._log_real_fo_attempt(conn, key, "S", "as_today", kotak_trading_symbol=c["kotak_trading_symbol"], price_est=px, detail=f"{low}; tag={tag}")
+            return "as_today"
         d = decide(m, conn, "option", c, "S", px, px * (1 + stop_frac), m._fo_seller_stats(tag))
         if d["choice"] != "sell_option":
             m._log_real_fo_attempt(conn, key, "S", "as_today", kotak_trading_symbol=c["kotak_trading_symbol"], price_est=px, detail=f"B-2191 {d['why']}; tag={tag}")
@@ -415,6 +419,10 @@ def try_future(m, conn, symbol, side, spot, stop, tag, src) -> str:
         px = m._option_ltp(c)
         if not px or not 0.9 < px / float(spot) < 1.1:
             m._log_real_fo_attempt(conn, key, side, "as_today", kotak_trading_symbol=c["kotak_trading_symbol"], detail=f"B-2193 shares as today: no usable future price ({px}, share {spot}); tag={tag}")
+            return "as_today"
+        low = m._win_rate_lot_block(conn, tag)  # B-2262: no whole lot left; the shares are sized by the same win rate
+        if low:
+            m._log_real_fo_attempt(conn, key, side, "as_today", kotak_trading_symbol=c["kotak_trading_symbol"], price_est=px, detail=f"{low}; tag={tag}")
             return "as_today"
         fut_stop = float(px) * float(stop) / float(spot)                  # the same distance in percent as on the share
         d = decide(m, conn, "future", c, side, float(px), fut_stop, m._fo_future_stats(tag, float(px) * int(c["lot_size"])))

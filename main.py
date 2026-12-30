@@ -1215,17 +1215,22 @@ def _init_real_closed_trades(conn) -> None:
     )
     have = {r[1] for r in conn.execute("PRAGMA table_info(real_closed_trades)")}
     for col in ("exit_order_id TEXT", "exit_fill_price REAL", "exit_src TEXT",  # B-2040: the trade's own exit fill
-                "ca_factor REAL"):  # B-2179: bonus / split factor put on the entry price (NULL = none)
+                "ca_factor REAL",  # B-2179: bonus / split factor put on the entry price (NULL = none)
+                "src_key TEXT"):  # B-2262: the sold-option set a leg belongs to (strangle, ratio, weekly sale); NULL = its own trade
         if col.split()[0] not in have:
             conn.execute(f"ALTER TABLE real_closed_trades ADD COLUMN {col}")
     for t, d, tag, sym in REAL_CLOSED_SOURCES:
+        dir_t = t == "real_fo_dir_positions"
         try:
+            if dir_t:
+                conn.execute(f"DROP TRIGGER IF EXISTS trg_rct_{t}")  # B-2262: an older one does not store src_key
             conn.execute(
                 f"CREATE TRIGGER IF NOT EXISTS trg_rct_{t} AFTER DELETE ON {t} BEGIN "
                 "INSERT OR IGNORE INTO real_closed_trades (src_table, direction, strategy_tag, symbol, "
-                "kotak_trading_symbol, qty, entry_price, entry_order_id, opened_at, entry_day, deleted_ts) "
+                "kotak_trading_symbol, qty, entry_price, entry_order_id, opened_at, entry_day, deleted_ts, src_key) "
                 f"VALUES ('{t}', {repr(d) if d else _RCT_SIDE_SQL}, OLD.{tag}, OLD.{sym}, OLD.kotak_trading_symbol, OLD.qty, OLD.entry_price, "
-                "OLD.entry_order_id, OLD.opened_at, OLD.day, CAST(strftime('%s','now') AS REAL)); END")
+                "OLD.entry_order_id, OLD.opened_at, OLD.day, CAST(strftime('%s','now') AS REAL), "
+                + ("CASE WHEN OLD.src IN ('strangle', 'ratio', 'sale') THEN OLD.src_key END" if dir_t else "NULL") + "); END")
         except Exception as e:  # noqa: BLE001 - a missing table must never stop init_db
             print(f"[B-2036] trigger on {t} not created: {e}")
 
@@ -18799,6 +18804,73 @@ def _refresh_updated_pfnet(conn) -> dict:
     return rows
 
 
+# B-2262 (user 2026-12-30: "Use z as a % for new trade quantity. Means z% of risk adjusted quantity. Use its floor quantity. No more
+# halving"): every new real order is floor(win rate x risk-adjusted quantity). Win rate = share of the strategy's closed real trades
+# (all to date, every category) that made money after charges. It only ever lowers a size. Under 5 closed trades: full size (user "Yes").
+WIN_RATE_SIZE_MIN_TRADES = 5
+WIN_RATE_ZERO_STATUS = "skipped_win_rate_size_zero"
+_GENERIC_OPTION_TAGS = frozenset({"single_leg_call", "single_leg_put", "single_leg_buy_call", "single_leg_swing_call", "single_leg_short_put"})
+
+
+def _real_win_record(conn, tag) -> tuple:
+    """(wins, closed trades) of one strategy over real_closed_trades. The legs of one sold-option set count as one trade, judged on
+    their rupee sum, and only once no leg of it is open or unpriced."""
+    tag = str(tag or "")
+    if not tag:
+        return 0, 0
+    wins = n = 0
+    sets: dict = {}
+    for ret, qty, px, key in conn.execute(
+            "SELECT net_ret_pct, qty, entry_price, src_key FROM real_closed_trades WHERE status = 'resolved' AND net_ret_pct IS NOT NULL "
+            "AND (strategy_tag = ? OR registry_name = ?)", (tag, _registry_name_for_real_tag(tag) or tag)).fetchall():
+        if key:
+            sets[key] = sets.get(key, 0.0) + float(ret) * float(qty or 0) * float(px or 0)
+        else:
+            n += 1
+            wins += float(ret) > 0
+    for key, inr in sets.items():
+        if (conn.execute("SELECT 1 FROM real_fo_dir_positions WHERE src_key = ? LIMIT 1", (key,)).fetchone()
+                or conn.execute("SELECT 1 FROM real_closed_trades WHERE src_key = ? AND status != 'resolved' LIMIT 1", (key,)).fetchone()):
+            continue
+        n += 1
+        wins += inr > 0
+    return wins, n
+
+
+def _win_rate_qty(conn, tag, qty, lot: int = 1) -> tuple:
+    """(quantity, note): floor(win rate x qty) in whole lots; qty unchanged and note "" under WIN_RATE_SIZE_MIN_TRADES trades or when
+    the record cannot be read (qty is already inside every risk limit). Never above qty."""
+    try:
+        q, lot = int(qty or 0), max(int(lot or 1), 1)
+        if q <= 0:
+            return qty, ""
+        wins, n = _real_win_record(conn, tag)
+        if n < WIN_RATE_SIZE_MIN_TRADES:
+            return qty, ""
+        out = (q // lot) * wins // n * lot
+        return out, f"B-2262 win rate {wins} of {n} closed real trades ({100.0 * wins / n:.0f}%): quantity {q} -> {out}"
+    except Exception as e:  # noqa: BLE001
+        print(f"[B-2262] win rate of {tag} not read, full quantity kept: {e}")
+        return qty, ""
+
+
+def _win_rate_lot_block(conn, tag) -> str:
+    """Why a one-lot set (sold options, futures) may not open on the strategy's win rate; "" = it may."""
+    q, note = _win_rate_qty(conn, tag, 1)
+    return note if note and q < 1 else ""
+
+
+def _win_rate_table(conn) -> dict:
+    """/updated-pfnet: every strategy with a closed real trade, its win rate and the share of the risk quantity it gets now."""
+    out = {}
+    for (tag,) in conn.execute("SELECT DISTINCT COALESCE(registry_name, strategy_tag) FROM real_closed_trades").fetchall():
+        w, n = _real_win_record(conn, tag)
+        if n:
+            out[tag] = {"closed": n, "wins": w, "win_pct": round(100.0 * w / n, 1),
+                        "size_pct": 100.0 if n < WIN_RATE_SIZE_MIN_TRADES else round(100.0 * w / n, 1)}
+    return out
+
+
 CLOSED_TRADES_BACKFILL_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "real_closed_trades_backfill.json")
 _CLOSED_BACKFILL_DONE = [False]
 
@@ -18912,7 +18984,8 @@ def get_updated_pfnet():
         recent = [dict(r) for r in conn.execute(
             "SELECT src_table, direction, strategy_tag, registry_name, kotak_trading_symbol, qty, entry_price, "
             "exit_day, exit_price, exit_src, ca_factor, net_ret_pct, status FROM real_closed_trades ORDER BY id DESC LIMIT 50").fetchall()]
-    return {"strategies": _UPDATED_PFNET_STATUS["rows"], "in_use": len(__import__("strategy_registry").UPDATED_PFNET),
+        win_rates = _win_rate_table(conn)  # B-2262
+    return {"strategies": _UPDATED_PFNET_STATUS["rows"], "win_rate_sizing": win_rates, "in_use": len(__import__("strategy_registry").UPDATED_PFNET),
             "counts": counts, "recent": recent, "refreshed_ts": _UPDATED_PFNET_STATUS["refreshed_ts"],
             "error": _UPDATED_PFNET_STATUS["error"]}
 
@@ -19401,9 +19474,11 @@ REAL_FO_LOW_BALANCE_STATUSES = ("skipped_margin_unaffordable", "skipped_only_one
 _KOTAK_FUNDS_REJECT_RE = re.compile(r"margin|insufficient|fund|balance|limit exceed", re.I)
 
 
-def _real_qty_skip_status(max_by_capital) -> str:
+def _real_qty_skip_status(max_by_capital, win_rate_zero: bool = False) -> str:
     """B-1492: status for an entry sized to 0 shares. The Kotak balance is the reason when it cannot buy even one
     share (max_by_capital <= 0); otherwise (daily cap, risk sizing) it stays skipped_insufficient_real_qty."""
+    if win_rate_zero:  # B-2262: the size was at least 1 before the strategy's win rate was applied
+        return WIN_RATE_ZERO_STATUS
     try:
         return REAL_LOW_BALANCE_STATUS if float(max_by_capital) <= 0 else "skipped_insufficient_real_qty"
     except (TypeError, ValueError):
@@ -20131,6 +20206,8 @@ def _maybe_place_real_short_entry(conn, symbol: str):
     # B-1430: real size from real exposure only (Kotak Net), not the paper qty shrunk by paper-only notional.
     basis_qty, basis_why = _real_intraday_qty_basis(
         symbol, strategy_tag, paper_qty, ltp, paper_row["stop_loss"] if paper_row else None, short=True)
+    basis_qty, _wr = _win_rate_qty(conn, strategy_tag, basis_qty)  # B-2262
+    basis_why += f"; {_wr}" if _wr else ""
     remaining_cap_inr = _real_daily_remaining_inr(conn)
     real_capital_for_sizing = get_scheduler_capital_inr()
     max_by_cap = math.floor(remaining_cap_inr / ltp) if ltp > 0 else 0
@@ -20145,7 +20222,7 @@ def _maybe_place_real_short_entry(conn, symbol: str):
         return
     if qty <= 0:
         _log_real_attempt(
-            conn, symbol, "S", _real_qty_skip_status(max_by_capital), kotak_trading_symbol=kotak_symbol,
+            conn, symbol, "S", _real_qty_skip_status(max_by_capital, bool(_wr) and basis_qty < 1), kotak_trading_symbol=kotak_symbol,
             price_est=ltp,
             detail=f"{basis_why}, 1 share = Rs{ltp:.2f} - capped to 0 by "
                    f"remaining daily cap Rs{remaining_cap_inr:.2f} (max {max_by_cap}) "
@@ -20736,6 +20813,8 @@ def _maybe_place_real_entry(conn, symbol: str):
     # B-1430: real size from real exposure only (Kotak Net), not the paper qty shrunk by paper-only notional.
     basis_qty, basis_why = _real_intraday_qty_basis(
         symbol, strategy_tag, paper_qty, ltp, paper_row["stop_loss"] if paper_row else None, short=False)
+    basis_qty, _wr = _win_rate_qty(conn, strategy_tag, basis_qty)  # B-2262
+    basis_why += f"; {_wr}" if _wr else ""
     remaining_cap_inr = _real_daily_remaining_inr(conn)
     real_capital_for_sizing = get_scheduler_capital_inr()
     max_by_cap = math.floor(remaining_cap_inr / ltp) if ltp > 0 else 0
@@ -20748,7 +20827,7 @@ def _maybe_place_real_entry(conn, symbol: str):
         return
     if qty <= 0:
         _lra_tag(
-            conn, symbol, "B", _real_qty_skip_status(max_by_capital), kotak_trading_symbol=kotak_symbol,
+            conn, symbol, "B", _real_qty_skip_status(max_by_capital, bool(_wr) and basis_qty < 1), kotak_trading_symbol=kotak_symbol,
             price_est=ltp,
             detail=f"{basis_why}, 1 share = Rs{ltp:.2f} - capped to 0 by "
                    f"remaining daily cap Rs{remaining_cap_inr:.2f} (max {max_by_cap}) "
@@ -23708,6 +23787,15 @@ def _real_fo_buy_contract_unlocked(conn, leg_key: str, fo_underlying: str, contr
         if _lots_fit * contract["lot_size"] < qty:
             qty = _lots_fit * contract["lot_size"]
             notional_inr = qty * _px_unit
+    # B-2262: after every risk and money cap. A generic option tag holds many strategies, so the firing strategy's own record is used.
+    qty, _wr = _win_rate_qty(conn, strategy_tag if tag_col in _GENERIC_OPTION_TAGS else tag_col or strategy_tag, qty, lot=contract["lot_size"])
+    if _wr:
+        if qty < contract["lot_size"]:
+            _log_real_fo_attempt(conn, leg_key, "B", WIN_RATE_ZERO_STATUS, kotak_trading_symbol=contract["kotak_trading_symbol"],
+                                 price_est=contract["premium"], detail=f"{_wr}; strategy_tag={strategy_tag}")
+            return
+        notional_inr = qty * _px_unit
+        _spread_note += f"; {_wr}"
     import kotak_real_fo_orders
     margin_check = kotak_real_fo_orders.check_margin_affordable(
         exchange_segment=contract["exchange_segment"], instrument_token=contract["instrument_token"],
@@ -29028,7 +29116,7 @@ def _news_real_open(conn, symbol: str, direction: str, ltp: float, stop: float, 
     if direction != "long":
         return False
     tag = NEWS_TRADE_TAGS["long"]
-    _dp_qty = _real_swing_qty_by_risk(conn, symbol, ltp, stop) or 1  # B-2066: the DP floor on the size actually bought
+    _dp_qty = _win_rate_qty(conn, tag, _real_swing_qty_by_risk(conn, symbol, ltp, stop))[0] or 1  # B-2262; B-2066: the DP floor on the size actually bought
     if NEWS_REAL_QTY_CAP:
         _dp_qty = min(_dp_qty, NEWS_REAL_QTY_CAP)
     _dpmin = _dp_min_notional_block(_dp_qty, ltp)
@@ -34937,7 +35025,7 @@ def _real_swing_qty_by_risk(conn, symbol, ltp: float, stop_loss, short: bool = F
     money, paper option rows) that never touched the Kotak account, so real buys were starved (NHPC 2026-10-27 IST:
     Net Rs8,849.87, stop distance Rs4.45 -> 9 shares by the formula, 1 bought). Kotak's Net already excludes the
     margin of every open real position, so it is the whole available pool here; same formula otherwise
-    (CAPITAL_TRANCHES cap, per-symbol risk_pct, stop-out cluster halving). Returns 0 when no stop is known."""
+    (CAPITAL_TRANCHES cap, per-symbol risk_pct). The caller applies the win rate (B-2262). Returns 0 when no stop is known."""
     try:
         stop = float(stop_loss or 0)
     except (TypeError, ValueError):
@@ -34951,8 +35039,6 @@ def _real_swing_qty_by_risk(conn, symbol, ltp: float, stop_loss, short: bool = F
     usable = max(0.0, capital) / CAPITAL_TRANCHES
     risk_pct = min(NSE_STOCK_PARAM_OVERRIDES.get(symbol, NSE_STOCK_DEFAULT_PARAMS)["risk_pct"], REAL_RISK_PCT_MAX)  # B-2169
     qty = min(usable * risk_pct / 100 / dist, usable / ltp)
-    if _swing_stopout_cluster(conn):
-        qty *= SWING_CLUSTER_SIZE_FACTOR
     return _real_one_share_floor(int(math.floor(qty)), capital, ltp, dist, usable)  # B-1509
 
 
@@ -34975,7 +35061,7 @@ def _dp_min_notional_block(qty, price) -> str | None:
             f"would be {100.0 * DP_CHARGE_PER_SELL_INR / notional:.2f}% (max {DP_MAX_PCT_OF_NOTIONAL}%)")
 
 
-def _swing_too_small(conn, symbol, price, stop_loss):
+def _swing_too_small(conn, symbol, price, stop_loss, strategy=None):
     """B-2245: (skip status, detail) when a delivery buy at this price and stop cannot be sized today: 0 shares at the 1% risk, or under
     DP_MIN_NOTIONAL_INR. Same formula as the real order (_real_swing_qty_by_risk) on the last known Kotak cash, so no Kotak read. None =
     big enough, or not known: then the order path decides as before. It only ever says no earlier; it never lets an order through."""
@@ -34983,12 +35069,15 @@ def _swing_too_small(conn, symbol, price, stop_loss):
         price, capital = float(price), float(get_scheduler_capital_inr() or 0)
         if capital <= 0 or price <= 0 or not stop_loss:
             return None
-        qty = int(min(_real_swing_qty_by_risk(conn, symbol, price, stop_loss, refresh=False), math.floor(capital / price)))
+        risk_qty, _wr = _win_rate_qty(conn, strategy, _real_swing_qty_by_risk(conn, symbol, price, stop_loss, refresh=False))  # B-2262
+        if _wr and risk_qty < 1:
+            return WIN_RATE_ZERO_STATUS, _wr
+        qty = int(min(risk_qty, math.floor(capital / price)))
         if qty <= 0:
             return "skipped_insufficient_real_qty", (f"B-2245 size checked first: 0 shares at the 1% risk, 1 share = Rs{price:.2f}, "
                                                      f"stop Rs{float(stop_loss):.2f}")
         why = _dp_min_notional_block(qty, price)
-        return ("skipped_dp_min_notional", "B-2245 size checked first: " + why) if why else None
+        return ("skipped_dp_min_notional", "B-2245 size checked first: " + why + (f"; {_wr}" if _wr else "")) if why else None
     except Exception as e:  # noqa: BLE001 - unknown = as before, the order path decides
         print(f"[SWING] {symbol}: size check failed, the order path decides: {e}")
         return None
@@ -35243,11 +35332,12 @@ def _maybe_place_real_swing_entry(conn, symbol, paper_qty, paper_entry_price, pa
     max_by_capital = math.floor(real_capital_for_sizing / ltp) if ltp > 0 else 0
     # B-1387: size from real Kotak capital (risk formula), not the paper qty, when the stop is known.
     risk_qty = _real_swing_qty_by_risk(conn, symbol, ltp, paper_stop_loss) if paper_stop_loss else paper_qty
+    risk_qty, _wr = _win_rate_qty(conn, strategy, risk_qty)  # B-2262
     qty = int(min(risk_qty, max_by_cap, max_by_capital))
     if _news_tag and NEWS_REAL_QTY_CAP:
         qty = min(qty, NEWS_REAL_QTY_CAP)  # B-1543 cap; None since B-2066 (risk-based size)
     _net_at_decision = get_scheduler_capital_inr()  # B-1515: the Net the sizing used (cache, same fetch)
-    _size_note = _real_sizing_basis_note(ltp, paper_stop_loss, _net_at_decision, risk_qty)
+    _size_note = _real_sizing_basis_note(ltp, paper_stop_loss, _net_at_decision, risk_qty) + (f"; {_wr}" if _wr else "")
     _bal_why = _kotak_balance_unread()  # B-2247
     if _bal_why:
         _log_real_attempt(conn, symbol, "B", REAL_BALANCE_UNREAD_STATUS, kotak_trading_symbol=kotak_symbol,
@@ -35255,9 +35345,9 @@ def _maybe_place_real_swing_entry(conn, symbol, paper_qty, paper_entry_price, pa
         return
     if qty <= 0:
         _log_real_attempt(
-            conn, symbol, "B", _real_qty_skip_status(max_by_capital), kotak_trading_symbol=kotak_symbol,
+            conn, symbol, "B", _real_qty_skip_status(max_by_capital, bool(_wr) and risk_qty < 1), kotak_trading_symbol=kotak_symbol,
             price_est=ltp, strategy=strategy,
-            detail=f"paper qty {paper_qty}, real risk qty {risk_qty}, 1 share = Rs{ltp:.2f} - capped to 0 by "
+            detail=(f"{_wr}; " if _wr else "") + f"paper qty {paper_qty}, real risk qty {risk_qty}, 1 share = Rs{ltp:.2f} - capped to 0 by "
                    f"remaining daily cap Rs{remaining_cap_inr:.2f} (max {max_by_cap}) "
                    f"and/or real capital Rs{real_capital_for_sizing:.2f} (max {max_by_capital})",
         )
@@ -35272,7 +35362,7 @@ def _maybe_place_real_swing_entry(conn, symbol, paper_qty, paper_entry_price, pa
     _dpmin = _dp_min_notional_block(qty, ltp)  # B-1662 (user 2026-12-01): DP charge <= 0.5% of the position
     if _dpmin:
         _log_real_attempt(conn, symbol, "B", "skipped_dp_min_notional", kotak_trading_symbol=kotak_symbol,
-                          price_est=ltp, strategy=strategy, detail=_dpmin)
+                          price_est=ltp, strategy=strategy, detail=_dpmin + (f"; {_wr}" if _wr else ""))
         return
 
     _dp = _dp_charge_verdict(strategy, qty, ltp)  # B-1659 (user 2026-11-21 "Yes"): flat DP charge per delivery sell
@@ -35934,8 +36024,6 @@ def _swing_position_size(conn, capital: float, risk_pct: float, entry_price: flo
     qty = risk_amount_inr / stop_dist
     if entry_price > 0:
         qty = min(qty, usable_capital_inr / entry_price)
-    if _swing_stopout_cluster(conn):
-        qty *= SWING_CLUSTER_SIZE_FACTOR  # B-259/B-252/B-253: scale down after a stop-out cluster
     qty = int(math.floor(qty))
     _SWING_QTY_TLS.forced = False
     if qty < 1 and capital > 0 and entry_price > 0:
@@ -35947,33 +36035,6 @@ def _swing_position_size(conn, capital: float, risk_pct: float, entry_price: flo
         # on its own (B-1387) and logs a visible skip when that is 0, so the gateway is never closed by paper sizing.
         qty = 1
     return qty
-
-
-SWING_CLUSTER_SIZE_FACTOR = 0.5
-SWING_CLUSTER_LOOKBACK = 5
-SWING_CLUSTER_LOSERS = 3
-
-
-def _swing_stopout_cluster(conn) -> bool:
-    """True when >= 3 of the last 5 closed swing trades lost. Minervini lab (n=587 signals, run of 2026-10-10 IST):
-    entries taken after such a cluster returned PFnet 0.885 vs 2.409 otherwise, so size is halved (never zeroed:
-    a risk reducer, it only ever lowers exposure). Never raises."""
-    try:
-        rows = conn.execute(
-            "SELECT raw_payload FROM trades WHERE strategy = ? AND action = 'sell' ORDER BY ts DESC LIMIT ?",
-            (SWING_STRATEGY_TAG, SWING_CLUSTER_LOOKBACK)).fetchall()
-        if len(rows) < SWING_CLUSTER_LOOKBACK:
-            return False
-        losers = 0
-        for r in rows:
-            try:
-                if float(json.loads(r[0]).get("gross_pnl_native", 0) or 0) < 0:
-                    losers += 1
-            except Exception:
-                pass
-        return losers >= SWING_CLUSTER_LOSERS
-    except Exception:
-        return False
 
 
 _SWING_STALE_DAILY: set = set()  # B-2244: symbols whose previous session's daily candle was missing in the current swing pass
@@ -38800,6 +38861,7 @@ def _maybe_place_real_swing_short_entry(conn, symbol, paper_qty, paper_entry_pri
             print(f"[SWING_SHORT] {symbol} {_reanchor_note}")
     remaining = _real_daily_remaining_inr(conn)
     risk_qty = _real_swing_qty_by_risk(conn, symbol, ltp, paper_stop_loss, short=True) if paper_stop_loss else paper_qty  # B-1387
+    risk_qty, _wr = _win_rate_qty(conn, strategy, risk_qty)  # B-2262
     _cap_now = get_scheduler_capital_inr()
     max_by_capital = math.floor(_cap_now / ltp)
     qty = int(min(risk_qty, math.floor(remaining / ltp), max_by_capital))
@@ -38809,9 +38871,9 @@ def _maybe_place_real_swing_short_entry(conn, symbol, paper_qty, paper_entry_pri
                           price_est=ltp, strategy=strategy, detail=_bal_why)
         return
     if qty <= 0:
-        _log_real_attempt(conn, symbol, "S", _real_qty_skip_status(max_by_capital), kotak_trading_symbol=kotak_symbol,
+        _log_real_attempt(conn, symbol, "S", _real_qty_skip_status(max_by_capital, bool(_wr) and risk_qty < 1), kotak_trading_symbol=kotak_symbol,
                           price_est=ltp, strategy=strategy,
-                          detail=f"risk qty {risk_qty}, 1 share = Rs{ltp:.2f}, remaining daily cap Rs{remaining:.2f}, "
+                          detail=(f"{_wr}; " if _wr else "") + f"risk qty {risk_qty}, 1 share = Rs{ltp:.2f}, remaining daily cap Rs{remaining:.2f}, "
                                  f"Kotak Net Rs{_cap_now:.2f} (max {max_by_capital})")
         return
     loss = _real_loss_budget(conn)
@@ -39749,7 +39811,7 @@ def _pattern_too_small(conn, sym, df, today, cell) -> bool:
     px, atr_v = _pattern_live_px(sym, df, today), _compute_atr_value(df, 14)
     if not is_real_swing_trading_enabled() or not px or not atr_v or atr_v <= 0:
         return False
-    why = _swing_too_small(conn, sym, px, px - cell[3] * atr_v)
+    why = _swing_too_small(conn, sym, px, px - cell[3] * atr_v, cell[0])
     if why:
         _log_real_attempt(conn, sym, "B", why[0], price_est=px, strategy=cell[0], detail=why[1])
     return bool(why)
