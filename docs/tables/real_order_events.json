@@ -183623,7 +183623,19 @@
    "prev_state": "none",
    "new_state": "resting SELL trigger Rs792.65",
    "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+   "id": 15303,
+   "ts": 1798609068.5037353,
+   "symbol": "MOTHERSON.NS",
+   "kotak_trading_symbol": "MOTHERSON-EQ",
+   "leg": "entry",
+   "event": "confirmed",
+   "order_id": "261230000248960",
+   "prev_state": "no position",
+   "new_state": "long 5 @ Rs165.54",
+   "detail": "reason: swing entry signal from strategy oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2 passed the PFnet gate"
   }
  ],
- "synced_at_utc": "2026-12-30T05:34:55Z"
+ "synced_at_utc": "2026-12-30T05:38:00Z"
 }
