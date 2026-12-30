@@ -183503,7 +183503,43 @@
    "prev_state": null,
    "new_state": "trigger pending",
    "detail": "reason: UNLOGGED - no app log row for this Kotak order (placed outside a logging path or manually); placed before this process booted (30-Dec 10:38 IST): its app log row was most likely lost to the restart, not a manual order; Kotak facts: 30-Dec-2026 10:34:16 S SL qty 5 trg 289.60 status trigger pending rejRsn --"
+  },
+  {
+   "id": 15293,
+   "ts": 1798608176.9669132,
+   "symbol": "FLUOROCHEM.NS",
+   "kotak_trading_symbol": "FLUOROCHEM-EQ",
+   "leg": "short_cover",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "short 2",
+   "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+   "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 15294,
+   "ts": 1798608182.4154298,
+   "symbol": "FLUOROCHEM.NS",
+   "kotak_trading_symbol": "FLUOROCHEM-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261230000088731",
+   "prev_state": "resting",
+   "new_state": "cancelled (position covering)",
+   "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 15295,
+   "ts": 1798608187.5225067,
+   "symbol": "FLUOROCHEM.NS",
+   "kotak_trading_symbol": "FLUOROCHEM-EQ",
+   "leg": "short_cover",
+   "event": "confirmed",
+   "order_id": "261230000221280",
+   "prev_state": "short 2",
+   "new_state": "no position, 2 @ Rs5494.60",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-30T05:15:21Z"
+ "synced_at_utc": "2026-12-30T05:23:45Z"
 }
