@@ -96,7 +96,7 @@ Total rows: 2013 | closed: 1925 | not closed: 88
 | B-2254 | P1 | OPEN | 2026-12-29 22:35 IST, user: "new entry shoudl be moved to paper only for now |  |
 | B-2260 | P1 | OPEN | 2026-12-30 08:29 IST, user: View 4 says 3 lots closed at Kotak with no exit fill (KALYANKJIL x1, PAYTM x1, ... | open: |
 | B-2262 | P1 | OPEN | 2026-12-30 09:54 IST, user: "Use z as a % for new trade quantity / Means z% of risk adjusted quantity / Not... |  |
-| B-2263 | P1 | OPEN | 2026-12-30 10:43 IST, user: "BPCL got just 5 units at 1489 / How come cash category went under 4720" | waiting |
+| B-2263 | P1 | OPEN | 2026-12-30 10:43 IST, user: "BPCL got just 5 units at 1489 / How come cash category went under 4720" |  |
 | B-311 | P2 | PARKED | User deferred 'later' | blocked, owner |
 | B-870 | P2 | DONE-ON-BRANCH | 2026-10-12 IST, 4h candle owed note (B-16/B-341/B-424..B-452): yfinance has no 4h, so 4h needs a 1h resample | owed, needs |
 | B-1454 | P2 | FROM | 2026-11-03 00:35 IST | needs |
