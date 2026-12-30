@@ -9,6 +9,7 @@ src "strangle"). Limits, none of them a setting of this file:
   * the planned loss (2x the premium, slippage and charges) fits 1% of half the free Kotak cash, and what is left of today's loss room;
   * Kotak's margin for BOTH legs (added, no hedge benefit assumed) plus that loss fits half the free cash;
   * a stop order rests at Kotak for each leg from the fill on; a leg without a stop is closed at once.
+B-2259 (2026-12-30): the same for the stock strangles of fno_stkstrangle_paper.py, out 4 sessions before expiry.
 A strangle is never left with one leg: if a leg is refused, stopped or closed, the other one is closed too.
 Overnight: held to expiry, so there is no stop at Kotak between 15:30 and 09:15 IST; the stops are placed again at 09:15."""
 from __future__ import annotations
@@ -16,6 +17,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 
+import fno_stkstrangle_paper as SP
 import fno_strangle_paper as P
 import fo_choice
 import fo_directional as D
@@ -24,8 +26,11 @@ SRC = "strangle"
 FRESH_S = 12 * 60            # a paper entry older than this is not followed (bot restarted, switch turned on later)
 # Backtest of the same settings on daily index option prices, 2021 to Dec-2026 (docs/STRATEGY_LEARNINGS.md 2026-12-29): PFnet, trades,
 # average hold in trading hours (6.25 a day). Raw numbers only: the verdict is taken from the definition in force at each entry.
-STATS = {"weekly": (1.38, 877, 28.1), "monthly10": (1.90, 230, 60.0), "wcall_mput": (1.41, 586, 28.8), "weekly_monthly": (1.48, 1107, 34.7)}
-KIND = {v["tag"]: v["kind"] for v in P.variants()}
+STATS = {"weekly": (1.38, 877, 28.1), "monthly10": (1.90, 230, 60.0), "wcall_mput": (1.41, 586, 28.8), "weekly_monthly": (1.48, 1107, 34.7),
+         SP.KIND: (1.59, 3144, 36.0)}  # B-2259: the 60 most traded stocks (docs/backtest_data/stkstrangle_replay_run_20261230.json)
+KIND = {v["tag"]: v["kind"] for v in P.variants() + SP.variants()}
+STOCK_TAGS = frozenset(v["tag"] for v in SP.variants())
+WINDOW = {P.STRUCTURE: (P.ENTRY_FROM_MIN, P.ENTRY_TO_MIN + 2), SP.STRUCTURE: (SP.ENTRY_FROM_MIN, SP.ENTRY_TO_MIN + 2)}
 
 
 def viable(m, kind, stats=None) -> tuple:
@@ -201,10 +206,11 @@ def tick(m, conn) -> None:
                 continue
             _follow(m, conn, row, key, real)
         mins = now.hour * 60 + now.minute
-        if not m.is_real_fo_trading_enabled() or not P.ENTRY_FROM_MIN <= mins <= P.ENTRY_TO_MIN + 2:
+        due = [k for k, (a, b) in WINDOW.items() if a <= mins <= b]
+        if not due or not m.is_real_fo_trading_enabled():
             return
-        for row in conn.execute("SELECT * FROM fno_ml_paper_trades WHERE status = 'open' AND structure = ? AND opened_ts > ? ORDER BY id",
-                                (P.STRUCTURE, now_ts - FRESH_S)).fetchall():
+        for row in conn.execute("SELECT * FROM fno_ml_paper_trades WHERE status = 'open' AND structure IN (?, ?) AND opened_ts > ? ORDER BY id",
+                                (due[0], due[-1], now_ts - FRESH_S)).fetchall():
             key = _key(row)
             if row["tag"] in KIND and not conn.execute("SELECT 1 FROM real_fo_trades WHERE leg_key = ? LIMIT 1", (f"DIR:STR:{key}",)).fetchone():
                 _enter(m, conn, row, key)
@@ -214,11 +220,13 @@ def tick(m, conn) -> None:
 
 
 def must_close(m, r) -> str | None:
-    """fo_directional._must_close for these legs: held overnight, out from 15:10 IST on expiry day."""
+    """fo_directional._must_close for these legs: held overnight, out from 15:10 IST on expiry day (a stock: 4 sessions before it)."""
     now = m.ist_now()
     if not r["expiry"]:
         return "expiry unknown"
     e = dt.date.fromisoformat(str(r["expiry"])[:10])
+    if r["strategy_tag"] in STOCK_TAGS:
+        return "4 sessions before expiry, ahead of the physical-delivery days" if SP.leave_now(m, now.date(), e, now.hour * 60 + now.minute) else None
     if now.date() > e or (now.date() == e and now.hour * 60 + now.minute >= P.EXIT_MIN):
         return "expiry day 15:10 IST"
     return None

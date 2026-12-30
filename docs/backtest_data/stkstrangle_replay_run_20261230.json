@@ -1,0 +1,72 @@
+{
+ "all": {
+  "trades": 7535,
+  "pfnet": 1.69,
+  "ci95": [
+   1.43475,
+   2.0752499999999996
+  ],
+  "win_pct": 81,
+  "worst_pct": -5.3,
+  "by_year": {
+   "2021": 1.9,
+   "2022": 1.37,
+   "2023": 2.11,
+   "2024": 1.13,
+   "2025": 2.08,
+   "2026": 1.91
+  },
+  "exits": {
+   "out_4_sessions_before_expiry": 6353,
+   "stop_2x_credit": 1182
+  },
+  "adjusted": 5031
+ },
+ "top60_prev_year": {
+  "trades": 3144,
+  "pfnet": 1.59,
+  "ci95": [
+   1.18,
+   2.1
+  ],
+  "win_pct": 80,
+  "worst_pct": -3.9,
+  "by_year": {
+   "2022": 1.43,
+   "2023": 2.03,
+   "2024": 1.02,
+   "2025": 2.03,
+   "2026": 1.9
+  },
+  "exits": {
+   "out_4_sessions_before_expiry": 2642,
+   "stop_2x_credit": 502
+  },
+  "adjusted": 2039
+ },
+ "list_2026_in_all_years": {
+  "trades": 2910,
+  "pfnet": 1.56,
+  "ci95": [
+   1.24,
+   1.92
+  ],
+  "win_pct": 80,
+  "worst_pct": -3.9,
+  "by_year": {
+   "2021": 2.36,
+   "2022": 1.26,
+   "2023": 1.91,
+   "2024": 0.96,
+   "2025": 1.79,
+   "2026": 1.8
+  },
+  "exits": {
+   "out_4_sessions_before_expiry": 2429,
+   "stop_2x_credit": 481
+  },
+  "adjusted": 1894
+ },
+ "not_closed": 0,
+ "errors": []
+}

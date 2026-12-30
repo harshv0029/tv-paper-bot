@@ -79,8 +79,13 @@ def due_expiries(m, cycle: str, exps, today: dt.date):
 class Quotes:
     """One pass's quotes. Each strike ladder is asked once: every other strike or so, then the gaps next to the best one."""
 
+    span = SPAN_PCT
+
     def __init__(self, m):
         self.m, self.seen = m, {}
+
+    def spot(self, u) -> float:
+        return _num((self.m._fno_kotak_spot(u) or (None,))[0])
 
     def contracts(self, u):
         rows, _ = self.m._fno_kotak_contracts(u)
@@ -97,7 +102,7 @@ class Quotes:
     def pick(self, u, exp, cp, target, spot, otm):
         """The traded strike whose premium is nearest `target`, as a sold leg, or None."""
         rows, seg = self.contracts(u)
-        lad = sorted((r for r in rows if r[0] == exp and r[2] == cp and abs(r[1] / spot - 1.0) <= SPAN_PCT
+        lad = sorted((r for r in rows if r[0] == exp and r[2] == cp and abs(r[1] / spot - 1.0) <= self.span
                       and (not otm or (r[1] >= spot if cp == "CE" else r[1] <= spot))), key=lambda r: r[1])
         if not lad:
             return None
@@ -190,7 +195,7 @@ def _adjust(q, m, u, legs, now, note, tag):
     hi, lo = sorted(ls, key=lambda lg: -lg["last"])
     if lo["last"] <= 0 or hi["last"] / lo["last"] < RATIO:
         return legs, False
-    spot = _num((m._fno_kotak_spot(u) or (None,))[0])
+    spot = q.spot(u)
     new = q.pick(u, _exp(lo), lo["option_type"], hi["last"], spot, False) if spot > 0 else None
     if new is None or new["contract"] == lo["contract"] or not 1 / RATIO < new["entry"] / hi["last"] < RATIO:
         note(tag, f"{u} skipped_no_strike_for_the_adjustment")

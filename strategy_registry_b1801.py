@@ -12,7 +12,11 @@ _DESC = {"dspread": "debit vertical: buys the View 6 parent's leg when it enters
          "sstrang": "sold strangle at equal premium (about 0.2% of the index each); when one leg is 3x the other, book the cheap "
                     "leg and sell a new one at the expensive leg's premium (B-2252)",
          "ratio3": "ratio spread, weekly expiry: buy 1, sell 1 0.6% further out, sell 3 1.6% further out (B-2257)",
-         "osale": "sells one weekly option worth about 0.1% of the index (B-2258)"}
+         "osale": "sells one weekly option worth about 0.1% of the index (B-2258)",
+         "stkstr": "sold strangle on a stock's monthly options (about 0.2% of the share price each), 10 sessions before expiry, 60 most traded stocks; "
+                   "in the last half hour a leg worth 3x the other has the cheap leg booked and sold again at its premium (B-2259)"}
+_STKSTR_EV = ("The shipped code replayed on daily NSE stock-option prices 2022 to Dec-2026, stop checked with each option's own intraday high (5% slippage), "
+              "net of 0.8%: PFnet 1.59, 3,144 trades, 95% 1.18 to 2.10, each year above 1 (docs/backtest_data/stkstrangle_replay_run_20261230.json, B-2259).")
 _SSTRANG_EV = ("Daily-close backtest on NSE/BSE index options 2021 to Dec-2026, net of 0.8%% per leg: PFnet %s "
                "(docs/STRATEGY_LEARNINGS.md 2026-12-29, B-2252). With bought wings the edge is gone (about 1.0).")
 _SSTRANG_PF = {"weekly": "1.38 (877 trades)", "monthly10": "1.90 (230)", "wcall_mput": "1.41 (586)", "weekly_monthly": "1.48 (1,107)"}
@@ -34,6 +38,8 @@ def build():
         d = _DESC[v["structure"]].format(k=v["k"])
         if v["structure"] == "sstrang":
             ex = "stop at a loss of 2x the premium collected, else the expiry day"
+        elif v["structure"] == "stkstr":
+            ex = "stop at a loss of 2x the premium collected, confirmed news on the stock, else 4 sessions before expiry"
         elif v["structure"] == "ratio3":
             d += f"; {'puts' if v['right'] == 'PE' else 'calls'}, {' and '.join(v['underlyings'])}, {v['sessions']} sessions before expiry"
             ex = "the index at the break-even beyond the 3 sold strikes, else the expiry day"
@@ -50,9 +56,9 @@ def build():
             name=v["tag"], asset_class=sr.AssetClass.OPTIONS, categories=(sr.TradeCategory.OPTIONS_MULTI,),
             timeframe="5m", status=sr.StrategyStatus.RESEARCH, entry_fn=None, metrics=None,
             source="fno_multileg.VARIANTS (B-1801, View 7)",
-            evidence=_SSTRANG_EV % _SSTRANG_PF[v["kind"]] if v["structure"] == "sstrang" else _RATIO_EV % _RATIO_PF[v["kind"]] if v["structure"] == "ratio3" else _OSALE_EV % _OSALE_PF[v["kind"]] if v["structure"] == "osale" else (
+            evidence=_STKSTR_EV if v["structure"] == "stkstr" else _SSTRANG_EV % _SSTRANG_PF[v["kind"]] if v["structure"] == "sstrang" else _RATIO_EV % _RATIO_PF[v["kind"]] if v["structure"] == "ratio3" else _OSALE_EV % _OSALE_PF[v["kind"]] if v["structure"] == "osale" else (
                       "No published intraday multi-leg backtest with numbers (research 2026-12-01, "
                       "docs/VIEW7_MULTILEG_DESIGN.md); View 6's 01-Dec record motivates it (62% of entries never "
                       "rose 1%; cheap legs did best). Hypothesis only until the paper record says otherwise."),
-            notes=f"ACTIVE paper plan. {d}. Exit: {ex}, out by 15:10 IST{' on expiry day' if v['structure'] in ('sstrang', 'ratio3', 'osale') else ''}. Net of 0.8% on every leg. PAPER ONLY."))
+            notes=f"ACTIVE paper plan. {d}. Exit: {ex}, out by 15:10 IST{' on expiry day' if v['structure'] in ('sstrang', 'ratio3', 'osale') else ' that day' if v['structure'] == 'stkstr' else ''}. Net of 0.8% on every leg. PAPER ONLY."))
     return out
