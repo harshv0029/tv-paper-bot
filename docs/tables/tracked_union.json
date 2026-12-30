@@ -2,22 +2,6 @@
  "rows": [
   {
    "day": "2026-12-30",
-   "entry_order_id": "261230000089722",
-   "entry_price": 361.85,
-   "first_seen_day": "2026-12-30",
-   "is_short": 0,
-   "kotak_trading_symbol": "CUPID-EQ",
-   "opened_at": 1798603744.5458817,
-   "owner": "intraday",
-   "qty": 29,
-   "sl_trigger_price": 347.2,
-   "source": "position",
-   "stop_loss": null,
-   "strategy": "chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve10d0e4_z1d0__v1",
-   "symbol": "CUPID.NS"
-  },
-  {
-   "day": "2026-12-30",
    "entry_order_id": "261230000088170",
    "entry_price": 5490.0,
    "first_seen_day": "2026-12-30",
@@ -79,6 +63,22 @@
    "stop_loss": 1251.64,
    "strategy": "ein_hype_break__abs__long__4h__atr0d5_e0d4_exittrail5pct_hold30__v1",
    "symbol": "POLICYBZR.NS"
+  },
+  {
+   "day": "2026-12-30",
+   "entry_order_id": "261230000155707",
+   "entry_price": 2585.0,
+   "first_seen_day": "2026-12-30",
+   "is_short": 1,
+   "kotak_trading_symbol": "THERMAX-EQ",
+   "opened_at": 1798605832.818573,
+   "owner": "short",
+   "qty": 14,
+   "sl_trigger_price": 2612.8,
+   "source": "position",
+   "stop_loss": null,
+   "strategy": "top3_flow__volmove0945_bigvolbreak__short__5m__sl1d0_eod__v1",
+   "symbol": "THERMAX.NS"
   },
   {
    "day": "2026-11-09",
