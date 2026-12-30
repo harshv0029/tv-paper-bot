@@ -209640,7 +209640,7 @@
     "detail": "reason: Kotak positions show no open qty (trailing SL hit or position closed at Kotak)"
   },
   {
-    "id": 58821,
+    "id": 15215,
     "ts": 1798455910.469207,
     "symbol": "IOB.NS",
     "kotak_trading_symbol": null,
@@ -209652,7 +209652,7 @@
     "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
   },
   {
-    "id": 58822,
+    "id": 15216,
     "ts": 1798515011.665393,
     "symbol": "MARKET:MCX",
     "kotak_trading_symbol": null,
@@ -209664,7 +209664,7 @@
     "detail": "reason: MCX market opened (live ticks: 3 mcx symbols printed new trades today within 120s): protection pass, then queued-entry replay | {\"segment\": \"mcx\", \"calendar_open\": false, \"ticks\": {\"open\": true, \"reason\": \"3 mcx symbols printed new trades today within 120s\", \"symbols\": [\"CL=F\", \"GC=F\", \"SI=F\"], \"count\": 3, \"segment\": \"mcx\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 4.2}, \"replay\": {\"note\": \"no queued-entry engine for mcx\"}}"
   },
   {
-    "id": 58823,
+    "id": 15217,
     "ts": 1798515911.76056,
     "symbol": "IOB.NS",
     "kotak_trading_symbol": "IOB-EQ",
@@ -209676,7 +209676,7 @@
     "detail": "reason: 09:15 IST open protect-first pass: overnight holding had no resting stop-loss (the exchange cancels every resting order at 15:15 IST); placed at Rs27.72 (target stop Rs27.72)"
   },
   {
-    "id": 58824,
+    "id": 15218,
     "ts": 1798515911.781714,
     "symbol": "ICICIGI.NS",
     "kotak_trading_symbol": "ICICIGI-EQ",
@@ -209688,7 +209688,7 @@
     "detail": "reason: 09:15 IST open protect-first pass: overnight holding had no resting stop-loss (the exchange cancels every resting order at 15:15 IST); placed at Rs1614.30 (target stop Rs1614.30)"
   },
   {
-    "id": 58825,
+    "id": 15219,
     "ts": 1798515911.7980483,
     "symbol": "ZYDUSLIFE.NS",
     "kotak_trading_symbol": "ZYDUSLIFE-EQ",
@@ -209700,7 +209700,7 @@
     "detail": "reason: 09:15 IST open protect-first pass: overnight holding had no resting stop-loss (the exchange cancels every resting order at 15:15 IST); placed at Rs1271.60 (target stop Rs1271.60)"
   },
   {
-    "id": 58826,
+    "id": 15220,
     "ts": 1798515912.2124696,
     "symbol": "IOB.NS",
     "kotak_trading_symbol": "IOB-EQ",
@@ -209712,7 +209712,7 @@
     "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); a live SELL SL at Rs27.72 already covers the position (target stop Rs27.72), adopted, nothing placed"
   },
   {
-    "id": 58827,
+    "id": 15221,
     "ts": 1798515912.2489808,
     "symbol": "ICICIGI.NS",
     "kotak_trading_symbol": "ICICIGI-EQ",
@@ -209724,7 +209724,7 @@
     "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); a live SELL SL at Rs1614.30 already covers the position (target stop Rs1614.30), adopted, nothing placed"
   },
   {
-    "id": 58828,
+    "id": 15222,
     "ts": 1798515912.2627802,
     "symbol": "ZYDUSLIFE.NS",
     "kotak_trading_symbol": "ZYDUSLIFE-EQ",
@@ -209736,7 +209736,7 @@
     "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); a live SELL SL at Rs1271.60 already covers the position (target stop Rs1271.60), adopted, nothing placed"
   },
   {
-    "id": 58829,
+    "id": 15223,
     "ts": 1798515917.2742765,
     "symbol": "HDFCBANK.NS",
     "kotak_trading_symbol": null,
@@ -209748,7 +209748,7 @@
     "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-    "id": 58830,
+    "id": 15224,
     "ts": 1798515917.9208853,
     "symbol": "SWIGGY.NS",
     "kotak_trading_symbol": null,
@@ -209760,7 +209760,7 @@
     "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing sector_rotation__momentum_n200__long__1d__atr6d0_h20_l1_n5__v1: skipped_strategy_not_viable: strategy 'sector_rotation__momentum_n200__long__1d__atr6d0_h20_l1_n5__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-    "id": 58831,
+    "id": 15225,
     "ts": 1798515919.0963342,
     "symbol": "PHOENIXLTD.NS",
     "kotak_trading_symbol": null,
@@ -209772,7 +209772,7 @@
     "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing order_block_delta__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'order_block_delta__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
   },
   {
-    "id": 58832,
+    "id": 15226,
     "ts": 1798515927.5462008,
     "symbol": "ETERNAL.NS",
     "kotak_trading_symbol": null,
@@ -209784,7 +209784,7 @@
     "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_dp_min_notional | swing oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2: skipped_dp_min_notional: position Rs1647.80 < Rs4,720 minimum: DP charge Rs23.60 would be 1.43% (max 0.5%)"
   },
   {
-    "id": 58833,
+    "id": 15227,
     "ts": 1798515937.2643347,
     "symbol": "KALYANKJIL.NS",
     "kotak_trading_symbol": null,
@@ -209796,7 +209796,7 @@
     "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing oneil_rsline__newhigh__long__1w__atr3_h26_srcmain__nonovl__v2: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs708.50 - capped to 0 by remaining daily cap Rs43646.61 (max 61) and/or real capital Rs43646.61 (max 61)"
   },
   {
-    "id": 58834,
+    "id": 15228,
     "ts": 1798515947.653487,
     "symbol": "NAVINFLUOR.NS",
     "kotak_trading_symbol": null,
@@ -209808,7 +209808,7 @@
     "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing oneil_rsline__newhigh__long__1w__atr3_h26_srcmain__nonovl__v2: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs11830.00 - capped to 0 by remaining daily cap Rs43646.61 (max 3) and/or real capital Rs43646.61 (max 3)"
   },
   {
-    "id": 58835,
+    "id": 15229,
     "ts": 1798515956.8759053,
     "symbol": "IREDA.NS",
     "kotak_trading_symbol": null,
@@ -209820,7 +209820,7 @@
     "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_dp_min_notional | swing sector_rotation__momentum_n200_main1p__long__1d__atr6d0_flclose_h20_l3_n5__v1: skipped_dp_min_notional: position Rs455.00 < Rs4,720 minimum: DP charge Rs23.60 would be 5.19% (max 0.5%)"
   },
   {
-    "id": 58836,
+    "id": 15230,
     "ts": 1798515956.8790464,
     "symbol": "MARKET:NSE",
     "kotak_trading_symbol": null,
@@ -209832,7 +209832,7 @@
     "detail": "reason: NSE market opened (calendar session window): protection pass, then queued-entry replay | {\"segment\": \"nse\", \"calendar_open\": true, \"ticks\": {\"open\": true, \"reason\": \"105 nse symbols printed new trades today within 120s\", \"symbols\": [\"360ONE.NS\", \"AMBUJACEM.NS\", \"APARINDS.NS\", \"APLAPOLLO.NS\", \"APOLLOHOSP.NS\", \"ASHOKLEY.NS\", \"ATGL.NS\", \"ATHERENERG.NS\", \"AUBANK.NS\", \"AUROPHARMA.NS\"], \"count\": 105, \"segment\": \"nse\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 16.2}, \"replay\": {\"placed\": 0, \"dropped\": 7, \"requeued\": 0, \"considered\": 7}}"
   },
   {
-    "id": 58837,
+    "id": 15231,
     "ts": 1798515990.2883754,
     "symbol": "IOB.NS",
     "kotak_trading_symbol": "IOB-EQ",
@@ -209844,7 +209844,7 @@
     "detail": "reason: B-1909 real_positions_swing row removed: absent from Kotak positions and holdings | {\"table\": \"real_positions_swing\", \"row\": {\"strategy\": \"brk20_min_rr__main_replay__long__1h__atr3_rr4__v1\", \"opened_at\": 1798444062.4171312, \"day\": \"2026-12-28\", \"entry_price\": 27.99, \"stop_loss\": 27.33, \"qty\": 188}}"
   },
   {
-    "id": 58838,
+    "id": 15232,
     "ts": 1798515990.5864449,
     "symbol": "IOB.NS",
     "kotak_trading_symbol": "IOB-EQ",
@@ -209856,7 +209856,7 @@
     "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"brk20_min_rr__main_replay__long__1h__atr3_rr4__v1\", \"opened_at\": 1798444062.4171312, \"day\": \"2026-12-28\", \"entry_price\": 27.99, \"stop_loss\": 27.33, \"qty\": 188}}"
   },
   {
-    "id": 58839,
+    "id": 15233,
     "ts": 1798515992.051464,
     "symbol": "IOB.NS",
     "kotak_trading_symbol": "IOB-EQ",
@@ -209868,7 +209868,7 @@
     "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=S qty=188"
   },
   {
-    "id": 58840,
+    "id": 15234,
     "ts": 1798517362.3444552,
     "symbol": "TATACONSUM.NS",
     "kotak_trading_symbol": "TATACONSUM-EQ",
@@ -209880,7 +209880,7 @@
     "detail": "reason: paper long entry signal from strategy chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve10d0e4_z1d0__v1 passed the PFnet gate"
   },
   {
-    "id": 58841,
+    "id": 15235,
     "ts": 1798517376.806682,
     "symbol": "TATACONSUM.NS",
     "kotak_trading_symbol": "TATACONSUM-EQ",
@@ -209892,7 +209892,7 @@
     "detail": "reason: resting stop-loss placed so the open position is protected"
   },
   {
-    "id": 58842,
+    "id": 15236,
     "ts": 1798520157.6124778,
     "symbol": "IOB.NS",
     "kotak_trading_symbol": "IOB-EQ",
@@ -209904,7 +209904,7 @@
     "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"brk20_min_rr__main_replay__long__1h__atr3_rr4__v1\", \"opened_at\": 1798444062.4171312, \"day\": \"2026-12-28\", \"entry_price\": 27.99, \"stop_loss\": 27.33, \"qty\": 188}}"
   },
   {
-    "id": 58843,
+    "id": 15237,
     "ts": 1798521296.6454136,
     "symbol": "TATACONSUM.NS",
     "kotak_trading_symbol": "TATACONSUM-EQ",
@@ -209916,7 +209916,7 @@
     "detail": "reason: intraday paper exit: exited_state_exit"
   },
   {
-    "id": 58844,
+    "id": 15238,
     "ts": 1798521302.3264387,
     "symbol": "TATACONSUM.NS",
     "kotak_trading_symbol": "TATACONSUM-EQ",
@@ -209928,7 +209928,7 @@
     "detail": "reason: intraday paper exit: exited_state_exit"
   },
   {
-    "id": 58845,
+    "id": 15239,
     "ts": 1798521308.0581324,
     "symbol": "TATACONSUM.NS",
     "kotak_trading_symbol": "TATACONSUM-EQ",
@@ -209940,7 +209940,7 @@
     "detail": "reason: intraday paper exit: exited_state_exit"
   },
   {
-    "id": 58846,
+    "id": 15240,
     "ts": 1798522333.5792053,
     "symbol": "TATACONSUM.NS",
     "kotak_trading_symbol": "TATACONSUM-EQ",
@@ -209952,7 +209952,7 @@
     "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve10d0e4_z1d0__v1\", \"opened_at\": 1798517362.2723963, \"day\": \"2026-12-29\", \"entry_price\": 1074.0, \"stop_loss\": null, \"qty\": 8}}"
   },
   {
-    "id": 58847,
+    "id": 15241,
     "ts": 1798524322.0135229,
     "symbol": "ICICIGI.NS",
     "kotak_trading_symbol": "ICICIGI-EQ",
@@ -209964,7 +209964,7 @@
     "detail": "reason: macddiv__hist_any__long__1h__atr3_w5__nonovl__v2 paper swing exit: macddiv_max_hold_timeout"
   },
   {
-    "id": 58848,
+    "id": 15242,
     "ts": 1798524322.0183988,
     "symbol": "ICICIGI.NS",
     "kotak_trading_symbol": "ICICIGI-EQ",
@@ -209976,7 +209976,7 @@
     "detail": "reason: macddiv__hist_any__long__1h__atr3_w5__nonovl__v2 paper swing exit: macddiv_max_hold_timeout"
   },
   {
-    "id": 58849,
+    "id": 15243,
     "ts": 1798524326.5119932,
     "symbol": "ICICIGI.NS",
     "kotak_trading_symbol": "ICICIGI-EQ",
@@ -209988,7 +209988,7 @@
     "detail": "reason: macddiv__hist_any__long__1h__atr3_w5__nonovl__v2 paper swing exit: macddiv_max_hold_timeout"
   },
   {
-    "id": 58850,
+    "id": 15244,
     "ts": 1798524498.544517,
     "symbol": "ICICIGI.NS",
     "kotak_trading_symbol": "ICICIGI-EQ",
@@ -210000,7 +210000,7 @@
     "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"macddiv__hist_any__long__1h__atr3_w5__nonovl__v2\", \"opened_at\": 1797911125.221264, \"day\": \"2026-12-22\", \"entry_price\": 1644.2, \"stop_loss\": 1612.03, \"qty\": 3}}"
   },
   {
-    "id": 58851,
+    "id": 15245,
     "ts": 1798528914.9888606,
     "symbol": "NAUKRI.NS",
     "kotak_trading_symbol": "NAUKRI-EQ",
@@ -210012,7 +210012,7 @@
     "detail": "reason: swing entry signal from strategy am_capitulation__fade__long__4h__atr1d5_exittgt3r_hold30_m4d0__v1 passed the PFnet gate"
   },
   {
-    "id": 58852,
+    "id": 15246,
     "ts": 1798528923.7978678,
     "symbol": "NAUKRI.NS",
     "kotak_trading_symbol": "NAUKRI-EQ",
@@ -210024,7 +210024,7 @@
     "detail": "reason: resting stop-loss placed so the open position is protected"
   },
   {
-    "id": 58853,
+    "id": 15247,
     "ts": 1798533034.817402,
     "symbol": "INDIGO.NS",
     "kotak_trading_symbol": "INDIGO-EQ",
@@ -210036,7 +210036,7 @@
     "detail": "reason: news entry: confirmed + confident good news (news_event__confirmed__long__1d__v1); viability gate skipped by user override 2026-11-10, sized by the 1%-risk rule (B-2066)"
   },
   {
-    "id": 58854,
+    "id": 15248,
     "ts": 1798533046.8410647,
     "symbol": "INDIGO.NS",
     "kotak_trading_symbol": "INDIGO-EQ",
@@ -210048,7 +210048,7 @@
     "detail": "reason: resting stop-loss placed so the open position is protected"
   },
   {
-    "id": 58855,
+    "id": 15249,
     "ts": 1798535296.7014377,
     "symbol": "ZYDUSLIFE.NS",
     "kotak_trading_symbol": "ZYDUSLIFE-EQ",
@@ -210060,7 +210060,7 @@
     "detail": "reason: a live SELL SL already covers it at Kotak (fresh order book), adopted, nothing placed"
   },
   {
-    "id": 58856,
+    "id": 15250,
     "ts": 1798538681.5688746,
     "symbol": "ZYDUSLIFE.NS",
     "kotak_trading_symbol": null,
@@ -210072,7 +210072,7 @@
     "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
   },
   {
-    "id": 58857,
+    "id": 15251,
     "ts": 1798538681.5750594,
     "symbol": "NAUKRI.NS",
     "kotak_trading_symbol": null,
@@ -210084,9 +210084,1101 @@
     "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
   },
   {
-    "id": 58858,
+    "id": 15252,
     "ts": 1798538681.576432,
     "symbol": "INDIGO.NS",
+    "kotak_trading_symbol": null,
+    "leg": "sl",
+    "event": "cleared_no_live_sl_at_kotak",
+    "order_id": null,
+    "prev_state": null,
+    "new_state": "none",
+    "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
+  },
+  {
+    "id": 15253,
+    "ts": 1798601412.486464,
+    "symbol": "MARKET:MCX",
+    "kotak_trading_symbol": null,
+    "leg": "market",
+    "event": "market_open_event",
+    "order_id": null,
+    "prev_state": "closed",
+    "new_state": "open",
+    "detail": "reason: MCX market opened (live ticks: 3 mcx symbols printed new trades today within 120s): protection pass, then queued-entry replay | {\"segment\": \"mcx\", \"calendar_open\": false, \"ticks\": {\"open\": true, \"reason\": \"3 mcx symbols printed new trades today within 120s\", \"symbols\": [\"CL=F\", \"GC=F\", \"SI=F\"], \"count\": 3, \"segment\": \"mcx\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 4.3}, \"replay\": {\"note\": \"no queued-entry engine for mcx\"}}"
+  },
+  {
+    "id": 15254,
+    "ts": 1798602306.64114,
+    "symbol": "NAUKRI.NS",
+    "kotak_trading_symbol": "NAUKRI-EQ",
+    "leg": "sl",
+    "event": "placed",
+    "order_id": "261230000008957",
+    "prev_state": "none",
+    "new_state": "resting SELL trigger Rs1108.00",
+    "detail": "reason: 09:15 IST open protect-first pass: overnight holding had no resting stop-loss (the exchange cancels every resting order at 15:15 IST); placed at Rs1108.00 (target stop Rs1108.00)"
+  },
+  {
+    "id": 15255,
+    "ts": 1798602306.6601284,
+    "symbol": "ZYDUSLIFE.NS",
+    "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+    "leg": "sl",
+    "event": "placed",
+    "order_id": "261230000009102",
+    "prev_state": "none",
+    "new_state": "resting SELL trigger Rs1271.60",
+    "detail": "reason: 09:15 IST open protect-first pass: overnight holding had no resting stop-loss (the exchange cancels every resting order at 15:15 IST); placed at Rs1271.60 (target stop Rs1271.60)"
+  },
+  {
+    "id": 15256,
+    "ts": 1798602306.6649504,
+    "symbol": "INDIGO.NS",
+    "kotak_trading_symbol": "INDIGO-EQ",
+    "leg": "sl",
+    "event": "placed",
+    "order_id": "261230000008907",
+    "prev_state": "none",
+    "new_state": "resting SELL trigger Rs5158.00",
+    "detail": "reason: 09:15 IST open protect-first pass: overnight holding had no resting stop-loss (the exchange cancels every resting order at 15:15 IST); placed at Rs5158.00 (target stop Rs5158.00)"
+  },
+  {
+    "id": 15257,
+    "ts": 1798602306.8859644,
+    "symbol": "NAUKRI.NS",
+    "kotak_trading_symbol": "NAUKRI-EQ",
+    "leg": "sl",
+    "event": "adopted",
+    "order_id": "261230000008957",
+    "prev_state": "live SL at Kotak",
+    "new_state": "resting SELL trigger Rs1108.00",
+    "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); a live SELL SL at Rs1108.00 already covers the position (target stop Rs1108.00), adopted, nothing placed"
+  },
+  {
+    "id": 15258,
+    "ts": 1798602306.8925214,
+    "symbol": "ZYDUSLIFE.NS",
+    "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+    "leg": "sl",
+    "event": "adopted",
+    "order_id": "261230000009102",
+    "prev_state": "live SL at Kotak",
+    "new_state": "resting SELL trigger Rs1271.60",
+    "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); a live SELL SL at Rs1271.60 already covers the position (target stop Rs1271.60), adopted, nothing placed"
+  },
+  {
+    "id": 15259,
+    "ts": 1798602306.900898,
+    "symbol": "INDIGO.NS",
+    "kotak_trading_symbol": "INDIGO-EQ",
+    "leg": "sl",
+    "event": "adopted",
+    "order_id": "261230000008907",
+    "prev_state": "live SL at Kotak",
+    "new_state": "resting SELL trigger Rs5158.00",
+    "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); a live SELL SL at Rs5158.00 already covers the position (target stop Rs5158.00), adopted, nothing placed"
+  },
+  {
+    "id": 15260,
+    "ts": 1798602311.4425704,
+    "symbol": "MARKET:NSE",
+    "kotak_trading_symbol": null,
+    "leg": "market",
+    "event": "market_open_event",
+    "order_id": null,
+    "prev_state": "closed",
+    "new_state": "open",
+    "detail": "reason: NSE market opened (calendar session window): protection pass, then queued-entry replay | {\"segment\": \"nse\", \"calendar_open\": true, \"ticks\": {\"open\": true, \"reason\": \"4 nse symbols printed new trades today within 120s\", \"symbols\": [\"LTF.NS\", \"MOTILALOFS.NS\", \"PIIND.NS\", \"POWERGRID.NS\"], \"count\": 4, \"segment\": \"nse\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 11.2}, \"replay\": {\"placed\": 0, \"dropped\": 0, \"requeued\": 0, \"considered\": 0}}"
+  },
+  {
+    "id": 15261,
+    "ts": 1798602619.356762,
+    "symbol": "INDIGO.NS",
+    "kotak_trading_symbol": "INDIGO-EQ",
+    "leg": "sl",
+    "event": "cancelled",
+    "order_id": "261230000008907",
+    "prev_state": null,
+    "new_state": "cancelled before the exit",
+    "detail": "reason: time_exit_backstop: expected exit 2026-12-30 09:20 IST reached (immediate: no strategy time stop (adopted holding / unknown tag), closed by the time-exit sweep (B-1637))"
+  },
+  {
+    "id": 15263,
+    "ts": 1798602621.2999444,
+    "symbol": "INDIGO.NS",
+    "kotak_trading_symbol": "INDIGO-EQ",
+    "leg": "exit",
+    "event": "intent",
+    "order_id": null,
+    "prev_state": "long 1 @ Rs5314.50",
+    "new_state": "market SELL about to be sent to Kotak",
+    "detail": "reason: time_exit_backstop: expected exit 2026-12-30 09:20 IST reached (immediate: no strategy time stop (adopted holding / unknown tag), closed by the time-exit sweep (B-1637))"
+  },
+  {
+    "id": 15262,
+    "ts": 1798602621.8479726,
+    "symbol": "INDIGO.NS",
+    "kotak_trading_symbol": "INDIGO-EQ",
+    "leg": "sl",
+    "event": "skipped_already_sold",
+    "order_id": null,
+    "prev_state": "no live resting SL at Kotak (holdings + order book checked first)",
+    "new_state": "none (placement failed)",
+    "detail": "reason: delivery holding found with no live SL; previous day's stop carried over | B-1581: Kotak shows INDIGO-EQ already sold/exiting today (start-of-day holding 1 + opened 0 - closed 1 = 0; asked qty 1); no new stop on a closed position"
+  },
+  {
+    "id": 15264,
+    "ts": 1798602628.3236773,
+    "symbol": "INDIGO.NS",
+    "kotak_trading_symbol": "INDIGO-EQ",
+    "leg": "exit",
+    "event": "confirmed",
+    "order_id": "261230000033803",
+    "prev_state": "long 1 @ Rs5314.50",
+    "new_state": "closed, 1 @ Rs5409.00",
+    "detail": "reason: time_exit_backstop: expected exit 2026-12-30 09:20 IST reached (immediate: no strategy time stop (adopted holding / unknown tag), closed by the time-exit sweep (B-1637))"
+  },
+  {
+    "id": 15265,
+    "ts": 1798602647.0774992,
+    "symbol": "INDIGO.NS",
+    "kotak_trading_symbol": "INDIGO-EQ",
+    "leg": "tracking",
+    "event": "ghost_removed",
+    "order_id": null,
+    "prev_state": null,
+    "new_state": null,
+    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"news_event__confirmed__long__1d__v1\", \"opened_at\": 1798533034.8085518, \"day\": \"2026-12-29\", \"entry_price\": 5314.5, \"stop_loss\": 5154.58, \"qty\": 1}}"
+  },
+  {
+    "id": 15266,
+    "ts": 1798602728.3039827,
+    "symbol": "INDIANB.NS",
+    "kotak_trading_symbol": "INDIANB-EQ",
+    "leg": "entry",
+    "event": "confirmed",
+    "order_id": "261230000040672",
+    "prev_state": "no position",
+    "new_state": "long 6 @ Rs856.40",
+    "detail": "reason: swing entry signal from strategy ltcm_relval__converge__long__1d__atr1d5_exittgt2r_hold20_z2d5__v1 passed the PFnet gate"
+  },
+  {
+    "id": 15267,
+    "ts": 1798602738.3424726,
+    "symbol": "INDIANB.NS",
+    "kotak_trading_symbol": "INDIANB-EQ",
+    "leg": "sl",
+    "event": "placed",
+    "order_id": "261230000041029",
+    "prev_state": "none",
+    "new_state": "resting SELL trigger Rs815.90",
+    "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+    "id": 15268,
+    "ts": 1798603359.8712776,
+    "symbol": "LAURUSLABS.NS",
+    "kotak_trading_symbol": "LAURUSLABS-EQ",
+    "leg": "entry",
+    "event": "confirmed",
+    "order_id": "261230000072586",
+    "prev_state": "no position",
+    "new_state": "long 8 @ Rs2770.00",
+    "detail": "reason: paper long entry signal from strategy chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve1d0e4_z2d0__v1 passed the PFnet gate"
+  },
+  {
+    "id": 15269,
+    "ts": 1798603374.1262414,
+    "symbol": "LAURUSLABS.NS",
+    "kotak_trading_symbol": "LAURUSLABS-EQ",
+    "leg": "sl",
+    "event": "placed",
+    "order_id": "261230000073176",
+    "prev_state": "none",
+    "new_state": "resting SELL trigger Rs2710.80",
+    "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+    "id": 15270,
+    "ts": 1798603707.0838568,
+    "symbol": "FLUOROCHEM.NS",
+    "kotak_trading_symbol": "FLUOROCHEM-EQ",
+    "leg": "short_entry",
+    "event": "confirmed",
+    "order_id": "261230000088170",
+    "prev_state": "no position",
+    "new_state": "short 2 @ Rs5490.00",
+    "detail": "reason: paper short entry signal from strategy chan_kalman__band_mr__short__15m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2 passed the PFnet gate"
+  },
+  {
+    "id": 15271,
+    "ts": 1798603721.4029508,
+    "symbol": "FLUOROCHEM.NS",
+    "kotak_trading_symbol": "FLUOROCHEM-EQ",
+    "leg": "short_sl",
+    "event": "placed",
+    "order_id": "261230000088731",
+    "prev_state": "none",
+    "new_state": "resting BUY trigger Rs5655.50",
+    "detail": "reason: resting buy-stop placed so the open short is protected"
+  },
+  {
+    "id": 15272,
+    "ts": 1798603744.5778887,
+    "symbol": "CUPID.NS",
+    "kotak_trading_symbol": "CUPID-EQ",
+    "leg": "entry",
+    "event": "confirmed",
+    "order_id": "261230000089722",
+    "prev_state": "no position",
+    "new_state": "long 29 @ Rs361.85",
+    "detail": "reason: paper long entry signal from strategy chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve10d0e4_z1d0__v1 passed the PFnet gate"
+  },
+  {
+    "id": 15273,
+    "ts": 1798603755.0424094,
+    "symbol": "CUPID.NS",
+    "kotak_trading_symbol": "CUPID-EQ",
+    "leg": "sl",
+    "event": "placed",
+    "order_id": "261230000090103",
+    "prev_state": "none",
+    "new_state": "resting SELL trigger Rs347.20",
+    "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+    "id": 15274,
+    "ts": 1798604229.0166588,
+    "symbol": "POLICYBZR.NS",
+    "kotak_trading_symbol": "POLICYBZR-EQ",
+    "leg": "entry",
+    "event": "confirmed",
+    "order_id": "261230000105667",
+    "prev_state": "no position",
+    "new_state": "long 14 @ Rs1266.60",
+    "detail": "reason: swing entry signal from strategy ein_hype_break__abs__long__4h__atr0d5_e0d4_exittrail5pct_hold30__v1 passed the PFnet gate"
+  },
+  {
+    "id": 15275,
+    "ts": 1798604240.7320483,
+    "symbol": "POLICYBZR.NS",
+    "kotak_trading_symbol": "POLICYBZR-EQ",
+    "leg": "sl",
+    "event": "placed",
+    "order_id": "261230000105969",
+    "prev_state": "none",
+    "new_state": "resting SELL trigger Rs1258.90",
+    "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+    "id": 15276,
+    "ts": 1798604293.3324673,
+    "symbol": "LAURUSLABS.NS",
+    "kotak_trading_symbol": "LAURUSLABS-EQ",
+    "leg": "exit",
+    "event": "skipped_duplicate",
+    "order_id": null,
+    "prev_state": "tracked open (stale), long 8 @ Rs2770.00",
+    "new_state": "cleared - Kotak already shows this closed",
+    "detail": "reason: intraday paper exit: exited_stop_hit"
+  },
+  {
+    "id": 15277,
+    "ts": 1798604448.5785353,
+    "symbol": "LAURUSLABS.NS",
+    "kotak_trading_symbol": "LAURUSLABS-EQ",
+    "leg": "sl",
+    "event": "filled",
+    "order_id": "261230000073176",
+    "prev_state": "resting",
+    "new_state": "filled @ Rs2710.80",
+    "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=S qty=8"
+  },
+  {
+    "id": 15278,
+    "ts": 1798604848.18639,
+    "symbol": "CUPID.NS",
+    "kotak_trading_symbol": "CUPID-EQ",
+    "leg": "exit",
+    "event": "skipped_duplicate",
+    "order_id": null,
+    "prev_state": "tracked open (stale), long 29 @ Rs361.85",
+    "new_state": "cleared - Kotak already shows this closed",
+    "detail": "reason: intraday paper exit: exited_stop_hit"
+  },
+  {
+    "id": 15279,
+    "ts": 1798605064.0563238,
+    "symbol": "CUPID.NS",
+    "kotak_trading_symbol": "CUPID-EQ",
+    "leg": "sl",
+    "event": "filled",
+    "order_id": "261230000090103",
+    "prev_state": "resting",
+    "new_state": "filled @ Rs347.25",
+    "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=S qty=29"
+  },
+  {
+    "id": 15280,
+    "ts": 1798605373.1014094,
+    "symbol": "LAURUSLABS.NS",
+    "kotak_trading_symbol": "LAURUSLABS-EQ",
+    "leg": "tracking",
+    "event": "ghost_removed",
+    "order_id": null,
+    "prev_state": null,
+    "new_state": null,
+    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve1d0e4_z2d0__v1\", \"opened_at\": 1798603359.8535523, \"day\": \"2026-12-30\", \"entry_price\": 2770.0, \"stop_loss\": null, \"qty\": 8}}"
+  },
+  {
+    "id": 15281,
+    "ts": 1798605833.9230902,
+    "symbol": "THERMAX.NS",
+    "kotak_trading_symbol": "THERMAX-EQ",
+    "leg": "short_entry",
+    "event": "confirmed",
+    "order_id": "261230000155707",
+    "prev_state": "no position",
+    "new_state": "short 14 @ Rs2585.00",
+    "detail": "reason: paper short entry signal from strategy top3_flow__volmove0945_bigvolbreak__short__5m__sl1d0_eod__v1 passed the PFnet gate"
+  },
+  {
+    "id": 15282,
+    "ts": 1798605847.0406358,
+    "symbol": "THERMAX.NS",
+    "kotak_trading_symbol": "THERMAX-EQ",
+    "leg": "short_sl",
+    "event": "placed",
+    "order_id": "261230000156024",
+    "prev_state": "none",
+    "new_state": "resting BUY trigger Rs2612.80",
+    "detail": "reason: resting buy-stop placed so the open short is protected"
+  },
+  {
+    "id": 15283,
+    "ts": 1798605985.5551882,
+    "symbol": "CUPID.NS",
+    "kotak_trading_symbol": "CUPID-EQ",
+    "leg": "tracking",
+    "event": "ghost_removed",
+    "order_id": null,
+    "prev_state": null,
+    "new_state": null,
+    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve10d0e4_z1d0__v1\", \"opened_at\": 1798603744.5458817, \"day\": \"2026-12-30\", \"entry_price\": 361.85, \"stop_loss\": null, \"qty\": 29}}"
+  },
+  {
+    "id": 15284,
+    "ts": 1798606602.3645158,
+    "symbol": "POLICYBZR.NS",
+    "kotak_trading_symbol": "POLICYBZR-EQ",
+    "leg": "tracking",
+    "event": "ghost_removed",
+    "order_id": null,
+    "prev_state": null,
+    "new_state": null,
+    "detail": "reason: B-1909 real_positions_swing row removed: absent from Kotak positions and holdings | {\"table\": \"real_positions_swing\", \"row\": {\"strategy\": \"ein_hype_break__abs__long__4h__atr0d5_e0d4_exittrail5pct_hold30__v1\", \"opened_at\": 1798604228.993463, \"day\": \"2026-12-30\", \"entry_price\": 1266.6, \"stop_loss\": 1251.64, \"qty\": 14}}"
+  },
+  {
+    "id": 15285,
+    "ts": 1798606602.6758556,
+    "symbol": "POLICYBZR.NS",
+    "kotak_trading_symbol": "POLICYBZR-EQ",
+    "leg": "tracking",
+    "event": "ghost_removed",
+    "order_id": null,
+    "prev_state": null,
+    "new_state": null,
+    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"ein_hype_break__abs__long__4h__atr0d5_e0d4_exittrail5pct_hold30__v1\", \"opened_at\": 1798604228.993463, \"day\": \"2026-12-30\", \"entry_price\": 1266.6, \"stop_loss\": 1251.64, \"qty\": 14}}"
+  },
+  {
+    "id": 15286,
+    "ts": 1798606604.558931,
+    "symbol": "POLICYBZR.NS",
+    "kotak_trading_symbol": "POLICYBZR-EQ",
+    "leg": "sl",
+    "event": "filled",
+    "order_id": "261230000105969",
+    "prev_state": "resting",
+    "new_state": "filled @ Rs1258.90",
+    "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=S qty=14"
+  },
+  {
+    "id": 15287,
+    "ts": 1798607047.1889322,
+    "symbol": "BPCL.NS",
+    "kotak_trading_symbol": "BPCL-EQ",
+    "leg": "entry",
+    "event": "confirmed",
+    "order_id": "261230000189523",
+    "prev_state": "no position",
+    "new_state": "long 5 @ Rs297.90",
+    "detail": "reason: swing entry signal from strategy reversal__island_turn1cr_tfs__long__1h__atr4_within8__nonovl__v2 passed the PFnet gate"
+  },
+  {
+    "id": 15288,
+    "ts": 1798607057.7575078,
+    "symbol": "BPCL.NS",
+    "kotak_trading_symbol": "BPCL-EQ",
+    "leg": "sl",
+    "event": "adopted",
+    "order_id": "261230000189762",
+    "prev_state": "live SL at Kotak",
+    "new_state": "resting SELL trigger Rs289.60",
+    "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs289.60 already covers the position (target stop Rs289.58), adopted, nothing placed"
+  },
+  {
+    "id": 15289,
+    "ts": 1798607058.9199185,
+    "symbol": "BPCL.NS",
+    "kotak_trading_symbol": "BPCL-EQ",
+    "leg": "sl",
+    "event": "placed",
+    "order_id": "261230000189762",
+    "prev_state": "none",
+    "new_state": "resting SELL trigger Rs289.60",
+    "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+    "id": 15290,
+    "ts": 1798607070.3739674,
+    "symbol": "THERMAX.NS",
+    "kotak_trading_symbol": "THERMAX-EQ",
+    "leg": "short_cover",
+    "event": "intent",
+    "order_id": null,
+    "prev_state": "short 14",
+    "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+    "detail": "reason: news_sector_exit/avoid (Industrials bull): confirmed positive sector news (Industrials): score 0.406 over 20 headlines, cnbctv18, livemint, moneycontrol - Sagar Defence shares give up all the listing gains, now trade below issue price"
+  },
+  {
+    "id": 15291,
+    "ts": 1798607075.1069746,
+    "symbol": "THERMAX.NS",
+    "kotak_trading_symbol": "THERMAX-EQ",
+    "leg": "sl",
+    "event": "cancelled",
+    "order_id": "261230000156024",
+    "prev_state": "resting",
+    "new_state": "cancelled (position covering)",
+    "detail": "reason: news_sector_exit/avoid (Industrials bull): confirmed positive sector news (Industrials): score 0.406 over 20 headlines, cnbctv18, livemint, moneycontrol - Sagar Defence shares give up all the listing gains, now trade below issue price"
+  },
+  {
+    "id": 15292,
+    "ts": 1798607080.808669,
+    "symbol": "THERMAX.NS",
+    "kotak_trading_symbol": "THERMAX-EQ",
+    "leg": "short_cover",
+    "event": "confirmed",
+    "order_id": "261230000190348",
+    "prev_state": "short 14",
+    "new_state": "no position, 14 @ Rs2564.00",
+    "detail": "reason: news_sector_exit/avoid (Industrials bull): confirmed positive sector news (Industrials): score 0.406 over 20 headlines, cnbctv18, livemint, moneycontrol - Sagar Defence shares give up all the listing gains, now trade below issue price"
+  },
+  {
+    "id": 1,
+    "ts": 1798607335.2051084,
+    "symbol": "INDIGO.NS",
+    "kotak_trading_symbol": "INDIGO-EQ",
+    "leg": "tracking",
+    "event": "ghost_removed",
+    "order_id": null,
+    "prev_state": null,
+    "new_state": null,
+    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"news_event__confirmed__long__1d__v1\", \"opened_at\": 1798533034.8085518, \"day\": \"2026-12-29\", \"entry_price\": 5314.5, \"stop_loss\": 5154.58, \"qty\": 1}}"
+  },
+  {
+    "id": 2,
+    "ts": 1798607344.5593312,
+    "symbol": "INDIGO.NS",
+    "kotak_trading_symbol": "INDIGO-EQ",
+    "leg": "tracking",
+    "event": "ghost_removed",
+    "order_id": null,
+    "prev_state": null,
+    "new_state": null,
+    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"news_event__confirmed__long__1d__v1\", \"opened_at\": 1798533034.8085518, \"day\": \"2026-12-29\", \"entry_price\": 5314.5, \"stop_loss\": 5154.58, \"qty\": 1}}"
+  },
+  {
+    "id": 3,
+    "ts": 1798607378.781048,
+    "symbol": "MARKET:NSE",
+    "kotak_trading_symbol": null,
+    "leg": "market",
+    "event": "market_open_event",
+    "order_id": null,
+    "prev_state": "closed",
+    "new_state": "open",
+    "detail": "reason: NSE market opened (calendar session window): protection pass, then queued-entry replay | {\"segment\": \"nse\", \"calendar_open\": true, \"ticks\": {\"open\": true, \"reason\": \"60 nse symbols printed new trades today within 120s\", \"symbols\": [\"ADANIGREEN.NS\", \"ADANIPOWER.NS\", \"APLAPOLLO.NS\", \"ASTRAL.NS\", \"AUBANK.NS\", \"AUROPHARMA.NS\", \"BAJAJ-AUTO.NS\", \"BAJAJHFL.NS\", \"BANKINDIA.NS\", \"BDL.NS\"], \"count\": 60, \"segment\": \"nse\"}, \"protection\": {\"ok\": false, \"error\": \"database is locked\", \"seconds\": 35.7}, \"replay\": {\"placed\": 0, \"dropped\": 0, \"requeued\": 0, \"considered\": 0}}"
+  },
+  {
+    "id": 4,
+    "ts": 1798607395.3789003,
+    "symbol": "MARKET:MCX",
+    "kotak_trading_symbol": null,
+    "leg": "market",
+    "event": "market_open_event",
+    "order_id": null,
+    "prev_state": "closed",
+    "new_state": "open",
+    "detail": "reason: MCX market opened (live ticks: 3 mcx symbols printed new trades today within 120s): protection pass, then queued-entry replay | {\"segment\": \"mcx\", \"calendar_open\": false, \"ticks\": {\"open\": true, \"reason\": \"3 mcx symbols printed new trades today within 120s\", \"symbols\": [\"CL=F\", \"GC=F\", \"SI=F\"], \"count\": 3, \"segment\": \"mcx\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 9.7}, \"replay\": {\"note\": \"no queued-entry engine for mcx\"}}"
+  },
+  {
+    "id": 5,
+    "ts": 1798607643.62706,
+    "symbol": "INDIGO.NS",
+    "kotak_trading_symbol": "INDIGO-EQ",
+    "leg": "kotak",
+    "event": "kotak_order_not_in_app_log",
+    "order_id": "261230000008907",
+    "prev_state": null,
+    "new_state": "cancelled",
+    "detail": "reason: UNLOGGED - no app log row for this Kotak order (placed outside a logging path or manually); placed before this process booted (30-Dec 10:38 IST): its app log row was most likely lost to the restart, not a manual order; Kotak facts: 30-Dec-2026 09:20:19 S SL qty 1 trg 5158.00 status cancelled rejRsn --"
+  },
+  {
+    "id": 6,
+    "ts": 1798607643.6709566,
+    "symbol": "LAURUSLABS.NS",
+    "kotak_trading_symbol": "LAURUSLABS-EQ",
+    "leg": "kotak",
+    "event": "kotak_order_not_in_app_log",
+    "order_id": "261230000073176",
+    "prev_state": null,
+    "new_state": "complete",
+    "detail": "reason: UNLOGGED - no app log row for this Kotak order (placed outside a logging path or manually); placed before this process booted (30-Dec 10:38 IST): its app log row was most likely lost to the restart, not a manual order; Kotak facts: 30-Dec-2026 09:47:53 S L qty 8 trg 2710.80 status complete rejRsn --"
+  },
+  {
+    "id": 7,
+    "ts": 1798607643.671191,
+    "symbol": "POLICYBZR.NS",
+    "kotak_trading_symbol": "POLICYBZR-EQ",
+    "leg": "kotak",
+    "event": "kotak_order_not_in_app_log",
+    "order_id": "261230000105969",
+    "prev_state": null,
+    "new_state": "complete",
+    "detail": "reason: UNLOGGED - no app log row for this Kotak order (placed outside a logging path or manually); placed before this process booted (30-Dec 10:38 IST): its app log row was most likely lost to the restart, not a manual order; Kotak facts: 30-Dec-2026 10:26:05 S L qty 14 trg 1258.90 status complete rejRsn --"
+  },
+  {
+    "id": 8,
+    "ts": 1798607643.6713228,
+    "symbol": "THERMAX.NS",
+    "kotak_trading_symbol": "THERMAX-EQ",
+    "leg": "kotak",
+    "event": "kotak_order_not_in_app_log",
+    "order_id": "261230000155707",
+    "prev_state": null,
+    "new_state": "complete",
+    "detail": "reason: UNLOGGED - no app log row for this Kotak order (placed outside a logging path or manually); placed before this process booted (30-Dec 10:38 IST): its app log row was most likely lost to the restart, not a manual order; Kotak facts: 30-Dec-2026 10:13:51 S L qty 14 trg 0.00 status complete rejRsn --"
+  },
+  {
+    "id": 9,
+    "ts": 1798607643.6714177,
+    "symbol": "ZYDUSLIFE.NS",
+    "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+    "leg": "kotak",
+    "event": "kotak_order_not_in_app_log",
+    "order_id": "261230000009102",
+    "prev_state": null,
+    "new_state": "trigger pending",
+    "detail": "reason: UNLOGGED - no app log row for this Kotak order (placed outside a logging path or manually); placed before this process booted (30-Dec 10:38 IST): its app log row was most likely lost to the restart, not a manual order; Kotak facts: 30-Dec-2026 09:15:06 S SL qty 1 trg 1271.60 status trigger pending rejRsn --"
+  },
+  {
+    "id": 10,
+    "ts": 1798607643.6714926,
+    "symbol": "POLICYBZR.NS",
+    "kotak_trading_symbol": "POLICYBZR-EQ",
+    "leg": "kotak",
+    "event": "kotak_order_not_in_app_log",
+    "order_id": "261230000105667",
+    "prev_state": null,
+    "new_state": "complete",
+    "detail": "reason: UNLOGGED - no app log row for this Kotak order (placed outside a logging path or manually); placed before this process booted (30-Dec 10:38 IST): its app log row was most likely lost to the restart, not a manual order; Kotak facts: 30-Dec-2026 09:47:08 B L qty 14 trg 0.00 status complete rejRsn --"
+  },
+  {
+    "id": 11,
+    "ts": 1798607643.6715662,
+    "symbol": "THERMAX.NS",
+    "kotak_trading_symbol": "THERMAX-EQ",
+    "leg": "kotak",
+    "event": "kotak_order_not_in_app_log",
+    "order_id": "261230000156024",
+    "prev_state": null,
+    "new_state": "cancelled",
+    "detail": "reason: UNLOGGED - no app log row for this Kotak order (placed outside a logging path or manually); placed before this process booted (30-Dec 10:38 IST): its app log row was most likely lost to the restart, not a manual order; Kotak facts: 30-Dec-2026 10:34:34 B SL qty 14 trg 2612.80 status cancelled rejRsn --"
+  },
+  {
+    "id": 12,
+    "ts": 1798607643.6716423,
+    "symbol": "BPCL.NS",
+    "kotak_trading_symbol": "BPCL-EQ",
+    "leg": "kotak",
+    "event": "kotak_order_not_in_app_log",
+    "order_id": "261230000189523",
+    "prev_state": null,
+    "new_state": "complete",
+    "detail": "reason: UNLOGGED - no app log row for this Kotak order (placed outside a logging path or manually); placed before this process booted (30-Dec 10:38 IST): its app log row was most likely lost to the restart, not a manual order; Kotak facts: 30-Dec-2026 10:34:06 B L qty 5 trg 0.00 status complete rejRsn --"
+  },
+  {
+    "id": 13,
+    "ts": 1798607643.6717184,
+    "symbol": "THERMAX.NS",
+    "kotak_trading_symbol": "THERMAX-EQ",
+    "leg": "kotak",
+    "event": "kotak_order_not_in_app_log",
+    "order_id": "261230000190348",
+    "prev_state": null,
+    "new_state": "complete",
+    "detail": "reason: UNLOGGED - no app log row for this Kotak order (placed outside a logging path or manually); placed before this process booted (30-Dec 10:38 IST): its app log row was most likely lost to the restart, not a manual order; Kotak facts: 30-Dec-2026 10:34:39 B L qty 14 trg 0.00 status complete rejRsn --"
+  },
+  {
+    "id": 14,
+    "ts": 1798607643.675392,
+    "symbol": "INDIANB.NS",
+    "kotak_trading_symbol": "INDIANB-EQ",
+    "leg": "kotak",
+    "event": "kotak_order_not_in_app_log",
+    "order_id": "261230000040672",
+    "prev_state": null,
+    "new_state": "complete",
+    "detail": "reason: UNLOGGED - no app log row for this Kotak order (placed outside a logging path or manually); placed before this process booted (30-Dec 10:38 IST): its app log row was most likely lost to the restart, not a manual order; Kotak facts: 30-Dec-2026 09:22:07 B L qty 6 trg 0.00 status complete rejRsn --"
+  },
+  {
+    "id": 15,
+    "ts": 1798607643.6756744,
+    "symbol": "INDIANB.NS",
+    "kotak_trading_symbol": "INDIANB-EQ",
+    "leg": "kotak",
+    "event": "kotak_order_not_in_app_log",
+    "order_id": "261230000041029",
+    "prev_state": null,
+    "new_state": "trigger pending",
+    "detail": "reason: UNLOGGED - no app log row for this Kotak order (placed outside a logging path or manually); placed before this process booted (30-Dec 10:38 IST): its app log row was most likely lost to the restart, not a manual order; Kotak facts: 30-Dec-2026 09:22:14 S SL qty 6 trg 815.90 status trigger pending rejRsn --"
+  },
+  {
+    "id": 16,
+    "ts": 1798607643.6904304,
+    "symbol": "FLUOROCHEM.NS",
+    "kotak_trading_symbol": "FLUOROCHEM-EQ",
+    "leg": "kotak",
+    "event": "kotak_order_not_in_app_log",
+    "order_id": "261230000088170",
+    "prev_state": null,
+    "new_state": "complete",
+    "detail": "reason: UNLOGGED - no app log row for this Kotak order (placed outside a logging path or manually); placed before this process booted (30-Dec 10:38 IST): its app log row was most likely lost to the restart, not a manual order; Kotak facts: 30-Dec-2026 09:38:25 S L qty 2 trg 0.00 status complete rejRsn --"
+  },
+  {
+    "id": 17,
+    "ts": 1798607643.6911826,
+    "symbol": "FLUOROCHEM.NS",
+    "kotak_trading_symbol": "FLUOROCHEM-EQ",
+    "leg": "kotak",
+    "event": "kotak_order_not_in_app_log",
+    "order_id": "261230000088731",
+    "prev_state": null,
+    "new_state": "trigger pending",
+    "detail": "reason: UNLOGGED - no app log row for this Kotak order (placed outside a logging path or manually); placed before this process booted (30-Dec 10:38 IST): its app log row was most likely lost to the restart, not a manual order; Kotak facts: 30-Dec-2026 09:38:39 B SL qty 2 trg 5655.50 status trigger pending rejRsn --"
+  },
+  {
+    "id": 18,
+    "ts": 1798607643.6913679,
+    "symbol": "NAUKRI.NS",
+    "kotak_trading_symbol": "NAUKRI-EQ",
+    "leg": "kotak",
+    "event": "kotak_order_not_in_app_log",
+    "order_id": "261230000008957",
+    "prev_state": null,
+    "new_state": "trigger pending",
+    "detail": "reason: UNLOGGED - no app log row for this Kotak order (placed outside a logging path or manually); placed before this process booted (30-Dec 10:38 IST): its app log row was most likely lost to the restart, not a manual order; Kotak facts: 30-Dec-2026 09:15:05 S SL qty 7 trg 1108.00 status trigger pending rejRsn --"
+  },
+  {
+    "id": 19,
+    "ts": 1798607643.701058,
+    "symbol": "INDIGO.NS",
+    "kotak_trading_symbol": "INDIGO-EQ",
+    "leg": "kotak",
+    "event": "kotak_order_not_in_app_log",
+    "order_id": "261230000033803",
+    "prev_state": null,
+    "new_state": "complete",
+    "detail": "reason: UNLOGGED - no app log row for this Kotak order (placed outside a logging path or manually); placed before this process booted (30-Dec 10:38 IST): its app log row was most likely lost to the restart, not a manual order; Kotak facts: 30-Dec-2026 09:20:26 S L qty 1 trg 0.00 status complete rejRsn --"
+  },
+  {
+    "id": 20,
+    "ts": 1798607643.7011833,
+    "symbol": "LAURUSLABS.NS",
+    "kotak_trading_symbol": "LAURUSLABS-EQ",
+    "leg": "kotak",
+    "event": "kotak_order_not_in_app_log",
+    "order_id": "261230000072586",
+    "prev_state": null,
+    "new_state": "complete",
+    "detail": "reason: UNLOGGED - no app log row for this Kotak order (placed outside a logging path or manually); placed before this process booted (30-Dec 10:38 IST): its app log row was most likely lost to the restart, not a manual order; Kotak facts: 30-Dec-2026 09:32:39 B L qty 8 trg 0.00 status complete rejRsn --"
+  },
+  {
+    "id": 21,
+    "ts": 1798607643.7012963,
+    "symbol": "CUPID.NS",
+    "kotak_trading_symbol": "CUPID-EQ",
+    "leg": "kotak",
+    "event": "kotak_order_not_in_app_log",
+    "order_id": "261230000089722",
+    "prev_state": null,
+    "new_state": "complete",
+    "detail": "reason: UNLOGGED - no app log row for this Kotak order (placed outside a logging path or manually); placed before this process booted (30-Dec 10:38 IST): its app log row was most likely lost to the restart, not a manual order; Kotak facts: 30-Dec-2026 09:39:04 B L qty 29 trg 0.00 status complete rejRsn --"
+  },
+  {
+    "id": 22,
+    "ts": 1798607643.701375,
+    "symbol": "CUPID.NS",
+    "kotak_trading_symbol": "CUPID-EQ",
+    "leg": "kotak",
+    "event": "kotak_order_not_in_app_log",
+    "order_id": "261230000090103",
+    "prev_state": null,
+    "new_state": "complete",
+    "detail": "reason: UNLOGGED - no app log row for this Kotak order (placed outside a logging path or manually); placed before this process booted (30-Dec 10:38 IST): its app log row was most likely lost to the restart, not a manual order; Kotak facts: 30-Dec-2026 09:56:49 S L qty 29 trg 347.20 status complete rejRsn --"
+  },
+  {
+    "id": 23,
+    "ts": 1798607643.7017076,
+    "symbol": "BPCL.NS",
+    "kotak_trading_symbol": "BPCL-EQ",
+    "leg": "kotak",
+    "event": "kotak_order_not_in_app_log",
+    "order_id": "261230000189762",
+    "prev_state": null,
+    "new_state": "trigger pending",
+    "detail": "reason: UNLOGGED - no app log row for this Kotak order (placed outside a logging path or manually); placed before this process booted (30-Dec 10:38 IST): its app log row was most likely lost to the restart, not a manual order; Kotak facts: 30-Dec-2026 10:34:16 S SL qty 5 trg 289.60 status trigger pending rejRsn --"
+  },
+  {
+    "id": 15293,
+    "ts": 1798608176.9669132,
+    "symbol": "FLUOROCHEM.NS",
+    "kotak_trading_symbol": "FLUOROCHEM-EQ",
+    "leg": "short_cover",
+    "event": "intent",
+    "order_id": null,
+    "prev_state": "short 2",
+    "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+    "id": 15294,
+    "ts": 1798608182.4154298,
+    "symbol": "FLUOROCHEM.NS",
+    "kotak_trading_symbol": "FLUOROCHEM-EQ",
+    "leg": "sl",
+    "event": "cancelled",
+    "order_id": "261230000088731",
+    "prev_state": "resting",
+    "new_state": "cancelled (position covering)",
+    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+    "id": 15295,
+    "ts": 1798608187.5225067,
+    "symbol": "FLUOROCHEM.NS",
+    "kotak_trading_symbol": "FLUOROCHEM-EQ",
+    "leg": "short_cover",
+    "event": "confirmed",
+    "order_id": "261230000221280",
+    "prev_state": "short 2",
+    "new_state": "no position, 2 @ Rs5494.60",
+    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+    "id": 15296,
+    "ts": 1798608584.169568,
+    "symbol": "BEL.NS",
+    "kotak_trading_symbol": "BEL-EQ",
+    "leg": "entry",
+    "event": "confirmed",
+    "order_id": "261230000234210",
+    "prev_state": "no position",
+    "new_state": "long 12 @ Rs402.75",
+    "detail": "reason: swing entry signal from strategy afml_ffd__revert__long__1d__atr4d0_d0d5_exitbe05r_hold20__v1 passed the PFnet gate"
+  },
+  {
+    "id": 15297,
+    "ts": 1798608594.0103996,
+    "symbol": "BEL.NS",
+    "kotak_trading_symbol": "BEL-EQ",
+    "leg": "sl",
+    "event": "adopted",
+    "order_id": "261230000234390",
+    "prev_state": "live SL at Kotak",
+    "new_state": "resting SELL trigger Rs365.20",
+    "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs365.20 already covers the position (target stop Rs365.20), adopted, nothing placed"
+  },
+  {
+    "id": 15298,
+    "ts": 1798608595.8872457,
+    "symbol": "BEL.NS",
+    "kotak_trading_symbol": "BEL-EQ",
+    "leg": "sl",
+    "event": "placed",
+    "order_id": "261230000234390",
+    "prev_state": "none",
+    "new_state": "resting SELL trigger Rs365.20",
+    "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+    "id": 15299,
+    "ts": 1798608657.997115,
+    "symbol": "CANBK.NS",
+    "kotak_trading_symbol": "CANBK-EQ",
+    "leg": "entry",
+    "event": "confirmed",
+    "order_id": "261230000236227",
+    "prev_state": "no position",
+    "new_state": "long 48 @ Rs121.91",
+    "detail": "reason: swing entry signal from strategy ltcm_relval__converge__long__1d__atr2d5_exitfixed_hold20_z2d0__v1 passed the PFnet gate"
+  },
+  {
+    "id": 15300,
+    "ts": 1798608670.6796434,
+    "symbol": "CANBK.NS",
+    "kotak_trading_symbol": "CANBK-EQ",
+    "leg": "sl",
+    "event": "placed",
+    "order_id": "261230000236490",
+    "prev_state": "none",
+    "new_state": "resting SELL trigger Rs112.93",
+    "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+    "id": 15301,
+    "ts": 1798608762.285933,
+    "symbol": "GODREJCP.NS",
+    "kotak_trading_symbol": "GODREJCP-EQ",
+    "leg": "entry",
+    "event": "confirmed",
+    "order_id": "261230000239538",
+    "prev_state": "no position",
+    "new_state": "long 1 @ Rs848.10",
+    "detail": "reason: swing entry signal from strategy ltcm_relval__converge__long__1d__atr2d5_exitfixed_hold20_z2d0__v1 passed the PFnet gate"
+  },
+  {
+    "id": 15302,
+    "ts": 1798608774.6936545,
+    "symbol": "GODREJCP.NS",
+    "kotak_trading_symbol": "GODREJCP-EQ",
+    "leg": "sl",
+    "event": "placed",
+    "order_id": "261230000239909",
+    "prev_state": "none",
+    "new_state": "resting SELL trigger Rs792.65",
+    "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+    "id": 15303,
+    "ts": 1798609068.5037353,
+    "symbol": "MOTHERSON.NS",
+    "kotak_trading_symbol": "MOTHERSON-EQ",
+    "leg": "entry",
+    "event": "confirmed",
+    "order_id": "261230000248960",
+    "prev_state": "no position",
+    "new_state": "long 5 @ Rs165.54",
+    "detail": "reason: swing entry signal from strategy oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2 passed the PFnet gate"
+  },
+  {
+    "id": 15304,
+    "ts": 1798609082.3183353,
+    "symbol": "MOTHERSON.NS",
+    "kotak_trading_symbol": "MOTHERSON-EQ",
+    "leg": "sl",
+    "event": "placed",
+    "order_id": "261230000249488",
+    "prev_state": "none",
+    "new_state": "resting SELL trigger Rs155.51",
+    "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+    "id": 15305,
+    "ts": 1798609221.7674947,
+    "symbol": "FLUOROCHEM.NS",
+    "kotak_trading_symbol": "FLUOROCHEM-EQ",
+    "leg": "tracking",
+    "event": "ghost_removed",
+    "order_id": null,
+    "prev_state": null,
+    "new_state": null,
+    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band_mr__short__15m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2\", \"opened_at\": 1798603705.8221807, \"day\": \"2026-12-30\", \"entry_price\": 5490.0, \"stop_loss\": null, \"qty\": 2}}"
+  },
+  {
+    "id": 15306,
+    "ts": 1798613619.7832441,
+    "symbol": "IDEA.NS",
+    "kotak_trading_symbol": "IDEA-EQ",
+    "leg": "entry",
+    "event": "confirmed",
+    "order_id": "261230000375741",
+    "prev_state": "no position",
+    "new_state": "long 1 @ Rs10.06",
+    "detail": "reason: swing entry signal from strategy envelope__0d05_fade__long__1h__atr6_h30__v1 passed the PFnet gate"
+  },
+  {
+    "id": 15307,
+    "ts": 1798613628.3218176,
+    "symbol": "IDEA.NS",
+    "kotak_trading_symbol": "IDEA-EQ",
+    "leg": "sl",
+    "event": "placed",
+    "order_id": "261230000375863",
+    "prev_state": "none",
+    "new_state": "resting SELL trigger Rs9.51",
+    "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+    "id": 15308,
+    "ts": 1798614337.1231992,
+    "symbol": "INDIGO.NS",
+    "kotak_trading_symbol": "INDIGO-EQ",
+    "leg": "tracking",
+    "event": "ghost_removed",
+    "order_id": null,
+    "prev_state": null,
+    "new_state": null,
+    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"news_event__confirmed__long__1d__v1\", \"opened_at\": 1798533034.8085518, \"day\": \"2026-12-29\", \"entry_price\": 5314.5, \"stop_loss\": 5154.58, \"qty\": 1}}"
+  },
+  {
+    "id": 15309,
+    "ts": 1798622532.3832765,
+    "symbol": "THERMAX.NS",
+    "kotak_trading_symbol": null,
+    "leg": "short_cover",
+    "event": "skipped_no_real_row",
+    "order_id": null,
+    "prev_state": null,
+    "new_state": "no real short row in this app; no order sent",
+    "detail": "reason: short paper exit: exited_short_flatten_1515"
+  },
+  {
+    "id": 15310,
+    "ts": 1798622532.671345,
+    "symbol": "CUPID.NS",
+    "kotak_trading_symbol": null,
+    "leg": "short_cover",
+    "event": "skipped_no_real_row",
+    "order_id": null,
+    "prev_state": null,
+    "new_state": "no real short row in this app; no order sent",
+    "detail": "reason: short paper exit: exited_short_flatten_1515"
+  },
+  {
+    "id": 15311,
+    "ts": 1798622533.4271111,
+    "symbol": "PWL.NS",
+    "kotak_trading_symbol": null,
+    "leg": "short_cover",
+    "event": "skipped_no_real_row",
+    "order_id": null,
+    "prev_state": null,
+    "new_state": "no real short row in this app; no order sent",
+    "detail": "reason: short paper exit: exited_short_flatten_1515"
+  },
+  {
+    "id": 15312,
+    "ts": 1798625092.0055976,
+    "symbol": "NAUKRI.NS",
+    "kotak_trading_symbol": null,
+    "leg": "sl",
+    "event": "cleared_no_live_sl_at_kotak",
+    "order_id": null,
+    "prev_state": null,
+    "new_state": "none",
+    "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
+  },
+  {
+    "id": 15313,
+    "ts": 1798625092.0109735,
+    "symbol": "ZYDUSLIFE.NS",
+    "kotak_trading_symbol": null,
+    "leg": "sl",
+    "event": "cleared_no_live_sl_at_kotak",
+    "order_id": null,
+    "prev_state": null,
+    "new_state": "none",
+    "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
+  },
+  {
+    "id": 15314,
+    "ts": 1798625092.013287,
+    "symbol": "INDIANB.NS",
+    "kotak_trading_symbol": null,
+    "leg": "sl",
+    "event": "cleared_no_live_sl_at_kotak",
+    "order_id": null,
+    "prev_state": null,
+    "new_state": "none",
+    "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
+  },
+  {
+    "id": 15315,
+    "ts": 1798625092.016147,
+    "symbol": "BPCL.NS",
+    "kotak_trading_symbol": null,
+    "leg": "sl",
+    "event": "cleared_no_live_sl_at_kotak",
+    "order_id": null,
+    "prev_state": null,
+    "new_state": "none",
+    "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
+  },
+  {
+    "id": 15316,
+    "ts": 1798625092.0187473,
+    "symbol": "BEL.NS",
+    "kotak_trading_symbol": null,
+    "leg": "sl",
+    "event": "cleared_no_live_sl_at_kotak",
+    "order_id": null,
+    "prev_state": null,
+    "new_state": "none",
+    "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
+  },
+  {
+    "id": 15317,
+    "ts": 1798625092.020446,
+    "symbol": "CANBK.NS",
+    "kotak_trading_symbol": null,
+    "leg": "sl",
+    "event": "cleared_no_live_sl_at_kotak",
+    "order_id": null,
+    "prev_state": null,
+    "new_state": "none",
+    "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
+  },
+  {
+    "id": 15318,
+    "ts": 1798625092.022703,
+    "symbol": "GODREJCP.NS",
+    "kotak_trading_symbol": null,
+    "leg": "sl",
+    "event": "cleared_no_live_sl_at_kotak",
+    "order_id": null,
+    "prev_state": null,
+    "new_state": "none",
+    "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
+  },
+  {
+    "id": 15319,
+    "ts": 1798625092.0244093,
+    "symbol": "MOTHERSON.NS",
+    "kotak_trading_symbol": null,
+    "leg": "sl",
+    "event": "cleared_no_live_sl_at_kotak",
+    "order_id": null,
+    "prev_state": null,
+    "new_state": "none",
+    "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
+  },
+  {
+    "id": 15320,
+    "ts": 1798625092.0304902,
+    "symbol": "IDEA.NS",
     "kotak_trading_symbol": null,
     "leg": "sl",
     "event": "cleared_no_live_sl_at_kotak",

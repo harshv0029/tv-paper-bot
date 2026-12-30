@@ -7085,5 +7085,114 @@
       "scan-prefetch_3: _prefetch_one_frame:29963 > fetch_ohlc:165",
       "scan-prefetch_2: _prefetch_one_frame:29963 > fetch_ohlc:165"
     ]
+  },
+  {
+    "boot_ts": 1798600118.1014318,
+    "boot_ist": "2026-12-30 08:38:38 IST",
+    "logged_ist": "2026-12-30 09:09:13 IST",
+    "commit": "6235659614ac",
+    "cause_guess": "deploy",
+    "in_market_hours": false,
+    "prev_commit": "2e591b4d1b19",
+    "prev_boot_ist": "2026-12-29 10:25:08 IST",
+    "prev_last_alive_ist": "2026-12-29 23:45:22 IST",
+    "prev_uptime_min": 800.2,
+    "downtime_s_max": 31995.5,
+    "prev_rss_now_mb": 1311.7,
+    "prev_peak_rss_mb": 1746.3,
+    "prev_loop_lag_s": 0.6,
+    "prev_watchdog_alarms": 35,
+    "prev_threadpool": "0/80",
+    "prev_last_alarm": {
+      "ts": 1798567540.6502788,
+      "loop_lag_s": 0.2,
+      "rss_mb": 1595.2,
+      "threadpool": "0/80"
+    },
+    "prev_first_alarm_threads": [
+      "asyncio_9: _book_bars_scan_signal:10875 > book_bars_entry_signal:10849 > _book_last_bar:10345 > _book_precompute:10328",
+      "asyncio_8: _scan_equity_symbol_sync:41612 > _timed_call:41496 > _auto_signal_core:15090 > fetch_ohlc:170",
+      "scan-wait-sampler: _scan_wait_sampler_loop:41463",
+      "open-protect: _open_protect_loop:49976",
+      "b2045-net: _b2045_net_loop:25186",
+      "idx-ip: _idx_ip_loop:25608",
+      "mcx-ip: _mcx_ip_loop:24780",
+      "band-watch: _band_watch_loop:23073"
+    ],
+    "prev_last_alarm_threads": [
+      "news-monitor: _news_pass_stage:29218 > <lambda>:29277 > _news_sweep_watchlist:29064 > _upstash_guarded_session_request:490",
+      "scan-wait-sampler: _scan_wait_sampler_loop:41463",
+      "scan-prefetch_7: _prefetch_one_frame:29963 > fetch_ohlc:165",
+      "scan-prefetch_6: _prefetch_one_frame:29963 > fetch_ohlc:170",
+      "scan-prefetch_5: _prefetch_one_frame:29963 > fetch_ohlc:165",
+      "scan-prefetch_4: _prefetch_one_frame:29963 > fetch_ohlc:170",
+      "scan-prefetch_3: _prefetch_one_frame:29963 > fetch_ohlc:170",
+      "scan-prefetch_2: _prefetch_one_frame:29963 > fetch_ohlc:170"
+    ]
+  },
+  {
+    "boot_ts": 1798607280.908765,
+    "boot_ist": "2026-12-30 10:38:00 IST",
+    "logged_ist": "2026-12-30 10:38:52 IST",
+    "commit": "00d414a43d69",
+    "cause_guess": "deploy",
+    "in_market_hours": true,
+    "prev_commit": "6235659614ac",
+    "prev_boot_ist": "2026-12-30 08:38:38 IST",
+    "prev_last_alive_ist": "2026-12-30 10:38:00 IST",
+    "prev_uptime_min": 119.4,
+    "downtime_s_max": 0.7,
+    "prev_rss_now_mb": 1227.5,
+    "prev_peak_rss_mb": 1488.6,
+    "prev_loop_lag_s": 0.3,
+    "prev_watchdog_alarms": 0,
+    "prev_threadpool": "0/80",
+    "prev_last_alarm": null,
+    "prev_first_alarm_threads": [],
+    "prev_last_alarm_threads": []
+  },
+  {
+    "boot_ts": 1798614289.5708022,
+    "boot_ist": "2026-12-30 12:34:49 IST",
+    "logged_ist": "2026-12-30 12:35:34 IST",
+    "commit": "aadb793389e2",
+    "cause_guess": "deploy",
+    "in_market_hours": true,
+    "prev_commit": "00d414a43d69",
+    "prev_boot_ist": "2026-12-30 10:38:00 IST",
+    "prev_last_alive_ist": "2026-12-30 12:34:38 IST",
+    "prev_uptime_min": 116.6,
+    "downtime_s_max": 10.6,
+    "prev_rss_now_mb": 1436.7,
+    "prev_peak_rss_mb": 1614.1,
+    "prev_loop_lag_s": 1.6,
+    "prev_watchdog_alarms": 6,
+    "prev_threadpool": "0/80",
+    "prev_last_alarm": {
+      "ts": 1798613577.3978903,
+      "loop_lag_s": 0.5,
+      "rss_mb": 1537.2,
+      "threadpool": "0/80"
+    },
+    "prev_first_alarm_threads": [
+      "scan-wait-sampler: _scan_wait_sampler_loop:41776",
+      "open-protect: _open_protect_loop:50318",
+      "b2045-net: _b2045_net_loop:25412",
+      "idx-ip: _idx_ip_loop:25834",
+      "mcx-ip: _mcx_ip_loop:25006",
+      "band-watch: _run_index_band_sampler:23230 > quotes:376 > shared_login:181 > login:113",
+      "fo-fast-trail: _fo_option_fast_trail_loop:26445 > wait:26428",
+      "upstash-push: _generic_mirror_push_loop:50358 > sync_generic_tables_external:31893 > _upstash_set:31464 > _upstash_guarded_session_request:491"
+    ],
+    "prev_last_alarm_threads": [
+      "scan-wait-sampler: _scan_wait_sampler_loop:41776",
+      "open-protect: _open_protect_loop:50318",
+      "b2045-net: _b2045_net_loop:25412",
+      "idx-ip: _idx_ip_loop:25834",
+      "mcx-ip: _mcx_ip_loop:25006",
+      "band-watch: _band_watch_loop:23289",
+      "fo-fast-trail: _fo_option_fast_trail_loop:26445 > wait:26428",
+      "upstash-push: _generic_mirror_push_loop:50358 > sync_generic_tables_external:31865 > _upstash_set:31470 > _upstash_guarded_session_request:491"
+    ]
   }
 ]
