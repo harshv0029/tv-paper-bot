@@ -313620,7 +313620,18 @@
       "taken": 1,
       "reason": "real swing entry placed",
       "hard_gate": 0
+    },
+    {
+      "id": 28512,
+      "ts": 1798605833.9273233,
+      "day": "2026-12-30",
+      "strategy_tag": "top3_flow__volmove0945_bigvolbreak__short__5m__sl1d0_eod__v1",
+      "symbol": "THERMAX.NS",
+      "direction": "short",
+      "taken": 1,
+      "reason": "real short entry placed",
+      "hard_gate": 0
     }
   ],
-  "synced_at_utc": "2026-12-30T04:41:32Z"
+  "synced_at_utc": "2026-12-30T05:01:06Z"
 }

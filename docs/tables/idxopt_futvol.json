@@ -2,13 +2,6 @@
   "rows": [
     {
       "underlying": "NIFTY",
-      "day": "2026-12-14",
-      "boundary": "15:15",
-      "ts": 1797241511.2249832,
-      "cum_volume": 1768260.0
-    },
-    {
-      "underlying": "NIFTY",
       "day": "2026-12-16",
       "boundary": "12:15",
       "ts": 1797403532.4001725,
@@ -188,7 +181,14 @@
       "boundary": "15:15",
       "ts": 1798537514.0232408,
       "cum_volume": 3033810.0
+    },
+    {
+      "underlying": "NIFTY",
+      "day": "2026-12-30",
+      "boundary": "10:15",
+      "ts": 1798605935.3148365,
+      "cum_volume": 1576380.0
     }
   ],
-  "synced_at_utc": "2026-12-29T15:08:28Z"
+  "synced_at_utc": "2026-12-30T05:01:35Z"
 }
