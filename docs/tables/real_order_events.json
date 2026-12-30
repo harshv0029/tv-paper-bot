@@ -183011,7 +183011,31 @@
    "prev_state": "no position",
    "new_state": "long 14 @ Rs1266.60",
    "detail": "reason: swing entry signal from strategy ein_hype_break__abs__long__4h__atr0d5_e0d4_exittrail5pct_hold30__v1 passed the PFnet gate"
+  },
+  {
+   "id": 58881,
+   "ts": 1798604240.7320483,
+   "symbol": "POLICYBZR.NS",
+   "kotak_trading_symbol": "POLICYBZR-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261230000105969",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs1258.90",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+   "id": 58882,
+   "ts": 1798604293.3324673,
+   "symbol": "LAURUSLABS.NS",
+   "kotak_trading_symbol": "LAURUSLABS-EQ",
+   "leg": "exit",
+   "event": "skipped_duplicate",
+   "order_id": null,
+   "prev_state": "tracked open (stale), long 8 @ Rs2770.00",
+   "new_state": "cleared - Kotak already shows this closed",
+   "detail": "reason: intraday paper exit: exited_stop_hit"
   }
  ],
- "synced_at_utc": "2026-12-30T04:17:21Z"
+ "synced_at_utc": "2026-12-30T04:19:07Z"
 }
