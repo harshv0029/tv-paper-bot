@@ -1,8 +1,8 @@
 {"day": "2026-12-30", "rows": [
-{"count":4176,"engine":"buy","first_ts":1798569345,"last_symbol":"WELCORP.NS","last_ts":1798590317,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-universal-score"},
+{"count":4524,"engine":"buy","first_ts":1798569345,"last_symbol":"WELCORP.NS","last_ts":1798592114,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-universal-score"},
 {"count":60,"detail":"eNqllMFuwjAQRH8Fce6B4I6Q+jMrSkxTKcRR4sIB8e+FW1Cb4J25JVKenme82eu6i5fR4jl22eyQuuN3/XgcU5vM2tR9mVW12bi1XPUba7b3l3O1/li9v61K2WB508OaHcHi4b2zoZQdmzRk9tBT2H3qKVx27OEU62naV19ODC8+3bctcX2LaCBR8FZQVvBZwWcFnxXOrP4RX2ZpLwQvmRdCXgh5IeR13G//8xnYH3eWpb0QvGTesq37PwuhKwhdQejKPRvkzz8P82YoZjaze0DI7TEPBxqGYi4rbIj7Q2Y3yDzMm6GY2cyOIfkLQykMSmFQCvMPCblKFmjBDclN5/ZPCrlPFujA05DcT63dfgGfmATi","engine":"news","reason":"scanned_packed","tag":"*"},
-{"count":4176,"engine":"short","first_ts":1798569345,"last_symbol":"WELCORP.NS","last_ts":1798590317,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-range-short"},
-{"count":4176,"engine":"short","first_ts":1798569345,"last_symbol":"WELCORP.NS","last_ts":1798590317,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-trend-short"},
+{"count":4524,"engine":"short","first_ts":1798569345,"last_symbol":"WELCORP.NS","last_ts":1798592114,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-range-short"},
+{"count":4524,"engine":"short","first_ts":1798569345,"last_symbol":"WELCORP.NS","last_ts":1798592114,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-trend-short"},
 {"engine":"swing","first_ts":1798569439,"last_symbol":"CUPID.NS","last_ts":1798569439,"reason":"blocked_by_position","symbols":1,"tag":"chan_kalman__band_srcmain__long__1d__atr4d0_hold40_ve10d0e4_z2d0__v1"},
 {"count":66,"engine":"swing","first_ts":1798569411,"last_symbol":"VBL.NS","last_ts":1798569532,"reason":"blocked_by_position","symbols":66,"tag":"chan_shape__mom_mr__long__1d__atr1d5_hold10__nonovl__v2"},
 {"count":66,"engine":"swing","first_ts":1798569411,"last_symbol":"VBL.NS","last_ts":1798569532,"reason":"blocked_by_position","symbols":66,"tag":"chan_shape__mom_mr__long__1d__atr1d5_hold5__nonovl__v2"},
