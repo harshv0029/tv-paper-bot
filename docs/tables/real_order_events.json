@@ -182999,7 +182999,19 @@
    "prev_state": "none",
    "new_state": "resting SELL trigger Rs347.20",
    "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+   "id": 58880,
+   "ts": 1798604229.0166588,
+   "symbol": "POLICYBZR.NS",
+   "kotak_trading_symbol": "POLICYBZR-EQ",
+   "leg": "entry",
+   "event": "confirmed",
+   "order_id": "261230000105667",
+   "prev_state": "no position",
+   "new_state": "long 14 @ Rs1266.60",
+   "detail": "reason: swing entry signal from strategy ein_hype_break__abs__long__4h__atr0d5_e0d4_exittrail5pct_hold30__v1 passed the PFnet gate"
   }
  ],
- "synced_at_utc": "2026-12-30T04:10:21Z"
+ "synced_at_utc": "2026-12-30T04:17:21Z"
 }
