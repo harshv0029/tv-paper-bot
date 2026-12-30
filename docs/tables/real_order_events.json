@@ -183215,7 +183215,19 @@
    "prev_state": "resting",
    "new_state": "cancelled (position covering)",
    "detail": "reason: news_sector_exit/avoid (Industrials bull): confirmed positive sector news (Industrials): score 0.406 over 20 headlines, cnbctv18, livemint, moneycontrol - Sagar Defence shares give up all the listing gains, now trade below issue price"
+  },
+  {
+   "id": 58898,
+   "ts": 1798607080.808669,
+   "symbol": "THERMAX.NS",
+   "kotak_trading_symbol": "THERMAX-EQ",
+   "leg": "short_cover",
+   "event": "confirmed",
+   "order_id": "261230000190348",
+   "prev_state": "short 14",
+   "new_state": "no position, 14 @ Rs2564.00",
+   "detail": "reason: news_sector_exit/avoid (Industrials bull): confirmed positive sector news (Industrials): score 0.406 over 20 headlines, cnbctv18, livemint, moneycontrol - Sagar Defence shares give up all the listing gains, now trade below issue price"
   }
  ],
- "synced_at_utc": "2026-12-30T05:04:45Z"
+ "synced_at_utc": "2026-12-30T05:06:15Z"
 }
