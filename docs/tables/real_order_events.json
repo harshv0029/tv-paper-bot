@@ -182927,7 +182927,19 @@
    "prev_state": "none",
    "new_state": "resting SELL trigger Rs815.90",
    "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+   "id": 58874,
+   "ts": 1798603359.8712776,
+   "symbol": "LAURUSLABS.NS",
+   "kotak_trading_symbol": "LAURUSLABS-EQ",
+   "leg": "entry",
+   "event": "confirmed",
+   "order_id": "261230000072586",
+   "prev_state": "no position",
+   "new_state": "long 8 @ Rs2770.00",
+   "detail": "reason: paper long entry signal from strategy chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve1d0e4_z2d0__v1 passed the PFnet gate"
   }
  ],
- "synced_at_utc": "2026-12-30T03:53:38Z"
+ "synced_at_utc": "2026-12-30T04:02:48Z"
 }
