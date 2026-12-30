@@ -671,7 +671,19 @@
       "pnl_inr": -8.699951171875,
       "exit_reason": "short_swing_rule_exit",
       "strategy": "reversal__island_px20_tfs__short__1d__atr4_within8__nonovl__v2"
+    },
+    {
+      "id": 57,
+      "ts": 1798608176.3855834,
+      "symbol": "FLUOROCHEM.NS",
+      "qty": 2.0,
+      "entry_price": 5495.7998046875,
+      "exit_price": 5495.5,
+      "fx_to_inr": 1.0,
+      "pnl_inr": 0.599609375,
+      "exit_reason": "state_exit",
+      "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2"
     }
   ],
-  "synced_at_utc": "2026-12-30T04:41:42Z"
+  "synced_at_utc": "2026-12-30T06:57:25Z"
 }
