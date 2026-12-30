@@ -369,7 +369,7 @@ def hourly_begin(m, conn, symbol, fired):
 def intraday(m, engine, symbol, run_core, real_entry, now_ts=None) -> str:
     """Intraday buy / short: the engine's scan is run once more per 5-minute bar as if the stock were flat, for strategies allowed real money
     only. run_core() -> the scan's result, real_entry() = the engine's own real order function."""
-    cells = (*m.CHAN_LONG_CELLS, *m.CHAN_GAP_LONG_CELLS, m._top3.TAG_LONG) if engine == "buy" else (*m.CHAN_SHORT_CELLS, m._top3.TAG_SHORT)
+    cells = (*m.CHAN_LONG_CELLS, *m.CHAN_GAP_LONG_CELLS, m._top3.TAG_LONG, m._brd.TAG_FALL) if engine == "buy" else (*m.CHAN_SHORT_CELLS, m._top3.TAG_SHORT)
     bar = int((now_ts or time.time()) // BAR_S)
     if not symbol.endswith(".NS") or _LAST_BAR.get((engine, symbol)) == bar:
         return "none"

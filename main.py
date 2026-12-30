@@ -97,6 +97,7 @@ import zigzag_vix_paper as _zzp  # B-2168: PAPER ONLY rule, own table, no order 
 import paper_hold as _phold  # B-2201: a paper-only holder never keeps a strategy allowed real money off a stock
 import mcx_strike_log as _msl  # B-2210: record only, no decision reads it
 import fo_directional as _fod  # B-2191 / B-2193: sold options and stock futures, own table; both switches ship OFF
+import breadth_shares as _brd  # B-2266: buy after two broad falls (same day) and after a broad rise (10-session swing)
 import top3_break as _top3  # B-2256: top 3 of the morning's buying and selling, same-day buy and short engines
 import book_paper as _bkp  # B-1896 A2: books 7-12 same-day cells and multi-day shorts, PAPER ONLY, own tables, no order path
 import share_paper as _shp  # B-2190: daily / weekly share rules above 1.00, PAPER ONLY, no order path
@@ -15243,10 +15244,10 @@ def _auto_signal_core(
             if live_price is not None and last_close > 0 and not (0.5 < live_price / last_close < 2.0):
                 live_price = None
             exit_price = live_price if (live_price is not None and live_price > 0) else last_close
-            if row["strategy"] in CHAN_LONG_CELLS or row["strategy"] in CHAN_GAP_LONG_CELLS or row["strategy"] == _top3.TAG_LONG:
+            if row["strategy"] in CHAN_LONG_CELLS or row["strategy"] in CHAN_GAP_LONG_CELLS or row["strategy"] in FIXED_STOP_DAY_TAGS:
                 # B-960: chan_kalman long is managed by its own tag-keyed rules (fixed stop, state exit, max hold,
                 # 15:10 flatten); it never touches the trailing/target/staged-ladder machinery below.
-                _why = (_top3_long_manage(row, mins_now, exit_price, halted) if row["strategy"] == _top3.TAG_LONG
+                _why = (_top3_long_manage(row, mins_now, exit_price, halted) if row["strategy"] in FIXED_STOP_DAY_TAGS
                         else _chan_gap_manage(row, df, mins_now, exit_price, halted) if row["strategy"] in CHAN_GAP_LONG_CELLS
                         else _chan_long_manage(row, df, ts_utc, interval, mins_now, exit_price, halted, symbol=symbol))
                 if _why:
@@ -15580,6 +15581,10 @@ def _auto_signal_core(
                                   risk_per_trade_pct, fx_to_inr, currency, result, agg_blocked=agg_blocked)  # B-2256
             if _t3 is not None:
                 return _t3
+            _bf = _breadth_fall_try_entry(conn, symbol, df, last_close, today_str, mins_now, interval, capital, risk_per_trade_pct,
+                                          fx_to_inr, currency, result, agg_blocked=agg_blocked)  # B-2266
+            if _bf is not None:
+                return _bf
 
         if _phold.real_only():  # B-2201: second look at a stock held on paper; only the real-money cells above may enter
             result["action_taken"] = "paper_hold_no_real_signal"
@@ -16695,7 +16700,92 @@ def _top3_try_entry(conn, symbol, df, ts_utc, side, last_close, today_str, mins_
     return result
 
 
-CHAN_INTRADAY_LONG_TAGS = frozenset(CHAN_LONG_CELLS) | frozenset(CHAN_GAP_LONG_CELLS) | {_top3.TAG_LONG}  # B-2256: + top 3; buy-engine flatten/unwind set
+# ---- B-2266: the morning after two broad falls, buy the 5 stocks with the least overnight less daytime gain (rules in breadth_shares.py).
+# The stop (2.5 x ATR14, at most 5%) is fixed and rests at Kotak from the fill on; out at 15:10 IST with the other same-day buys.
+FIXED_STOP_DAY_TAGS = frozenset({_top3.TAG_LONG, _brd.TAG_FALL})  # managed by _top3_long_manage: fixed stop, then the flatten
+
+
+def _prev_regular_session(today) -> str:
+    d = dt.date.fromisoformat(str(today)[:10]) - dt.timedelta(days=1)
+    while not _nse_regular_trading_day(d):
+        d -= dt.timedelta(days=1)
+    return d.isoformat()
+
+
+def _breadth_symbols() -> list:
+    """The stocks both rules count and rank: the real-money list without ETFs, as tested."""
+    return [s for s in NSE_FULL_UNIVERSE if str(s).endswith(".NS") and s not in ETF_SYMBOLS]
+
+
+def _breadth_load(symbol, today=None):
+    """Finished daily candles (the 2-year frame the swing scan reads too)."""
+    d = fetch_ohlc(symbol, "2y", "1d")
+    return d[d["Date"].astype(str).str[:10] < (today or ist_now().strftime("%Y-%m-%d"))]
+
+
+def _breadth_fall_try_entry(conn, symbol, df, last_close, today_str, mins_now, interval, capital, risk_per_trade_pct, fx_to_inr, currency, result,
+                            agg_blocked=False):
+    """Paper entry of the fall rule (the real order follows it like every same-day entry). Result when it entered, else None."""
+    if interval != "5m" or not symbol.endswith(".NS") or symbol in ETF_SYMBOLS or not CHAN_GAP_FIRST_BAR_DONE_MIN <= mins_now < _brd.LAST_ENTRY_MIN:
+        return None
+    tag = _brd.TAG_FALL
+    try:
+        if not _brd.ensure(today_str, _prev_regular_session(today_str), _breadth_symbols(), _breadth_load):
+            return None
+        _record_strategy_scan(tag)
+        sig = next((x for x in _brd.STATE["lists"]["fall"] if x["symbol"] == symbol), None)
+    except Exception as e:  # noqa: BLE001 - no list, no signal
+        _remark_error(tag, "long", "signal check", e)
+        return None
+    if not sig:
+        return None
+    if not _is_strategy_viable_for_real_money(tag) or agg_blocked:
+        _record_blocked_trigger(tag)  # fired, a gate is closed now: no position opened
+        return None
+    if conn.execute("SELECT 1 FROM signal_state_short WHERE symbol = ? AND status = 'short'", (symbol,)).fetchone():
+        _remark(tag, "long", "skipped_held_the_other_way", symbol)
+        return None
+    if conn.execute("SELECT 1 FROM trades WHERE symbol = ? AND action = 'buy' AND ts >= ? AND strategy = ?",
+                    (symbol, ist_midnight_epoch(ist_now()), tag)).fetchone():
+        return None
+    liq_ok, _ = _liquidity_gate(df)
+    if not liq_ok or _likely_lower_circuit_locked(df, today_str):
+        _remark(tag, "long", "skipped_liquidity_or_circuit", symbol)
+        return None
+    import kotak_live_feed
+    tick = kotak_live_feed.get_live_tick(symbol)
+    px = float(tick["ltp"]) if tick and tick.get("ltp") else 0.0
+    if not px > 0 or not 0.5 < px / float(last_close) < 2.0:
+        _remark(tag, "long", "skipped_no_live_tick", symbol)
+        return None
+    if _is_t1_restricted(conn, symbol):
+        result["action_taken"] = "skipped_t1_restricted"
+        return result
+    stop_loss, unit_inr = _brd.stop_price("fall", px, sig["atr"]), px * fx_to_inr
+    if not 0 < stop_loss < px or unit_inr <= 0:
+        return None
+    usable = _chan_gap_paper_usable(conn, capital, real_mirrored=True)  # B-1452: the paper row is the gateway of the real order
+    qty = _chan_gap_paper_qty(min(usable * risk_per_trade_pct / 100 / ((px - stop_loss) * fx_to_inr), usable / unit_inr), unit_inr, capital, True)
+    if qty <= 0:
+        return None
+    now_ts, target = time.time(), round(px * 10, 4)  # unreachable on purpose: the exits are the stop and the flatten
+    payload = {"symbol": symbol, "action": "buy", "qty": qty, "price": px, "currency": currency, "fx_to_inr": fx_to_inr, "strategy": tag,
+               "entry_reason": _brd.why("fall", _brd.STATE["lists"]), "stop_loss": stop_loss, "target": target, "atr_at_entry": sig["atr"],
+               "notional_native": round(qty * px, 2), "notional_inr": round(qty * unit_inr, 2)}
+    apply_paper_trade(conn, symbol, "buy", qty, px)
+    conn.execute("INSERT INTO trades (ts, symbol, action, qty, price, fx_to_inr, strategy, raw_payload) VALUES (?, ?, 'buy', ?, ?, ?, ?, ?)",
+                 (now_ts, symbol, qty, px, fx_to_inr, tag, json.dumps(payload)))
+    cols = dict(symbol=symbol, day=today_str, status="long", entry_price=px, stop_loss=stop_loss, initial_stop_loss=stop_loss, target=target, qty=qty,
+                entry_ts=now_ts, orb_high=None, orb_low=stop_loss, fx_to_inr=fx_to_inr, interval=interval, exit_legs_json=None,
+                entry_regime="breadth", strategy=tag)
+    conn.execute(f"INSERT INTO signal_state ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))}) ON CONFLICT(symbol) DO UPDATE SET "
+                 + ", ".join(f"{c}=excluded.{c}" for c in cols if c != "symbol"), tuple(cols.values()))
+    conn.commit()
+    result.update(action_taken="entered_long", entry=payload)
+    return result
+
+
+CHAN_INTRADAY_LONG_TAGS = frozenset(CHAN_LONG_CELLS) | frozenset(CHAN_GAP_LONG_CELLS) | FIXED_STOP_DAY_TAGS  # B-2256, B-2266; buy-engine flatten/unwind set
 
 
 def _chan_short_frame(df, ts_utc):
@@ -17869,6 +17959,7 @@ _STRATEGY_TAG_TO_REGISTRY_NAME = {
     **{_t: _t for _t in CHAN_SHORT_CELLS},
     **{_t: _t for _t in CHAN_LONG_CELLS},
     **{_t: _t for _t in _top3.TAGS.values()},
+    **{_t: _t for _t in _brd.TAGS.values()},
     **{_t: CHAN_GAP_REGISTRY_NAME.get(_t, _t) for _t in CHAN_GAP_LONG_CELLS},
     # Swing's own real-entry call sites pass a plain label (see
     # _maybe_place_real_swing_entry's call sites), not an ORB-prefixed
@@ -20800,6 +20891,12 @@ def _maybe_place_real_entry(conn, symbol: str):
         _n = ist_now()
         if _n.hour * 60 + _n.minute >= _top3.ENTRY_LAST_MIN + 5:
             _lra_tag(conn, symbol, "B", "skipped_after_entry_cutoff", detail="B-2256 top 3: no new real entries from 14:45 IST")
+            return
+
+    if strategy_tag == _brd.TAG_FALL:
+        _n = ist_now()
+        if _n.hour * 60 + _n.minute >= _brd.LAST_ENTRY_MIN + 15:
+            _lra_tag(conn, symbol, "B", "skipped_after_entry_cutoff", detail="B-2266 broad-fall buy: no new real entries from 10:30 IST")
             return
 
     if strategy_tag in CHAN_LONG_CELLS:
@@ -34081,7 +34178,7 @@ def _scan_only_intraday_cells(symbol: str, side: str):
             for t in CHAN_LONG_CELLS:
                 _scan_cell(t, None, count=True)
             if symbol.endswith(".NS"):
-                for t in (*CHAN_GAP_LONG_CELLS, _top3.TAG_LONG):
+                for t in (*CHAN_GAP_LONG_CELLS, _top3.TAG_LONG, _brd.TAG_FALL):
                     _scan_cell(t, None, count=True)
         else:
             for t in CHAN_SHORT_CELLS:
@@ -36389,6 +36486,8 @@ def _run_swing_scan_pass(conn):
                 reason = pattern_cell_exit_reason(df, pos["entry_day"], pos["initial_stop_loss"], _PATTERN_LIVE_TAGS[pos["strategy"]][2])
             elif pos["strategy"] in SECTOR_ROT_CELLS:
                 reason = sector_rotation_exit_reason(df, pos["entry_day"], pos["initial_stop_loss"])
+            elif pos["strategy"] == _brd.TAG_RISE:  # B-2266: the fixed stop, or the end of session 10
+                reason = _brd.rise_exit(df["Date"].astype(str).tolist(), df["Low"].to_numpy(float), df["Close"].iloc[-1], pos["entry_day"], pos["initial_stop_loss"])
             elif pos["strategy"] in NEWS_TRADE_TAGS.values():
                 reason = None  # B-1543: exits are owned by the news lifecycle (_news_real_close) and the resting SL
             elif pos["strategy"] == ORPHAN_SWING_STRATEGY_TAG:
@@ -36777,6 +36876,11 @@ def _run_swing_scan_pass(conn):
             _run_sector_rotation_entries(conn, dfs, capital, today)
     except Exception as e:
         print(f"[SECTOR ROT] entry pass failed (non-fatal): {e}")
+    try:  # B-2266: 90% of the stocks rose yesterday -> the 20 nearest their 250-day high
+        _run_breadth_rise_entries(conn, dfs, capital, today)
+    except Exception as e:
+        print(f"[BREADTH] rise entry pass failed (non-fatal): {e}")
+        _remark_error(_brd.TAG_RISE, "swing", "entry pass", e)
     try:
         with _stage_rss('swing_pattern_cells'):
             _run_pattern_cell_entries(conn, dfs, capital, today)
@@ -39614,6 +39718,63 @@ def _run_sector_rotation_cell(conn, dfs: dict, capital, today: str, tag: str = S
             _maybe_place_real_swing_entry(conn, sym, qty, entry_price, stop_loss, tag)
         except Exception as e:
             print(f"[REAL SWING] entry mirror failed for {sym} (non-fatal, paper entry already recorded): {e}")
+
+
+# ---- B-2266: broad-rise swing buy (rules in breadth_shares.py), sized, placed and protected like every other swing entry -------------------------
+def _run_breadth_rise_entries(conn, dfs: dict, capital, today: str) -> int:
+    """The session after 90% of the real-money stocks rose: buy the 20 nearest their 250-day high at the live price, nearest first. The stop is
+    2.5 x ATR14 under that price. One entry per stock and signal day."""
+    tag, asked = _brd.TAG_RISE, _breadth_symbols()
+    _record_strategy_scan(tag)
+    for _s in _scan_visit(list(dfs)):
+        _record_symbol_strategy_scan(tag)
+    if not _nse_equity_market_open_now():
+        return 0  # the rule buys the session after the signal, at a live price
+    li, note = _brd.lists_for({s: dfs[s] for s in asked if s in dfs}, len(asked), _prev_regular_session(today))
+    if li is None:
+        _remark(tag, "swing", "skipped_daily_candle_missing", None, f"no list: {note}")
+        return 0
+    if li["rise"] and not _is_strategy_wired(tag):
+        _record_blocked_trigger(tag)
+        return 0
+    done, risk_pct = 0, NSE_STOCK_DEFAULT_PARAMS["risk_pct"]
+    for x in li["rise"]:
+        sym, atr_v = x["symbol"], x["atr"]
+        px = float(_SWING_LIVE_PX.get(sym) or 0.0)
+        if not px > 0 or _stale_daily_blocks(sym, "swing"):
+            continue
+        _held = conn.execute("SELECT 1 FROM signal_state_swing WHERE symbol = ?", (sym,)).fetchone()
+        if _held and not (_is_strategy_viable_for_real_money(tag) and _phold.may_release(sys.modules[__name__], conn, "swing", sym)):  # B-2201
+            continue
+        if conn.execute("SELECT 1 FROM trades WHERE symbol = ? AND action = 'buy' AND raw_payload LIKE ? AND raw_payload LIKE ?",
+                        (sym, f'%"entry_reason": "{tag}"%', f'%"signal_day": "{li["day"]}"%')).fetchone():
+            continue  # never bought twice on the same signal
+        stop_loss = _brd.stop_price("rise", px, atr_v)
+        if not 0 < stop_loss < px:
+            continue
+        more = {"signal_day": li["day"], "why": f"{_brd.why('rise', li)}; {100 * x['score']:.1f}% of its 250-day high"}
+        if _held:
+            _phold.swing_enter(sys.modules[__name__], conn, sym, tag, px, stop_loss, atr_v, today, risk_pct, capital, more=more)
+            continue
+        qty = _swing_position_size(conn, capital, risk_pct, px, stop_loss)
+        if qty <= 0:
+            continue
+        conn.execute(
+            "INSERT INTO signal_state_swing (symbol, strategy, entry_day, entry_price, initial_stop_loss, gap_low, qty, entry_ts, fx_to_inr, "
+            "atr_at_entry, running_max_close) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (sym, tag, today, px, stop_loss, None, qty, time.time(), 1.0, atr_v, px))
+        apply_paper_trade(conn, sym, "buy", qty, px)
+        conn.execute("INSERT INTO trades (ts, symbol, action, qty, price, fx_to_inr, strategy, raw_payload) VALUES (?, ?, 'buy', ?, ?, ?, ?, ?)",
+                     (time.time(), sym, qty, px, 1.0, SWING_STRATEGY_TAG,
+                      json.dumps({"entry_reason": tag, "stop_loss": stop_loss, "atr_at_entry": atr_v, **more})))
+        conn.commit()
+        done += 1
+        print(f"[SWING] entry {sym} ({tag}) qty={qty} @ {px:.2f} stop={stop_loss:.2f}")
+        try:
+            _maybe_place_real_swing_entry(conn, sym, qty, px, stop_loss, tag)
+        except Exception as e:
+            print(f"[REAL SWING] entry mirror failed for {sym} (non-fatal, paper entry already recorded): {e}")
+    return done
 
 
 # ---- Pattern-lab swing cells (user 2026-10-10: PFnet>1 cells are wired live) ----
@@ -44738,6 +44899,7 @@ _SWING_SL_RULES = {
        for _t in SWINGMINRR_TAGS},
     **{_t: f"entry - {GAPFADE_CELLS[_t][2]:g}xATR(Wilder), frozen (exit also on High<prior High, {GAPFADE_MAX_HOLD_BARS}-bar max hold)"
        for _t in GAPFADE_TAGS},
+    _brd.TAG_RISE: f"entry - {_brd.ATR_K:g}xATR14(simple mean), frozen (exit also after session {_brd.HOLD}, the entry day being the first)",
     **{_t: f"entry - {a:g}xATR14(simple mean), frozen (exit also on the close of bar {h} after entry)"
        for _t, (a, h) in CHAN_SHAPE_CELLS.items()},
     **{_t: f"entry - {k:g}xATR14(simple mean), frozen (exit also on the close of bar {h} after entry)"
@@ -44806,7 +44968,7 @@ def _sl_kind(category: str, tag: str | None, symbol: str | None = None) -> str:
     if category in ("options", "option", "fo_option", "mcx_option") or tag.startswith(("single_leg_", "strike_setup_")):
         return "Trail"  # B-1441 every-category check: every single-strike option (NSE or MCX) trails (2026-10-08 rule)
     if category in ("buy", "short_sell"):
-        return "Fixed" if (tag in CHAN_LONG_CELLS or tag in CHAN_GAP_LONG_CELLS or tag in CHAN_SHORT_CELLS or tag in _top3.TAGS.values()) else "Trail"
+        return "Fixed" if (tag in CHAN_LONG_CELLS or tag in CHAN_GAP_LONG_CELLS or tag in CHAN_SHORT_CELLS or tag in _top3.TAGS.values() or tag == _brd.TAG_FALL) else "Trail"
     if category == "swing" and symbol and tag in SWING_EXIT_VARIANTS:
         # B-1500: a position with a stored exit variant states that variant's stop (live = fixed, live_<rule> = trail)
         try:
@@ -44864,6 +45026,8 @@ def _strategy_hold_spec(tag):
         return int(_PATTERN_LIVE_TAGS[tag][2]), tf
     if tag in SECTOR_ROT_CELLS:
         return SECTOR_ROT_HOLD_DAYS, "1d"
+    if tag == _brd.TAG_RISE:
+        return _brd.HOLD, "1d"
     if tag in ONEIL_DAILY_CELLS:
         return int(ONEIL_DAILY_CELLS[tag][2]), tf
     if tag in BOOK_DAILY_CELLS:
@@ -45450,6 +45614,8 @@ def _strategy_scan_activity_compute(include_unwired: bool = False):
             rule = "4.0xATR stop capped 5% below entry"
         elif tag in _top3.TAGS.values():
             rule = "1% stop, fixed"
+        elif tag == _brd.TAG_FALL:
+            rule = "2.5xATR stop, at most 5% below entry, fixed"
         elif _cg == "fit5":
             rule = "first ATR stop (4.0/2.5/1.5x) within 5%, else no entry"
         return {"sl_pct": round(sum(pcts) / len(pcts), 2) if pcts else None, "sl_open_n": len(pcts), "sl_rule": rule}

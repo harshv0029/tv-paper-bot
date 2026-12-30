@@ -3789,3 +3789,18 @@ Profit-booking / exit takeaway: for the cup patterns longer holds pay (60 days b
 - No: there is no headline archive, so no real backtest. Proxy B-2194 (big volume and price days, 0.8% cost): good-news buys held 3 days at best 0.72, 10 days at best 0.92.
 - Paper news buys: 16 closed, 19% won, PFnet 0.12; the 3 held longest lost 2.2%, 4.0% and 6.6%. The change was removed before it shipped.
 - Profit-booking / exit takeaway: a news buy is still sold at the 09:20 IST check of the next trading day.
+
+## 2026-12-30: shares after broad days, wired in the same-day and swing engines (B-2266, user "build it backtest it", then "yes wire them")
+- 39,490 cells on the 250 traded stocks, daily 2016 to 2026 and 4h / 1h / 15m / 5m where stored. Only daily candles work.
+- After two sessions on which 70% of the stocks fell: buy the 5 with the least overnight less daytime gain, same day. 1.57 with a 2.5 ATR stop, 1.42 with the bot's 5% stop limit (404 trades, 81 days, 0.10% cost). Held 3 days as delivery 0.73 to 0.87. On hourly candles 2024-2026 (28 days) 1.22 bought at 09:15 and 1.16 at 10:15: the edge is not only the opening print, but it is thinner than the daily figure.
+- After a session on which 90% rose: the 20 nearest their 250-day high, 10 sessions, 2.5 ATR stop, 0.8% cost: 2.23 (360 trades on only 18 days, 1.66 without the 3 best, 2022 0.92); bought two hours late the result is the same. At 85% about 1.3.
+- Today's stock list flatters every buy.
+- Profit-booking / exit takeaway: the bounce after broad falls is a one-day trade, sell at 15:10; the strength after a broad rise needs the full 10 sessions and a fixed stop.
+
+## 2026-12-30: can a freefall day be sold short (B-2267, user question)
+- Hourly candles Jan-2024 to Dec-2026 (721 days), 250 stocks, NIFTY, BANKNIFTY: once 70 / 80 / 90% of the stocks are down or NIFTY is 0.5 / 0.75 / 1% down, sell stocks (weakest, strongest, all), index futures or buy puts at the next hour, out the same day, 5 stops. 1,000 cells, 62 above 1. 15m and 5m the same on the last months.
+- Selling the weakest stocks is the worst: 0.53 at 80% down, 0.32 at 90% down. All stocks 0.67 to 0.89. After the close of a big fall, index shorts for 1 to 5 days 0.72 to 1.07.
+- Only NIFTY futures at 1% down with a stop of about 0.45% stands out: 1.74 on 61 trades, 1.18 without the 3 best days, 2024 3.77, 2025 0.98, 2026 1.22. Daily candles since 2007 without a stop: 1.50 in 2008-2015, but 0.80, 0.71 and 0.86 since 2016. Bought as a put (modelled premium) 1.43, 0.90 without the 3 best days.
+- The other side pays: buying the 5 hardest-hit stocks once 90% are down, out the same day, 2.25 at 0.10% cost (165 trades, 33 days, 1.49 without the 3 best, 2024 0.64); at 80% down 1.37 (530 trades, 106 days).
+- 30-Dec-2026: NIFTY closed 0.78% down; its low was 0.98% down, so the 1% short would not have fired.
+- Profit-booking / exit takeaway: by the time a fall is visible the easy part is gone; a short needs a very tight stop, and the better trade is the same-day bounce of the hardest-hit stocks.

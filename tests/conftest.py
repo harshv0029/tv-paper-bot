@@ -606,4 +606,7 @@ def _no_top3_list_thread(request, monkeypatch):
     if "test_b2256" not in request.node.nodeid:
         import top3_break
         monkeypatch.setattr(top3_break, "ensure", lambda *a, **k: False)
+    if "test_b2266" not in request.node.nodeid:
+        import breadth_shares
+        monkeypatch.setattr(breadth_shares, "ensure", lambda *a, **k: False)
     yield

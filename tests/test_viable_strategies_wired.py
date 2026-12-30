@@ -10,8 +10,9 @@ from strategy_registry_b2168 import SOURCES as _B2168
 from strategy_registry_c20261223 import SOURCES as _C1223
 from strategy_registry_b1536 import SOURCE as _B1536
 from strategy_registry_b2194 import SOURCE as _B2194
+from strategy_registry_b2266 import FREEFALL_SOURCE as _FREEFALL
 
-_B2168_SOURCES = tuple(_B2168.values()) + tuple(_C1223.values()) + (_B1536, _B2194)  # research rows of the stored-data replays
+_B2168_SOURCES = tuple(_B2168.values()) + tuple(_C1223.values()) + (_B1536, _B2194, _FREEFALL)  # research rows of the stored-data replays
 
 # Registered research variants of a family whose live tag is already mapped.
 # They are viable on paper but the live engine runs the mapped sibling.
