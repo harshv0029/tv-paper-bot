@@ -73,7 +73,7 @@ def test_pass_stores_once_and_endpoint_joins(conn, monkeypatch):
     now = time.time()
     day = main.ist_now().strftime("%Y-%m-%d")
     for s in ("AAA.NS", "BAD.NS"):
-        conn.execute("INSERT INTO real_trades (ts, day, symbol, side, status, strategy, order_id) VALUES (?,?,?,'S','confirmed','t','999')",
+        conn.execute("INSERT INTO real_trades (ts, day, symbol, side, status, strategy, order_id) VALUES (?,?,?,'S','confirmed','t','ORDER-ID-X')",
                      (now, day, s))
     conn.commit()
     calls = []
@@ -90,7 +90,7 @@ def test_pass_stores_once_and_endpoint_joins(conn, monkeypatch):
     out = main.get_trade_trend_flags(days=2)
     by = {t["symbol"]: t for t in out["trades"]}
     assert by["AAA.NS"]["trend"] == "up" and by["AAA.NS"]["relation"] == "against"
-    assert by["BAD.NS"]["relation"] == "pending" and "999" not in str(out)
+    assert by["BAD.NS"]["relation"] == "pending" and "ORDER-ID-X" not in str(out)
     assert "trades" not in main.get_trade_trend_flags(days=2, summary_only=1)
 
 

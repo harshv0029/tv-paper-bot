@@ -31438,6 +31438,10 @@ def _generic_merge_log_table(conn, table: str, rows: list, cols) -> bool:
     key_cols = _GENERIC_MIRROR_MERGE_LOG_TABLES[table]
     local = [dict(r) for r in conn.execute(f"SELECT * FROM {table} ORDER BY rowid").fetchall()]
     _key = lambda r: tuple(str(r.get(k)) for k in key_cols)
+    if table == "kotak_fill_ledger" and rows:  # B-2260: a day's fills only grow, so an older remote copy never wins
+        fuller = {_key(r): r for r in local if r.get("source") != "opening"}
+        rows = [fuller[_key(r)] if _key(r) in fuller and _fill_ledger_fills(fuller[_key(r)]) > _fill_ledger_fills(r)
+                else r for r in rows]
     remote_keys = {_key(r) for r in rows}
     conn.execute(f"DELETE FROM {table}")
     for row in rows:
@@ -32574,6 +32578,8 @@ def _capture_kotak_fill_ledger(position_rows: list, now_ist=None) -> int:
     response never erases a fuller capture). On the ledger's first ever capture, holdings already open (tracked_union,
     entry before today) are stored once as 'opening' rows so their later exits have an entry. Returns rows written."""
     now_ist = now_ist or ist_now()
+    if now_ist.weekday() >= 5 and not nse_special_session(now_ist.date()):
+        return 0  # B-2260: on 5 and 6 Dec 2026 (weekend) pending delivery sales were stored as that day's fills
     today, hs_today = now_ist.strftime("%Y-%m-%d"), now_ist.strftime("%Y/%m/%d")
     agg = {}
     for row in position_rows or []:
