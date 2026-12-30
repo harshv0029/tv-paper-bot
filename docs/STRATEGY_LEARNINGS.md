@@ -3724,3 +3724,11 @@ Profit-booking / exit takeaway: for the cup patterns longer holds pay (60 days b
   a rule that wins rarely but big (trend, breakout) is cut although its PFnet is above 1; win rate alone is not profit.
 - Live rates 30-Dec 10:10 IST: Kalman band short 15m ve10 5 of 9, Kalman srcmain long 15m ve10 2 of 7, news short 1 of 9 (paper only now).
 - Profit-booking / exit takeaway: exits are untouched; only the entry quantity changes.
+
+## 2026-12-30: why no options were bought beside the day's shares (user question)
+- Shares bought or shorted today: 12. Options: 0. Eight swing buys: options are not bought beside swing trades (user rule 2026-12-10, B-1970, and same-day exit, B-2045). CUPID, THERMAX and
+  FLUOROCHEM have no stock options. LAURUSLABS was tried at 09:34 IST: the 2800 CE lot cost Rs 47,961 against a Rs 47,734 budget, no other strike fitted or was liquid.
+- Even with the cash, one LAURUSLABS lot risks about 8% of Rs 47,961 = Rs 3,837 by the bot's own per-lot risk (3% stop plus 5% limit gap), more than the 2% daily loss cap of about Rs 2,180. At this account
+  size a stock option lot must cost under about Rs 27,000 to pass.
+- LAURUSLABS then fell from 2,770 to 2,631, so that call would have lost.
+- Profit-booking / exit takeaway: the same-day stops saved Rs 2,237 on LAURUSLABS and CUPID against holding to the close; the THERMAX short left Rs 756 after its sector-news cover.
