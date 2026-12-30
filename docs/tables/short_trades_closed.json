@@ -683,7 +683,43 @@
       "pnl_inr": 0.599609375,
       "exit_reason": "state_exit",
       "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2"
+    },
+    {
+      "id": 58,
+      "ts": 1798622532.3659594,
+      "symbol": "THERMAX.NS",
+      "qty": 14.0,
+      "entry_price": 2587.0,
+      "exit_price": 2550.0,
+      "fx_to_inr": 1.0,
+      "pnl_inr": 518.0,
+      "exit_reason": "flatten_1515",
+      "strategy": "top3_flow__volmove0945_bigvolbreak__short__5m__sl1d0_eod__v1"
+    },
+    {
+      "id": 59,
+      "ts": 1798622532.6268127,
+      "symbol": "CUPID.NS",
+      "qty": 100.0,
+      "entry_price": 346.5,
+      "exit_price": 293.29998779296875,
+      "fx_to_inr": 1.0,
+      "pnl_inr": 5320.001220703125,
+      "exit_reason": "flatten_1515",
+      "strategy": "top3_flow__volmove0945_bigvolbreak__short__5m__sl1d0_eod__v1"
+    },
+    {
+      "id": 60,
+      "ts": 1798622533.4133058,
+      "symbol": "PWL.NS",
+      "qty": 243.0,
+      "entry_price": 143.16,
+      "exit_price": 142.67999267578125,
+      "fx_to_inr": 1.0,
+      "pnl_inr": 116.64177978515542,
+      "exit_reason": "flatten_1515",
+      "strategy": "top3_flow__volmove0945_bigvolbreak__short__5m__sl1d0_eod__v1"
     }
   ],
-  "synced_at_utc": "2026-12-30T06:57:25Z"
+  "synced_at_utc": "2026-12-30T10:03:59Z"
 }
