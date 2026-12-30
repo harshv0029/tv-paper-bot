@@ -6,6 +6,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
+| B-2260 View 4 follows Kotak's tax report to 28-Dec-2026; an older copy of the fill record no longer replaces fuller rows; no fills stored on weekends. Display only. For 31-Dec-2026 08:30 IST. Check after deploy: View 4 shows no 'lot(s) Kotak shows closed' line and the Kotak statement line reads -3,643.74 to 2026-12-28 | 9285107df (full suite 6475 passed, 8 skipped) | 30-Dec-2026 user "Yes, commit and queue the View 4 fix" | No |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
