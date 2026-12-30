@@ -183059,7 +183059,19 @@
    "prev_state": "tracked open (stale), long 29 @ Rs361.85",
    "new_state": "cleared - Kotak already shows this closed",
    "detail": "reason: intraday paper exit: exited_stop_hit"
+  },
+  {
+   "id": 58885,
+   "ts": 1798605064.0563238,
+   "symbol": "CUPID.NS",
+   "kotak_trading_symbol": "CUPID-EQ",
+   "leg": "sl",
+   "event": "filled",
+   "order_id": "261230000090103",
+   "prev_state": "resting",
+   "new_state": "filled @ Rs347.25",
+   "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=S qty=29"
   }
  ],
- "synced_at_utc": "2026-12-30T04:28:51Z"
+ "synced_at_utc": "2026-12-30T04:31:25Z"
 }
