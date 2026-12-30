@@ -2,6 +2,22 @@
  "rows": [
   {
    "day": "2026-12-30",
+   "entry_order_id": "261230000234210",
+   "entry_price": 402.75,
+   "first_seen_day": "2026-12-30",
+   "is_short": 0,
+   "kotak_trading_symbol": "BEL-EQ",
+   "opened_at": 1798608584.1132834,
+   "owner": "swing",
+   "qty": 12,
+   "sl_trigger_price": 365.2,
+   "source": "position",
+   "stop_loss": 364.8,
+   "strategy": "afml_ffd__revert__long__1d__atr4d0_d0d5_exitbe05r_hold20__v1",
+   "symbol": "BEL.NS"
+  },
+  {
+   "day": "2026-12-30",
    "entry_order_id": "261230000189523",
    "entry_price": 297.9,
    "first_seen_day": "2026-12-30",
