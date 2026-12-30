@@ -35412,6 +35412,11 @@ def _maybe_place_real_swing_entry(conn, symbol, paper_qty, paper_entry_price, pa
         _log_real_attempt(conn, symbol, "B", "skipped_entry_risk_over_loss_budget", kotak_trading_symbol=kotak_symbol,
                           price_est=ltp, detail=_fit_why, strategy=strategy)
         return
+    _dpmin = _dp_min_notional_block(qty, _px_b) if _fit_why else None  # B-2263: the loss-room cut can take a delivery buy under the minimum
+    if _dpmin:
+        _log_real_attempt(conn, symbol, "B", "skipped_dp_min_notional", kotak_trading_symbol=kotak_symbol, price_est=ltp, strategy=strategy,
+                          detail=f"B-2263 after the daily-loss cut to {qty}: {_dpmin}; {_fit_why}")
+        return
     _entry_reason = ((f"news entry: confirmed + confident good news ({strategy}); viability gate skipped by user override "
                       f"2026-11-10, sized by the 1%-risk rule (B-2066)" if _news_tag else
                       f"swing entry signal from strategy {strategy} passed the PFnet gate")
