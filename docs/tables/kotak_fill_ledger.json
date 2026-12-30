@@ -3046,7 +3046,7 @@
    "buy_amt": 5138.4,
    "sell_qty": 0.0,
    "sell_amt": 0.0,
-   "updated_at": 1798603302.598366
+   "updated_at": 1798603605.299998
   },
   {
    "day": "2026-12-30",
@@ -3058,8 +3058,20 @@
    "buy_amt": 0.0,
    "sell_qty": 1.0,
    "sell_amt": 5409.0,
-   "updated_at": 1798603302.598366
+   "updated_at": 1798603605.299998
+  },
+  {
+   "day": "2026-12-30",
+   "trdsym": "LAURUSLABS-EQ",
+   "prod": "MIS",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 8.0,
+   "buy_amt": 22160.0,
+   "sell_qty": 0.0,
+   "sell_amt": 0.0,
+   "updated_at": 1798603605.299998
   }
  ],
- "synced_at_utc": "2026-12-30T04:03:40Z"
+ "synced_at_utc": "2026-12-30T04:07:01Z"
 }
