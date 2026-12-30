@@ -73,7 +73,7 @@ def test_every_wired_rule_has_a_stop():
     day = set(json.load(open(P.TAGS_FILE))["adapters"]["index_fno"])
     assert not [t for t in P.VARIANTS if t not in day and not re.search(r"(_|__)(atr|pct)\d", t) and not re.match(own_stop + "|^spread__", t)]
     assert day and not [t for t in day if not F.has_stop(t)]
-    f = SimpleNamespace(sym="A.NS", n=3, first=1, o=np.ones(4), c=np.ones(4), df=pd.DataFrame(index=pd.bdate_range("2026-12-18", periods=4)))
+    f = SimpleNamespace(sym="A.NS", tf="1d", n=3, first=1, o=np.ones(4), c=np.ones(4), df=pd.DataFrame(index=pd.bdate_range("2026-12-18", periods=4)))
     ctx = B.Ctx.__new__(B.Ctx)
     ctx.trades = B.collections.defaultdict(list)
     for bad in (None, float("nan")):
@@ -214,3 +214,85 @@ def test_same_candles_same_file():
     head, lines = B.rows_of(ctx, tr, ["t1", "t0"])
     assert B.rows_of(ctx, {"t1": tr["t1"][::-1]}, ["t0", "t1"]) == (head, lines)
     assert head["goes_in"] == ["A.NS"] and head["tags"] == 2 and lines[1]["old"] == [1, 1, 2.2, 0.0] and len(lines[1]["t"]) == 2 and lines[0]["t"] == []
+
+
+# ---- 4h / 1h / 15m / 5m rules
+def fast_ctx(monkeypatch, start="2026-07-01", n=6, tf="1h"):
+    import book789_main_replay_job as J
+    fr = J.synthetic_frames("5m" if tf == "5m" else "1h", n)
+    last = min(d.index[-1] for d in fr.values()).normalize()
+    fr = {s: d[d.index < last + pd.Timedelta(days=1)] for s, d in fr.items()}
+    c = B.Ctx(main, f"{last:%Y-%m-%d}", start, dict(fr), None, None, list(fr))
+    c._fast["5m" if tf == "5m" else "1h"] = {**fr, "^NSEI": next(iter(fr.values()))}
+    c.seen, c.splits = set(), {}
+    return c, fr
+
+
+def test_fast_candles_trade_as_in_the_harness(monkeypatch):
+    import book789
+    import book789_main_replay_job as J
+    c, fr = fast_ctx(monkeypatch, n=8)
+    tags = {book789.tag("afml_cusum", "mom", d, "1h", "h", 2.0, k, ex) for d in ("long", "short") for k in (1.5, 4.0) for ex in ("tgt2r", "trail")}
+    B.ADAPTERS["books_7_12"](c, tags)
+    assert set(c.trades) == tags
+    t = min(tags)
+    k, ex, _h = B._book_params(t)
+    side, done = (-1 if "__short__" in t else 1), 0
+    for s, f in c.frames("1h", None, 160).items():
+        pre = main.book789_precompute(f.real, "1h", "afml_cusum", "mom", 2.0)
+        pre = {**pre, "sig": np.where(np.arange(f.n) >= f.first, pre["sig"], 0)}
+        want = [(e, x, round(g * 100, 3)) for e, x, g, why in J.walk(main, {q: f.real[q].to_numpy(float) for q in B.COLS[:4]}, pre, k, side, book789.HOLD["1h"], ex) if x < f.n - 2]
+        got = [r for r in c.trades[t] if r["s"] == s]
+        stamp = lambda i: pd.Timestamp(f.real.index[i])  # noqa: E731
+        for (e, x, g), r in zip(want, got):
+            assert r["e"] == f"{stamp(e):%Y-%m-%d}" + ("" if (stamp(e).hour, stamp(e).minute) == (9, 15) else f" {stamp(e):%H:%M}")
+            assert (r["x"], r["g"]) == (f"{stamp(x):%Y-%m-%d %H:%M}", g) and r["st"] > 0
+            done += 1
+    assert done > 20
+
+
+def test_every_candle_of_a_day_is_asked_on_its_own():
+    calls = []
+    m = SimpleNamespace(entry=lambda df: calls.append(df["Date"].iloc[-1]) or len(calls))
+    g = B.Gate(m, ("entry",), "2026-12-22")
+    for t in ("2026-12-21 15:15", "2026-12-22 09:15", "2026-12-22 10:15", "2026-12-22 10:15"):
+        g.entry(pd.DataFrame({"Date": [t]}))
+    assert calls == ["2026-12-22 09:15", "2026-12-22 10:15"]
+
+
+def test_missing_hour_candles_fail_by_name_and_daily_rules_go_on(monkeypatch):
+    c, _ = fast_ctx(monkeypatch)
+    c._fast.clear()
+    old = pd.DataFrame({"sym": ["SYN0.NS"], "ts": [pd.Timestamp("2026-07-02 09:15", tz="Asia/Kolkata")], "o": 1.0, "h": 1.0, "l": 1.0, "c": 1.0, "v": 1.0})
+    monkeypatch.setattr("market_history.load", lambda *a: old)
+    with pytest.raises(ValueError, match="only 0 of 6 stocks have 1h candles"):
+        c.fast("4h")
+
+
+def test_candle_cuts_of_the_two_4h_kinds(monkeypatch):
+    c, _ = fast_ctx(monkeypatch)
+    assert {(t.hour, t.minute) for t in c.fast("4h")["SYN0.NS"].index} == set(B.FAST["4h"])
+    assert {(t.hour, t.minute) for t in c.fast("4h4")["SYN0.NS"].index} == set(B.FAST["4h4"])
+    f = c.frames("4h4", None, 160)["SYN0.NS"]
+    assert f.df.index[f.n].normalize() > f.df.index[f.n - 1].normalize() and f.df.index.is_monotonic_increasing
+
+
+def test_kalman_noise_setting_is_read_from_the_tag(monkeypatch):
+    import chan_kalman_main_replay_job as K
+    asked = []
+    monkeypatch.setattr(main, "chan_kalman_band_v1_precompute", lambda df, tf, z, ve: asked.append((tf, z, ve)) or {"sig": np.zeros(len(df), int), "atr": np.ones(len(df))})
+    c, _ = fast_ctx(monkeypatch, n=1)
+    for ve in (1e-3, 1e-4):
+        t = K.make_tag("band_srcmain", "long", "1h", 2.5, ve, 2.0)
+        B.ADAPTERS["kalman_v1"](c, {t})
+        assert asked[-1] == ("1h", 2.0, pytest.approx(ve))
+
+
+def test_triangle_slope_equals_polyfit():
+    import elder_patterns_research as E
+    df = _walk(400, 3)
+    x = np.arange(20.0)
+    old = lambda s: s.rolling(20).apply(lambda y: np.polyfit(x, y, 1)[0] * 20 / y.mean(), raw=True)  # noqa: E731
+    sh, sl = old(df["High"]), old(df["Low"])
+    want = (sl.abs() < 0.02) & (sh < -0.02) & (df["Close"] > df["High"].shift(1).rolling(20).max())
+    assert (E.d_triangle(df, "desc")[0].to_numpy() == want.to_numpy()).all()

@@ -1,0 +1,70 @@
+{
+ "stock": {
+  "market": {
+   "n": 25410,
+   "pfnet": 1.3034,
+   "avg_net_pct": 0.5373
+  },
+  "keep": {
+   "n": 25410,
+   "pfnet": 1.4083,
+   "avg_net_pct": 0.8209
+  },
+  "trades_where_the_rule_acted": 5443,
+  "avg_bars": {
+   "market": 6.75,
+   "keep": 7.58
+  },
+  "market_minus_keep_pct_when_it_acted": -1.3238,
+  "by_day_pct": {
+   "2026-11-16": [
+    4637,
+    -1.46
+   ],
+   "2026-11-17": [
+    691,
+    -1.0
+   ],
+   "2026-11-18": [
+    115,
+    2.229
+   ]
+  }
+ },
+ "index": {
+  "market": {
+   "n": 5723,
+   "pfnet": 1.0476,
+   "avg_net_pct": 0.0881
+  },
+  "keep": {
+   "n": 5723,
+   "pfnet": 0.9392,
+   "avg_net_pct": -0.1371
+  },
+  "trades_where_the_rule_acted": 1639,
+  "avg_bars": {
+   "market": 3.08,
+   "keep": 4.19
+  },
+  "market_minus_keep_pct_when_it_acted": 0.7863,
+  "by_day_pct": {
+   "2026-11-16": [
+    913,
+    1.929
+   ],
+   "2026-11-17": [
+    588,
+    -1.42
+   ],
+   "2026-11-18": [
+    49,
+    2.482
+   ],
+   "2026-12-02": [
+    89,
+    2.701
+   ]
+  }
+ }
+}

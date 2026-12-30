@@ -6,6 +6,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
+| B-2244 opening-gap shorts skip a stock only after three failed daily-candle fetches in a row; B-2215 commodity count in /entry-funnel (display); B-2251 share-paper list publishes from 0.5; B-2197 option-candle export before 15:35 takes the previous weekday; research rows | this commit | 2026-12-30, user "Commit and queue it ... yes"; suite 6,522 passed | Yes: opening-gap shorts |
 | B-2265: two View 8 paper variants after broad falls and broad rises (stock futures) | 06bc22c2a | 2026-12-30, standing B-2022 paper grant; suite 6,507 passed | No, paper only |
 
 ## Deployed

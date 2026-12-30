@@ -13,6 +13,7 @@ import argparse
 import collections
 import datetime as dt
 import gzip
+import itertools
 import json
 import os
 import re
@@ -28,6 +29,10 @@ TAGS_FILE = os.path.join(ROOT, "docs", "share_paper_tags.json")
 START = "2026-12-24"            # first signal day that counts
 PAD = 140                       # flat candles after the last real one: some harnesses drop a trade whose full hold is not there
 COLS = ["Open", "High", "Low", "Close", "Volume"]
+FAST = {"4h": ((9, 15), (12, 15)), "4h4": ((9, 15), (13, 15)), "1h": tuple((h, 15) for h in range(9, 16)),   # candle starts of a session
+        "15m": tuple(divmod(m, 60) for m in range(555, 930, 15)), "5m": tuple(divmod(m, 60) for m in range(555, 930, 5))}
+FAST_WARM = {"4h": 320, "1h": 110, "15m": 40, "5m": 20}   # days of candles before START: the longest look-back is 312 candles
+FAST_PAD = {"5m": 400, "15m": 200}
 ADAPTERS = {}
 _RUN = None
 
@@ -48,10 +53,14 @@ class Frame:
     """One stock: real candles + PAD flat ones. n = real candles, first = first bar whose close may give a signal."""
 
     def __init__(self, sym, df, start, tf):
-        self.sym, self.n = sym, len(df)
-        self.first = int(df.index.searchsorted(pd.Timestamp(start)))
+        self.sym, self.n, self.tf = sym, len(df), tf
+        self.first = int(df.index.searchsorted(pd.Timestamp(start, tz=df.index.tz)))
         last = df.index[-1]
-        extra = pd.bdate_range(last + pd.Timedelta(days=1), periods=PAD) if tf == "1d" else pd.date_range(last + pd.Timedelta(days=7), periods=PAD, freq="7D")
+        if tf in FAST:
+            days = pd.bdate_range(last.normalize() + pd.Timedelta(days=1), periods=FAST_PAD.get(tf, PAD) // len(FAST[tf]) + 1)
+            extra = pd.DatetimeIndex([d + pd.Timedelta(hours=h, minutes=k) for d in days for h, k in FAST[tf]])
+        else:
+            extra = pd.bdate_range(last + pd.Timedelta(days=1), periods=PAD) if tf == "1d" else pd.date_range(last + pd.Timedelta(days=7), periods=PAD, freq="7D")
         c, v = float(df["Close"].iloc[-1]), float(df["Volume"].iloc[-20:].mean())
         self.real = df
         self.df = pd.concat([df, pd.DataFrame({"Open": c, "High": c, "Low": c, "Close": c, "Volume": v}, index=extra)])
@@ -71,7 +80,7 @@ class Ctx:
         self.nifty, self.vix = nifty, vix
         self.cost = m.ROUND_TRIP_COST_PCT / 100.0
         self.trades, self.errors = collections.defaultdict(list), collections.Counter()
-        self._fr, self._rs, self._weekly = {}, {}, {}
+        self._fr, self._rs, self._weekly, self._fast = {}, {}, {}, {}
 
     def weekly(self, sym):
         """Monday-labelled weeks as in the tests; the running week is left out until its last session is in."""
@@ -91,8 +100,30 @@ class Ctx:
             d += pd.Timedelta(days=1)
         return d
 
+    def fast(self, tf):
+        """{stock: candles} of the live list, today's session included; two kinds of 4h candle, as the tests have them:
+        "4h" is cut at 12:15 (books, store_replay), "4h4" at 13:15 (all others)."""
+        if tf not in self._fast:
+            import book789_main_replay_job as J
+            if tf == "4h":
+                self._fast[tf] = {s: J.to_4h(d) for s, d in self.fast("1h").items()}
+            elif tf == "4h4":
+                from resample_4h import resample_1h_to_4h
+                self._fast[tf] = {s: resample_1h_to_4h(d) for s, d in self.fast("1h").items()}
+            else:
+                import market_history as mh
+                since = pd.Timestamp(self.start) - pd.Timedelta(days=FAST_WARM["4h" if tf == "1h" else tf])
+                d = mh.load(tf, [*self.live, "^NSEI", "^INDIAVIX"], f"{since:%Y-%m-%d}", f"{self.day:%Y-%m-%d}")
+                d = d.rename(columns={"o": "Open", "h": "High", "l": "Low", "c": "Close", "v": "Volume"})
+                got = {s: g.set_index("ts").sort_index()[COLS].dropna() for s, g in d.groupby("sym")}
+                fresh = sum(len(g) > 0 and g.index[-1].tz_localize(None) >= self.day for g in got.values())
+                if fresh < 0.8 * len(self.live):   # its rules fail by name in the file, the others go on
+                    raise ValueError(f"only {fresh} of {len(self.live)} stocks have {tf} candles of {self.day:%Y-%m-%d}")
+                self._fast[tf] = got
+        return self._fast[tf]
+
     def raw(self, sym, tf):
-        return self.bars[sym] if tf == "1d" else self.weekly(sym)
+        return self.bars[sym] if tf == "1d" else self.fast(tf).get(sym) if tf in FAST else self.weekly(sym)
 
     def frames(self, tf="1d", clean=None, min_bars=160, syms=None):
         """{symbol: Frame} of the bot's list. clean = the harness's own bad-candle filter."""
@@ -103,9 +134,13 @@ class Ctx:
                 if s not in self.bars:
                     continue
                 df = self.raw(s, tf)
+                if tf == "1h" and df is not None:   # loaded for the 4h candles further back than 1h rules look
+                    df = df[df.index >= pd.Timestamp(self.start, tz=df.index.tz) - pd.Timedelta(days=FAST_WARM["1h"])]
+                if df is None or (tf in FAST and (not len(df) or df.index[-1].tz_localize(None) < self.day)):
+                    continue
                 df = clean(df) if clean else df
-                if len(df) >= min_bars and df.index[-1] >= self.day - pd.Timedelta(days=8 if tf == "1w" else 0):
-                    out[s] = Frame(s, df, self.start if tf == "1d" else pd.Timestamp(self.start) - pd.Timedelta(days=6), tf)
+                if len(df) >= min_bars and (tf in FAST or df.index[-1] >= self.day - pd.Timedelta(days=8 if tf == "1w" else 0)):
+                    out[s] = Frame(s, df, self.start if tf != "1w" else pd.Timestamp(self.start) - pd.Timedelta(days=6), tf)
             self._fr[key] = out
         fr = self._fr[key]
         return fr if syms is None else {s: fr[s] for s in syms if s in fr}
@@ -148,15 +183,24 @@ class Ctx:
         entry = float(f.o[e])
         if base:  # the harness fills at the signal's close; here it goes in at the next open
             gross = side * (base * (1 + side * gross) / entry - 1)
-        row = {"s": f.sym, "sd": f"{idx[e - 1]:%Y-%m-%d}", "e": f"{idx[e]:%Y-%m-%d}", "ep": round(entry, 2), "d": side}
+        fast = f.tf in FAST
+        # with the time on fast candles; an entry on the session's first candle keeps the bare date: it goes in at the open
+        when = lambda t, opens=False: f"{t:%Y-%m-%d}" if not fast or (opens and (t.hour, t.minute) == (9, 15)) else f"{t:%Y-%m-%d %H:%M}"  # noqa: E731
+        row = {"s": f.sym, "sd": when(idx[e - 1]), "e": when(idx[e], True), "ep": round(entry, 2), "d": side}
         row["st"] = round(float(stop), 2)
         if e < f.n and x < f.n:
-            row.update(x=f"{idx[x]:%Y-%m-%d}", g=round(float(gross) * 100, 3), r=str(reason)[:24])
+            row.update(x=when(idx[x]), g=round(float(gross) * 100, 3), r=str(reason)[:24])
         elif e < f.n:
             row["g"] = round((float(f.c[f.n - 1]) / entry - 1) * 100 * side, 3)
         else:
             row["new"] = 1  # goes in at the next open
         self.trades[tag].append(row)
+
+
+def by_tf(want, cut="4h4"):
+    """(candle size in the tag, candle size of ctx.frames, tags)."""
+    for tf in sorted({t.split("__")[3] for t in want}):
+        yield tf, cut if tf == "4h" else tf, {t for t in want if t.split("__")[3] == tf}
 
 
 def index_by(want):
@@ -402,15 +446,32 @@ def a_pattern_lab(ctx, want):
     os.environ.setdefault("UNI", "n200")
     import pattern_lab as P
     P.UNI = "n200"
+    for tf, bars, some in by_tf(want):
+        _pattern_lab_tf(ctx, P, C, some, tf, bars)
+
+
+def _pattern_signals(P, f):
+    """Fast candles need the calendar, band and base rules only."""
+    if f.tf not in FAST:
+        return P.all_signals(f.df)
+    x, out = (f.o, f.h, f.l, f.c, f.v), {}
+    for fn in (P.r_calendar, P.r_lunar):
+        out.update(fn(*x, idx=f.df.index))
+    for fn in (P.r_ma_systems, P.r_bands, P.r_bases) if f.tf == "1h" else ():
+        out.update(fn(*x))
+    return out
+
+
+def _pattern_lab_tf(ctx, P, C, want, tf, bars):
     specs = []
     for t in want:
         fam, var, d, _tf, par = t.split("__")[:5]
         k = re.search(r"atr(\d+(?:d\d+)?)_h(\d+)", par)
         if k:
             specs.append((t, fam, var, d, float(k[1].replace("d", ".")), int(k[2])))
-    for f in ctx.frames("1d", P.clean_bars, 200).values():
+    for f in ctx.frames(bars, P.clean_bars, 200).values():
         atr = P.atr_arr(f.h, f.l, f.c)
-        sigs = {a.replace("__", "_"): v for a, v in P.all_signals(f.df).items()}
+        sigs = {a.replace("__", "_"): v for a, v in _pattern_signals(P, f).items()}
         near = {}
         for t, fam, var, d, k, hold in specs:
             i, side = (0, 1) if d == "long" else (1, -1)
@@ -418,18 +479,26 @@ def a_pattern_lab(ctx, want):
                 a, b = _pair(var, sigs)
                 if a is None:
                     continue
+                ctx.seen.add(t)
                 if (b, i) not in near:
                     near[b, i] = C.near(np.asarray(sigs[b][i], bool))
                 sg = np.asarray(sigs[a][i], bool) & near[b, i]
             else:
-                rule = fam if var == "base" else f"{fam}_{var}"
+                rule = fam if var == "base" else f"{fam}_{var.replace('fade_full', 'fade')}" if fam == "starc" else f"{fam}_{var}"
                 if rule not in sigs:
                     continue
+                ctx.seen.add(t)
                 sg = np.asarray(sigs[rule][i], bool)
             sg = f.mask(sg)
             if not sg.any():
                 continue
-            r, hd = P.simulate(sg, f.o, f.h, f.l, f.c, atr, hold, k, 0.0, side)
+            if "_fl1515__" in t:
+                import intraday_flatten_rerun as F
+                _cut, late, end = F.flatten_masks(f.df.index, tf)
+                r, _g, hd, _w = F.simulate_flat(sg, f.o, f.h, f.l, f.c, atr, hold, k, 0.0, side, late, end)
+                sg = sg & ~late
+            else:
+                r, hd = P.simulate(sg, f.o, f.h, f.l, f.c, atr, hold, k, 0.0, side)
             for e, g, n in zip(_entries(sg, f.o, atr, hd, lambda x: x), r, hd):
                 ctx.rec(t, f, e, e + n - 1, g, "stop" if n < hold else "timeout", f.o[e] - side * k * atr[e - 1])
 
@@ -444,20 +513,29 @@ def _pair(var, sigs):
 
 # ------------------------------------------------------------------ Elder harnesses that share simulate()
 def _er_family(ctx, want, mod, families, simulate, specs=None, tagfam=None):
-    er, by = __import__("elder_indicators_research"), index_by(want)
+    for tf, bars, some in by_tf(want):
+        _er_family_tf(ctx, some, mod, families, simulate, specs, tagfam, tf, bars)
+
+
+def _er_family_tf(ctx, want, mod, families, simulate, specs, tagfam, tf, bars):
+    # _rr1 = "run again" in the tag, __nonovl = one trade at a time: the rule is the one without it
+    er, by = __import__("elder_indicators_research"), {squash(re.sub(r"_rr1(?=_)|__nonovl", "", t)): t for t in want}
+    if len(by) != len(want):
+        raise KeyError(f"{len(want) - len(by)} rules are listed twice")
     todo = []
     for fam in families:
         for spec in (specs or mod.variant_specs)(fam):
             var, params, fn, opt = (*spec, None)[:4]
             for d in ("long", "short"):
                 for am in er.ATR_MULTS:
-                    t = by.get(squash(er.make_tag((tagfam or {}).get(fam, fam), var, d, "1d", {**params, "atr": am})))
+                    t = by.get(squash(er.make_tag((tagfam or {}).get(fam, fam), var, d, tf, {**params, "atr": am})))
                     if t:
+                        ctx.seen.add(t)
                         todo.append((fn, d, am, opt, t))
     groups = collections.defaultdict(list)
     for fn, d, am, opt, t in todo:
         groups[id(fn)].append((fn, d, am, opt, t))
-    for f in ctx.frames("1d", None, 160).values():
+    for f in ctx.frames(bars, None, 160).values() if todo else ():
         for some in groups.values():
             try:
                 sig = some[0][0](f.df)
@@ -614,8 +692,8 @@ def a_store_replay(ctx, want):
         if idx and tf != "1d":
             raise KeyError("index rules are kept for daily candles only")
         for f in (_index_frames(ctx, R.INDICES) if idx else ctx.frames(tf, None, 120 if tf == "1w" else 160)).values():
-            ref = {"events": (), "breadth": _breadth(ctx) if tf == "1d" else None, "bench": R.aligned(ctx.nifty, f.df.index, tf), "bench_s": ctx.nifty,
-                   "vix": R.aligned(ctx.vix, f.df.index, tf) if tf == "1d" else R.aligned(ctx.vix, f.df.index, tf)}
+            nif, vix = (ctx.fast(tf)[s]["Close"] for s in ("^NSEI", "^INDIAVIX")) if tf in FAST else (ctx.nifty, ctx.vix)
+            ref = {"events": (), "breadth": _breadth(ctx) if tf == "1d" else None, "bench": R.aligned(nif, f.df.index, tf), "bench_s": nif, "vix": R.aligned(vix, f.df.index, tf)}
             for fn, cells in rules.items():
                 pre = fn(f.df, ref)
                 ok = f.mask(pre["sig"] != 0)
@@ -627,23 +705,45 @@ def a_store_replay(ctx, want):
 
 @adapter("gap_rules")
 def a_gap_rules(ctx, want):
-    """B-1536: breakaway / continuation gaps, run as scripts/b1599_port_replay.py --families gaps runs them."""
+    """B-1536 gaps on daily candles, and every rule of scripts/b1599_port_replay.py on 4h and 1h."""
     import b1599_port_replay as R
     seen = set()
-    for fam, var, p, hold, fn in R.rules("1d"):
-        if fam != "gaps":
-            continue
+    for tf, fam, var, p, hold, fn in [(tf, *x) for tf in sorted({t.split("__")[3] for t in want}) for x in R.rules(tf)]:
         cells = [(t, t.split("__")[2], *_book_params(t)[:2]) for t in want]
-        cells = [(t, d, k, ex) for t, d, k, ex in cells if R.tag(fam, var, d, "1d", p, hold, k, ex) == t]
+        cells = [(t, d, k, ex) for t, d, k, ex in cells if R.tag(fam, var, d, tf, p, hold, k, ex) == t]
         seen |= {c[0] for c in cells}
-        for f in ctx.frames("1d", None, 160).values() if cells else ():
-            pre = R.precompute(f.df, fn)
+        for f in ctx.frames(tf, None, 160).values() if cells else ():
+            pre = R.precompute(f.df, fn, tf)
             ok = f.mask(pre["sig"] != 0)
             if ok.any():
                 for t, d, k, ex in cells:
                     _book_walk(ctx, f, {**pre, "sig": np.where(ok, pre["sig"], 0)}, t, d, k, ex, hold)
     if seen != set(want):
         raise KeyError(f"{len(set(want) - seen)} gap rules not known to the harness")
+
+
+@adapter("combo_stop")
+def a_combo_stop(ctx, want):
+    """The pair rules of scripts/combo_stop_replay.py: tested without a stop first, here only with one."""
+    import b1599_port_replay as R
+    import combo_stop_replay as V
+    cells, fns = collections.defaultdict(list), {}
+    for _fam, var, _p, hold, fn in V.rules("1d"):
+        fns[var, hold] = fn
+    for t in want:
+        k, ex, hold = _book_params(t)
+        cells[t.split("__")[1].removesuffix("_mr"), hold].append((t, t.split("__")[2], k, ex))
+    if set(cells) - set(fns):
+        raise KeyError(f"rules not known to the harness: {sorted(set(cells) - set(fns))[:3]}")
+    for f in ctx.frames("1d", None, 160).values():
+        for key, some in cells.items():
+            pre = R.precompute(f.df, fns[key])
+            ok = f.mask(pre["sig"] != 0)
+            if ok.any():
+                pre = {**pre, "sig": np.where(ok, pre["sig"], 0)}
+                for t, d, k, ex in some:
+                    _book_walk(ctx, f, pre, t, d, k, ex, key[1])
+        V._SIG.clear()
 
 
 def _breadth(ctx):
@@ -692,6 +792,37 @@ def a_book_ideas(ctx, want):
                         for t, d2, k, ex, hold in cells[key]:
                             if d2 == d:
                                 _book_walk(ctx, f, pre, t, d, k, ex, hold)
+
+
+@adapter("books_7_12")
+def a_books_7_12(ctx, want):
+    """Books 7 to 12 on 4h, 1h, 15m and 5m candles, as scripts/book789_main_replay_job.py runs them."""
+    import book1012
+    import book789
+    import book789_main_replay_job as J
+    seen = set()
+    for tf in {t.split("__")[3] for t in want}:
+        bench = ctx.fast(tf)["^NSEI"]["Close"]
+        for B, pre_fn in ((book789, ctx.m.book789_precompute), (book1012, ctx.m.book1012_precompute)):
+            cells = collections.defaultdict(list)
+            for fam, (variants, pname, pvals) in B.FAMILIES.items():
+                for var, pv, k, ex, d in itertools.product(variants, pvals, B.ATR_KS_EXT, B.EXITS_EXT, ("long", "short")):
+                    t = B.tag(fam, var, d, tf, pname, pv, k, ex)
+                    if t in want:
+                        cells[fam, var, pv].append((t, d, k, ex))
+                        seen.add(t)
+            for f in ctx.frames(tf, None, J.MIN_BARS).values() if cells else ():
+                if not J.keep_frame(f.real):
+                    continue
+                for (fam, var, pv), some in cells.items():
+                    pre = pre_fn(f.df, tf, fam, var, pv, bench=bench if fam in getattr(B, "BENCH_FAMILIES", ("ltcm_relval",)) else None)
+                    ok = f.mask(np.asarray(pre["sig"]) != 0)
+                    if ok.any():
+                        pre = {**pre, "sig": np.where(ok, pre["sig"], 0)}
+                        for t, d, k, ex in some:
+                            _book_walk(ctx, f, pre, t, d, k, ex, B.HOLD[tf])
+    if seen != want:
+        raise KeyError(f"{len(want - seen)} rules not known to the harness, like {min(want - seen)}")
 
 
 # ------------------------------------------------------------------ Minervini entry with the exit / filter variants
@@ -768,27 +899,30 @@ def _vcp_signals(ctx, V, f, d):
 # ------------------------------------------------------------------ sector rotation
 @adapter("sector_rotation")
 def a_sector_rotation(ctx, want):
+    for tf, bars, some in by_tf(want):
+        _sector_rotation_tf(ctx, some, tf, bars)
+
+
+def _sector_rotation_tf(ctx, want, tf, bars):
     import bar_hygiene as bh
     import sector_rotation_main_replay as Z
     m = ctx.m
     smap = m._sector_of_symbol()
     cells = collections.defaultdict(list)
     for t in want:
-        g = re.match(r"sector_rotation__(momentum|fade)(_n200)?_main1p__(long|short)__1d__atr([\dd]+)(_ec1)?_fl(gap|stop|close)_h(\d+)_l(\d+)_n(\d+)", t)
+        g = re.match(r"sector_rotation__(momentum|fade)(_n200)?_main1p__(long|short)__(?:1d|4h)__atr([\dd]+)(_ec1)?_fl(gap|stop|close)_h(\d+)_l(\d+)_n(\d+)", t)
         if g:
             cells[bool(g[2])].append((t, g[1], g[3], Z.parse_atr(g[4]), bool(g[5]), {v: k for k, v in Z.FILL_TOK.items()}[g[6]], int(g[7]), int(g[8]), int(g[9])))
     for n200, some in cells.items():
         names = [s for s in ctx.bars if smap.get(s) and (not n200 or s in set(m.SWING_WATCHLIST))]
         fr = {}
         for s in names:
-            d = bh.clean_bars(ctx.bars[s].iloc[-400:])
-            if len(d) >= 100 and d.index[-1] == ctx.day:
-                f = Frame(s, d, ctx.start, "1d")
-                x = f.df.reset_index(names="Date")
-                x["Date"] = x["Date"].dt.strftime("%Y-%m-%d")
-                fr[s] = (f, x)
+            d = bh.clean_bars(ctx.bars[s].iloc[-400:]) if tf == "1d" else ctx.fast(bars).get(s)
+            if d is not None and len(d) >= 100 and d.index[-1].strftime("%Y-%m-%d") == f"{ctx.day:%Y-%m-%d}":
+                f = Frame(s, d, ctx.start, bars)
+                fr[s] = (f, _dated(f, len(f.df)))
         syms, dates, P = Z.build_panel(m, {s: x for s, (_f, x) in fr.items()})
-        n = dates.index(f"{ctx.day:%Y-%m-%d}") + 1
+        n = max(i for i, x in enumerate(dates) if x[:10] == f"{ctx.day:%Y-%m-%d}") + 1
         first = next((i for i, x in enumerate(dates) if x >= ctx.start), n)
         col = {s: j for j, s in enumerate(syms)}
         sigs = {}
@@ -809,7 +943,7 @@ def a_sector_rotation(ctx, want):
                 if not r:
                     continue
                 busy[j] = i + r[0]["held"]
-                e = f.df.index.get_indexer([pd.Timestamp(dates[i + 1])])[0]
+                e = f.df.index.get_indexer([pd.Timestamp(dates[i + 1], tz=f.df.index.tz)])[0]
                 if f.sym in ctx.live and e > 0:
                     ctx.rec(t, f, e, e + r[0]["held"] - 1, r[0]["gross"], r[0]["reason"], m.sector_rotation_cell_stop(f.o[e], P["ATR"][i, j], atr, d))
 
@@ -819,24 +953,36 @@ def a_sector_rotation(ctx, want):
 def a_chan(ctx, want):
     import chan_ext_research as X
     import chan_research as C
-    by = index_by({re.sub(r"__nonovl__v2$", "__v1", t): t for t in want})
-    names = {re.sub(r"__nonovl__v2$", "__v1", t): t for t in want}
-    for f in ctx.frames("1d", None, 160).values():
+    for tf, bars, some in by_tf(want):
+        _chan_tf(ctx, X, C, {re.sub(r"__nonovl__v2$", "__v1", t): t for t in some}, tf, bars)
+
+
+def _chan_tf(ctx, X, C, names, tf, bars):
+    fams = {t.split("__")[0] for t in names}
+    flat = {t for t in names if t.endswith("_fl1515__v2")}   # out at 15:15, no signal that could not be out by then
+    if flat:
+        import intraday_flatten_rerun as F
+    for f in ctx.frames(bars, None, 160).values():
         if (f.o <= 0).any() or (np.abs(f.c[1:] / f.c[:-1] - 1) > 0.4).any():  # as the harness: no stock with a bad jump
             continue
         atr = C.atr_arr(f.h, f.l, f.c)
-        base = list(C.ts_cells(f.o, f.h, f.l, f.c, atr, "1d"))
+        base = list(C.ts_cells(f.o, f.h, f.l, f.c, atr, tf))
         runs = [(b, None, None) for b in base]
-        for g, mask in X.vix_masks(f.df.index, ctx.vix).items():
+        for g, mask in X.vix_masks(f.df.index, ctx.vix).items() if tf == "1d" else ():
             if g != "none":
                 runs += [(b, g, mask) for b in base]
-        runs += [(b, None, None) for gen in (X.vwma_cells(f.c, f.v, "1d"), X.mr_gate_cells(f.c, "1d")) for b in gen]
+        if flat:
+            cut, late, _ = F.flatten_masks(f.df.index, tf)
+            for fam, var, par, sig, hold, xl, xs in X.kalman_cells(f.c, tf):
+                runs.append(((fam, var, par, np.where(late, 0, sig), hold, xl | cut, xs | cut), "fl", None))
+        runs += [(b, None, None) for gen in (X.vwma_cells(f.c, f.v, tf), X.mr_gate_cells(f.c, tf), X.kalman_cells(f.c, tf) if "chan_kalman" in fams else ()) for b in gen]
         for (fam, var, params, sig, hold, xl, xs), g, mask in runs:
             for d, side in (("long", 1), ("short", -1)):
                 for k in C.KS:
-                    t = names.get(C.tag(fam, var, d, "1d", {**params, "atr": C.kfmt(k), **({"vix": g} if g else {})}))
+                    t = names.get(C.tag(fam, var, d, tf, {**params, "atr": C.kfmt(k), **({"vix": g} if g not in (None, "fl") else {})}).replace("__v1", "_fl1515__v2" if g == "fl" else "__v1"))
                     if t is None:
                         continue
+                    ctx.seen.add(t)
                     s = np.where(f.mask(sig != 0) & (np.ones(len(f.c), bool) if mask is None else mask), sig, 0)
                     if (s == side).any():
                         for sd, e, x, gr, why in C.simulate(f.o, f.h, f.l, f.c, atr, s, k, hold, xl, xs):
@@ -864,7 +1010,7 @@ class Gate:
             return fn
 
         def call(df, *a, **k):
-            day = str(df["Date"].iloc[-1])[:10]
+            day = str(df["Date"].iloc[-1])   # with the time on fast candles
             if day < self._start:
                 return None
             key = (name, day, len(df) if name in EXIT_FNS else 0, a, tuple(sorted(k.items())))
@@ -975,7 +1121,7 @@ def _tag_stop(ctx, f, tag, e):
 
 def _dated(f, n):
     d = f.df.iloc[:n].reset_index(names="Date")
-    d["Date"] = d["Date"].dt.strftime("%Y-%m-%d")
+    d["Date"] = d["Date"].dt.strftime("%Y-%m-%d %H:%M" if f.tf in FAST else "%Y-%m-%d")
     return d
 
 
@@ -1013,16 +1159,16 @@ def a_exit_family(ctx, want):
 @adapter("island")
 def a_island(ctx, want):
     import island_validation as V
-    er, by = V.er, index_by({re.sub("__nonovl", "", t) for t in want})
-    names = {squash(re.sub("__nonovl", "", t)): t for t in want}
-    for f in ctx.frames("1d", None, 160).values():
+    er, names = V.er, {squash(re.sub("__nonovl", "", t)): t for t in want}
+    for tf, f in [(tf, f) for tf, bars, _ in by_tf(want) for f in ctx.frames(bars, None, 160).values()]:
         for flt in ("none", "px20", "turn1cr", "gap05", "liq_gap"):
             sig = None
             for d, side in (("long", 1), ("short", -1)):
                 for am in er.ATR_MULTS:
-                    t = names.get(squash(er.make_tag("reversal", f"island_{flt}", d, "1d", {"atr": am, "within": V.WITHIN})))
+                    t = names.get(squash(er.make_tag("reversal", f"island_{flt}", d, tf, {"atr": am, "within": V.WITHIN})))
                     if t is None:
                         continue
+                    ctx.seen.add(t)
                     sig = sig or V.build_signal(f.df, flt)
                     sg = f.mask(sig[d])
                     if sg.any():
@@ -1036,17 +1182,21 @@ def a_island_tfs(ctx, want):
     m = Gate(ctx.m, ("island_top_signal_on_last_bar", "island_bottom_signal_on_last_bar", "island_short_entry_signal", "island_swing_entry_signal"), ctx.start)
     todo = collections.defaultdict(list)
     for t in want:
-        g = re.match(r"reversal__island_(\w+?)_tfs__(long|short)__1d__atr([\dd]+)_", t)
-        todo[g[1], g[2]].append((t, float(g[3].replace("d", "."))))
-    for f in ctx.frames("1d", None, 160).values():
+        g = re.match(r"reversal__island_(\w+?)_tfs__(long|short)__(1d|4h)__atr([\dd]+)_", t)
+        todo[g[3], g[1], g[2]].append((t, float(g[4].replace("d", "."))))
+    for tf, f in [(tf, f) for tf, bars, _ in by_tf(want) for f in ctx.frames(bars, None, 160).values()]:
         cut = max(0, f.first - 60)
         df = _dated(f, f.n + 1).iloc[cut:].reset_index(drop=True)
         m.reset()
-        for (flt, d), cells in todo.items():
+        for (tf2, flt, d), cells in todo.items():
+            if tf2 != tf:
+                continue
             sigs = sorted(V.collect_signals(m, df, flt, d).items())
             for t, k_atr in cells:
                 free = 0
                 for k, s in sigs:
+                    if "_b0_" in t and f.df.index[k + cut].hour != 9:  # B-1603: only signals of the first half of the session
+                        continue
                     ep = s["entry_price"]
                     stop = ctx.m.brk20_stop_price(ep, s["atr_at_entry"], k_atr, d)
                     if k < free or stop <= 0 or not ((stop < ep) if d == "long" else (stop > ep > 0)):
@@ -1055,18 +1205,48 @@ def a_island_tfs(ctx, want):
                     ctx.rec(t, f, k + cut + 1, k + cut + tr["held"], tr["gross"], tr["reason"], stop, base=ep)
 
 
+def _band_mode(bc, tag):
+    p = tag.split("__")[4] + "_"
+    return "off" if "rsbandfloor" not in p else next((f"live_{a}" for a, v in bc.TRAIL_PARAM.items() if f"_{v}_" in p), "live")
+
+
+@adapter("tri_desc")
+def a_tri_desc(ctx, want):
+    """scripts/tri_desc_main_replay.py with FILL=close: every signal is a trade of its own."""
+    import tri_desc_main_replay as V
+    m, first_bar = Gate(ctx.m, ("tri_desc_signal_on_last_bar", "tri_desc_entry_signal"), ctx.start), V.MIN_BARS
+    for some, f in [(some, f) for _, bars, some in by_tf(want) for f in ctx.frames(bars, None, 160).values()]:
+        cut = max(0, f.first - ctx.m.TRIDESC_CALC_WINDOW)
+        df, sigs = _dated(f, f.n + 40).iloc[cut:].reset_index(drop=True), {}
+        dates = df["Date"].to_numpy()
+        m.reset()
+        for t in some:
+            suf = next((x for x in V.TRAIL_RULES if f"_{x}__" in t), None)
+            src = t.replace(f"_{suf}__", "__") if suf else t
+            if src not in sigs:
+                V.MIN_BARS = max(first_bar, f.first - cut + 1)
+                sigs[src] = {k: s for k, s in V.collect_signals(m, df.iloc[:f.n - cut + 1], src).items() if f.first <= k + cut < f.n}
+            for k, s in sigs[src].items():
+                x = V.run_trade(m, df, k, s, dates, ctx.cost, V.TRAIL_RULES.get(suf))
+                ctx.rec(t, f, k + cut + 1, k + cut + x["held"], x["gross"], x["reason"], s["stop_loss"], base=s["entry_price"])
+
+
 @adapter("brk20")
 def a_brk20(ctx, want):
     import brk20_replay as V
+    from nse_fo_chain import STOCK_FO_UNDERLYINGS as FO
     m = Gate(ctx.m, ("brk20_min_rr_entry_signal",), ctx.start)
-    for f in ctx.frames("1d", None, 160).values():
+    import swing_bandcap as bc
+    for some, f in [(some, f) for _, bars, some in by_tf(want) for f in ctx.frames(bars, None, 160).values()]:
         cut = max(0, f.first - 260)
         df = _dated(f, f.n + 1).iloc[cut:].reset_index(drop=True)
         m.reset()
-        for t in want:
-            g = re.search(r"__(long|short)__1d__atr([\dd]+)(?:_be([\dd]+))?_rr([\dd]+)", t)
+        for t in some:
+            if "_nonfno__" in t and f.sym[:-3] in FO:  # B-1454: tested on stocks without a future
+                continue
+            g = re.search(r"__(long|short)__1[dh]__atr([\dd]+)(?:_be([\dd]+))?_rr([\dd]+)", t)
             v = [float(x.replace("d", ".")) if x else None for x in g.group(2, 4, 3)]
-            for r in V.replay_symbol(m, df, g[1], v[0], v[1], v[2], ctx.cost):
+            for r in V.replay_symbol(m, df, g[1], v[0], v[1], v[2], ctx.cost, _band_mode(bc, t)):
                 ctx.rec(t, f, r["exit_i"] + cut - r["held"] + 1, r["exit_i"] + cut, r["gross"], r["reason"], r["stop0"])
 
 
@@ -1152,10 +1332,9 @@ def a_gap_and_go_exits(ctx, want):
         df = _dated(f, f.n + 1).iloc[cut:].reset_index(drop=True)
         sigs = {i: s for i, s in V.entry_signals(m, df).items() if i + cut >= f.first}
         for t in want if sigs else ():
-            if t not in live:
-                ctx.errors[f"no cell: {t}"] += 1
-                continue
-            for r in V.replay_exitfamily(m, df, live[t], ctx.cost, "live", sigs):
+            if t not in live and t not in m.GAP_AND_GO_EXITFAMILY_CELLS:
+                raise KeyError(f"no cell: {t}")
+            for r in V.replay_exitfamily(m, df, live.get(t, t), ctx.cost, "live" if t in live else "off", sigs):
                 x = r["exit_i"] + cut
                 ctx.rec(t, f, x - r["held"] + 1, max(x, x - r["held"] + 1), r["gross"], r["reason"], r["stop0"], base=f.c[x - r["held"]])
 
@@ -1211,19 +1390,18 @@ def a_kalman_v1(ctx, want):
     import chan_kalman_main_replay_job as K
     import swing_bandcap as bc
     m = ctx.m
-    for f in ctx.frames("1d", None, 160).values():
+    for tf, some, f in [(tf, some, f) for tf, bars, some in by_tf(want) for f in ctx.frames(bars, None, 160).values()]:
         pres = {}
-        for t in want:
+        for t in some:
             p = t.split("__")
-            g = re.search(r"atr([\dd]+)_hold(\d+).*?_ve10d0e(\d+)_z([\dd]+)", p[4])
-            k, z, ve = float(g[1].replace("d", ".")), float(g[4].replace("d", ".")), 10.0 ** -int(g[3])
-            md = "off" if "rsbandfloor" not in p[4] else next((f"live_{a}" for a, v in bc.TRAIL_PARAM.items() if f"_{v}_" in p[4]), "live")
+            g = re.search(r"atr([\dd]+)_hold(\d+).*?_ve([\dd]+)e4_z([\dd]+)", p[4])
+            k, z, ve = float(g[1].replace("d", ".")), float(g[4].replace("d", ".")), float(g[3].replace("d", ".")) / 1e4
             if (z, ve) not in pres:
-                pre = m.chan_kalman_band_v1_precompute(f.df, "1d", z, ve)
+                pre = m.chan_kalman_band_v1_precompute(f.df, tf, z, ve)
                 pres[z, ve] = {**pre, "sig": np.where(f.mask(pre["sig"] != 0), pre["sig"], 0)}
             pre = pres[z, ve]
             sides = (1, -1) if "_comb" in p[1] else ((1,) if p[2] == "long" else (-1,))
-            for sd, _i, e, x, gr, why in K.walk(m, f.df, "1d", pre, k, sides, int(g[2]), bc.make_band(f.df, md)):
+            for sd, _i, e, x, gr, why in K.walk(m, f.df, tf, pre, k, sides, int(g[2]), bc.make_band(f.df, _band_mode(bc, t))):
                 if sd == (1 if p[2] == "long" else -1):
                     ctx.rec(t, f, e, x, gr, why, f.o[e] - sd * k * pre["atr"][e - 1])
 
@@ -1734,7 +1912,11 @@ def run_one(name):
     ctx, by = _RUN
     ctx.trades, ctx.errors, t0, bad = collections.defaultdict(list), collections.Counter(), time.time(), None
     try:
+        ctx.seen = set()
         ADAPTERS[name](ctx, set(by[name]))
+        lost = set(by[name]) - ctx.seen if ctx.seen else ()   # adapters that note what they matched
+        if lost:
+            raise KeyError(f"{len(lost)} rules not known to the harness, like {min(lost)}")
     except Exception as e:  # noqa: BLE001 - one group must not cost the others; the file names it
         import traceback
         traceback.print_exc()
@@ -1798,7 +1980,7 @@ def main_cli(argv=None):
     ctx = load(m, a.day or last_session(m, m.ist_now()), a.start)
     print(f"candles of {len(ctx.bars)} stocks to {ctx.day:%Y-%m-%d}, {time.time() - t0:.0f} s", flush=True)
     fresh = sum(b.index[-1] == ctx.day for s, b in ctx.bars.items() if s in set(ctx.live))
-    if fresh < 0.8 * len(ctx.live):
+    if fresh < 0.5 * len(ctx.live):  # B-2251: was 0.8; on 30-Dec-2026 Yahoo never brought 63 of 250 candles. A stock without one has no signal that day.
         print(f"::error::only {fresh} of {len(ctx.live)} stocks have a candle of {ctx.day:%Y-%m-%d}: nothing published")
         return 1
     import tempfile
@@ -1806,6 +1988,11 @@ def main_cli(argv=None):
     if a.publish:
         from market_history_collect import ReleaseStore
         ctx.store = ReleaseStore()
+    for tf in sorted({t.split("__")[3] for n in names for t in by[n]} & set(FAST)):   # read once, before the processes split
+        try:
+            ctx.fast(tf)
+        except ValueError as e:
+            print(f"::error::{e}")
     _RUN = (ctx, by)
     if a.procs > 1:
         import multiprocessing as mp

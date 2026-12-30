@@ -38552,15 +38552,37 @@ _chan_gap_short_scan_day = None
 _chan_gap_short_task = None
 
 
+CHAN_GAP_DAILY_TRIES = 3  # user 2026-12-30: "Skip only if fetch fails thrice back to back in that moment"
+
+
+def _chan_gap_daily_bars(sym, today_str):
+    """B-2244: completed daily bars of `sym` up to the previous session, or None when CHAN_GAP_DAILY_TRIES fetches in a row
+    failed or came without that session's candle. Every retry drops the cached copy, else it would read the same one again."""
+    for n in range(CHAN_GAP_DAILY_TRIES):
+        if n:
+            with data_fetch._CACHE_LOCK:
+                data_fetch._DATA_CACHE.pop((sym, "1y", "1d"), None)
+        try:
+            d1 = fetch_ohlc(sym, "1y", "1d")
+            d1 = d1[(pd.to_datetime(d1["Date"]).dt.strftime("%Y-%m-%d") < today_str).to_numpy()]  # completed daily bars only
+            if not _daily_candle_missing(d1, today_str):
+                return d1
+        except Exception:  # noqa: BLE001 - a failed fetch is one of the tries
+            pass
+    return None
+
+
 def _chan_gap_short_candidates(symbols, today_str):
     """({symbol: (signal, today_5m_df)}, seen): symbols whose open print gaps up per chan_gap_entry_signal(short)."""
     out, seen = {}, 0
     for sym in symbols:
         try:
-            d1 = fetch_ohlc(sym, "1y", "1d")
+            d1 = _chan_gap_daily_bars(sym, today_str)
+            if d1 is None:  # B-2244: the gap would be measured against an older close
+                _remark(None, "short", "skipped_daily_candle_missing", sym,
+                        f"previous session's daily candle missing in {CHAN_GAP_DAILY_TRIES} fetches in a row; no gap short on an old close")
+                continue
             d5 = fetch_ohlc(sym, "5d", "5m")
-            dd = pd.to_datetime(d1["Date"]).dt.strftime("%Y-%m-%d")
-            d1 = d1[(dd < today_str).to_numpy()]  # completed daily bars only
             t5 = pd.to_datetime(d5["Date"])
             t5 = t5.dt.tz_convert("Asia/Kolkata") if t5.dt.tz is not None else t5.dt.tz_localize("UTC").dt.tz_convert("Asia/Kolkata")
             d5 = d5[(t5.dt.strftime("%Y-%m-%d") == today_str).to_numpy()]
@@ -44638,6 +44660,14 @@ def _entry_funnel_window(since_ts: float, tag_cats: dict, viable_by_cat: dict | 
                 out[c]["paper_entries"] += n
                 _srow(out[c], tag)["fired"] += n
                 out[c]["_fired"].add(tag)
+    try:  # B-2215: same count as in the day view, the commodity engine keeps its own table
+        with closing(get_db()) as _c:
+            for tag, n in _c.execute(f"SELECT tag, COUNT(*) FROM {_MCX_IP_TABLE} WHERE opened_ts >= ? GROUP BY tag", (since_ts,)).fetchall():
+                out["commodity"]["paper_entries"] += n
+                _srow(out["commodity"], tag)["fired"] += n
+                out["commodity"]["_fired"].add(tag)
+    except Exception as e:  # noqa: BLE001
+        print(f"[entry-funnel] commodity signals not counted (non-fatal): {e}")
     for c, o in out.items():
         o["attempts_total"] = o["placed"] + o["blocked"] + o["failed"]
         o["strategies_fired"] = len(o.pop("_fired"))

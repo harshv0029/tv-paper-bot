@@ -17,6 +17,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import elder_indicators_research as er  # noqa: E402
+import research_interval as ri  # noqa: E402  (4h = 1h resampled per NSE session; before 2026-12-24 a 4h run found no bars at all)
 
 
 def new_agg(extra=()):
@@ -88,7 +89,7 @@ def run(argv, families, run_symbol, extra=()):
     aggs, fetched = {}, 0
     for s in syms:
         try:
-            raw = m.fetch_ohlc(s, args.period, args.interval)
+            raw = ri.fetch_interval(m, s, args.period, args.interval)
             if raw is None or len(raw) < 120:
                 continue
             fetched += 1

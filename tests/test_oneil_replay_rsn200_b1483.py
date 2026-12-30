@@ -58,3 +58,19 @@ def test_run_specs_trade_set_limits_traded_symbols_not_rs_population(monkeypatch
     spec = dict(rp.parse_tag("oneil_pivot__breakout__long__1d__atr3_chase10_h40_rs80__v2"), band_cap="off")
     rp.run_specs([spec], data, 0.008, trade_set={"B.NS"})
     assert seen == ["B.NS"]
+
+
+def test_full_list_trades_every_stock_but_ranks_against_the_bots_list():
+    class App:
+        SWING_WATCHLIST = ["A", "B", "C"]
+
+        @staticmethod
+        def _load_nse_universe_from_file():
+            return ["A", "B", "C", "X", "Y", "Z"]
+    fetch, trade = rp.rs_universe_split(App, 1, 2, "n200_full")
+    assert trade == ["B", "X", "Z"] and fetch == ["A", "B", "C", "X", "Z"]
+    c = pd.DataFrame({k: [100.0, 100.0 * (1 + r)] for k, r in dict(A=.1, B=.2, C=.3, X=.25, Z=.05).items()})
+    got = rp.rs_against(c, {"A", "B", "C"}, 1).iloc[1]
+    alone = rp.orx.rs_rank_matrix(c[["A", "B", "C", "X"]], 1).iloc[1]
+    assert got["X"] == alone["X"] and list(got[["A", "B", "C"]]) == list(rp.orx.rs_rank_matrix(c[["A", "B", "C"]], 1).iloc[1])
+    assert got["Z"] < got["A"] and np.isnan(rp.rs_against(c, {"A"}, 1).iloc[0]["Z"])

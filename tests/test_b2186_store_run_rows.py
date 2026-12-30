@@ -8,7 +8,7 @@ import main
 
 
 def test_rows_registered_once_and_not_wired():
-    want = {r[0]: r for run in json.load(open(b.FILE))["runs"] for r in run["rows"] if r[2] is not None}
+    want = {r[0]: r for f in reversed(b.FILES) for run in json.load(open(f))["runs"] for r in run["rows"] if r[2] is not None}
     rows = [s for s in sr.REGISTRY if s.source == b.SOURCE]
     names = [s.name for s in sr.REGISTRY]
     assert len(rows) > 1400 and len(set(names)) == len(names)

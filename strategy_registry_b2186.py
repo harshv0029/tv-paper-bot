@@ -7,14 +7,24 @@ import os
 
 import strategy_registry as sr
 
-FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "backtest_data", "b2186_store_runs_20261223.json")
+_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "backtest_data")
+FILE = os.path.join(_DIR, "b2186_store_runs_20261223.json")
+FILES = (FILE, os.path.join(_DIR, "store_runs_20261224.json"),
+         os.path.join(_DIR, "combo_stop_20261224.json"),
+         os.path.join(_DIR, "store_runs_20261228.json"),
+         os.path.join(_DIR, "store_runs_20261230.json"))  # third: B-2190, pair rules with a stop; second: B-604, B-726, B-926, B-931, B-951, B-1110, B-1190, B-1454, B-1531, B-1532; fourth: B-1483, B-1531
 SOURCE = "stored-data runs of 23-Dec-2026 (B-2186)"
 
 
 def build():
-    out, seen = [], {s.name for s in sr.REGISTRY}
+    seen = {s.name for s in sr.REGISTRY}
+    return [x for f in FILES for x in _build(f, seen)]
+
+
+def _build(file, seen):
+    out = []
     try:
-        d = json.load(open(FILE))
+        d = json.load(open(file))
     except Exception as e:  # noqa: BLE001 - a missing file must not stop the registry
         print(f"[REGISTRY] b2186: {type(e).__name__}: {e}")
         return out
@@ -33,7 +43,7 @@ def build():
                 name=tag, asset_class=sr.AssetClass.EQUITY_SWING, timeframe=tf, status=sr.StrategyStatus.RESEARCH, entry_fn=None,
                 categories=(sr.TradeCategory.SHORT_SELL if side == "short" else sr.TradeCategory.SWING,),
                 metrics=sr.Metrics(pfnet=float(pf), pfgross=gross, win_rate_pct=float(win), n_trades=int(n), avg_held_bars=float(held),
-                                   avg_held_raw_unit=f"{tf} bars", universe=f"NSE full universe ({run['stocks']} stocks with data)", run_ref=ref),
+                                   avg_held_raw_unit=f"{tf} bars", universe=run.get("universe") or f"NSE full universe ({run['stocks']} stocks with data)", run_ref=ref),
                 source=SOURCE, evidence=ev,
                 notes=f"{run['row']}: research only, not wired." + (" Profit sits in stocks trading under Rs 1 crore a day." if run["row"] == "B-617" else "")))
     return out

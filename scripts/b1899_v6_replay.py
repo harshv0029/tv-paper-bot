@@ -20,6 +20,7 @@ COST_PCT = 0.8
 LEGACY_SLIP_PCT = 1.5
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 EOD = dt.time(15, 10)
+RIGHT = {"CALL": "CE", "PUT": "PE"}  # the export says call / put, the paper legs CE / PE
 
 
 def load_candles(paths):
@@ -32,7 +33,8 @@ def load_candles(paths):
             for r in json.load(f).get("rows") or []:
                 c.execute("INSERT INTO fo_option_candles VALUES (?,?,?,?,?,?,?,?,?,?)",
                           (str(r["instrument_token"]), str(r.get("underlying") or "").upper(),
-                           str(r.get("right") or "").upper(), float(r.get("strike") or 0), str(r.get("expiry") or ""),
+                           RIGHT.get(str(r.get("right") or "").upper(), str(r.get("right") or "").upper()),
+                           float(r.get("strike") or 0), str(r.get("expiry") or ""),
                            float(r["bucket_start_ts"]), r["open"], r["high"], r["low"], r["close"]))
     c.execute("CREATE INDEX i ON fo_option_candles (instrument_token, bucket_start_ts)")
     return c

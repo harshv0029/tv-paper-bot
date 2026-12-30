@@ -110,3 +110,9 @@ def test_export_never_commits_b2197():
     import pathlib
     y = (pathlib.Path(main.__file__).parent / ".github/workflows/fo-candles-export.yml").read_text()
     assert "git commit" not in y and "gh release upload market-data-v1" in y
+
+
+def test_a_late_start_exports_the_previous_weekday_b2197():
+    import pathlib
+    y = pathlib.Path(__file__).resolve().parents[1].joinpath(".github/workflows/fo-candles-export.yml").read_text()
+    assert "-lt 1535" in y and "for d in ${DAYS:-$D}" in y and "-ge 6" in y

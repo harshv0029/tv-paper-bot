@@ -15,7 +15,7 @@ ROWS = {s.name: s for s in sr.REGISTRY if s.source in set(b.SOURCES.values())}
 
 def test_rows_match_the_full_table():
     names = set()
-    for (best_file, cells_file), least in zip(b.DAYS.values(), ((50000, 800), (5000, 80), (1000, 100), (2000, 1500)), strict=True):
+    for (best_file, cells_file), least in zip(b.DAYS.values(), ((50000, 800), (5000, 80), (1000, 100), (2000, 1500), (4000, 70)), strict=True):
         with gzip.open(cells_file, "rt") as f:
             cells = {r["tag"]: r for r in csv.DictReader(f)}
         best = json.load(open(best_file))["rows"]
