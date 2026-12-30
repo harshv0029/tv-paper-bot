@@ -50,22 +50,6 @@
   },
   {
    "day": "2026-12-30",
-   "entry_order_id": "261230000088170",
-   "entry_price": 5490.0,
-   "first_seen_day": "2026-12-30",
-   "is_short": 1,
-   "kotak_trading_symbol": "FLUOROCHEM-EQ",
-   "opened_at": 1798603705.8221807,
-   "owner": "short",
-   "qty": 2,
-   "sl_trigger_price": 5655.5,
-   "source": "position",
-   "stop_loss": null,
-   "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2",
-   "symbol": "FLUOROCHEM.NS"
-  },
-  {
-   "day": "2026-12-30",
    "entry_order_id": "261230000239538",
    "entry_price": 848.1,
    "first_seen_day": "2026-12-30",
@@ -95,6 +79,22 @@
    "stop_loss": 815.866493336462,
    "strategy": "ltcm_relval__converge__long__1d__atr1d5_exittgt2r_hold20_z2d5__v1",
    "symbol": "INDIANB.NS"
+  },
+  {
+   "day": "2026-12-30",
+   "entry_order_id": "261230000248960",
+   "entry_price": 165.54,
+   "first_seen_day": "2026-12-30",
+   "is_short": 0,
+   "kotak_trading_symbol": "MOTHERSON-EQ",
+   "opened_at": 1798609068.4050553,
+   "owner": "swing",
+   "qty": 5,
+   "sl_trigger_price": 155.51,
+   "source": "position",
+   "stop_loss": 155.49,
+   "strategy": "oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2",
+   "symbol": "MOTHERSON.NS"
   },
   {
    "day": "2026-12-29",
