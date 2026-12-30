@@ -81,6 +81,22 @@
    "symbol": "NAUKRI.NS"
   },
   {
+   "day": "2026-12-30",
+   "entry_order_id": "261230000105667",
+   "entry_price": 1266.6,
+   "first_seen_day": "2026-12-30",
+   "is_short": 0,
+   "kotak_trading_symbol": "POLICYBZR-EQ",
+   "opened_at": 1798604228.993463,
+   "owner": "swing",
+   "qty": 14,
+   "sl_trigger_price": 1258.9,
+   "source": "position",
+   "stop_loss": 1251.64,
+   "strategy": "ein_hype_break__abs__long__4h__atr0d5_e0d4_exittrail5pct_hold30__v1",
+   "symbol": "POLICYBZR.NS"
+  },
+  {
    "day": "2026-11-09",
    "entry_order_id": "261109000519865",
    "entry_price": 1207.5,
