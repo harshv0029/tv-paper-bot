@@ -7,6 +7,12 @@ from unittest.mock import patch
 
 import main
 from tests.test_pfnet_real_money_gate import _fresh_db
+import pytest
+
+@pytest.fixture(autouse=True)
+def _news_real_entries_on(monkeypatch):
+    """B-2254 switched new real news entries off; the order path itself stays tested."""
+    monkeypatch.setattr(main, "NEWS_REAL_ENTRIES", True)
 
 TAG = main.NEWS_TRADE_TAGS["long"]
 TICK = {"TESTSTOCK.NS": {"ltp": 100.0, "trading_symbol": "TESTSTOCK-EQ"}}

@@ -59,3 +59,31 @@ trail5_hold30 / tgt12_hold30; ifly3 x all/expday/weekly).
 1. This design + backlog row (done 2026-12-01).
 2. Engine + table + mirror + endpoints + tests.
 3. Page + viability + roll names + registry/docs; full suite; commit; deploy on the user's word.
+
+## Sold strangles with the 3x adjustment (B-2252, user 2026-12-29)
+`fno_strangle_paper.py`, structure `sstrang`, four separate PAPER strategies: weekly, monthly (sold 10 sessions before expiry),
+weekly call + monthly put, weekly + monthly together. Sell a call and a put at about 0.2% of the index each, entry 15:00-15:12 IST
+on the cycle's entry day. Every 3 minutes: when one leg is worth 3x the other, book the cheap leg and sell a new one on that side at
+the expensive leg's premium; stop at a loss of 2x the premium collected; out at 15:10 IST on expiry day. Rows are held over days in
+View 7's own table, and View 7's same-day rules skip them. Prices come from Kotak's read-only quotes. The loss is NOT capped, so
+there is no path to real money. Backtest and limits: docs/STRATEGY_LEARNINGS.md, 2026-12-29.
+
+## Ratio spreads, buy 1 / sell 1 / sell 3 (B-2257, user 2026-12-29)
+`fno_ratio_paper.py`, structure `ratio3`, three strategies: puts on NIFTY and SENSEX 3 sessions before the weekly expiry (bought strike 1%
+below the index), NIFTY calls 3 sessions before (at the index), SENSEX calls 4 sessions before (0.5% above). The sold strikes are 0.6%
+and 1.6% further out. Entry 15:00-15:12 IST, out when the index reaches the break-even beyond the 3 sold strikes (checked every minute),
+else 15:10 IST on expiry day. The real side is `fo_ratio_real.py`: one set, only inside the 1% risk, daily loss room, margin and
+viability checks. The loss past the break-even is NOT capped: an overnight gap can cost several times the planned loss.
+
+## Weekly option sales (B-2258, user 2026-12-29)
+`fno_optsale_paper.py`, structure `osale`, three strategies: NIFTY call 3 sessions before the weekly expiry, SENSEX call on the previous
+expiry day, NIFTY put 2 sessions before. One option worth about 0.1% of the index, sold 15:00-15:12 IST. Out at 3x the premium; once it
+is worth half or less in the last 15 minutes of a day the stop comes down to 1.5x; else 15:10 IST on expiry day. The real side is
+`fo_optsale_real.py`: one lot, stop resting at Kotak, only inside the 1% risk, daily loss room, margin and viability checks.
+
+## Stock strangles (B-2259, user 2026-12-30)
+`fno_stkstrangle_paper.py`, structure `stkstr`, one strategy: 10 sessions before the monthly expiry sell a stock's call and put, each worth
+about 0.2% of the share price (14:45-15:12 IST), for the 60 stocks with the most option contracts traded in the year before (NAMES, refresh
+each January). Stop at a loss of 2x the premium collected, looked at every minute; the 3x adjustment once a day from 15:00; confirmed news
+on the stock closes it and keeps a new one out; out at 15:10 IST four sessions before expiry, ahead of the physical-delivery days. The real
+side is `fo_strangle_real.py`, the same as the index strangles': one lot, a stop resting at Kotak on each leg, every limit unchanged.

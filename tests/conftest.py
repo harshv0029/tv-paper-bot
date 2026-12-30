@@ -587,3 +587,23 @@ def _b2196_no_split_lookup(request, monkeypatch):
             conn, symbol, today, actions or (lambda *a: {"events": [], "checked": True})))
     except Exception:
         pass
+
+
+@pytest.fixture(autouse=True)
+def _kotak_balance_reads_ok_except_its_own_tests(request, monkeypatch):
+    """B-2247 refuses a new real share entry when the last Kotak balance read failed. Entry tests set the balance themselves and
+    never reach Kotak, so for them the read counts as good; test_b2247_balance_unread.py uses the real check."""
+    if request.node.fspath.basename == "test_b2247_balance_unread.py":
+        return
+    import main
+    monkeypatch.setattr(main, "_kotak_balance_unread", lambda: None)
+    monkeypatch.setattr(main, "REAL_BALANCE_REREAD_WAIT_SEC", 0)
+
+
+@pytest.fixture(autouse=True)
+def _no_top3_list_thread(request, monkeypatch):
+    """B-2256: a scan inside a test must not start the morning list's background downloads (they would leak into the next test)."""
+    if "test_b2256" not in request.node.nodeid:
+        import top3_break
+        monkeypatch.setattr(top3_break, "ensure", lambda *a, **k: False)
+    yield

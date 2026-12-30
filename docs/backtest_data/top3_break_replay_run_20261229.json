@@ -1,0 +1,62 @@
+{
+ "symbols": 250,
+ "cost_base_pct": 0.8,
+ "results": {
+  "top3_flow__volmove0945_bigvolbreak__long__5m__sl1d0_eod__v1": {
+   "n": 209,
+   "win_pct": 27.27,
+   "pfgross": 1.456,
+   "pfnet": 0.451,
+   "pfnet_at_0d10": 1.234,
+   "pfnet_at_0d17": 1.103,
+   "avg_held_hrs": 3.049
+  },
+  "top3_flow__volmove0945_bigvolbreak__short__5m__sl1d0_eod__v1": {
+   "n": 226,
+   "win_pct": 27.43,
+   "pfgross": 1.971,
+   "pfnet": 0.407,
+   "pfnet_at_0d10": 1.599,
+   "pfnet_at_0d17": 1.382,
+   "avg_held_hrs": 3.229
+  },
+  "both": {
+   "n": 435,
+   "win_pct": 27.36,
+   "pfgross": 1.671,
+   "pfnet": 0.431,
+   "pfnet_at_0d10": 1.387,
+   "pfnet_at_0d17": 1.221,
+   "avg_held_hrs": 3.143
+  },
+  "top3_flow__volmove0945_bigvolbreak__long__5m__sl1d0_eod__v1|one_candle_late": {
+   "n": 209,
+   "win_pct": 25.84,
+   "pfgross": 1.477,
+   "pfnet": 0.422,
+   "pfnet_at_0d10": 1.24,
+   "pfnet_at_0d17": 1.101,
+   "avg_held_hrs": 3.146
+  },
+  "top3_flow__volmove0945_bigvolbreak__short__5m__sl1d0_eod__v1|one_candle_late": {
+   "n": 226,
+   "win_pct": 28.76,
+   "pfgross": 1.839,
+   "pfnet": 0.372,
+   "pfnet_at_0d10": 1.484,
+   "pfnet_at_0d17": 1.28,
+   "avg_held_hrs": 3.201
+  },
+  "both|one_candle_late": {
+   "n": 435,
+   "win_pct": 27.36,
+   "pfgross": 1.635,
+   "pfnet": 0.398,
+   "pfnet_at_0d10": 1.348,
+   "pfnet_at_0d17": 1.181,
+   "avg_held_hrs": 3.174
+  }
+ },
+ "first_day": "2026-07-21",
+ "last_day": "2026-12-22"
+}

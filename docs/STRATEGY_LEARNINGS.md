@@ -3601,3 +3601,112 @@ silver and crude prices. Entries at any time of the day, not strategy signals, s
 - Profit-booking / exit takeaway: long out on day 3, short on day 5; targets, breakeven and stops from 2.5 to 4 ATR change nothing.
 
 - 2026-12-29 05:05 IST weekly context review (B-2243): waiting on a long test run with repeated status reads costs context; start it in the background, do other work, read the result once. Tool lists of unused connectors are the largest part loaded every time and only the user can switch them off. Profit-booking / exit takeaway: none (process entry).
+
+## 2026-12-29 IST: daily pattern rules with tighter stops (B-2245)
+- Question: 1,767 of the 1,780 wired daily pattern rules use a 4 or 6 ATR stop, which the account cannot size (1% risk = Rs 218, minimum Rs 4,720). Do they still pay with 1 / 1.5 / 2.5 ATR?
+- Test: 1,721 rule-and-hold pairs, 250 stocks the bot scans, daily candles to 22-Dec-2026, next open, 0.8% cost. Buyable trades also pay the Rs 23.60 depository charge. Halves split at 01-Jan-2024. The simulation gave the same trades as scripts/pattern_lab.py on a sample of 10 stocks.
+- Median PFnet over all trades falls with the stop: 6 ATR 1.235, 4 ATR 1.187, 2.5 ATR 1.094, 1.5 ATR 1.004, 1 ATR 0.930. On buyable trades only 18 of 4,255 rule-and-stop pairs were above 1 in both halves, fewer than chance.
+- Targets, breakeven and trailing stops on the 241 nearest rules: 49 of 7,362 cells passed, the same 18 rules. A plain stop with the time exit was best most often.
+- four_pct_reversal x lunar_full_new, 1 ATR: 1.15 on 2,955 buyable trades, but 0.97 without its best 5 days and 1.00 when each day counts once.
+- Profit-booking / exit takeaway: these signals earn from being given room; a tight stop or a short trail takes the profit away. More real trades must come from rules built for a small account (intraday, hourly), not from squeezing these stops.
+- 2026-12-29 IST, user "What if I add more money" (B-2245): stocks of 250 that can be bought with a 6 / 4 / 2.5 / 1.5 ATR stop by account size: Rs 43,647 0 / 0 / 14 / 130; 1 lakh 11 / 78 / 206 / 239; 1.5 lakh 78 / 195 / 236 / 242; 2 lakh 168 / 225 / 240 / 246; 3 lakh 225 / 240 / 245 / 248; 5 lakh 240 / 246 / 248 / 249. At 2 lakh the buyable trades of all pattern rules with the depository charge: 6 ATR 0.99 (0.75 from 2024 on), 4 ATR 1.06 (0.88 from 2024 on). More money gives more trades, not proven profit.
+- Profit-booking / exit takeaway: a trade just above Rs 4,720 pays about 0.5% extra in depository charge; size it well above the minimum before relying on a wide-stop rule.
+
+- 2026-12-29 IST daily review: 2 won, 1 lost, +Rs 132 before charges. Both winners rose further after a signal or time exit (TATACONSUM Rs 114, ICICIGI Rs 60); IOB fell further after its stop. One day, no change to any exit. Profit-booking / exit takeaway: note what a time-limit exit leaves on the table each day before testing a longer hold.
+- 2026-12-29 View 5 news daily learning: 509 headlines, one real buy (INDIGO, broker upgrade, 5,314.50, close 5,300). News buys so far 15 closed, 13% won, PFnet 0.06. Profit-booking / exit takeaway: buying on a confirmed good headline has mostly bought after the move; the sale rule cannot repair a late entry.
+
+## 2026-12-29 Sold strangle with the 3x adjustment rule (B-2252, user commentary)
+Rule: sell a call and a put at equal premium. When one leg is worth 3x the OTHER leg (500 vs 150, not 3x the entry price), buy
+back the cheap leg and sell a new option on that side at the expensive leg's premium. Not given in the commentary: strikes,
+expiry, exit, stop. Tested on the store's daily NSE/BSE index option prices (2021 to Dec-2026, 6 indices), checked once a day
+at the close, 0.8% of every leg sold (3% as a stress), naked and with bought wings 2% away, SL 0/1x/2x credit, target 0/50%.
+- Fixed setting (each leg about 0.2% of the index, 3x, SL 2x credit, held to expiry), PFnet 2021-26 / 2024-26, 95% range:
+  weekly 1.38 / 1.35 (1.10-1.75, 877 trades); monthly sold 10 sessions before expiry 1.90 / 1.87 (1.23-3.01, 230);
+  weekly + monthly held together 1.48 / 1.47 (1.17-1.88, 1,107); weekly call + monthly put 1.41 / 1.58 (1.10-1.87, 586);
+  monthly call + weekly put 1.15 / 0.97 (0.87-1.52, 594: not proven).
+- Same setting with NO adjustment: weekly 1.11, monthly 1.40, weekly call + monthly put 1.12. The 3x rule adds profit in each.
+- Monthly sold 20 sessions before expiry is about break-even (0.95-1.19). Larger starting premiums are weaker for weekly at 3% cost.
+- With bought wings (loss capped) the edge is gone: 1.01 weekly, 1.04 monthly, both below 1 at 3% cost.
+- Stop at 2x credit is checked at the close only, so gaps pass it: worst single trade -3.4% of index value.
+- Data trap: from 2024 the files hold the INDEX level in an option's settlement field on expiry day. Use intrinsic value for an
+  untraded strike on expiry day; the first run was wrong until this was fixed.
+- Not testable yet: stock options (not in the daily store), commodity options (one day stored), currency options, the intraday 3x trigger.
+Profit-booking / exit takeaway: booking the cheap winning leg at 3x and re-selling at the expensive leg's premium beat holding both
+legs; it does not cap the loss, and capping it with wings costs the whole edge.
+- Capital per lot (estimate, 2026-12-29: Kotak margin of one sold leg + 2% of contract value for the second, lakh rupees): weekly NIFTY
+  1.94, SENSEX 2.31; monthly NIFTY 1.62, BANKNIFTY 1.72, FINNIFTY 1.57, MIDCPNIFTY 1.61, SENSEX 1.98; weekly + monthly NIFTY 3.56,
+  SENSEX 4.29. The planned stop (2x premium) is about 13,200-16,500 rupees a lot, so the 1% rule needs an account of 26-33 lakh.
+- Stocks (tested 2026-12-29 23:40 IST on 72 months of NSE stock-option closes, Jan-2021 to Dec-2026, 210 of the 250 real-money stocks have options, monthly only): sold 10 sessions before expiry, 3x rule, stop 2x credit, 0.8% cost: each leg 0.2% of the price 1.98 (7,547 trades, 95% 1.62-2.51, 3% cost 1.82), 0.5% 1.71 (9,124; 1.46), 1% 1.78 (9,676; 1.42), 2% 1.89 (9,178; 1.42). Indices alone 1.90; indices + stocks 1.98 / 1.71 / 1.78. Sold 20 sessions before: 1.21-1.43, near 1.0 in 2024-26.
+- On stocks the 3x rule helps only at the bigger premiums (1%: 1.78 against 1.43 without; at 0.2%: 1.98 against 2.53). With wings 5% away 1.07. Worst trade -13.6% to -16.5% of the stock price (closes only, so a gap passes the stop). Held to expiry in the test: real stock options settle in shares, so a real version must leave before the last days and be tested that way first.
+
+## 2026-12-29 "Sneaky pivot" (B-2253, user commentary)
+Rule: 15-min chart, previous day's high/low plus the next swing level beyond each. Buy only at the lower two lines, sell only at the
+upper two: a strong candle into the line (the opening one), then a long-wick "sneaky" candle, enter when the next bar breaks it, stop
+beyond the wick, target the opposite line. Tested on the 250 real-money stocks and 17 indices, both directions, 5m/15m/30m (16-Jul to
+22-Dec-2026) and 1h (Jan-2024 to 22-Dec-2026), 4 stop widths x 8 exits, same-day exit.
+- The levels do add something: at the lines the 15m opening pattern has gross PF 1.42 and +0.13% a trade; the same candles away from
+  the lines are 0.99-1.02. But the average before cost is only -0.05% to +0.21% a trade against our 0.8% cost.
+- PFnet as taught (15m, opening candle) 0.24; the best of the 512 cells is 0.33. No wiring, real or paper.
+Profit-booking / exit takeaway: no stop width, target or trail changes the answer; a move this small cannot pay the share cost.
+
+## 2026-12-29 IST: where the real money was made and lost, 07-Sep to 28-Dec (Kotak Tax P&L, statement and ledger)
+- Same-day shares: 264 trades, gross +427, net +172, PFnet 1.08. Size Rs 4,720 and up: 38 trades, net +512, PFnet 1.44, but 0.90 without the best two (both 21-Dec).
+- Delivery shares and ETFs: 94 sales, gross -280, net -2,604 (DP 2,100 with the last one still to post), PFnet 0.19. Sold within 5 days: 44 sales, 1 won. Sold after 6 days or more: 50 sales, gross +841, net -397.
+  The 5 delivery trades of Rs 4,720 and up all lost (net -957), so the minimum size fixes the charge, not the entry.
+- Bought options: index 10 contract-days, 1 won, net -1,668; stock 5, 1 won, net +2,492 (SIEMENS put alone +3,153); MCX 4, 0 won, net -351.
+- Trades are lots merged by share, sale day and same-day or delivery; long and short are not split in the Kotak report. Small groups: direction, not proof.
+- Profit-booking / exit takeaway: early delivery exits are mostly stops hit at once, so look at the entry first; a longer hold is not proven by this split.
+
+## 2026-12-29 IST: news trades and news exits measured (B-2254)
+- New news trades, 0.8% cost, 16-Nov to 29-Dec: buys 15 closed PFnet 0.06, shorts 4 closed 0.34; the 40 paper variants (272 closed trades on about 28 events): every one below 1, best 0.46.
+- Real bad-news exits against the same position's stop or the 15:10 close (5-minute bars): GAIL 15-Dec -36, MAHABANK 21-Dec about +116, BHARATFORG short 8-Dec about +80 (rupees; the last two use bar prices). 2 of 3 better, about +160 together. Three cases are no proof.
+- MAHABANK closed 5.8% below the exit price the next day.
+- Profit-booking / exit takeaway: bad news helped as an exit and failed as an entry. History needed for proof: dated headlines from before Nov-2026.
+
+## 2026-12-29 IST: MCX natural gas calendar spread, sell near month and buy next month (B-2255, user commentary)
+- Data: Henry Hub contract months, daily, 2007 to 20-May-2026 (MCX gas follows this price; MCX's own contract history is refused, B-446). Closes only, entry at the next close, out 5 days before expiry, 0.2% for the four orders.
+- As taught, near month above the next: gap over 0 / 1 / 2 / 3%: one day PFnet 0.59 / 0.70 / 0.85 / 1.03, 10 days 0.56 / 0.54 / 0.58 / 0.60. Best stop and target (2% / 1%, gap over 2%) 1.27, 53 trades, 95% range 0.68-2.41, 0.96 without the best 3. Of the cells that sell the near month 47 of about 620 are above 1, 9 in both halves: chance.
+- January against February, one day: 0.38 to 0.61.
+- A one-day gain of 2.4% of the price (what the video shows) came on 1.2% of days, a loss that big on 1.3%. Worst 10-day trade -30.3% (16-Jan-2026, winter squeeze), about Rs 72,000 on 3 mini lots at a price of 318.
+- The other way round (next month above near by over 3%: BUY near, sell next, stop 2%) 1.57 on 105 trades, both halves above 1, 95% range 0.88-2.66, 1.19 without the best 3. A lead only: found among 1,280 cells, needs MCX prices of both months.
+- Option hedge (full text heard 2026-12-29 ~22:40 IST: 1 lot each sold 260 put and 340 call against 3 + 3 futures lots, futures closed next day at 09:00, options 09:26). Strikes 9% below and 19% above the price; option prices MODELLED (Black-76, 20-day realised vol x 1.0 / 1.15 / 1.3, wings from the MCX curve of 29-Dec-2026, 1% per side). Gap over 2%, one day: spread + options 0.75 / 0.79 / 0.83 (82 trades), Jan-Feb 0.38. Cells holding 5+ days reach 1.01-1.24 only at the higher vols or in a few cells (15 of 590 above 1, 2 in both halves) and fall below 1 without their best 5 trades. Worst -23.9%. Not wired.
+- Profit-booking / exit takeaway: small target with a stop is the only taught form near break-even; holding for full convergence loses, because a winter squeeze widens the gap without limit.
+
+## 2026-12-29 IST: top 3 of the morning big-player buying and selling lists (B-2256, user commentary)
+- The site's ranking is not public to us; rebuilt six ways from price and volume (money flow, money flow against the usual, volume surge by side and by move, day change, turnover). 250 stocks, buy top 3 and short top 3, same-day exit, 0.17% cost, 1,428 cells. Entry rule, stop and exit were cut off in the text.
+- 5-minute candles 16-Jul to 22-Dec-2026, stop 1%, out 15:10: ranked at 09:30 PFnet 0.89 / 0.93, at 09:45 1.20 / 1.16 (588 trades, 95% range 0.95-1.48, 1.01 without the best 5 days), at 10:15 1.00 / 0.86. Top 20 instead of top 3 at 09:45: 0.82. At 0.8% cost 0.49. Fading the lists: 1 of 612 cells above 1 in both halves.
+- 1-hour candles from Jan-2024, ranked at 11:15 on the 10:15 candle's volume: 0.76 to 0.84, below 1 in every year. 0 of 408 first-hour cells above 1 in both halves, but the store has no volume for the opening candle on about 80% of stock-days, so the first-hour ranking is weak.
+- Full text heard 2026-12-29 ~22:43 IST: big players' candle (order block) confirmed on a top-3 stock, enter when price moves past it, exit when price goes sideways after a good move. Tested as: block = biggest-volume candle of the day so far, enter at the next candle after a fresh close beyond it in the list's direction. The other block definition (last opposite candle before an impulse) fails: 0 of 1,296 cells above 1. On all stocks instead of the top 3: 0.64-0.69.
+- Ranked 09:45 by volume surge x move, 0.17% cost (measured real same-day cost, B-1703): 1% stop, out 15:10: 1.36 (375 trades); sideways exit 1.21. With the bot's live limits (opening candle's volume ignored, shorts out 14:50): 1.28, 396 trades, 95% 0.98-1.62, buys 1.16, shorts 1.43, halves 1.39 / 1.18, 1.06 without the best 5 days, 1.22 one candle late. Ranked 09:40 1.29, 09:50 1.15; top 2 1.62, top 4 1.16, top 5 1.04. At 0.25% 1.11, at 0.35% 0.93, at 0.8% 0.46. December alone 0.70. 1-hour candles from 2024: 0 of 432 cells above 1 (best 0.92).
+- Dry run at account size (cash Rs 90,000, 1% risk, half of free cash per order, Rs 4,720 minimum, before the live limits): 344 trades in 98 days, about Rs 17,200, worst day -1,320, biggest drop 4,117. PFnet 1.38.
+- The shipped rule code (top3_break.py) replayed over the same candles: 435 trades, 1.22 at 0.17%, 1.18 one candle late; buys 1.10, shorts 1.38. At the bot's 0.10% same-day cost the View 1 figure is 1.21 for buys and 1.50 for shorts, so buys stay under View 1's 1.23.
+- Profit-booking / exit takeaway: a 1% stop and holding to 15:10 beat fixed targets; the peak at 09:45 with weaker neighbours reads as luck until more days are in.
+
+## 2026-12-29 IST: NIFTY call ratio, buy 1 / sell 1 / sell 3 (B-2257, user commentary)
+- As told: NIFTY 5-Jan calls, buy 1 at 25,300, sell 1 at 25,450, sell 3 at 25,700, stop at the upper break-even near 25,760, claimed 90% win, max profit about Rs 11,660, capital about Rs 5.23 lakh. Rebuilt as widths of 0.6% and 1.6% of the index on the store's daily NSE/BSE option closes 2021 to 28-Dec-2026, 0.8% of premium traded as cost, stop checked with the day's high/low and priced from the previous close's implied vol (model).
+- NIFTY as told (long strike 0.5% above, 5 sessions left): PFnet 0.89 (95% 0.62-1.32), 309 trades, won 59%, stopped 20%; when the entry credit looks like the text's: 0.96, won 77%. Average stop loss about Rs 23,600 a set against a maximum profit near Rs 13,800; worst about Rs 81,000 (gap). Without the stop 0.87, worst -14.7% of the index. "No loss below" holds only when a net credit is taken: 30% of entries were a net debit.
+- Other indices, same setting, 4-5 sessions left: SENSEX 1.22, FINNIFTY 1.18, BANKNIFTY 0.96, MIDCPNIFTY 0.93, BANKEX 0.94 (no index high/low for the last two, stop checked at the close). Only NIFTY and SENSEX have weekly expiries now.
+- Mirror with PUTS (buy 1, sell 1, sell 3 below, same stop), 3 sessions left, long strike 1% below: NIFTY 1.97 (95% 1.12-4.32, 2024-26 1.27, worst -6.6%), SENSEX 2.13 (95% 0.73-24.8, worst -10.75%). Above 1 in all NIFTY and SENSEX widths from 4 sessions down to 1. Three sold lots have no cover in a crash; the sample holds no crash of the 2020 size.
+- Not tested: stocks (option prices still being collected), commodity and currency options (no history).
+- Profit-booking / exit takeaway: the stop at break-even turns a small winner into a loss larger than the maximum profit; the stop halves the worst case but does not make the call version pay.
+- Wired forms (B-2257, user "whenever the pfnet is greater than 1 ... wire it for real money"): puts on NIFTY + SENSEX 3 sessions before expiry 2.02 (460 trades, 95% 1.19-4.17, 2024-26 1.68, worst -10.75% of the index); NIFTY calls 3 sessions before, bought at the index, 1.24 (309, 95% 0.88-1.86); SENSEX calls 4 sessions before 1.39 (151, 95% 0.66-4.56). Only the puts are above 1 at the low end of the range; the two call forms were picked from many settings and are weak evidence.
+
+## 2026-12-29 IST: weekly NIFTY call sold at about Rs 25, naked or hedged (B-2258, user commentary)
+- As told: sell the 26,300 weekly call at 25, 780 quantity (12 lots), about +19,461 in each of 4 weeks, then a 600-point gap up: -2,14,500. The commentary's own answer: buy the 26,400 call at 14 (weekly +8,580, worst -69,420) and halve the size before big events. Rebuilt as a call worth 0.1% of the index, hedge 0.4% higher, on daily closes 2021 to 28-Dec-2026, 0.8% of premium as cost.
+- NIFTY sold on the previous expiry day, held to expiry, 308 weeks: naked PFnet 0.91 (95% 0.61-1.54), won 87%, typical win Rs 19,269, average week Rs -1,725, worst week Rs -5.53 lakh on 780. Hedged 0.71 (0.52-1.08), typical win 5,946, average -2,209, worst -94,198. Half size over Budget and election-result weeks changes nothing (0.91 / 0.71; RBI and US events not tested).
+- A stop at a loss of 1x the premium, checked at the close: 1.22 (0.90-1.73). Sold 3 sessions before expiry naked 1.26, with a 2x stop 1.40.
+- SENSEX, same setting: naked 1.24, hedged 1.32 (136 weeks); 4 sessions before 1.65 / 1.47. BANKNIFTY 1.03 / 0.78, FINNIFTY 0.74 / 1.06, MIDCPNIFTY 1.52 / 0.67 (those three have no weekly expiry any more).
+- Puts sold the same way: NIFTY naked 1.52, hedged 0.84; SENSEX 1.99 / 1.59. The sample holds no 2020-size crash.
+- Stop tested INSIDE the day with the option's own high (out at 3x the premium, 5% slippage, gap at the open): NIFTY call 3 sessions before 1.31, SENSEX call on the previous expiry day 1.59, NIFTY put 2 sessions before 1.43. With the stop down to 1.5x once the option has halved at a close: 1.36 (95% 1.04-1.81, 308 trades), 1.75 (1.23-2.92, 150), 1.42 (1.13-1.90, 308). These three are built (B-2258). SENSEX puts with a stop: 0.81-1.24, not built.
+- Profit-booking / exit takeaway: the hedge caps the worst week but on NIFTY costs more than the whole edge; an early stop at 1x the premium helped more than the hedge.
+
+## 2026-12-30 IST: stock-option strangle with a real exit and a stop inside the day (B-2259)
+- 211 stocks of the 250 list, monthly expiry, 2021 to Dec-2026, 3x rule, 0.8% cost on premium, 5% slippage on a stop. Grid of 90 settings: docs/research/b2259_stock_strangle_results.txt (scripts b2259_stock_strangle_prep.py and _sim.py).
+- Best: sold 10 sessions before expiry, out 4 sessions before (ahead of the physical-delivery days), each leg about 0.2% of the share price. Stop at 2x the premium inside the day 1.68 (95% 1.37-2.06, 7,547 trades, won 81%); stop at the close 2.66; close stop plus 4x inside the day 1.94.
+- By year with the 2x inside-day stop: 1.88, 1.37, 2.07, 1.12, 2.08, 1.88 (2021 to 2026). 13 of 70 months lost. At 3% / 6% / 10% cost on premium 1.56 / 1.42 / 1.25.
+- Bigger legs (0.5%, 1%) 1.31 / 1.41 with the same stop; sold 15 sessions before mostly below 1 with it. Held to expiry with it 1.37.
+- 1.9% of trades lose more than 2.2x the premium (gaps); the worst lost 14.9x its premium, 5.9% of the share price at worst.
+- Money: planned loss of one lot about Rs 5,400 (2026 median), so the 1% rule needs about Rs 10.8 lakh cash (cheapest stock Rs 4 lakh), before margin.
+- Profit-booking / exit takeaway: leaving 4 sessions before expiry beats holding to expiry, and a stop inside the day costs about a third of the profit factor against a close-only stop, but it is the version that can rest at Kotak.
+- Shipped code (fno_stkstrangle_paper.py) replayed day by day, 2026-12-30: all stocks 1.69 (7,535 trades), the same as the research. On the 60 stocks with the most option contracts traded in the year before, which is what is built: 1.59 (95% 1.18-2.10, 3,144 trades, won 80%, worst -3.9% of the share price); by year 2022 1.43, 2023 2.03, 2024 1.02, 2025 2.03, 2026 1.90. 15 of 58 months lost; worst November 2024. All pairs of a month are sold the same day, so they lose together.
+- Fewer, busier names were weaker: top 20 1.35, top 40 1.50, top 60 1.57, all 1.67 (research runs).

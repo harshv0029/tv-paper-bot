@@ -43,6 +43,7 @@ jobs:
               echo "skip $t (fetch failed)"; continue
             fi
             [ "$t" = real_order_events ] && python3 scripts/dedupe_table_rows.py /tmp/$t.json  # B-2183 exact copies
+            [ "$t" = fno_momo_scan_log ] && python3 fno_scan_compact.py /tmp/$t.json  # B-2248 under GitHub's 100 MB limit
             f=docs/tables/$t.json
             if [ "$(jq '.rows|length' /tmp/$t.json)" = "0" ] && [ -f $f ] && [ "$(jq '.rows|length' $f)" != "0" ]; then
               echo "$t: server empty, keeping git copy"; continue
@@ -99,11 +100,17 @@ jobs:
         run: |
           git config user.name "tv-paper-bot journal sync"
           git config user.email "actions@users.noreply.github.com"
+          # B-2248: GitHub refuses the whole push when one file is over 100 MB; keep that table's old copy, save the rest, end red
+          big=""
+          for f in $(find docs/tables -name '*.json' -size +95M); do
+            echo "::error::$f is over 95 MB: its old git copy is kept"; big=1
+            git checkout -q -- "$f" 2>/dev/null || mv "$f" /tmp/
+          done
           git add docs/tables
-          if git diff --cached --quiet; then echo "nothing to commit"; else
+          if git diff --cached --quiet; then echo "nothing to commit"; [ -z "$big" ]; else
             git commit -m "Sync git-tier tables ($(date -u +%Y-%m-%dT%H:%M:%SZ)) [skip render]"
             for i in 1 2 3 4 5; do  # B-2070: another journal job can push between our pull and our push
-              git pull --rebase origin "${GITHUB_REF_NAME}" && git push && exit 0
+              git pull --rebase origin "${GITHUB_REF_NAME}" && git push && { [ -z "$big" ]; exit $?; }
               git rebase --abort 2>/dev/null || true
               sleep $((i * 5))
             done

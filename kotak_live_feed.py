@@ -479,6 +479,31 @@ def _resolve_mcx_tokens(client, watchlist_symbols: list) -> dict:
     return resolved
 
 
+_SHARE_SERIES = ("-EQ", "-BE", "-BZ", "-SM", "-ST")  # ordinary share first, then trade-to-trade and small-company shares
+
+
+def _series_rank(row) -> int:
+    """B-2246: 0 = ordinary share (-EQ); higher = less wanted; a bond, warrant or unknown series comes last."""
+    ts = str(row.get("pTrdSymbol") or "").strip().upper()
+    return next((i for i, suffix in enumerate(_SHARE_SERIES) if ts.endswith(suffix)), len(_SHARE_SERIES))
+
+
+def feed_check(prices_expected: bool) -> dict:
+    """B-2246: the shares whose live feed cannot be right: another series than a share (any time), or no price while the
+    market is open (prices_expected). In-memory read, no Kotak call."""
+    wrong = {}
+    for sym in _feed_status.get("subscribed_symbols") or []:
+        if not sym.endswith(".NS"):
+            continue
+        tick = _live_ticks.get(sym) or {}
+        ts = str(tick.get("trading_symbol") or "").upper()
+        if ts and not ts.endswith(_SHARE_SERIES):
+            wrong[sym] = f"wrong series {ts}"
+        elif prices_expected and not (tick.get("ltp") or 0) > 0:
+            wrong[sym] = "no price"
+    return {"ok": not wrong, "wrong_count": len(wrong), "wrong": dict(list(wrong.items())[:20])}
+
+
 def resolve_tokens(client, watchlist_symbols: list) -> dict:
     """{watchlist_symbol: (exchange_segment, instrument_token)} for every
     symbol this feed can actually resolve a real Kotak instrument for.
@@ -514,13 +539,15 @@ def resolve_tokens(client, watchlist_symbols: list) -> dict:
 
     if nse_names:
         try:
-            with kotak_scrip_lowmem.only_columns("pSymbolName", "pSymbol"):  # B-2068
+            with kotak_scrip_lowmem.only_columns("pSymbolName", "pTrdSymbol", "pSymbol"):  # B-2068
                 all_nse_cm = client.search_scrip(exchange_segment="nse_cm", symbol="")
             if isinstance(all_nse_cm, list):
                 by_name = {}
                 for row in all_nse_cm:
                     name = row.get("pSymbolName")
-                    if name and name not in by_name:  # first hit wins - EQ series is what WATCHLIST means
+                    # B-2246: the ordinary share (-EQ) wins wherever it stands in the list; a bond of the same company
+                    # (MOTHERSON-D1) used to win when Kotak listed it first. Same rank: first hit wins, as before.
+                    if name and (name not in by_name or _series_rank(row) < _series_rank(by_name[name])):
                         by_name[name] = row
                 for bare_name, watchlist_sym in nse_names.items():
                     row = by_name.get(bare_name)

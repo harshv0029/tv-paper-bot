@@ -4,6 +4,12 @@ news buy under the DP minimum notional is skipped before anything else (all 4 su
 from unittest.mock import patch
 
 import main
+import pytest
+
+@pytest.fixture(autouse=True)
+def _news_real_entries_on(monkeypatch):
+    """B-2254 switched new real news entries off; the order path itself stays tested."""
+    monkeypatch.setattr(main, "NEWS_REAL_ENTRIES", True)
 
 f = main._news_trail_stop
 

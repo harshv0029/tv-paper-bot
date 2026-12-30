@@ -333,7 +333,13 @@ def _swing_daily(m, conn, symbol, df, fired, capital, today, fx):
 def swing_enter(m, conn, symbol, tag, entry, stop, atr, day, risk_pct, capital, fx=1.0, gap_low=None, more=None) -> str:
     """One swing entry over a paper holder, written like every other swing entry of the bot, then its real order."""
     qty = m._swing_position_size(conn, capital, risk_pct, entry, stop)
-    if qty <= 0 or not _within_limit(m, conn, symbol, "B"):
+    if qty <= 0:
+        return "none"
+    small = m._swing_too_small(conn, symbol, entry, stop)   # B-2245: no Kotak reads and no hand-over for a stock the account cannot buy
+    if small:
+        m._log_real_attempt(conn, symbol, "B", small[0], price_est=entry, strategy=tag, detail=small[1])
+        return "none"
+    if not _within_limit(m, conn, symbol, "B"):
         return "none"
     token = begin(m, conn, "swing", symbol)
     out = "kept"
@@ -363,7 +369,7 @@ def hourly_begin(m, conn, symbol, fired):
 def intraday(m, engine, symbol, run_core, real_entry, now_ts=None) -> str:
     """Intraday buy / short: the engine's scan is run once more per 5-minute bar as if the stock were flat, for strategies allowed real money
     only. run_core() -> the scan's result, real_entry() = the engine's own real order function."""
-    cells = tuple(m.CHAN_LONG_CELLS) + tuple(m.CHAN_GAP_LONG_CELLS) if engine == "buy" else tuple(m.CHAN_SHORT_CELLS)
+    cells = (*m.CHAN_LONG_CELLS, *m.CHAN_GAP_LONG_CELLS, m._top3.TAG_LONG) if engine == "buy" else (*m.CHAN_SHORT_CELLS, m._top3.TAG_SHORT)
     bar = int((now_ts or time.time()) // BAR_S)
     if not symbol.endswith(".NS") or _LAST_BAR.get((engine, symbol)) == bar:
         return "none"

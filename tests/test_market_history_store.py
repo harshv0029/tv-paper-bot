@@ -296,3 +296,24 @@ def test_workflow_is_isolated_from_the_live_bot():
     assert all(f'"{d}"' in raw for d in mh.DATASETS)
     assert json.load(open(os.path.join(ROOT, "docs", "market_history_request.json")))["datasets"] == "all"
     assert ".market_data_cache/" in open(os.path.join(ROOT, ".gitignore")).read()
+
+
+def test_stock_options_are_their_own_dataset(tmp_path, monkeypatch):
+    """B-2252: two nearest expiries, strikes within 25% of the stock's nearest future, traded or open; nothing else."""
+    head = "INSTRUMENT,SYMBOL,EXPIRY_DT,STRIKE_PR,OPTION_TYP,OPEN,HIGH,LOW,CLOSE,SETTLE_PR,CONTRACTS,VAL_INLAKH,OPEN_INT,CHG_IN_OI,TIMESTAMP\n"
+    rows = [("FUTSTK", "TCS", "25-Jan-2023", 0, "XX", 3300, 10, 10), ("OPTIDX", "NIFTY", "25-Jan-2023", 18000, "CE", 90, 9, 9)]
+    rows += [("OPTSTK", "TCS", e, k, "CE", 5, v, oi) for e, k, v, oi in (
+        ("25-Jan-2023", 3400, 7, 0), ("23-Feb-2023", 3500, 0, 50), ("29-Mar-2023", 3400, 7, 7),  # third expiry
+        ("25-Jan-2023", 4500, 7, 7), ("25-Jan-2023", 3300, 0, 0))]                                 # too far; dead
+    rows += [("OPTSTK", "NOFUT", "25-Jan-2023", 100, "PE", 5, 7, 7)]
+    txt = head + "".join(f"{i},{s},{e},{k},{t},{p},{p},{p},{p},{p},{v},1,{oi},0,02-JAN-2023\n" for i, s, e, k, t, p, v, oi in rows)
+    d = c.parse_fno(_zip(txt), "sto_nse")
+    assert set(d["typ"]) == {"STO"} and list(d.columns) == mh.DATASETS["sto_nse"]["cols"]
+    assert list(zip(d["exp"], d["strike"])) == [("2023-01-25", 3400.0), ("2023-02-23", 3500.0)]
+    assert set(c.parse_fno(_zip(txt))["typ"]) == {"STF", "IDO"}  # the index dataset is unchanged
+    st = DirStore(tmp_path / "rel")
+    b = _book(st, tmp_path, "sto_nse")
+    kw = {"get": lambda u: (200, _zip(txt)) if "02JAN2023" in u else (404, b""), "today": dt.date(2023, 1, 5), "start": "2023-01-01"}
+    assert c.collect_fno(b, **kw) == "ok" and b.m["parts"]["2023-01"]["rows"] == 2
+    _publish(st, monkeypatch)
+    assert len(mh.load("sto_nse", "TCS", "2023-01-01", "2023-01-31")) == 2

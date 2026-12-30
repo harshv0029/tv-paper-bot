@@ -1,7 +1,7 @@
 """Market history collector: fills the research store read by market_history.py. Runs on GitHub Actions only
 (.github/workflows/market-history.yml). Touches no live service: no broker, bot host or bot datastore.
 
-Usage: python scripts/market_history_collect.py --dataset 1d|idx1d|1h|15m|5m|1m|fno_nse|fno_bse [--budget-min 280]
+Usage: python scripts/market_history_collect.py --dataset 1d|idx1d|1h|15m|5m|1m|fno_nse|fno_bse|sto_nse [--budget-min 280]
 
 HONEST LIMITS
   * Yahoo cannot give 5 years of intraday: 1h goes back 730 days, 15m / 5m 60 days, 1m ~30 days (7 days a request).
@@ -36,7 +36,8 @@ sys.path.insert(0, ROOT)
 import market_history as mh  # noqa: E402
 
 DAILY_START = os.environ.get("DAILY_START") or "2016-01-01"
-FNO_START = {"fno_nse": os.environ.get("FNO_START") or "2021-01-01", "fno_bse": "2024-01-01"}
+FNO_START = {"fno_nse": os.environ.get("FNO_START") or "2021-01-01", "fno_bse": "2024-01-01",
+             "sto_nse": os.environ.get("FNO_START") or "2021-01-01"}
 INDICES = ["^NSEI", "^NSEBANK", "^BSESN", "^INDIAVIX", "NIFTY_FIN_SERVICE.NS", "NIFTY_MID_SELECT.NS", "^NSEMDCP50",
            "^CRSLDX", "^CNXIT", "^CNXAUTO", "^CNXPHARMA", "^CNXFMCG", "^CNXMETAL", "^CNXREALTY", "^CNXENERGY",
            "^CNXPSUBANK", "^CNXINFRA", "^CNXMEDIA"]
@@ -383,11 +384,13 @@ _OLD = {"SYMBOL": "sym", "STRIKE_PR": "strike", "OPTION_TYP": "cp", "OPEN": "o",
 _NEW = {"TckrSymb": "sym", "StrkPric": "strike", "OptnTp": "cp", "OpnPric": "o", "HghPric": "h", "LwPric": "l",
         "ClsPric": "c", "SttlmPric": "settle", "TtlTradgVol": "vol", "OpnIntrst": "oi", "ChngInOpnIntrst": "doi",
         "UndrlygPric": "und", "NewBrdLotQty": "lot"}
-_OLD_TYP = {"FUTIDX": "IDF", "OPTIDX": "IDO", "FUTSTK": "STF"}
+_OLD_TYP = {"FUTIDX": "IDF", "OPTIDX": "IDO", "FUTSTK": "STF", "OPTSTK": "STO"}
+STO_BAND, STO_EXPIRIES = 0.25, 2  # B-2252: what a stock option test can use; the rest of the file is never traded
 
 
-def parse_fno(raw):
-    """Exchange F&O file (zip or csv bytes, old or UDiFF) -> store rows: index options, index futures, stock futures."""
+def parse_fno(raw, dataset="fno_nse"):
+    """Exchange F&O file (zip or csv bytes, old or UDiFF) -> store rows: index options, index futures, stock futures; for
+    "sto_nse" the stock options instead."""
     if raw[:2] == b"PK":
         with zipfile.ZipFile(io.BytesIO(raw)) as z:
             raw = z.read(next(n for n in z.namelist() if n.lower().endswith(".csv")))
@@ -407,12 +410,23 @@ def parse_fno(raw):
         out["fmt"] = "udiff"
     else:
         raise ValueError(f"not an F&O bhavcopy: {list(d.columns)[:4]}")
-    out = out[out["typ"].isin(["IDF", "IDO", "STF"])].copy()
     out["sym"] = out["sym"].astype(str).str.strip()
+    out = near_stock_options(out) if dataset == "sto_nse" else out[out["typ"].isin(["IDF", "IDO", "STF"])].copy()
     out["cp"] = out["cp"].astype(object).where(out["cp"].isin(["CE", "PE"]), "")
     out["strike"] = pd.to_numeric(out["strike"], errors="coerce").fillna(0.0)
     out.loc[out["cp"] == "", "strike"] = 0.0
     return out[mh.DATASETS["fno_nse"]["cols"]].drop_duplicates(mh.DATASETS["fno_nse"]["key"], keep="last")
+
+
+def near_stock_options(d):
+    """The STO rows of one day's file: two nearest expiries, strike within STO_BAND of the stock's nearest future, and
+    traded that day or with open interest (an untraded strike is still needed to mark a position)."""
+    f = d[(d["typ"] == "STF") & (pd.to_numeric(d["c"], errors="coerce") > 0)].sort_values("exp").drop_duplicates("sym")
+    o = d[d["typ"] == "STO"].copy()
+    px = o["sym"].map(f.set_index("sym")["c"].astype(float))
+    rank = o.groupby("sym")["exp"].rank(method="dense")
+    k, vol, oi = (pd.to_numeric(o[c], errors="coerce").fillna(0.0) for c in ("strike", "vol", "oi"))
+    return o[(rank <= STO_EXPIRIES) & ((k / px - 1.0).abs() <= STO_BAND) & ((vol > 0) | (oi > 0))].copy()
 
 
 NSE_HOSTS = ("nsearchives.nseindia.com", "archives.nseindia.com")
@@ -466,7 +480,7 @@ def collect_fno(book, get=http_get, deadline=float("inf"), pause=1.2, every=60, 
                 time.sleep(pause)
                 if code == 200:
                     try:
-                        rows = parse_fno(body)
+                        rows = parse_fno(body, book.ds)
                         if rows.empty or set(rows["date"]) != {str(day)}:
                             rows, code = None, "bad_file"
                     except Exception:  # noqa: BLE001 - an HTML page or broken zip served with 200
@@ -531,7 +545,7 @@ def main(argv=None):
     deadline = time.time() + a.budget_min * 60
     store = ReleaseStore()
     book = Book(a.dataset, store, a.work)
-    if a.dataset.startswith("fno"):
+    if a.dataset in FNO_START:
         status = collect_fno(book, deadline=deadline)
     else:
         status = collect_yahoo(book, symbols_for(a.dataset, store, a.work), deadline=deadline)

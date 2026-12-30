@@ -12,6 +12,10 @@ from __future__ import annotations
 import datetime as dt
 
 import fno_iv_families
+import fno_optsale_paper
+import fno_ratio_paper
+import fno_stkstrangle_paper
+import fno_strangle_paper
 
 ROUND_TRIP_COST_PCT = 0.8          # same 0.8% cost model as View 6, charged on every leg's own entry premium
 # B-1840 cost gate (2026-12-02): the 0.8% is charged on every leg's premium, so a narrow debit spread paid ~22% of its
@@ -94,8 +98,8 @@ def _grid() -> tuple:
     return tuple(out)
 
 
-VARIANTS = _grid() + fno_iv_families.v7_variants()  # B-2078 / B-2079: expiry_condor (condor), trend_debit (tdebit)
-CREDIT = ("ifly", "condor")  # structures opened for a net credit
+VARIANTS = _grid() + fno_iv_families.v7_variants() + fno_strangle_paper.variants() + fno_ratio_paper.variants() + fno_optsale_paper.variants() + fno_stkstrangle_paper.variants()  # B-2252, B-2257, B-2258, B-2259 last; B-2078 / B-2079: expiry_condor (condor), trend_debit (tdebit)
+CREDIT = ("ifly", "condor", "sstrang", "stkstr")  # structures opened for a net credit
 BY_TAG = {v["tag"]: v for v in VARIANTS}
 
 
@@ -185,6 +189,12 @@ def mark(legs, key: str = "last") -> float:
 
 def capital_pts(var: dict, legs) -> float:
     """Most the position can lose per unit, in premium points: the net debit, or for the iron fly wing - credit."""
+    if var["structure"] in ("sstrang", "osale"):  # B-2252 / B-2258: no loss cap, so the base is an estimated 1-lot margin per unit
+        return round(fno_strangle_paper.CAPITAL_PCT * _num(legs[0].get("spot")), 4) if legs else 0.0
+    if var["structure"] == "stkstr":  # B-2259: the same for a stock, whose margin is higher
+        return round(fno_stkstrangle_paper.CAPITAL_PCT * _num(legs[0].get("spot")), 4) if legs else 0.0
+    if var["structure"] == "ratio3":  # B-2257: the same, for one set
+        return round(fno_ratio_paper.CAPITAL_PCT * _num(legs[0].get("spot")), 4) if legs else 0.0
     m0 = mark(legs, "entry")
     if var["structure"] not in CREDIT:
         return round(m0, 4)
@@ -194,7 +204,7 @@ def capital_pts(var: dict, legs) -> float:
 
 
 def cost_pts(legs) -> float:
-    return round(sum(_num(lg["entry"]) for lg in legs) * ROUND_TRIP_COST_PCT / 100.0, 4)
+    return round(sum(_num(lg["entry"]) * abs(lg["side"]) for lg in legs) * ROUND_TRIP_COST_PCT / 100.0, 4)
 
 
 def cost_share(var: dict, legs) -> float:

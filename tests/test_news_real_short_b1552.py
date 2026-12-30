@@ -7,6 +7,12 @@ from unittest.mock import patch
 
 import main
 from tests.test_swing_ltp_trail_and_nykaa import _db
+import pytest
+
+@pytest.fixture(autouse=True)
+def _news_real_entries_on(monkeypatch):
+    """B-2254 switched new real news entries off; the order path itself stays tested."""
+    monkeypatch.setattr(main, "NEWS_REAL_ENTRIES", True)
 
 TAG = main.NEWS_TRADE_TAGS["short"]
 SYM = main.WATCHLIST[0]["symbol"]
