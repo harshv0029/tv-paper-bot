@@ -3732,3 +3732,15 @@ Profit-booking / exit takeaway: for the cup patterns longer holds pay (60 days b
   size a stock option lot must cost under about Rs 27,000 to pass.
 - LAURUSLABS then fell from 2,770 to 2,631, so that call would have lost.
 - Profit-booking / exit takeaway: the same-day stops saved Rs 2,237 on LAURUSLABS and CUPID against holding to the close; the THERMAX short left Rs 756 after its sector-news cover.
+
+## 2026-12-30 B-2022 daily discovery run 7: days on which nearly every stock moves the same way (View 8), 189,750 cells, two wired on paper
+- Data: 277 F&O names, Jan-2021 to Dec-2026, 27 kinds of day (share of stocks down or up, share at a 20-day low or high, NIFTY move), 15 picks, both directions, 0.10% futures cost.
+- HOLDS: after two sessions in a row with 70% or more of the stocks down, the 20 with the least overnight and most daytime gain over 63 days, bought at the next open for 3 days: PFnet 1.79 on
+  1,039 trades (52 such days, 67% of them positive, worst -2.9% a trade), 0.26% a day. Every stock on those days 1.31, the opposite 20 lower. Rises steadily with the limit: 60% 1.11, 65% 1.42,
+  70% 1.89, 75% 2.28, 80% 2.68 (first such day in 10 sessions). 70% was kept, not the best.
+- HOLDS, few days: after one session with 90% or more up, the 20 nearest their 250-day high, bought for 10 days: 2.98 on 539 trades (27 days, 81% positive), above 1.5 in every year it traded, 0.23% a day.
+  Every stock on those days 2.24. It fades quickly below 85% (80%: 1.13).
+- WEAK SPOTS: 2023 and 2024 of the fall rule are only 0.96 and 1.04; away from a month end it is 1.52 and 1.05 without its five best days. All trades of one day are one result: 52 and 27, not 1,039 and 539.
+- FAILS: selling short after a broad fall or rise loses in nearly every form (0.5 to 0.9); one broad fall of 75% alone 1.11 at 3 days.
+- Lesson: a broad fall is a time to buy, not to short or to block buying. The breadth filter against buying suggested in the 30-Dec daily review is therefore not supported by this data for the days after such a fall.
+- Profit-booking / exit takeaway: time exit on day 3 and day 10; targets, breakeven and stops from 2.5 to 4 ATR change little, a 2% trail costs a third of the PFnet of the rise rule.

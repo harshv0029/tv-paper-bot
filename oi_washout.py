@@ -29,7 +29,13 @@ B-2240 (B-2022 daily discovery, 28-Dec-2026): sixth and seventh variant, the tur
 gained most overnight (open against the close before) compared with inside the day (close against open) are (a) bought on the first
 trading day of a month, out near the close of the 3rd day, (b) sold short when 9 trading days of the month are left after that day, out near
 the close of the 5th day. Both: stop 4 x ATR, no breakeven step (docs/research/month_turn_20261228.py: PFnet 1.90 on 1,396 trades and 1.52
-on 1,399 at 0.10% cost; every stock on the same days 1.53 and 1.15)."""
+on 1,399 at 0.10% cost; every stock on the same days 1.53 and 1.15).
+
+B-2265 (B-2022 daily discovery, 30-Dec-2026): eighth and ninth variant, after a day on which nearly every F&O stock moved the same way.
+(a) 70% or more of them fell on two sessions in a row: the 20 with the lowest night63 (B-2240) are bought at the next open, out near the close
+of the 3rd day. (b) 90% or more rose in one session: the 20 closest to their 250-day high are bought, out near the close of the 10th day.
+Neither fires when it was already true on one of the 5 sessions before. Both: stop 4 x ATR, no breakeven step
+(docs/research/breadth_washout_20261230.py: PFnet 1.79 on 1,039 trades and 2.98 on 539 at 0.10% cost; every stock then 1.31 and 2.24)."""
 from __future__ import annotations
 
 import datetime as dt
@@ -47,7 +53,9 @@ TAG_EXP_L = "expiry_fut__exp0_weak20__long__1d__atr4d0_be0d5_h5__v1"
 TAG_EXP_S = "expiry_fut__expm5_weak20__short__1d__atr4d0_be0d5_h5__v1"
 TAG_MON_L = "month_fut__last_night63__long__1d__atr4d0_exitfixed_h3__v1"
 TAG_MON_S = "month_fut__left10_night63__short__1d__atr4d0_exitfixed_h5__v1"
-VARIANTS = tuple({"view": 8, "tag": t, "hedge": None} for t in (TAG, TAG_BRK, TAG_ROLL, TAG_EXP_L, TAG_EXP_S, TAG_MON_L, TAG_MON_S)) + tuple(
+TAG_WASH = "breadth_fut__down70x2_night63lo__long__1d__atr4d0_exitfixed_h3__v1"
+TAG_THRUST = "breadth_fut__up90_hi250__long__1d__atr4d0_exitfixed_h10__v1"
+VARIANTS = tuple({"view": 8, "tag": t, "hedge": None} for t in (TAG, TAG_BRK, TAG_ROLL, TAG_EXP_L, TAG_EXP_S, TAG_MON_L, TAG_MON_S, TAG_WASH, TAG_THRUST)) + tuple(
     {"view": r["view"], "tag": t, "hedge": r["hedge"]} for t, r in fut_combos.RULES.items())  # B-2194: Views 8 and 9
 WINDOW, OI_DROP, PX_ATR = 5, 0.10, 0.5
 BRK_DAYS, BRK_OI_DROP = 55, 0.05
@@ -55,6 +63,7 @@ ROLL_TOP, ROLL_MIN_LEFT, ROLL_MAX = 10, 3, 1.0  # stocks bought; days the near c
 ATR_K, BE_R, HOLD_DAYS = 4.0, 0.5, 10
 WEAK_DAYS, WEAK_ATR, WEAK_TOP, PRE_EXPIRY = 20, 0.5, 20, 5  # B-2218
 NIGHT_DAYS, NIGHT_TOP, NIGHT_MAX, NIGHT_MIN_STOCKS, MONTH_LEFT = 63, 20, 0.35, 60, 10  # B-2240
+BREADTH_DOWN, BREADTH_UP, BREADTH_FRESH, BREADTH_TOP, HIGH_DAYS, HIGH_MIN = 0.70, 0.90, 5, 20, 250, 200  # B-2265
 # tag -> key of its signals in the list, stop in ATR, trading days held, name of the source strategy, R at which the stop moves to entry
 RULES = {TAG: {"key": "signals", "atr_k": ATR_K, "hold": HOLD_DAYS, "src": "oi_washout_w5_t10", "be": BE_R},
          TAG_BRK: {"key": "breakdowns", "atr_k": 1.5, "hold": 3, "src": "brk55_dn_oidn5", "be": BE_R},
@@ -63,6 +72,8 @@ RULES = {TAG: {"key": "signals", "atr_k": ATR_K, "hold": HOLD_DAYS, "src": "oi_w
          TAG_EXP_S: {"key": "expiry_short", "atr_k": 4.0, "hold": 5, "src": "expiry_weak20_short", "be": BE_R, "side": -1, "days_to_exp": PRE_EXPIRY},
          TAG_MON_L: {"key": "month_long", "atr_k": 4.0, "hold": 3, "src": "month_turn_night63_long", "be": None, "month_left": 0},
          TAG_MON_S: {"key": "month_short", "atr_k": 4.0, "hold": 5, "src": "month_mid_night63_short", "be": None, "side": -1, "month_left": MONTH_LEFT},
+         TAG_WASH: {"key": "wash_long", "atr_k": 4.0, "hold": 3, "src": "breadth_down70x2_night63lo", "be": None},
+         TAG_THRUST: {"key": "thrust_long", "atr_k": 4.0, "hold": 10, "src": "breadth_up90_hi250", "be": None},
          **fut_combos.RULES}
 OPEN_FROM_MIN, OPEN_TO_MIN = 9 * 60 + 16, 10 * 60 + 30
 DAY_END_MIN, EXPIRY_MIN = 15 * 60 + 20, 15 * 60 + 15
@@ -172,6 +183,40 @@ def month_lists(rows, day) -> dict:
 
 
 # ---------------------------------------------------------------- live side
+def breadth_lists(rows, cash, oi, day) -> dict:
+    """B-2265: {"wash_long": [...], "thrust_long": [...], "breadth": {...}} for `day`. rows: compute()'s; cash: daily bars reaching back
+    HIGH_DAYS sessions; oi: sym, date (the days a stock had futures). Shares are of the stocks with futures on each day, as in the research."""
+    import pandas as pd
+    day, names = pd.Timestamp(day), set(oi["sym"])
+    days = pd.DatetimeIndex(sorted(oi.loc[oi["date"] <= day, "date"].unique()))
+    x = cash[cash["sym"].isin(names) & (cash["ts"] <= day)].drop_duplicates(["sym", "ts"])
+    f = (x["adj"] / x["c"]).where(x["adj"].notna().groupby(x["sym"]).transform("all"), 1.0)
+    x = x.assign(ac=x["c"] * f, ah=x["h"] * f)
+    c, h = (x.pivot(index="ts", columns="sym", values=k) for k in ("ac", "ah"))
+    c = c.reindex(c.index.union(days))
+    has = oi.assign(v=1).pivot_table(index="date", columns="sym", values="v").reindex(index=days, columns=c.columns).notna()
+    move = c.pct_change(fill_method=None).reindex(days)
+    move = move.where((move.abs() < NIGHT_MAX) & has)
+    n = has.sum(axis=1)
+    down, up = (move < 0).sum(axis=1) / n.clip(lower=1), (move > 0).sum(axis=1) / n.clip(lower=1)
+    big = n >= NIGHT_MIN_STOCKS
+    hit = {"wash_long": (down >= BREADTH_DOWN) & (down.shift() >= BREADTH_DOWN) & big, "thrust_long": (up >= BREADTH_UP) & big}
+    out = {"wash_long": [], "thrust_long": [], "breadth": {"down_pct": round(100 * float(down.iloc[-1]), 1), "up_pct": round(100 * float(up.iloc[-1]), 1),
+                                                          "stocks": int(n.iloc[-1])}}
+    near = (c.iloc[-1] / h.tail(HIGH_DAYS).max()).where(h.tail(HIGH_DAYS).notna().sum() >= HIGH_MIN)
+    for key, w in hit.items():
+        if days[-1] != day or len(w) < BREADTH_FRESH + 2 or not w.iloc[-1] or w.iloc[-1 - BREADTH_FRESH:-1].any():
+            continue
+        score = {s: r.get("night63") for s, r in rows.items()} if key == "wash_long" else {s: -near.get(s, float("nan")) for s in rows}
+        rank = sorted((s for s, v in score.items() if v is not None and v == v), key=lambda s: score[s])
+        if len(rank) >= NIGHT_MIN_STOCKS:
+            say = (lambda s: f"{100 * down.iloc[-2]:.0f}% and {100 * down.iloc[-1]:.0f}% of the F&O stocks fell on two days in a row; 63 days: "
+                             f"overnight less daytime gain {score[s]:.1f}%") if key == "wash_long" else (
+                lambda s: f"{100 * up.iloc[-1]:.0f}% of the F&O stocks rose; {100 * -score[s]:.1f}% of its 250-day high")
+            out[key] = [dict(rows[s], why=f"{say(s)}, rank {i}") for i, s in enumerate(rank[:BREADTH_TOP], 1)]
+    return out
+
+
 def month_days_left(m, day: str) -> int:
     """Trading days of the month after `day`."""
     d, n = dt.date.fromisoformat(day), 0
@@ -226,7 +271,8 @@ def status() -> dict:
     return {"asked_day": _ST["day"], "signal_date": p.get("signal_date"), "signals": len(p.get("signals") or []),
             "breakdowns": len(p.get("breakdowns") or []), "rolls": len(p.get("rolls") or []),
             "expiry_long": len(p.get("expiry_long") or []), "expiry_short": len(p.get("expiry_short") or []),
-            "month_long": len(p.get("month_long") or []), "month_short": len(p.get("month_short") or []), "judged": p.get("judged"), "judged_brk": p.get("judged_brk"), "last_error": None if p else _ST["error"]}
+            "month_long": len(p.get("month_long") or []), "month_short": len(p.get("month_short") or []),
+            "wash_long": len(p.get("wash_long") or []), "thrust_long": len(p.get("thrust_long") or []), "breadth": p.get("breadth"), "judged": p.get("judged"), "judged_brk": p.get("judged_brk"), "last_error": None if p else _ST["error"]}
 
 
 def _epoch(day: str) -> int:  # 15:30 IST of the signal day
