@@ -50,22 +50,6 @@
   },
   {
    "day": "2026-12-29",
-   "entry_order_id": "261229000624490",
-   "entry_price": 5314.5,
-   "first_seen_day": "2026-12-29",
-   "is_short": 0,
-   "kotak_trading_symbol": "INDIGO-EQ",
-   "opened_at": 1798533034.8085518,
-   "owner": "swing",
-   "qty": 1,
-   "sl_trigger_price": 5158.0,
-   "source": "position",
-   "stop_loss": 5154.58,
-   "strategy": "news_event__confirmed__long__1d__v1",
-   "symbol": "INDIGO.NS"
-  },
-  {
-   "day": "2026-12-29",
    "entry_order_id": "261229000504337",
    "entry_price": 1142.6,
    "first_seen_day": "2026-12-29",
