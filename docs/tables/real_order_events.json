@@ -183035,7 +183035,19 @@
    "prev_state": "tracked open (stale), long 8 @ Rs2770.00",
    "new_state": "cleared - Kotak already shows this closed",
    "detail": "reason: intraday paper exit: exited_stop_hit"
+  },
+  {
+   "id": 58883,
+   "ts": 1798604448.5785353,
+   "symbol": "LAURUSLABS.NS",
+   "kotak_trading_symbol": "LAURUSLABS-EQ",
+   "leg": "sl",
+   "event": "filled",
+   "order_id": "261230000073176",
+   "prev_state": "resting",
+   "new_state": "filled @ Rs2710.80",
+   "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=S qty=8"
   }
  ],
- "synced_at_utc": "2026-12-30T04:19:07Z"
+ "synced_at_utc": "2026-12-30T04:20:56Z"
 }
