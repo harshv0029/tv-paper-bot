@@ -183539,7 +183539,19 @@
    "prev_state": "short 2",
    "new_state": "no position, 2 @ Rs5494.60",
    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 15296,
+   "ts": 1798608584.169568,
+   "symbol": "BEL.NS",
+   "kotak_trading_symbol": "BEL-EQ",
+   "leg": "entry",
+   "event": "confirmed",
+   "order_id": "261230000234210",
+   "prev_state": "no position",
+   "new_state": "long 12 @ Rs402.75",
+   "detail": "reason: swing entry signal from strategy afml_ffd__revert__long__1d__atr4d0_d0d5_exitbe05r_hold20__v1 passed the PFnet gate"
   }
  ],
- "synced_at_utc": "2026-12-30T05:23:45Z"
+ "synced_at_utc": "2026-12-30T05:30:22Z"
 }
