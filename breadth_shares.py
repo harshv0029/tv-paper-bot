@@ -73,6 +73,9 @@ def lists_at(m: dict, i: int = -1) -> dict:
     out = {"fall": [], "rise": [], "day": day_str(m["n"].index[i]), "stocks": int(m["n"].iloc[i]), "down_pct": round(100 * float(down.iloc[i]), 1),
            "down_pct_before": round(100 * float(down.iloc[i - 1]), 1) if i else None, "up_pct": round(100 * float(up.iloc[i]), 1)}
     atr = m["atr"].iloc[i]
+    last, before = m["close"].iloc[i], m["close"].iloc[i - 1]
+    out["base"] = {s: {"close": float(last[s]), "atr": float(atr[s]), "move": float(last[s] / before[s] - 1) if before[s] > 0 else None}
+                   for s in atr.index if atr[s] > 0 and last[s] > 0}   # B-2267: what market_day.py ranks and sizes from
     for side, w in hit.items():
         if i < FRESH + 1 or not _first(w, i):
             continue
@@ -94,14 +97,14 @@ def why(side: str, li: dict) -> str:
     return f"{li['up_pct']:.0f}% of {li['stocks']} stocks rose on {li['day']}"
 
 
-def rise_exit(days, lows, last_close, entry_day: str, stop: float):
-    """Exit of the swing rule on finished daily candles: the stop (it rests at Kotak all day), or the end of session 10."""
+def rise_exit(days, lows, last_close, entry_day: str, stop: float, hold: int = HOLD):
+    """Exit of the swing rule on finished daily candles: the stop (it rests at Kotak all day), or the end of session `hold`."""
     since = [k for k, d in enumerate(days) if day_str(d) >= day_str(entry_day)]
     if not since:
         return None
     if min(float(lows[k]) for k in since[1:]) <= float(stop) if len(since) > 1 else float(last_close) <= float(stop):
         return "stop_hit"
-    return "max_hold_timeout" if len(since) >= HOLD else None
+    return "max_hold_timeout" if len(since) >= hold else None
 
 
 # ------------------------------------------------------------------------------------------------------ the same-day engine's list
@@ -152,4 +155,4 @@ def _work(today, prev_session, symbols, load):
             STATE.update(busy=False, note=note, tries=STATE["tries"] + 1, next=time.time() + RETRY_S)
             if li is not None:
                 STATE.update(ready=True, lists=li)
-    print(f"[BREADTH] {today}: {note or {k: (v if not isinstance(v, list) else [r['symbol'] for r in v]) for k, v in li.items()}}")
+    print(f"[BREADTH] {today}: {note or {k: (v if not isinstance(v, list) else [r['symbol'] for r in v]) for k, v in li.items() if k != 'base'}}")

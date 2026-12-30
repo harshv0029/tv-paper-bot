@@ -30,13 +30,42 @@ def build():
             evidence=(f"PFnet {r['pfnet']} at 0.8%, {r['pfnet_traded']} at {r['traded_cost_pct']}%; {r['n']} trades on {r['days']} days, "
                       f"{r['pfnet_without_3_best_days']} without the 3 best days. Today's stock list, so past results look better than they were."),
             notes=_SAY[side]))
-    return out + _freefall()
+    return out + _market_day() + _freefall()
+
+
+_MD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "backtest_data", "market_day_replay_20261230.json")
+MARKET_DAY_SOURCE = "scripts/market_day_replay.py"
+
+
+def _market_day():
+    """B-2267 freefall days, B-2268 days NIFTY makes a higher high, B-2269 NIFTY with India VIX (market_day.py). Shares carry the 0.8% PFnet like every
+    share row; an index future is stored at its own 0.05% cost, said so in the evidence."""
+    import market_day as M
+    C, A = sr.TradeCategory, sr.AssetClass
+    res, out = json.load(open(_MD))["results"], []
+    for tag in M.ALL_TAGS:
+        r, late = res[tag], res.get(tag + "|late")
+        rule = M.SHARES.get(tag) or M.SWINGS.get(tag) or M.INDEX[tag]
+        index = tag in M.INDEX
+        cats = ((C.FUTURES, C.OPTIONS) if rule.get("put") else (C.FUTURES,)) if index else (C.SWING,) if tag in M.SWINGS else \
+            (C.BUY,) if rule["side"] == "long" else (C.SHORT_SELL,)
+        days = f"{r['days']} days, {r['pfnet_without_3_best_days']} without the 3 best days"
+        out.append(sr.StrategyDef(
+            name=tag, asset_class=A.FUTURES if index else A.EQUITY_SWING if tag in M.SWINGS else A.EQUITY_INTRADAY, categories=cats,
+            timeframe=tag.split("__")[3], status=sr.StrategyStatus.RESEARCH, entry_fn=None,
+            metrics=sr.Metrics(pfnet=r["pfnet_traded"] if index else r["pfnet"], pfgross=r["pfgross"], win_rate_pct=r["win_pct_traded"] if index else r["win_pct"],
+                               n_trades=r["n"], avg_held_hrs=r["avg_held_hrs"], universe=rule["u"] if index else "250 real-money stocks",
+                               run_ref=f"{os.path.basename(_MD)}, {r['first_day']} to {r['last_day']}"),
+            source=MARKET_DAY_SOURCE,
+            evidence=f"{M.SAY[rule['event']]}. PFnet {r['pfnet_traded']} at {r['traded_cost_pct']}% ({r['pfnet']} at 0.8%), {r['n']} trades on {days}"
+                     + (f"; bought or sold at 10:15 instead of the open {late['pfnet_traded']} on {late['days']} days since 2024" if late else "") + ".",
+            notes="docs/STRATEGY_LEARNINGS.md 2026-12-30 (B-2267, B-2268, B-2269)."))
+    return out
 
 
 _FF = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "backtest_data", "b2267_freefall_index_mirror_20261230.csv")
 FREEFALL_SOURCE = "docs/research/freefall_index_and_mirror_20261230.py"
-FREEFALL = {   # name -> (cell of the results file, what it says); not wired
-    "freefall__nifty_down1pct__short__1h__sl0d45_eod__v1": ("NIFTY short 0.01 hold0 fix 0.5", "NIFTY futures sold at the first hourly close 1% under yesterday's close"),
+FREEFALL = {   # name -> (cell of the results file, what it says); first look, not wired: market_day.py trades the replayed versions
     "freefall__nifty_down1pct_trail__short__1h__sl0d45_eod__v1": ("NIFTY short 0.01 hold0 trail 0.5", "the same with a trailing 0.45% stop"),
     "freefall__down80_weakest5__long__1h__atr2d5_eod__v1": ("BUY weakest 0.8 5 2.5", "80% of the stocks down: buy the 5 hardest hit, out the same day"),
     "freefall__down90_weakest5__long__1h__atr2d5_eod__v1": ("BUY weakest 0.9 5 2.5", "90% of the stocks down: buy the 5 hardest hit, out the same day"),

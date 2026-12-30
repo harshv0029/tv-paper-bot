@@ -3804,3 +3804,23 @@ Profit-booking / exit takeaway: for the cup patterns longer holds pay (60 days b
 - The other side pays: buying the 5 hardest-hit stocks once 90% are down, out the same day, 2.25 at 0.10% cost (165 trades, 33 days, 1.49 without the 3 best, 2024 0.64); at 80% down 1.37 (530 trades, 106 days).
 - 30-Dec-2026: NIFTY closed 0.78% down; its low was 0.98% down, so the 1% short would not have fired.
 - Profit-booking / exit takeaway: by the time a fall is visible the easy part is gone; a short needs a very tight stop, and the better trade is the same-day bounce of the hardest-hit stocks.
+
+## 2026-12-30: freefall days, wired (B-2267; user "if pfnet greater than 1 then wire it for real money too")
+- Replayed through market_day.py's own functions. Buy the 5 hardest-hit stocks once 90% are down: 2.03 (165 trades, 33 days); once 80% are down: 1.26 (530, 106 days). Stop 1.5 ATR, at most 5%; out 15:10.
+- NIFTY future sold at 1% down, 0.45% stop, same day: 1.74 (61 trades); a bought put stands in when the future is refused.
+- Profit-booking / exit takeaway: see the freefall entry above; the bounce is sold the same day.
+
+## 2026-12-30: days on which NIFTY makes a higher high (B-2268, user question)
+- Hourly candles, 728 days; triggers from "over yesterday's high" to "90% of the stocks up", both directions, stocks, index futures, calls and puts, same day and 1 to 3 days: 924 cells, 257 above 1.
+- Buying the index is a multi-day trade: over yesterday's high with 70% of the stocks up, held 3 sessions, 0.9% stop: NIFTY 1.71 (119 trades, 1.40 without the 3 best days), BANKNIFTY 1.40. Daily candles since 2007 agree (closing over yesterday's high, 3 days on: 1.26 and 1.34). The same day only it is about even.
+- Stocks: the 5 laggards once 80% are up, same day 1.26 (385 trades, 77 days). Selling the strongest at best 1.06. Calls at best 1.06 on estimated premiums, puts never.
+- Profit-booking / exit takeaway: do not sell an index buy of an up day the same afternoon; the gain comes over the next two sessions.
+
+## 2026-12-30: NIFTY together with India VIX (B-2269, user question)
+- Daily candles 2008 to 2026, 22 signals from the two, both directions, index futures, calls, puts, and the 5 strongest / weakest of 250 stocks: 1,704 cells.
+- Both rise on one day (NIFTY over 0.2%, VIX over 2%): sell yesterday's 5 strongest stocks, same day 1.27 (750 trades, 150 days); sold at 10:15 instead of the open 1.49 on 35 days since 2024. After a VIX jump of 10%: 1.29 (450), at 10:15 1.14.
+- VIX up three days running while NIFTY rises: sell the index the same day, NIFTY 1.62 and BANKNIFTY 1.63 (122 days), 1.2 without the 3 best.
+- VIX down 8%: buy. The 5 strongest stocks 10 sessions 1.76 when NIFTY also rose 1% (235 trades, 47 days), 5 sessions 1.44 without that (440); NIFTY future 10 sessions 1.40 (215).
+- Trap: selling the 5 weakest looks best on daily candles (1.54) and is 0.94 when sold at 10:15. The gain is the opening print. Same trap as B-437.
+- A call held 3 days after NIFTY and VIX both fall shows 1.62 on estimated premiums; not wired, a bought option leaves the same day (B-2045).
+- Profit-booking / exit takeaway: a falling VIX pays for patience (5 to 10 sessions), a rising VIX beside a rising NIFTY pays the same day only.

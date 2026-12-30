@@ -125,4 +125,4 @@ def test_core_passes_gate_flag_to_both_chan_paths():
     import inspect
     src = inspect.getsource(main._auto_signal_core)
     assert "not agg_blocked" not in src
-    assert src.count("agg_blocked=agg_blocked") == 5  # B-1470: + the 15m chan long call; B-2256: + the top-3 call
+    assert src.count("agg_blocked=agg_blocked") == 6  # B-1470: + the 15m chan long call; B-2256: + the top-3 call
