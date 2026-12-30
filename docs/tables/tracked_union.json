@@ -1,22 +1,6 @@
 {
  "rows": [
   {
-   "day": null,
-   "entry_order_id": null,
-   "entry_price": 1644.53,
-   "first_seen_day": "2026-12-30",
-   "is_short": 0,
-   "kotak_trading_symbol": "ICICIGI-EQ",
-   "opened_at": null,
-   "owner": "untracked",
-   "qty": 3,
-   "sl_trigger_price": null,
-   "source": "holding",
-   "stop_loss": null,
-   "strategy": null,
-   "symbol": null
-  },
-  {
    "day": "2026-12-30",
    "entry_order_id": "261230000040672",
    "entry_price": 856.4,
@@ -31,22 +15,6 @@
    "stop_loss": 815.866493336462,
    "strategy": "ltcm_relval__converge__long__1d__atr1d5_exittgt2r_hold20_z2d5__v1",
    "symbol": "INDIANB.NS"
-  },
-  {
-   "day": null,
-   "entry_order_id": null,
-   "entry_price": 27.9962,
-   "first_seen_day": "2026-12-30",
-   "is_short": 0,
-   "kotak_trading_symbol": "IOB-EQ",
-   "opened_at": null,
-   "owner": "untracked",
-   "qty": 188,
-   "sl_trigger_price": null,
-   "source": "holding",
-   "stop_loss": null,
-   "strategy": null,
-   "symbol": null
   },
   {
    "day": "2026-12-29",
