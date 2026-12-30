@@ -6,6 +6,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
+| B-2265: two View 8 paper variants after broad falls and broad rises (stock futures) | 06bc22c2a | 2026-12-30, standing B-2022 paper grant; suite 6,507 passed | No, paper only |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
