@@ -183659,7 +183659,19 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band_mr__short__15m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2\", \"opened_at\": 1798603705.8221807, \"day\": \"2026-12-30\", \"entry_price\": 5490.0, \"stop_loss\": null, \"qty\": 2}}"
+  },
+  {
+   "id": 15306,
+   "ts": 1798613619.7832441,
+   "symbol": "IDEA.NS",
+   "kotak_trading_symbol": "IDEA-EQ",
+   "leg": "entry",
+   "event": "confirmed",
+   "order_id": "261230000375741",
+   "prev_state": "no position",
+   "new_state": "long 1 @ Rs10.06",
+   "detail": "reason: swing entry signal from strategy envelope__0d05_fade__long__1h__atr6_h30__v1 passed the PFnet gate"
   }
  ],
- "synced_at_utc": "2026-12-30T05:43:14Z"
+ "synced_at_utc": "2026-12-30T06:53:53Z"
 }
