@@ -182891,7 +182891,43 @@
    "prev_state": "long 1 @ Rs5314.50",
    "new_state": "closed, 1 @ Rs5409.00",
    "detail": "reason: time_exit_backstop: expected exit 2026-12-30 09:20 IST reached (immediate: no strategy time stop (adopted holding / unknown tag), closed by the time-exit sweep (B-1637))"
+  },
+  {
+   "id": 58871,
+   "ts": 1798602647.0774992,
+   "symbol": "INDIGO.NS",
+   "kotak_trading_symbol": "INDIGO-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"news_event__confirmed__long__1d__v1\", \"opened_at\": 1798533034.8085518, \"day\": \"2026-12-29\", \"entry_price\": 5314.5, \"stop_loss\": 5154.58, \"qty\": 1}}"
+  },
+  {
+   "id": 58872,
+   "ts": 1798602728.3039827,
+   "symbol": "INDIANB.NS",
+   "kotak_trading_symbol": "INDIANB-EQ",
+   "leg": "entry",
+   "event": "confirmed",
+   "order_id": "261230000040672",
+   "prev_state": "no position",
+   "new_state": "long 6 @ Rs856.40",
+   "detail": "reason: swing entry signal from strategy ltcm_relval__converge__long__1d__atr1d5_exittgt2r_hold20_z2d5__v1 passed the PFnet gate"
+  },
+  {
+   "id": 58873,
+   "ts": 1798602738.3424726,
+   "symbol": "INDIANB.NS",
+   "kotak_trading_symbol": "INDIANB-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261230000041029",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs815.90",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
   }
  ],
- "synced_at_utc": "2026-12-30T03:50:46Z"
+ "synced_at_utc": "2026-12-30T03:53:38Z"
 }
