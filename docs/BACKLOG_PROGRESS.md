@@ -122,7 +122,7 @@ Total rows: 2009 | closed: 1913 | not closed: 96
 | B-2250 | P2 | OPEN | 2026-12-29 16:05 IST daily review, /strategy-remarks and /entry-funnel | open:, owner |
 | B-2257 | P2 | OPEN | 2026-12-29 22:56 IST, user commentary: NIFTY weekly call ratio, buy 1 / sell 1 / sell 3, stop at the upper ... | owed, open:, needs |
 | B-2258 | P2 | OPEN | 2026-12-29 23:18 IST, user commentary: sell a weekly NIFTY call at about 25 every week, hedge 100 points hi... | owed, open: |
-| B-2259 | P2 | OPEN | 2026-12-29 23:40 IST, from the B-2252 check-in: sold strangle on stock options | open:, needs, waiting |
+| B-2259 | P2 | OPEN | 2026-12-29 23:40 IST, from the B-2252 check-in: sold strangle on stock options | owed, open:, needs |
 | B-1531 | P3 | OPEN | 2026-11-09 | needs, follow-up |
 | B-2164 | P3 | OPEN | Ahuja, Alpha Masters, chapter 8, Chanos (B-2109 page-by-page read 2026-12-22) | open: |
 | B-2196 | P3 | OPEN | 2026-12-23 from B-2139 | needs, owner |
