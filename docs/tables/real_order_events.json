@@ -182771,7 +182771,79 @@
    "prev_state": "none",
    "new_state": "resting SELL trigger Rs1108.00",
    "detail": "reason: 09:15 IST open protect-first pass: overnight holding had no resting stop-loss (the exchange cancels every resting order at 15:15 IST); placed at Rs1108.00 (target stop Rs1108.00)"
+  },
+  {
+   "id": 58861,
+   "ts": 1798602306.6601284,
+   "symbol": "ZYDUSLIFE.NS",
+   "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261230000009102",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs1271.60",
+   "detail": "reason: 09:15 IST open protect-first pass: overnight holding had no resting stop-loss (the exchange cancels every resting order at 15:15 IST); placed at Rs1271.60 (target stop Rs1271.60)"
+  },
+  {
+   "id": 58862,
+   "ts": 1798602306.6649504,
+   "symbol": "INDIGO.NS",
+   "kotak_trading_symbol": "INDIGO-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261230000008907",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs5158.00",
+   "detail": "reason: 09:15 IST open protect-first pass: overnight holding had no resting stop-loss (the exchange cancels every resting order at 15:15 IST); placed at Rs5158.00 (target stop Rs5158.00)"
+  },
+  {
+   "id": 58863,
+   "ts": 1798602306.8859644,
+   "symbol": "NAUKRI.NS",
+   "kotak_trading_symbol": "NAUKRI-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261230000008957",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs1108.00",
+   "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); a live SELL SL at Rs1108.00 already covers the position (target stop Rs1108.00), adopted, nothing placed"
+  },
+  {
+   "id": 58864,
+   "ts": 1798602306.8925214,
+   "symbol": "ZYDUSLIFE.NS",
+   "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261230000009102",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs1271.60",
+   "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); a live SELL SL at Rs1271.60 already covers the position (target stop Rs1271.60), adopted, nothing placed"
+  },
+  {
+   "id": 58865,
+   "ts": 1798602306.900898,
+   "symbol": "INDIGO.NS",
+   "kotak_trading_symbol": "INDIGO-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261230000008907",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs5158.00",
+   "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); a live SELL SL at Rs5158.00 already covers the position (target stop Rs5158.00), adopted, nothing placed"
+  },
+  {
+   "id": 58866,
+   "ts": 1798602311.4425704,
+   "symbol": "MARKET:NSE",
+   "kotak_trading_symbol": null,
+   "leg": "market",
+   "event": "market_open_event",
+   "order_id": null,
+   "prev_state": "closed",
+   "new_state": "open",
+   "detail": "reason: NSE market opened (calendar session window): protection pass, then queued-entry replay | {\"segment\": \"nse\", \"calendar_open\": true, \"ticks\": {\"open\": true, \"reason\": \"4 nse symbols printed new trades today within 120s\", \"symbols\": [\"LTF.NS\", \"MOTILALOFS.NS\", \"PIIND.NS\", \"POWERGRID.NS\"], \"count\": 4, \"segment\": \"nse\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 11.2}, \"replay\": {\"placed\": 0, \"dropped\": 0, \"requeued\": 0, \"considered\": 0}}"
   }
  ],
- "synced_at_utc": "2026-12-30T03:45:17Z"
+ "synced_at_utc": "2026-12-30T03:46:30Z"
 }
