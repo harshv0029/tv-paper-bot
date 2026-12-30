@@ -183647,7 +183647,19 @@
    "prev_state": "none",
    "new_state": "resting SELL trigger Rs155.51",
    "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+   "id": 15305,
+   "ts": 1798609221.7674947,
+   "symbol": "FLUOROCHEM.NS",
+   "kotak_trading_symbol": "FLUOROCHEM-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band_mr__short__15m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2\", \"opened_at\": 1798603705.8221807, \"day\": \"2026-12-30\", \"entry_price\": 5490.0, \"stop_loss\": null, \"qty\": 2}}"
   }
  ],
- "synced_at_utc": "2026-12-30T05:40:16Z"
+ "synced_at_utc": "2026-12-30T05:43:14Z"
 }
