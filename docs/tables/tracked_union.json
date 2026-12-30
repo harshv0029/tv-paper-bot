@@ -66,6 +66,22 @@
   },
   {
    "day": "2026-12-30",
+   "entry_order_id": "261230000375741",
+   "entry_price": 10.06,
+   "first_seen_day": "2026-12-30",
+   "is_short": 0,
+   "kotak_trading_symbol": "IDEA-EQ",
+   "opened_at": 1798613619.7131891,
+   "owner": "swing",
+   "qty": 1,
+   "sl_trigger_price": 9.51,
+   "source": "position",
+   "stop_loss": 9.38,
+   "strategy": "envelope__0d05_fade__long__1h__atr6_h30__v1",
+   "symbol": "IDEA.NS"
+  },
+  {
+   "day": "2026-12-30",
    "entry_order_id": "261230000040672",
    "entry_price": 856.4,
    "first_seen_day": "2026-12-30",
