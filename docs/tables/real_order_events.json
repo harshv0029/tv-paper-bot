@@ -183095,7 +183095,19 @@
    "prev_state": "no position",
    "new_state": "short 14 @ Rs2585.00",
    "detail": "reason: paper short entry signal from strategy top3_flow__volmove0945_bigvolbreak__short__5m__sl1d0_eod__v1 passed the PFnet gate"
+  },
+  {
+   "id": 58888,
+   "ts": 1798605847.0406358,
+   "symbol": "THERMAX.NS",
+   "kotak_trading_symbol": "THERMAX-EQ",
+   "leg": "short_sl",
+   "event": "placed",
+   "order_id": "261230000156024",
+   "prev_state": "none",
+   "new_state": "resting BUY trigger Rs2612.80",
+   "detail": "reason: resting buy-stop placed so the open short is protected"
   }
  ],
- "synced_at_utc": "2026-12-30T04:44:03Z"
+ "synced_at_utc": "2026-12-30T04:45:28Z"
 }
