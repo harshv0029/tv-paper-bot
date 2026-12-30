@@ -183599,7 +183599,31 @@
    "prev_state": "none",
    "new_state": "resting SELL trigger Rs112.93",
    "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+   "id": 15301,
+   "ts": 1798608762.285933,
+   "symbol": "GODREJCP.NS",
+   "kotak_trading_symbol": "GODREJCP-EQ",
+   "leg": "entry",
+   "event": "confirmed",
+   "order_id": "261230000239538",
+   "prev_state": "no position",
+   "new_state": "long 1 @ Rs848.10",
+   "detail": "reason: swing entry signal from strategy ltcm_relval__converge__long__1d__atr2d5_exitfixed_hold20_z2d0__v1 passed the PFnet gate"
+  },
+  {
+   "id": 15302,
+   "ts": 1798608774.6936545,
+   "symbol": "GODREJCP.NS",
+   "kotak_trading_symbol": "GODREJCP-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261230000239909",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs792.65",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
   }
  ],
- "synced_at_utc": "2026-12-30T05:32:15Z"
+ "synced_at_utc": "2026-12-30T05:34:55Z"
 }
