@@ -7,6 +7,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
 | B-2244 opening-gap shorts skip a stock only after three failed daily-candle fetches in a row; B-2215 commodity count in /entry-funnel (display); B-2251 share-paper list publishes from 0.5; B-2197 option-candle export before 15:35 takes the previous weekday; research rows | 02ad8b633 | 2026-12-30, user "Commit and queue it ... yes"; suite 6,522 passed | Yes: opening-gap shorts |
+| B-2266 two share rules, real money inside every limit: after 70% of the stocks fell two sessions running buy 5 the same day (stop 2.5 ATR, at most 5%, out 15:10); after 90% rose in a session buy up to 20 near their 250-day high for 10 sessions (stop 2.5 ATR). Check after deploy: /strategy-remarks shows both tags scanned | b1fdc5d10 | 2026-12-30, user "Commit and queue both"; suite 6,544 passed | Yes: new same-day buys and swing buys |
 | B-2265: two View 8 paper variants after broad falls and broad rises (stock futures) | 06bc22c2a | 2026-12-30, standing B-2022 paper grant; suite 6,507 passed | No, paper only |
 
 ## Deployed
