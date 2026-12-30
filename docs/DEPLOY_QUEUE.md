@@ -6,6 +6,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
+| B-2263 a delivery buy cut by the daily-loss room is checked against the Rs 4,720 minimum again and skipped if smaller (skipped_dp_min_notional); BPCL, GODREJCP, MOTHERSON and IDEA on 30-Dec. Only ever skips an entry; stops, exits and other sizes unchanged | this commit (full suite 6495 passed, 8 skipped) | 30-Dec-2026, user "Deploy this today itself" (third deploy, user exception) | Yes, delivery buys (skip only) |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |

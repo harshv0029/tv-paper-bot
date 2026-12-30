@@ -263,3 +263,30 @@ def test_pending_limit_entries_survive_a_simulated_wipe(monkeypatch):
                     ("TCS.NS", "resting", "L1")
                 return
     pytest.fail("pending_limit_entries row was not restored after the wipe")
+
+
+_REAL_DP_MIN = main._dp_min_notional_block
+
+
+@pytest.mark.parametrize("left,want", [(25.0, None), (245.0, 49), (1000.0, 60)])
+def test_a_delivery_buy_cut_by_the_loss_room_still_meets_the_minimum(env, monkeypatch, left, want):
+    """B-2263 (BPCL 30-Dec-2026: 5 shares, Rs 1,489.50): the Rs 4,720 minimum also holds after the daily-loss cut."""
+    env.ltp["ltp"] = 100.0
+    monkeypatch.setattr(main, "_dp_min_notional_block", _REAL_DP_MIN)
+    monkeypatch.setattr(main, "_real_swing_qty_by_risk", lambda *a, **k: 60)
+    monkeypatch.setattr(main, "_real_loss_budget", lambda c: {"real_pnl_today": 0.0, "ok": True, "detail": None, "left_inr": left})
+    main._maybe_place_real_swing_entry(env.conn, "TCS.NS", 60, 100.0, 95.0, "gap_and_go")
+    if want is None:
+        assert "mkt" not in _kinds(env) and _attempts(env.conn)[-1] == "skipped_dp_min_notional"
+    else:
+        assert ("mkt", "TCS-EQ", want, 100.0) in env.calls
+
+
+def test_one_share_of_idea_is_not_bought(env, monkeypatch):
+    """B-2263 (IDEA 30-Dec-2026 12:23 IST): 1 share at Rs 10.06, stop 9.51, Rs 0.80 of loss room left: no order."""
+    env.ltp["ltp"] = 10.06
+    monkeypatch.setattr(main, "_dp_min_notional_block", _REAL_DP_MIN)
+    monkeypatch.setattr(main, "_real_swing_qty_by_risk", lambda *a, **k: 735)
+    monkeypatch.setattr(main, "_real_loss_budget", lambda c: {"real_pnl_today": 0.0, "ok": True, "detail": None, "left_inr": 0.8})
+    main._maybe_place_real_swing_entry(env.conn, "TCS.NS", 735, 10.06, 9.51, "gap_and_go")
+    assert "mkt" not in _kinds(env) and _attempts(env.conn)[-1] == "skipped_dp_min_notional"
