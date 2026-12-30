@@ -6,13 +6,16 @@ fastapi==0.115.0
 # there's no reason to add [standard] back.
 uvicorn==0.30.6
 pydantic==2.9.2
-yfinance>=0.2.40
-pandas>=2.2.0
+# B-2228: pinned to what runs live (30-Dec-2026). Open versions changed on their own: curl_cffi 0.17.1 -> 0.18.0 that day.
+yfinance==1.9.0
+pandas==2.3.3
+numpy==2.4.6
+curl_cffi==0.18.0
 # Already an indirect dep (yfinance pulls it in) - pinned as a direct dep
 # now that sentiment_signals.py calls it explicitly (fetches
 # docs/sentiment_log/*.md live from raw.githubusercontent.com), so it's
 # not silently relying on another package's transitive requirement.
-requests>=2.31.0
+requests==2.34.2
 pyotp==2.9.0
 # Kotak Neo SDK v3 (2026-09-04) - migrated from the legacy git-installed
 # neo-api-client==2.0.2 (github.com/Kotak-Neo/Kotak-neo-api-v2, now

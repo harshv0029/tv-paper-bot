@@ -19540,10 +19540,10 @@ def _remark_error(tag, engine, where, e, symbol=None) -> None:
 def _remark_attempt(symbol, side, status, detail, strategy, leg) -> None:
     """One real-money entry attempt as a remark: the skipped_* status as it is, or real_order_placed / _failed."""
     try:
-        if leg == "exit":
-            return
-        _REMARK_TLS.logged = getattr(_REMARK_TLS, "logged", 0) + 1
         st = str(status or "")
+        if leg == "exit" or (not strategy and not st.startswith("skipped")):
+            return  # B-2250: an order row without a strategy is a share exit (B-1285), not a new short
+        _REMARK_TLS.logged = getattr(_REMARK_TLS, "logged", 0) + 1
         if st.startswith("skipped"):
             _remark(strategy, None, st, symbol, detail, side=side)
         else:
@@ -24787,7 +24787,8 @@ def _mcx_ip_step(conn, now=None, now_ts=None, frames=None) -> dict:
         if (sym, tf) not in frames:
             # one Yahoo fetch per (symbol, tf) per new bar (2 min after the bar boundary), not one per pass
             own.add((sym, tf))
-            bucket = _ip_bar_bucket(now, _ip_refetch_min(_MCX_IP_FRAME_CACHE, sym, tf, now, _mcx_ip.BAR_MIN[tf]), _mcx_ip.SESSION_OPEN_MIN)
+            bucket = _ip_bar_bucket(now, _ip_refetch_min(_MCX_IP_FRAME_CACHE, sym, tf, now, _mcx_ip.BAR_MIN[tf]),
+                                    _mcx_ip.SESSION_OPEN_MIN + (30 if tf in ("1h", "4h") else 0))  # B-2242: Yahoo's hourly bars start at hh:30 IST
             try:
                 frames[(sym, tf)] = _ip_frame_cached(
                     _MCX_IP_FRAME_CACHE, sym, tf, now, *bucket, _mcx_ip_frame,
@@ -44397,6 +44398,16 @@ def entry_funnel(rejects: int = 0):
                         _pb[_sn] = _pb.get(_sn, 0) + 1
     except Exception:
         pass
+    try:  # B-2215: the commodity engine keeps its paper trades in its own table, so its signals were not counted here
+        _t0 = ist_now().replace(hour=0, minute=0, second=0, microsecond=0, tzinfo=None) - dt.timedelta(minutes=IST_OFFSET_MIN)
+        with closing(get_db()) as _c:
+            for _tag, _n in _c.execute(f"SELECT tag, COUNT(*) FROM {_MCX_IP_TABLE} WHERE opened_ts >= ? GROUP BY tag",
+                                       (_t0.replace(tzinfo=dt.timezone.utc).timestamp(),)).fetchall():
+                out["commodity"]["paper_entries_today"] += _n
+                _srow("commodity", _tag)["fired"] += _n
+                out["commodity"]["_fired"].add(_tag)
+    except Exception as e:  # noqa: BLE001
+        print(f"[entry-funnel] commodity signals not counted (non-fatal): {e}")
     for c, o in out.items():
         o.setdefault("placed_by_slot", {})
         o["attempts_total"] = o["placed"] + o["blocked"] + o["failed"]
