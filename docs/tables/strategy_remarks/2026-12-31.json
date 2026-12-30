@@ -1,7 +1,7 @@
 {"day": "2026-12-31", "rows": [
-{"count":580,"engine":"buy","first_ts":1798655762,"last_symbol":"NAM-INDIA.NS","last_ts":1798658179,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-universal-score"},
-{"count":580,"engine":"short","first_ts":1798655762,"last_symbol":"NAM-INDIA.NS","last_ts":1798658179,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-range-short"},
-{"count":580,"engine":"short","first_ts":1798655762,"last_symbol":"NAM-INDIA.NS","last_ts":1798658179,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-trend-short"},
+{"count":928,"engine":"buy","first_ts":1798655762,"last_symbol":"BLUESTARCO.NS","last_ts":1798659944,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-universal-score"},
+{"count":928,"engine":"short","first_ts":1798655762,"last_symbol":"BLUESTARCO.NS","last_ts":1798659944,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-range-short"},
+{"count":928,"engine":"short","first_ts":1798655762,"last_symbol":"BLUESTARCO.NS","last_ts":1798659944,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-trend-short"},
 {"count":58,"engine":"swing","first_ts":1798655842,"last_symbol":"VBL.NS","last_ts":1798655952,"reason":"blocked_by_position","symbols":58,"tag":"chan_shape__mom_mr__long__1d__atr1d5_hold10__nonovl__v2"},
 {"count":58,"engine":"swing","first_ts":1798655842,"last_symbol":"VBL.NS","last_ts":1798655952,"reason":"blocked_by_position","symbols":58,"tag":"chan_shape__mom_mr__long__1d__atr1d5_hold5__nonovl__v2"},
 {"count":58,"engine":"swing","first_ts":1798655842,"last_symbol":"VBL.NS","last_ts":1798655952,"reason":"blocked_by_position","symbols":58,"tag":"chan_shape__mom_mr__long__1d__atr2d5_hold10__nonovl__v2"},
