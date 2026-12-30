@@ -3046,7 +3046,7 @@
    "buy_amt": 10493.65,
    "sell_qty": 0.0,
    "sell_amt": 0.0,
-   "updated_at": 1798604212.1795151
+   "updated_at": 1798604513.5938447
   },
   {
    "day": "2026-12-30",
@@ -3058,7 +3058,7 @@
    "buy_amt": 0.0,
    "sell_qty": 2.0,
    "sell_amt": 10980.0,
-   "updated_at": 1798604212.1795151
+   "updated_at": 1798604513.5938447
   },
   {
    "day": "2026-12-30",
@@ -3070,7 +3070,7 @@
    "buy_amt": 5138.4,
    "sell_qty": 0.0,
    "sell_amt": 0.0,
-   "updated_at": 1798604212.1795151
+   "updated_at": 1798604513.5938447
   },
   {
    "day": "2026-12-30",
@@ -3082,7 +3082,7 @@
    "buy_amt": 0.0,
    "sell_qty": 1.0,
    "sell_amt": 5409.0,
-   "updated_at": 1798604212.1795151
+   "updated_at": 1798604513.5938447
   },
   {
    "day": "2026-12-30",
@@ -3092,10 +3092,22 @@
    "seg": "nse_cm",
    "buy_qty": 8.0,
    "buy_amt": 22160.0,
+   "sell_qty": 8.0,
+   "sell_amt": 21686.4,
+   "updated_at": 1798604513.5938447
+  },
+  {
+   "day": "2026-12-30",
+   "trdsym": "POLICYBZR-EQ",
+   "prod": "CNC",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 14.0,
+   "buy_amt": 17732.4,
    "sell_qty": 0.0,
    "sell_amt": 0.0,
-   "updated_at": 1798604212.1795151
+   "updated_at": 1798604513.5938447
   }
  ],
- "synced_at_utc": "2026-12-30T04:18:11Z"
+ "synced_at_utc": "2026-12-30T04:24:03Z"
 }
