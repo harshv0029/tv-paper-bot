@@ -17,6 +17,22 @@
    "symbol": null
   },
   {
+   "day": "2026-12-30",
+   "entry_order_id": "261230000040672",
+   "entry_price": 856.4,
+   "first_seen_day": "2026-12-30",
+   "is_short": 0,
+   "kotak_trading_symbol": "INDIANB-EQ",
+   "opened_at": 1798602728.283725,
+   "owner": "swing",
+   "qty": 6,
+   "sl_trigger_price": 815.9,
+   "source": "position",
+   "stop_loss": 815.866493336462,
+   "strategy": "ltcm_relval__converge__long__1d__atr1d5_exittgt2r_hold20_z2d5__v1",
+   "symbol": "INDIANB.NS"
+  },
+  {
    "day": null,
    "entry_order_id": null,
    "entry_price": 27.9962,
