@@ -1,0 +1,22 @@
+{"day": "2026-12-31", "rows": [
+{"count":116,"engine":"buy","first_ts":1798655762,"last_symbol":"HYUNDAI.NS","last_ts":1798655792,"reason":"not_scanned_viability_gate_closed","symbols":116,"tag":"orb-universal-score"},
+{"count":116,"engine":"short","first_ts":1798655762,"last_symbol":"HYUNDAI.NS","last_ts":1798655792,"reason":"not_scanned_viability_gate_closed","symbols":116,"tag":"orb-range-short"},
+{"count":116,"engine":"short","first_ts":1798655762,"last_symbol":"HYUNDAI.NS","last_ts":1798655792,"reason":"not_scanned_viability_gate_closed","symbols":116,"tag":"orb-trend-short"},
+{"count":58,"engine":"swing","first_ts":1798655842,"last_symbol":"VBL.NS","last_ts":1798655952,"reason":"blocked_by_position","symbols":58,"tag":"chan_shape__mom_mr__long__1d__atr1d5_hold10__nonovl__v2"},
+{"count":58,"engine":"swing","first_ts":1798655842,"last_symbol":"VBL.NS","last_ts":1798655952,"reason":"blocked_by_position","symbols":58,"tag":"chan_shape__mom_mr__long__1d__atr1d5_hold5__nonovl__v2"},
+{"count":58,"engine":"swing","first_ts":1798655842,"last_symbol":"VBL.NS","last_ts":1798655952,"reason":"blocked_by_position","symbols":58,"tag":"chan_shape__mom_mr__long__1d__atr2d5_hold10__nonovl__v2"},
+{"count":58,"engine":"swing","first_ts":1798655842,"last_symbol":"VBL.NS","last_ts":1798655952,"reason":"blocked_by_position","symbols":58,"tag":"chan_shape__mom_mr__long__1d__atr2d5_hold5__nonovl__v2"},
+{"count":58,"engine":"swing","first_ts":1798655842,"last_symbol":"VBL.NS","last_ts":1798655952,"reason":"blocked_by_position","symbols":58,"tag":"chan_shape__mom_mr__long__1d__atr4d0_hold10__nonovl__v2"},
+{"count":58,"engine":"swing","first_ts":1798655842,"last_symbol":"VBL.NS","last_ts":1798655952,"reason":"blocked_by_position","symbols":58,"tag":"chan_shape__mom_mr__long__1d__atr4d0_hold5__nonovl__v2"},
+{"count":2,"engine":"swing","first_ts":1798655836,"last_symbol":"NH.NS","last_ts":1798655921,"reason":"blocked_by_position","symbols":2,"tag":"gaps__exhaust_fade__long__1d__atr1d5_nb5__v1"},
+{"count":2,"engine":"swing","first_ts":1798655836,"last_symbol":"NH.NS","last_ts":1798655921,"reason":"blocked_by_position","symbols":2,"tag":"gaps__exhaust_fade__long__1d__atr2_nb5__v1"},
+{"count":2,"engine":"swing","first_ts":1798655836,"last_symbol":"NH.NS","last_ts":1798655921,"reason":"blocked_by_position","symbols":2,"tag":"gaps__exhaust_fade__long__1d__atr3_nb5__v1"},
+{"engine":"swing","first_ts":1798655910,"last_symbol":"LTTS.NS","last_ts":1798655910,"reason":"blocked_by_position","symbols":1,"tag":"oneil_pullback__buy__long__1w__atr3_h26_srcmain__nonovl__v2"},
+{"count":7,"engine":"swing","first_ts":1798655845,"last_symbol":"PETRONET.NS","last_ts":1798655927,"reason":"blocked_by_position","symbols":7,"tag":"oneil_rsline__newhigh__long__1w__atr3_h26_srcmain__nonovl__v2"},
+{"engine":"swing","first_ts":1798655869,"last_symbol":"ETERNAL.NS","last_ts":1798655869,"reason":"blocked_by_position","symbols":1,"tag":"oneil_rsscreen__top__long__1w__atr3_h26_rs90_rsn200_srcmain__nonovl__v2"},
+{"count":4,"engine":"swing","first_ts":1798655864,"last_symbol":"THERMAX.NS","last_ts":1798655946,"reason":"blocked_by_position","symbols":4,"tag":"oneil_trendline__break__long__1w__atr3_h26_srcmain__nonovl__v2"},
+{"count":7,"engine":"swing","first_ts":1798655856,"last_symbol":"TECHM.NS","last_ts":1798655945,"reason":"blocked_by_position","symbols":7,"tag":"order_block_delta__exitinval__long__1d__atr6d0_hold30_sigema13w__v1"},
+{"count":11,"engine":"swing","first_ts":1798655847,"last_symbol":"TECHM.NS","last_ts":1798655945,"reason":"blocked_by_position","symbols":11,"tag":"volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1"},
+{"count":23,"detail":"previous session's daily candle not there yet; tried again next pass","engine":"swing","first_ts":1798655835,"last_symbol":"MANKIND.NS","last_ts":1798655956,"reason":"skipped_daily_candle_missing","symbols":23,"tag":"*"},
+{"count":249,"detail":"previous session's daily candle not there yet; tried again next pass","engine":"swing_short","first_ts":1798656043,"last_symbol":"ZYDUSLIFE.NS","last_ts":1798656046,"reason":"skipped_daily_candle_missing","symbols":249,"tag":"*"}
+]}
