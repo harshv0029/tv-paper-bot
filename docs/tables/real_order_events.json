@@ -183683,7 +183683,19 @@
    "prev_state": "none",
    "new_state": "resting SELL trigger Rs9.51",
    "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+   "id": 15308,
+   "ts": 1798614337.1231992,
+   "symbol": "INDIGO.NS",
+   "kotak_trading_symbol": "INDIGO-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"news_event__confirmed__long__1d__v1\", \"opened_at\": 1798533034.8085518, \"day\": \"2026-12-29\", \"entry_price\": 5314.5, \"stop_loss\": 5154.58, \"qty\": 1}}"
   }
  ],
- "synced_at_utc": "2026-12-30T06:55:25Z"
+ "synced_at_utc": "2026-12-30T07:05:55Z"
 }
