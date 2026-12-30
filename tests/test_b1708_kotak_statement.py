@@ -18,8 +18,8 @@ def _t(exit_day, gross, charges, net):
 
 def test_statement_file_is_consistent_and_has_no_identifiers():
     d = json.load(open(os.path.join(ROOT, "docs", "kotak_pnl_statement.json")))
-    assert round(d["gross_pnl_inr"] - d["charges_inr"], 2) == d["net_pnl_inr"] == -443.67
-    assert d["as_of"] == "2026-11-24" and d["period_from"] == "2026-09-01"
+    assert round(d["gross_pnl_inr"] - d["charges_inr"], 2) == d["net_pnl_inr"] == -3643.74
+    assert d["as_of"] == "2026-12-28" and d["period_from"] == "2026-04-01"  # B-2260: all segments
     txt = json.dumps(d).lower()
     for bad in ("pan", "client", "demat", "ucc", "dp id", "dpid"):
         assert f'"{bad}' not in txt
@@ -45,12 +45,12 @@ def test_payload_and_running_use_statement(monkeypatch):
     monkeypatch.setattr(main, "DB_PATH", p); monkeypatch.setattr(main, "UPSTASH_REDIS_REST_URL", ""); main.init_db()
     monkeypatch.setattr(main, "_roc_running_block", lambda out: {"open_lots": 0, "unrealised_gross_inr": -110.19,
                                                                   "unrealised_charges_inr": 31.82})
-    out = main._roc_kpis_payload(today=dt.date(2026, 11, 24))
+    out = main._roc_kpis_payload(today=dt.date(2026, 12, 28))
     ks = out["kotak_statement"]
     assert "closed_trades_all" not in out
-    assert ks["net_pnl_inr"] == -443.67 and ks["realised_net_inr"] == -443.67
-    assert out["running"]["statement_total_mtm_inr"] == round(-443.67 - 110.19, 2)
-    assert out["running"]["statement_total_net_inr"] == round(-443.67 - 110.19 - 31.82, 2)
+    assert ks["net_pnl_inr"] == -3643.74 and ks["realised_net_inr"] == -3643.74
+    assert out["running"]["statement_total_mtm_inr"] == round(-3643.74 - 110.19, 2)
+    assert out["running"]["statement_total_net_inr"] == round(-3643.74 - 110.19 - 31.82, 2)
 
 
 def test_card_shows_statement_lines():

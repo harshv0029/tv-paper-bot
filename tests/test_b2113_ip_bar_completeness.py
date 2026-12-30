@@ -102,6 +102,18 @@ def test_index_1h_entry_is_taken_two_minutes_after_the_bar_not_47(monkeypatch, t
     assert opened == (12, 17) and e.rows()[0]["entry_px"] == 12 * 60 + 15
 
 
+def test_mcx_1h_and_4h_are_read_when_yahoos_half_hour_bar_closes(monkeypatch, tmp_path):
+    """B-2242: Yahoo's hourly commodity bars start at hh:30 IST; the entry came 33 minutes after the bar's end."""
+    monkeypatch.setitem(ENG, "mcx", ENG["mcx"][:8] + (9 * 60 + 30, "_mcx_ip"))
+    e = _setup("mcx", monkeypatch, tmp_path, "1h", fire=lambda ts: str(ts)[5:16] == "12-22 11:30")
+    opened = None
+    for h, m in [(11, 33), (12, 2), (12, 29), (12, 31), (12, 32), (12, 33), (13, 2)]:
+        e.run(h, m)
+        if opened is None and e.rows():
+            opened = (h, m)
+    assert opened == (12, 32) and e.rows()[0]["entry_px"] == 12 * 60 + 30 and e.feed.calls <= 3
+
+
 def test_index_clock_sell_uses_the_price_of_that_minute(monkeypatch, tmp_path):
     e = _setup("idx", monkeypatch, tmp_path, "1d", fire=lambda ts: False)
     monkeypatch.setattr(main, "_idx_ip_completed", lambda df, tf, until: df[df.index < DAY])

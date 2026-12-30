@@ -335,7 +335,7 @@ def swing_enter(m, conn, symbol, tag, entry, stop, atr, day, risk_pct, capital, 
     qty = m._swing_position_size(conn, capital, risk_pct, entry, stop)
     if qty <= 0:
         return "none"
-    small = m._swing_too_small(conn, symbol, entry, stop)   # B-2245: no Kotak reads and no hand-over for a stock the account cannot buy
+    small = m._swing_too_small(conn, symbol, entry, stop, tag)   # B-2245: no Kotak reads and no hand-over for a stock the account cannot buy
     if small:
         m._log_real_attempt(conn, symbol, "B", small[0], price_est=entry, strategy=tag, detail=small[1])
         return "none"

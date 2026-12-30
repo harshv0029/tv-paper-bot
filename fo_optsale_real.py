@@ -74,6 +74,9 @@ def _enter(m, conn, row, key) -> None:
         return _log(m, conn, key, "skipped_contract", f"{lg['contract']}: {err}; tag={row['tag']}")
     if D.rows(conn, "kotak_trading_symbol = ?", (c["kotak_trading_symbol"],)):
         return _log(m, conn, key, "skipped_same_contract_held", f"another strategy holds this contract; tag={row['tag']}")
+    low = m._win_rate_lot_block(conn, row["tag"])  # B-2262: one lot x win rate, rounded down
+    if low:
+        return _log(m, conn, key, "skipped_win_rate_size_zero", f"{low}; tag={row['tag']}")
     d = decide(m, conn, KIND[row["tag"]], c)
     if not d["ok"]:
         status, _, rest = d["why"].partition(": ")

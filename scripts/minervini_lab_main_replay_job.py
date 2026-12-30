@@ -174,7 +174,7 @@ def baseline_signals(df, direction):
 
 
 def stopout_cluster_flags_no_lookahead(trades, lookback=5, losers=3):
-    """B-1469: the live rule (main._swing_stopout_cluster): flag a trade when >= `losers` of the last `lookback` trades
+    """B-1469: the live rule (main._swing_stopout_cluster until B-2262): flag a trade when >= `losers` of the last `lookback` trades
     that had EXITED strictly before its entry date lost. `trades` sorted by entry_date. No look-ahead."""
     import bisect
     closed = sorted(trades, key=lambda t: t["exit_date"])

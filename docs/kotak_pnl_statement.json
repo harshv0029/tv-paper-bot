@@ -1,17 +1,19 @@
 {
-  "_doc": "B-1708: Kotak P&L statement totals (equity), pasted by the user 2026-11-24 22:40 IST: 'use that for all calculations'. Ground truth for realised P&L since account start. No account identifiers here. Kotak DP charges (Rs 23.60 per scrip per delivery-sell day) are billed separately and are NOT in 'charges_inr'.",
-  "period_from": "2026-09-01",
-  "as_of": "2026-11-24",
-  "as_of_evidence": "statement rows 360 ONE (1 sh, buy 1220.23 / sell 1204.15) and Adani Green (1 sh, 1408.29 / 1392.95) match ledger exits of 2026-11-23; ledger has no exit on 2026-11-24",
-  "segment": "equity",
-  "qty": 1324,
-  "buy_amt_inr": 234001.93,
-  "sell_amt_inr": 233670.07,
-  "gross_stt_excl_intraday_inr": -377.34,
-  "gross_stt_excl_short_term_inr": 45.48,
-  "gross_stt_excl_long_term_inr": 0.0,
-  "gross_stt_excl_total_inr": -331.86,
-  "gross_pnl_inr": -268.63,
-  "charges_inr": 175.04,
-  "net_pnl_inr": -443.67
+  "_doc": "B-1708 / B-2260: Kotak P&L totals for every segment (shares, ETF, options, commodity) from Kotak's own tax P&L report uploaded by the user on 2026-12-29, replacing the shares-only totals of 2026-11-24. Ground truth for realised P&L since account start. No account identifiers here. Kotak DP charges are billed separately and are NOT in 'charges_inr'.",
+  "period_from": "2026-04-01",
+  "as_of": "2026-12-28",
+  "as_of_evidence": "last share sale in the report is 2026-12-28; the app ledger adds exits from 2026-12-29 on",
+  "segment": "all",
+  "net_by_segment_inr": {
+    "Equity": -302.06,
+    "ETF": -29.89,
+    "Derivatives": -2960.37,
+    "Commodity": -351.42
+  },
+  "qty": 12122,
+  "buy_amt_inr": 815498.57,
+  "sell_amt_inr": 812381.75,
+  "gross_pnl_inr": -2823.56,
+  "charges_inr": 820.18,
+  "net_pnl_inr": -3643.74
 }

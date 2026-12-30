@@ -64,6 +64,8 @@ full file wins.
 - **Thumb rule (user 2026-12-15, B-2018): risk management is the top-most priority.** It outranks bigger size, more entries and
   faster profit. Never raise per-trade risk (1% of usable), the tranche split (CAPITAL_TRANCHES 2) or the daily loss cap to get
   bigger trades; the user declined 10k-15k sizing for this reason. A change that raises risk is proposed only if the user asks.
+- **Win-rate size (user 2026-12-30, B-2262, "No more halving"):** every new real order in every category = floor(win rate x risk-adjusted
+  quantity), win rate = the strategy's closed real trades that made money after charges, all to date; under 5 closed trades = full quantity.
 - No trade without an SL or SL-M, in any category.
 - The 09:15 IST open: protect every open holding first. The exchange cancels all resting
   orders at 15:15 IST (15:30 from 07-Dec-2026, revised CAS, B-1862). That is not a bug, and you never re-place an SL after it.

@@ -16,7 +16,6 @@ def cash(monkeypatch, tmp_path):
     monkeypatch.setitem(main._real_capital_cache, "value", 43646.61)
     monkeypatch.setitem(main._real_capital_cache, "fetched_at", time.time())
     monkeypatch.setattr(main, "_refresh_real_capital_cache", lambda: pytest.fail("no Kotak read here"))
-    monkeypatch.setattr(main, "_swing_stopout_cluster", lambda c: False)
 
 
 def test_same_size_as_the_real_order(cash, monkeypatch):
@@ -42,7 +41,7 @@ def test_unknown_cash_leaves_it_to_the_order_path(cash, monkeypatch):
 def _small(monkeypatch, names):
     log = []
     monkeypatch.setattr(main, "is_real_swing_trading_enabled", lambda: True)
-    monkeypatch.setattr(main, "_swing_too_small", lambda c, s, px, sl: ("skipped_dp_min_notional", "small") if s in names else None)
+    monkeypatch.setattr(main, "_swing_too_small", lambda c, s, px, sl, tag=None: ("skipped_dp_min_notional", "small") if s in names else None)
     monkeypatch.setattr(main, "_log_real_attempt", lambda c, s, side, status, **k: log.append((s, status, k["strategy"])))
     return log
 

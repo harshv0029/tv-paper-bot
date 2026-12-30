@@ -9,6 +9,7 @@ on:
     paths: [docs/market_history_request.json]
   schedule:
     - cron: "47 15 * * 1-5"
+    - cron: "20 4 * * 2-6"  # B-2251: 09:50 IST next morning, daily candles only: Yahoo brought them after 07:46 on 29-Dec-2026
   workflow_dispatch:
     inputs:
       datasets:
@@ -33,7 +34,7 @@ jobs:
       - id: pick
         env:
           EVENT: ${{ github.event_name }}
-          ASKED: ${{ inputs.datasets }}
+          ASKED: ${{ github.event.schedule == '20 4 * * 2-6' && '1d' || inputs.datasets }}
         run: |
           python3 - <<'PYEOF' >> "$GITHUB_OUTPUT"
           import json, os, sys

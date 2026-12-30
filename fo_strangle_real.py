@@ -139,6 +139,9 @@ def _enter(m, conn, row, key) -> None:
         cs.append(c)
     if any(D.rows(conn, "kotak_trading_symbol = ?", (c["kotak_trading_symbol"],)) for c in cs):
         return _log(m, conn, key, "skipped_same_contract_held", f"another strangle holds one of these contracts; tag={row['tag']}")
+    low = m._win_rate_lot_block(conn, row["tag"])  # B-2262: one lot x win rate, rounded down
+    if low:
+        return _log(m, conn, key, "skipped_win_rate_size_zero", f"{low}; tag={row['tag']}")
     d = decide(m, conn, kind, legs, cs)
     if not d["ok"]:
         status, _, rest = d["why"].partition(": ")

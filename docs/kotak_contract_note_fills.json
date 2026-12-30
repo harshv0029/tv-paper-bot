@@ -1,12 +1,17 @@
 {
- "note": "B-1564: fills from Kotak's own digitally signed contract notes (trade price x qty, before brokerage), aggregated per IST day and symbol. Kotak wins: on a covered day these replace the app's kotak_fill_ledger rows for that symbol. 'opening' = a pre-November buy whose November exit is covered (WIPRO, contract note 2026-10-21). No account identifiers.",
+ "note": "B-1564: fills from Kotak's own digitally signed contract notes (trade price x qty, before brokerage), aggregated per IST day and symbol. Kotak wins: on a covered day these replace the app's kotak_fill_ledger rows for that symbol. 'opening' = a pre-November buy whose November exit is covered (WIPRO, contract note 2026-10-21). No account identifiers. B-2260 (user 2026-12-30, Kotak is the source of truth): 1, 2 and 7 Dec 2026 added after a match with Kotak's tax P&L report; 5 and 6 Dec (weekend) are covered with no rows, because the app had stored the delivery sales of 7 Dec again on those days at wrong prices; TECHM 'opening' 2 on 2-Dec = the 2 shares Kotak shows at zero cost.",
  "covered_days": [
   "2026-11-02",
   "2026-11-04",
   "2026-11-09",
   "2026-11-11",
   "2026-11-12",
-  "2026-11-13"
+  "2026-11-13",
+  "2026-12-01",
+  "2026-12-02",
+  "2026-12-05",
+  "2026-12-06",
+  "2026-12-07"
  ],
  "rows": [
   {
@@ -416,6 +421,380 @@
    "sell_amt": 0.0,
    "first_fill_side": "buy",
    "source": "contract_note"
+  },
+  {
+   "day": "2026-12-01",
+   "trdsym": "BANKINDIA-EQ",
+   "prod": "CNC",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 2.0,
+   "sell_amt": 331.12,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-01",
+   "trdsym": "IRCTC-EQ",
+   "prod": "CNC",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 1.0,
+   "sell_amt": 462.55,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-01",
+   "trdsym": "KALYANKJIL-EQ",
+   "prod": "MIS",
+   "seg": "nse_cm",
+   "buy_qty": 1.0,
+   "buy_amt": 706.8,
+   "sell_qty": 1.0,
+   "sell_amt": 692.05,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-01",
+   "trdsym": "SBILIFE-EQ",
+   "prod": "CNC",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 1.0,
+   "sell_amt": 1885.0,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-01",
+   "trdsym": "SUPREMEIND-EQ",
+   "prod": "CNC",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 1.0,
+   "sell_amt": 3299.7,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-01",
+   "trdsym": "TMPV-EQ",
+   "prod": "MIS",
+   "seg": "nse_cm",
+   "buy_qty": 3.0,
+   "buy_amt": 815.7,
+   "sell_qty": 3.0,
+   "sell_amt": 810.6,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-02",
+   "trdsym": "HCLTECH-EQ",
+   "prod": "CNC",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 1.0,
+   "sell_amt": 1392.5,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-02",
+   "trdsym": "HINDPETRO-EQ",
+   "prod": "CNC",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 1.0,
+   "sell_amt": 377.9,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-02",
+   "trdsym": "INDIANB-EQ",
+   "prod": "CNC",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 1.0,
+   "sell_amt": 921.95,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-02",
+   "trdsym": "MAZDOCK-EQ",
+   "prod": "CNC",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 1.0,
+   "sell_amt": 1906.5,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-02",
+   "trdsym": "NMDC-EQ",
+   "prod": "CNC",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 31.0,
+   "sell_amt": 2127.84,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-02",
+   "trdsym": "OIL-EQ",
+   "prod": "CNC",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 2.0,
+   "sell_amt": 869.1,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-02",
+   "trdsym": "PAYTM-EQ",
+   "prod": "MIS",
+   "seg": "nse_cm",
+   "buy_qty": 1.0,
+   "buy_amt": 1750.8,
+   "sell_qty": 1.0,
+   "sell_amt": 1736.7,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-02",
+   "trdsym": "PIIND-EQ",
+   "prod": "CNC",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 1.0,
+   "sell_amt": 1632.5,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-02",
+   "trdsym": "SAIL-EQ",
+   "prod": "CNC",
+   "seg": "nse_cm",
+   "buy_qty": 61.0,
+   "buy_amt": 9852.72,
+   "sell_qty": 0.0,
+   "sell_amt": 0.0,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-02",
+   "trdsym": "SENSEX26D0382400PE",
+   "prod": "NRML",
+   "seg": "bse_fo",
+   "buy_qty": 80.0,
+   "buy_amt": 6400.0,
+   "sell_qty": 80.0,
+   "sell_amt": 6170.0,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-02",
+   "trdsym": "SENSEX26D0382800PE",
+   "prod": "NRML",
+   "seg": "bse_fo",
+   "buy_qty": 160.0,
+   "buy_amt": 24443.0,
+   "sell_qty": 160.0,
+   "sell_amt": 24343.0,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-02",
+   "trdsym": "VEDL-EQ",
+   "prod": "CNC",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 2.0,
+   "sell_amt": 478.2,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-02",
+   "trdsym": "WIPRO-EQ",
+   "prod": "CNC",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 2.0,
+   "sell_amt": 387.0,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-07",
+   "trdsym": "BIOCON-EQ",
+   "prod": "CNC",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 1.0,
+   "sell_amt": 378.25,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-07",
+   "trdsym": "COFORGE-EQ",
+   "prod": "MIS",
+   "seg": "nse_cm",
+   "buy_qty": 2.0,
+   "buy_amt": 4410.6,
+   "sell_qty": 2.0,
+   "sell_amt": 4370.8,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-07",
+   "trdsym": "FEDERALBNK-EQ",
+   "prod": "CNC",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 2.0,
+   "sell_amt": 709.0,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-07",
+   "trdsym": "GAIL-EQ",
+   "prod": "CNC",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 9.0,
+   "sell_amt": 1745.37,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-07",
+   "trdsym": "IDFCFIRSTB-EQ",
+   "prod": "CNC",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 2.0,
+   "sell_amt": 172.5,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-07",
+   "trdsym": "KALYANKJIL-EQ",
+   "prod": "MIS",
+   "seg": "nse_cm",
+   "buy_qty": 6.0,
+   "buy_amt": 4162.2,
+   "sell_qty": 6.0,
+   "sell_amt": 4233.9,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-07",
+   "trdsym": "LTM-EQ",
+   "prod": "MIS",
+   "seg": "nse_cm",
+   "buy_qty": 1.0,
+   "buy_amt": 4446.0,
+   "sell_qty": 1.0,
+   "sell_amt": 4496.3,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-07",
+   "trdsym": "NHPC-EQ",
+   "prod": "CNC",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 5.0,
+   "sell_amt": 392.1,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-07",
+   "trdsym": "NIFTY26D0825800CE",
+   "prod": "NRML",
+   "seg": "nse_fo",
+   "buy_qty": 130.0,
+   "buy_amt": 11160.5,
+   "sell_qty": 130.0,
+   "sell_amt": 11082.5,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-07",
+   "trdsym": "NIFTY26D0825850CE",
+   "prod": "NRML",
+   "seg": "nse_fo",
+   "buy_qty": 130.0,
+   "buy_amt": 11004.5,
+   "sell_qty": 130.0,
+   "sell_amt": 10718.5,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-07",
+   "trdsym": "NYKAA-EQ",
+   "prod": "CNC",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 1.0,
+   "sell_amt": 360.55,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-07",
+   "trdsym": "PNB-EQ",
+   "prod": "CNC",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 1.0,
+   "sell_amt": 148.8,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-07",
+   "trdsym": "SENSEX26D1084300CE",
+   "prod": "NRML",
+   "seg": "bse_fo",
+   "buy_qty": 20.0,
+   "buy_amt": 7925.0,
+   "sell_qty": 20.0,
+   "sell_amt": 7768.0,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-07",
+   "trdsym": "TECHM-EQ",
+   "prod": "CNC",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 4.0,
+   "sell_amt": 3756.0,
+   "source": "kotak_tax_report_checked"
+  },
+  {
+   "day": "2026-12-02",
+   "trdsym": "TECHM-EQ",
+   "prod": "CNC",
+   "seg": "nse_cm",
+   "buy_qty": 2,
+   "buy_amt": 0.0,
+   "sell_qty": 0,
+   "sell_amt": 0.0,
+   "source": "opening"
   }
  ]
 }

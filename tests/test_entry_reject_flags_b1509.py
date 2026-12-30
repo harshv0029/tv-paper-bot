@@ -40,7 +40,6 @@ def test_real_swing_risk_qty_uses_the_floor(monkeypatch):
     monkeypatch.setattr(main, "REAL_ONE_SHARE_FLOOR_ENABLED", True)
     monkeypatch.setattr(main, "_refresh_real_capital_cache", lambda: None)
     monkeypatch.setattr(main, "get_scheduler_capital_inr", lambda: 5904.53)
-    monkeypatch.setattr(main, "_swing_stopout_cluster", lambda conn: False)
     assert main._real_swing_qty_by_risk(None, "ZZTEST.NS", 300.0, 255.0) == 1
     assert main._real_swing_qty_by_risk(None, "ZZTEST.NS", 300.0, 230.0) == 0   # Rs70 stop loss > 1% of Net
     monkeypatch.setattr(main, "REAL_ONE_SHARE_FLOOR_ENABLED", False)

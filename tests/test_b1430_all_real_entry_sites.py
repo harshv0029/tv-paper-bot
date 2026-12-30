@@ -48,7 +48,6 @@ def test_real_qty_unchanged_by_paper_only_notional(monkeypatch):
     main.init_db()
     monkeypatch.setattr(main, "_refresh_real_capital_cache", lambda: None)
     monkeypatch.setattr(main, "get_scheduler_capital_inr", lambda: 9621.06)
-    monkeypatch.setattr(main, "_swing_stopout_cluster", lambda conn: False)
     with closing(main.get_db()) as conn:
         before = (main._real_qty_by_risk(365.50, 383.03, 1.0, short=True),
                   main._real_qty_by_risk(365.50, 348.0, 1.0),
