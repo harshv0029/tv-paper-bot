@@ -183839,7 +183839,19 @@
    "prev_state": null,
    "new_state": "none",
    "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
+  },
+  {
+   "id": 15321,
+   "ts": 1798656424.4772596,
+   "symbol": "BPCL.NS",
+   "kotak_trading_symbol": null,
+   "leg": "exit",
+   "event": "exit_deferred_off_session",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "held with its SL - exit sent at the NSE open",
+   "detail": "reason: B-1645 outside NSE session; deferred: reversal__island_turn1cr_tfs__long__1h__atr4_within8__nonovl__v2 paper swing exit: island_rule_exit"
   }
  ],
- "synced_at_utc": "2026-12-30T10:05:33Z"
+ "synced_at_utc": "2026-12-30T18:47:12Z"
 }
