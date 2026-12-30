@@ -183155,7 +183155,67 @@
    "prev_state": "resting",
    "new_state": "filled @ Rs1258.90",
    "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=S qty=14"
+  },
+  {
+   "id": 58893,
+   "ts": 1798607047.1889322,
+   "symbol": "BPCL.NS",
+   "kotak_trading_symbol": "BPCL-EQ",
+   "leg": "entry",
+   "event": "confirmed",
+   "order_id": "261230000189523",
+   "prev_state": "no position",
+   "new_state": "long 5 @ Rs297.90",
+   "detail": "reason: swing entry signal from strategy reversal__island_turn1cr_tfs__long__1h__atr4_within8__nonovl__v2 passed the PFnet gate"
+  },
+  {
+   "id": 58894,
+   "ts": 1798607057.7575078,
+   "symbol": "BPCL.NS",
+   "kotak_trading_symbol": "BPCL-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "261230000189762",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs289.60",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs289.60 already covers the position (target stop Rs289.58), adopted, nothing placed"
+  },
+  {
+   "id": 58895,
+   "ts": 1798607058.9199185,
+   "symbol": "BPCL.NS",
+   "kotak_trading_symbol": "BPCL-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261230000189762",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs289.60",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+   "id": 58896,
+   "ts": 1798607070.3739674,
+   "symbol": "THERMAX.NS",
+   "kotak_trading_symbol": "THERMAX-EQ",
+   "leg": "short_cover",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "short 14",
+   "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+   "detail": "reason: news_sector_exit/avoid (Industrials bull): confirmed positive sector news (Industrials): score 0.406 over 20 headlines, cnbctv18, livemint, moneycontrol - Sagar Defence shares give up all the listing gains, now trade below issue price"
+  },
+  {
+   "id": 58897,
+   "ts": 1798607075.1069746,
+   "symbol": "THERMAX.NS",
+   "kotak_trading_symbol": "THERMAX-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261230000156024",
+   "prev_state": "resting",
+   "new_state": "cancelled (position covering)",
+   "detail": "reason: news_sector_exit/avoid (Industrials bull): confirmed positive sector news (Industrials): score 0.406 over 20 headlines, cnbctv18, livemint, moneycontrol - Sagar Defence shares give up all the listing gains, now trade below issue price"
   }
  ],
- "synced_at_utc": "2026-12-30T04:57:07Z"
+ "synced_at_utc": "2026-12-30T05:04:45Z"
 }
