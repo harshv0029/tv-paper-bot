@@ -3715,3 +3715,12 @@ Profit-booking / exit takeaway: no stop width, target or trail changes the answe
 Cup with handle, long, 1d, 240 stocks: 107 of 108 cells are above 1; without the RS filter 1.09 to 1.92 on about 400 trades. RS above 80 gives higher figures (up to 2.58, cup without handle 3.60) on only 47 to 59 trades, best of 36 cells, and falls to 1.28 and 1.47 without its 5 best trades. Shorts: none above 1. Double bottom: 21 trades at most, no verdict.
 gap_and_go with a plain time exit, 2,782 stocks, stop resting: 1.11 / 1.08 / 1.10 for 5 / 10 / 20 days. The chan pattern family is below 1 in all 264 cells at 1h and 15m.
 Profit-booking / exit takeaway: for the cup patterns longer holds pay (60 days beats 40 beats 20) while a trailing stop armed at 1R lowers every cell; for gap_and_go the holding time hardly matters, so 5 days is the best use of the money.
+
+## Win-rate sizing of real orders, 2026-12-30, B-2262
+- Rule (user): quantity = floor(win rate x risk-adjusted quantity), win rate over all closed real trades of the strategy; under 5 trades full size.
+- Evidence: 40 closed real trades from 17-Dec-2026, each sized with the strategy's earlier win rate: loss Rs 554.60 against Rs 769.70 at full size.
+  That run had no 5-trade minimum. Small sample; not a backtest.
+- Limits: a strategy at 0% after 5 trades gets no real order, so its rate cannot recover by itself; one-lot trades round down to 0 below 100%;
+  a rule that wins rarely but big (trend, breakout) is cut although its PFnet is above 1; win rate alone is not profit.
+- Live rates 30-Dec 10:10 IST: Kalman band short 15m ve10 5 of 9, Kalman srcmain long 15m ve10 2 of 7, news short 1 of 9 (paper only now).
+- Profit-booking / exit takeaway: exits are untouched; only the entry quantity changes.
