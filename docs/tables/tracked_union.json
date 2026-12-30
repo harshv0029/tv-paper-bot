@@ -34,6 +34,22 @@
   },
   {
    "day": "2026-12-30",
+   "entry_order_id": "261230000236227",
+   "entry_price": 121.91,
+   "first_seen_day": "2026-12-30",
+   "is_short": 0,
+   "kotak_trading_symbol": "CANBK-EQ",
+   "opened_at": 1798608657.9191236,
+   "owner": "swing",
+   "qty": 48,
+   "sl_trigger_price": 112.93,
+   "source": "position",
+   "stop_loss": 112.78,
+   "strategy": "ltcm_relval__converge__long__1d__atr2d5_exitfixed_hold20_z2d0__v1",
+   "symbol": "CANBK.NS"
+  },
+  {
+   "day": "2026-12-30",
    "entry_order_id": "261230000088170",
    "entry_price": 5490.0,
    "first_seen_day": "2026-12-30",
@@ -47,6 +63,22 @@
    "stop_loss": null,
    "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2",
    "symbol": "FLUOROCHEM.NS"
+  },
+  {
+   "day": "2026-12-30",
+   "entry_order_id": "261230000239538",
+   "entry_price": 848.1,
+   "first_seen_day": "2026-12-30",
+   "is_short": 0,
+   "kotak_trading_symbol": "GODREJCP-EQ",
+   "opened_at": 1798608762.0031803,
+   "owner": "swing",
+   "qty": 1,
+   "sl_trigger_price": 792.65,
+   "source": "position",
+   "stop_loss": 792.6080414497158,
+   "strategy": "ltcm_relval__converge__long__1d__atr2d5_exitfixed_hold20_z2d0__v1",
+   "symbol": "GODREJCP.NS"
   },
   {
    "day": "2026-12-30",
