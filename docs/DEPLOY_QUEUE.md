@@ -9,6 +9,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 | B-2308 UT Bot / linear-regression candle rules, all with PFnet above 1: 58 index rules (View 8 future, or a bought put for a refused same-day Sell) and 3 daily share Buys through every existing gate; 33 share 1h/4h, commodity and currency rules paper only. Check after deploy: /utbot, View 8 `skips`, /strategy-remarks shows utbot tags scanned, view-speed, memory | 8ae467620 | 2026-12-31 13:45 "Commit if pfnet >1 for that category" | Yes, entry and exit |
 | B-2314 / B-2315 / B-2316 / B-2317 eleven new rules, PAPER ONLY: 7 sector futures and 2 index shorts in View 8, a NIFTY put in View 6, a NIFTY put spread in View 7. Check after deploy: release list has us15_auto, /fno-fut-paper?view=8 oi_washout without last_error, View 6 has 189 and View 7 59 rules | dc2b7a51e | standing grant B-2022 (daily research) | No |
 | B-2318 the 30-second scan keeps its own candles, so nothing is downloaded twice. Check after deploy: /scan-sla equity_5m_bar_sweep misses, equity_scan_seconds per symbol under 0.5 s, memory peak against 84.5% | dc2b7a51e | daily review bug fix (speed only) | No rule changed |
+| B-2310 View 11 live SELL / BUY / HOLD box. Check after deploy: /indicator15/chart?symbol=RELIANCE.NS has `now`, a verdict other than CLOSED after 09:30 IST, View 11 under 10 s | a28d9ba34 | 2026-12-31 "Yes, commit and queue the View 11 live box" | No, display only |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |

@@ -90,7 +90,7 @@ Total rows: 2072 | closed: 1967 | not closed: 105
 | B-2301 | P1 | OPEN | 2026-12-31 12:30 IST, user: "Why no check done at proper time of 12:15" |  |
 | B-2302 | P1 | OPEN | 2026-12-31: yesterday's daily candle is missing for more than 10% of the stocks |  |
 | B-2309 | P1 | OPEN | 2026-12-31 13:26 IST: after the 13:18 restart the first scheduler round had not finished 7 minutes later | open:, pending |
-| B-2310 | P1 | OPEN | 2026-12-31 13:36 IST user: "View 11 does not show buy or sell or hold for live market | waiting |
+| B-2310 | P1 | OPEN | 2026-12-31 13:36 IST user: "View 11 does not show buy or sell or hold for live market |  |
 | B-2311 | P1 | OPEN | 2026-12-31 14:20 IST watchdog: memory peak 84.5% (1,731 of 2,048 MB) 47 minutes after the 13:18 restart | open: |
 | B-2312 | P1 | OPEN | 2026-12-31 15:20 IST watchdog: the bot tried to buy back a share the user had just sold by hand |  |
 | B-2315 | P1 | OPEN | B-2022 daily discovery 31-Dec-2026 (also for 18, 23, 29-Dec): NIFTY and BANKNIFTY fall on the first session... |  |
