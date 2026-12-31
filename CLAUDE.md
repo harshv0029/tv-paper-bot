@@ -137,7 +137,7 @@ full file wins.
 - Market rule news (B-1864, user 2026-12-03): the daily review reads `/market-rule-news`; every `new` item is checked against the bot, fixed before its effective date, and recorded in `docs/market_rule_news_seen.json`.
 - NSE official MCP (`mcp__NSE_Bhavcopy__*`, `mcp__NSE_LIVE__*`, B-1669): user 2026-11-22 "use them whenever you think useful". Research, reviews and data checks only; never a real entry/SL source (1-3 min delayed, informational terms).
 - Single-leg options (View 6, B-1757): real entries are gated by View 6's own viability, not View 1; its slots ask min PFnet, min trades and max hold hours, as View 1 (user 2026-12-31, B-2291); the View 4 daily risk cap applies, at most 50% of
-  free cash; last entry 14:45, swept 15:10 IST. After adding a variant run `scripts/view6_rolls.py`. Detail: full file, "Options views detail".
+  free cash; last entry 14:45, swept 15:10 IST. The holiday put (B-2317) meets those numbers with its backtest, not its paper record. After adding a variant run `scripts/view6_rolls.py`. Detail: full file, "Options views detail".
 - Views 7, 8 and 9 (multi-leg options, futures, hedged futures) are PAPER ONLY, except these View 7 cells, real inside every limit and the only
   sold options kept overnight (user 2026-12-29): sold strangles (B-2252, `fo_strangle_real.py`), ratio spreads (B-2257, `fo_ratio_real.py`),
   weekly option sales (B-2258, `fo_optsale_real.py`), stock strangles (B-2259, `fo_strangle_real.py`; out 4 sessions before expiry). Names, files and pages: full file, "Options views detail".
