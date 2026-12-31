@@ -719,7 +719,67 @@
       "pnl_inr": 116.64177978515542,
       "exit_reason": "flatten_1515",
       "strategy": "top3_flow__volmove0945_bigvolbreak__short__5m__sl1d0_eod__v1"
+    },
+    {
+      "id": 61,
+      "ts": 1798694297.0172882,
+      "symbol": "POLYCAB.NS",
+      "qty": 3.0,
+      "entry_price": 7389.5,
+      "exit_price": 7275.5,
+      "fx_to_inr": 1.0,
+      "pnl_inr": 342.0,
+      "exit_reason": "state_exit",
+      "strategy": "chan_kalman__band_mr__short__5m__atr1d5_hold40_ve10d0e4_z1d0_fl1515__v2"
+    },
+    {
+      "id": 62,
+      "ts": 1798695468.8148723,
+      "symbol": "HINDCOPPER.NS",
+      "qty": 20.0,
+      "entry_price": 382.45001220703125,
+      "exit_price": 376.4,
+      "fx_to_inr": 1.0,
+      "pnl_inr": 121.00024414062545,
+      "exit_reason": "state_exit",
+      "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2"
+    },
+    {
+      "id": 63,
+      "ts": 1798696744.322952,
+      "symbol": "NATIONALUM.NS",
+      "qty": 33.0,
+      "entry_price": 287.20001220703125,
+      "exit_price": 285.55,
+      "fx_to_inr": 1.0,
+      "pnl_inr": 54.450402832030875,
+      "exit_reason": "state_exit",
+      "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2"
+    },
+    {
+      "id": 64,
+      "ts": 1798697230.2042062,
+      "symbol": "HINDALCO.NS",
+      "qty": 18.0,
+      "entry_price": 914.5,
+      "exit_price": 915.65,
+      "fx_to_inr": 1.0,
+      "pnl_inr": -20.69999999999959,
+      "exit_reason": "state_exit",
+      "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2"
+    },
+    {
+      "id": 65,
+      "ts": 1798697544.2079966,
+      "symbol": "KEI.NS",
+      "qty": 2.0,
+      "entry_price": 3717.199951171875,
+      "exit_price": 3680.1,
+      "fx_to_inr": 1.0,
+      "pnl_inr": 74.19990234375018,
+      "exit_reason": "state_exit",
+      "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2"
     }
   ],
-  "synced_at_utc": "2026-12-30T10:03:59Z"
+  "synced_at_utc": "2026-12-31T06:17:51Z"
 }
