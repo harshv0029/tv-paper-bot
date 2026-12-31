@@ -184451,7 +184451,19 @@
    "prev_state": "none",
    "new_state": "resting SELL trigger Rs459.40",
    "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+   "id": 15372,
+   "ts": 1798698492.7492557,
+   "symbol": "BPCL.NS",
+   "kotak_trading_symbol": "BPCL-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"reversal__island_turn1cr_tfs__long__1h__atr4_within8__nonovl__v2\", \"opened_at\": 1798607047.1072102, \"day\": \"2026-12-30\", \"entry_price\": 297.9, \"stop_loss\": 289.58453082273485, \"qty\": 5}}"
   }
  ],
- "synced_at_utc": "2026-12-31T06:24:14Z"
+ "synced_at_utc": "2026-12-31T06:28:38Z"
 }
