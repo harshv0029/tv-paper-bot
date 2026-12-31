@@ -1,8 +1,8 @@
 {
   "note": "Deploy Gate baseline - see docs/DEPLOY_GATE_RULES.md. Updated automatically by deploy-gate.yml every time a candidate passes the gate. Seeded 2026-09-03 from the trailing-stop-threshold-backtest.yml run's own 0.5R row (the config actually live on main at seed time), so the first real gate run compares against the truth, not a placeholder.",
-  "seeded_at_utc": "2026-12-30T07:02:53Z",
+  "seeded_at_utc": "2026-12-31T04:15:32Z",
   "seeded_from": "deploy-gate.yml",
-  "commit": "7068d006b36858337becd6595b218e11fc02ea70",
+  "commit": "758259eef58cf7bdab54a91b167d0e8ef226aa6b",
   "sample": {
     "symbols": [
       "^NSEI",
@@ -22,12 +22,12 @@
     "interval": "5m"
   },
   "result": {
-    "n_trades": 401,
-    "win_rate_pct": 51.12,
-    "total_R": 23.859,
-    "avg_R": 0.0595,
+    "n_trades": 396,
+    "win_rate_pct": 51.52,
+    "total_R": 26.78,
+    "avg_R": 0.0676,
     "min_R": -1.576,
     "max_R": 3.396,
-    "profit_factor": 1.209
+    "profit_factor": 1.243
   }
 }
