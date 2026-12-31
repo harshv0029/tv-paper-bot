@@ -184391,7 +184391,31 @@
    "prev_state": "short 1",
    "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 15367,
+   "ts": 1798697550.6547136,
+   "symbol": "KEI.NS",
+   "kotak_trading_symbol": "KEI-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "261231000148557",
+   "prev_state": "resting",
+   "new_state": "cancelled (position covering)",
+   "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 15368,
+   "ts": 1798697556.609062,
+   "symbol": "KEI.NS",
+   "kotak_trading_symbol": "KEI-EQ",
+   "leg": "short_cover",
+   "event": "confirmed",
+   "order_id": "261231000343480",
+   "prev_state": "short 1",
+   "new_state": "no position, 1 @ Rs3680.10",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-31T06:12:35Z"
+ "synced_at_utc": "2026-12-31T06:14:01Z"
 }
