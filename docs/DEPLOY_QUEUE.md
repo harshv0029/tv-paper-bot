@@ -6,6 +6,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
+| B-2288 due exits of held 1h / 4h shares run first in the swing scan. B-2297 View 11 Buy / Sell chart (read only). B-2299 Buy / Sell / Hold line in View 6 (display only). B-2301 / B-2302 market-day hours judged on time, missing daily candle built from 5-minute candles. Check after deploy: /trade-view11 and /indicator15/chart?symbol=RELIANCE.NS, /nifty-commentary blocks have verdict, /fno-fut-paper?view=8 market_day.stock_list ready by 09:30 and 10:15 judged, a due exit sent in the first scan, view-speed for View 11 | c93a67c55 | 31-Dec 12:48 "Yes, commit and queue all 4 for 8:30" | yes (exit order; more market-day entries possible) |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
