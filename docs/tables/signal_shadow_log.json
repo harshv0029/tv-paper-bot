@@ -461,7 +461,29 @@
       "taken": 0,
       "reason": "real entry: strategy below PFnet floor",
       "hard_gate": 1
+    },
+    {
+      "id": 43,
+      "ts": 1798707411.9751024,
+      "day": "2026-12-31",
+      "strategy_tag": "afml_cusum__rev__long__1d__atr2d5_exitbe05r_h3d0_hold20__v1",
+      "symbol": "LINDEINDIA.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 44,
+      "ts": 1798710059.400133,
+      "day": "2026-12-31",
+      "strategy_tag": "afml_sadf__rev__long__4h__atr1d0_c1d0_exitfixed_hold30__v1",
+      "symbol": "ASTRAL.NS",
+      "direction": "long",
+      "taken": 1,
+      "reason": "real swing entry placed",
+      "hard_gate": 0
     }
   ],
-  "synced_at_utc": "2026-12-31T07:29:08Z"
+  "synced_at_utc": "2026-12-31T09:57:27Z"
 }

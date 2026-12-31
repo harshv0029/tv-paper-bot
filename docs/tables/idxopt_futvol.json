@@ -244,7 +244,21 @@
       "boundary": "12:15",
       "ts": 1798699537.0528524,
       "cum_volume": 1217775.0
+    },
+    {
+      "underlying": "NIFTY",
+      "day": "2026-12-31",
+      "boundary": "14:15",
+      "ts": 1798706711.1951141,
+      "cum_volume": 2335515.0
+    },
+    {
+      "underlying": "NIFTY",
+      "day": "2026-12-31",
+      "boundary": "15:15",
+      "ts": 1798710307.9274466,
+      "cum_volume": 2714790.0
     }
   ],
-  "synced_at_utc": "2026-12-31T07:35:59Z"
+  "synced_at_utc": "2026-12-31T09:58:41Z"
 }
