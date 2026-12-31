@@ -42888,23 +42888,30 @@ async def _scheduler_tick():
     scheduler_capital_inr = await asyncio.to_thread(get_scheduler_capital_inr)  # B-1361: Kotak limits() froze the loop 31 s
 
     # B-1419: parallel bar fetch for the whole tick (+ the universal-score reference index).
-    _prefetch = {"symbols": 0, "ok": 0, "failed": 0, "seconds": 0.0}
+    # B-2318: the 5m sweep's own ~480 frames push this tick's frames out of the 400-entry cache before they are used, so each symbol was
+    # downloaded again one at a time (31-Dec: 1.2 s a symbol, 12 of 26 sweeps missed). They are pinned for this tick's scan, as the sweep does.
+    _prefetch, _tick_pins = {"symbols": 0, "ok": 0, "failed": 0, "seconds": 0.0}, {}
     try:
         _prefetch = await asyncio.to_thread(
             _prefetch_tick_ohlc, [*sorted(symbols_this_tick), UNIVERSAL_REFERENCE_INDEX],
-            intervals=_scan_prefetch_intervals())
+            intervals=_scan_prefetch_intervals(), collect=_tick_pins)
     except Exception as e:  # noqa: BLE001
         print(f"[scheduler] prefetch failed (non-fatal, per-symbol fetch still runs): {e}")
     _scan_t0 = time.time()
 
-    for symbol in _scan_visit(symbols_this_tick):
-        cfg = watchlist_by_symbol.get(symbol)
-        _TICK_WANTS_SCAN["n"] += 1
-        try:
-            await asyncio.to_thread(_scan_equity_symbol_sync, symbol, cfg, scheduler_capital_inr, live_daily_risk_pct,
-                                    live_rr, live_max_hold_minutes)
-        finally:
-            _TICK_WANTS_SCAN["n"] -= 1
+    _pin_token = data_fetch._PINNED_FRAMES.set(data_fetch.pins_like_cache(_tick_pins))
+    try:
+        for symbol in _scan_visit(symbols_this_tick):
+            cfg = watchlist_by_symbol.get(symbol)
+            _TICK_WANTS_SCAN["n"] += 1
+            try:
+                await asyncio.to_thread(_scan_equity_symbol_sync, symbol, cfg, scheduler_capital_inr, live_daily_risk_pct,
+                                        live_rr, live_max_hold_minutes)
+            finally:
+                _TICK_WANTS_SCAN["n"] -= 1
+    finally:
+        data_fetch._PINNED_FRAMES.reset(_pin_token)
+        _tick_pins.clear()
     _scan_seconds = round(time.time() - _scan_t0, 2)
 
     # Options overlay - real calls/puts on the symbols with a live
@@ -55159,7 +55166,7 @@ FNO_V6_PARKED_MARKERS = FNO_V6_PARKED_MARKERS + ("_c5_", "_c6_")
 import fno_iv_families as _ivf
 FNO_C7_GATE = "ivrv_c7"
 FNO_MOMO_B2076_GRID = tuple({"tag": v["tag"], "gate": FNO_C7_GATE, "iv": v, "trail": _ivf.V6_TRAIL, "trail_arm_r": 1.0}
-                            for v in _ivf.V6)
+                            for v in _ivf.V6 + _ivf.V6_EVENT)
 # B-2101 (user 2026-12-22 "Try that"): GTT-style bought index puts, trigger / stop / target fixed at a :20 mark, PAPER ONLY
 #   (parked marker gtt_opt__), own step in fno_gtt_paper.py. `trail` only carries the stop width for the table; it never trails.
 import fno_gtt_paper as _gtt

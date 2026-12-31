@@ -21,7 +21,7 @@ def tr(tag, day=D, status="open", net=None, closed=None):
 
 
 def test_the_rules_are_the_nifty_rules_of_the_bot_with_their_tested_pfnet():
-    assert set(nc.RULES) == {t for t, r in M.INDEX.items() if r["u"] == "NIFTY"}
+    assert set(nc.RULES) == {t for t, r in M.INDEX.items() if r["u"] == "NIFTY" and not r.get("paper")}   # B-2315 is paper only
     res = json.load(open(os.path.join(ROOT, "docs", "backtest_data", "market_day_replay_20261230.json")))["results"]
     for t, (side, _why, pf, score) in nc.RULES.items():
         assert side == ("BUY" if M.INDEX[t]["side"] > 0 else "SELL") and pf > 1

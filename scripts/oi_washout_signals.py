@@ -51,7 +51,7 @@ def build(fno, cash, day=None, cash_long=None):
     roll = W.roll_returns(f, day)
     top = [s for s in roll][:W.ROLL_TOP]
     rolls = [dict(r["rows"][s], roll_pct=round(100 * roll[s], 2), rank=i, since_expiry=since) for i, s in enumerate(top, 1) if s in r["rows"]]
-    return {"schema": 1, "tag": W.TAG, "signal_date": f"{day:%Y-%m-%d}", "judged": r["judged"], "missing": r["missing"], "bars_filled": filled,
+    return {"schema": 1, "tag": W.TAG, "signal_date": f"{day:%Y-%m-%d}", "judged": r["judged"], "missing": r["missing"], "bars_filled": filled, "all_rows": [dict(x, since_expiry=since) for x in r["rows"].values()],
             "made_utc": f"{dt.datetime.now(dt.timezone.utc):%Y-%m-%dT%H:%M:%SZ}", "signals": sig, "breakdowns": brk, "rolls": rolls,
             "judged_brk": r["judged_brk"], "breadth": wide.pop("breadth"), **{k: [dict(x, since_expiry=since) for x in v] for k, v in wide.items()},
             **{k: [dict(x, since_expiry=since) for x in v] for k, v in {**W.expiry_lists(r["rows"], day, front[day]), **W.month_lists(r["rows"], day)}.items()}}  # B-2218, B-2240
@@ -88,6 +88,14 @@ def main(argv=None):
         p["combos"], p["combos_note"] = combos(fno_long, mh.load("idx1d", ["^NSEI", "^INDIAVIX"], f"{end - dt.timedelta(days=500)}", f"{end}"), a.day)
     except Exception as e:  # noqa: BLE001
         p["combos"], p["combos_note"] = {}, f"{type(e).__name__}: {str(e)[:150]}"
+    try:  # B-2314: a failure here never holds back the other lists
+        ix = mh.load("idx1d", ["^NSEI", "^INDIAVIX"], start, f"{end}")
+        n, v = (ix[ix["sym"] == s].set_index("ts")["c"].sort_index() for s in ("^NSEI", "^INDIAVIX"))
+        p.update(W.sector_lists({r["sym"]: r for r in p.pop("all_rows")}, n, v, p["signal_date"]))
+    except Exception as e:  # noqa: BLE001
+        p.pop("all_rows", None)
+        p["sector_note"] = f"{type(e).__name__}: {str(e)[:150]}"
+    print(f"sector rules: {({x[0]: len(p.get(x[0]) or []) for x in W.SECTOR_RULES.values()})} {p.get('sector_note') or ''}")
     print(f"combinations: {({k: len(v) for k, v in p['combos'].items()})} {p['combos_note'] or ''}")
     total = p["judged"] + len(p["missing"])
     print(f"{p['signal_date']}: {len(p['signals'])} signals {[s['sym'] for s in p['signals']]}; {len(p['breakdowns'])} breakdowns "

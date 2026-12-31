@@ -609,7 +609,7 @@ def _no_top3_list_thread(request, monkeypatch):
     if not any(x in request.node.nodeid for x in ("test_b2266", "test_b2267", "test_b2301")):
         import breadth_shares
         monkeypatch.setattr(breadth_shares, "ensure", lambda *a, **k: False)
-    if not any(x in request.node.nodeid for x in ("test_b2267", "test_b2281", "test_b2301")):   # its checks read NIFTY, India VIX and the live prices
+    if not any(x in request.node.nodeid for x in ("test_b2267", "test_b2281", "test_b2301", "test_b2314")):   # its checks read NIFTY, India VIX and the live prices
         import market_day
         monkeypatch.setattr(market_day, "due", lambda *a, **k: None)
         monkeypatch.setattr(market_day, "enter", lambda *a, **k: 0)

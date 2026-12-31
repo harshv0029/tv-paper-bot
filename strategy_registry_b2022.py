@@ -8,13 +8,15 @@ import os
 
 import fno_gtt_paper
 import fno_iv_families
+import market_day
 import oi_washout
 import strategy_registry as sr
 
 _PAPER_TAGS = {v["tag"]: v["view"] for v in
-               fno_iv_families.V6 + fno_iv_families.V7_DEBIT + fno_iv_families.V7_CONDOR + fno_iv_families.V8 + fno_iv_families.V9}
+               fno_iv_families.V6 + fno_iv_families.V6_EVENT + fno_iv_families.V7_EVENT + fno_iv_families.V7_DEBIT + fno_iv_families.V7_CONDOR + fno_iv_families.V8 + fno_iv_families.V9}
 _PAPER_TAGS.update({v["tag"]: 6 for v in fno_gtt_paper.VARIANTS})  # B-2101
 _PAPER_TAGS.update({v["tag"]: v["view"] for v in oi_washout.VARIANTS})  # B-2123
+_PAPER_TAGS.update({t: 8 for t in (market_day.T_HOLN, market_day.T_HOLB)})  # B-2315
 _DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "backtest_data")
 _FNS = ("b2022_secshock_5m_20261216.json",  # run 1: sector-shock proxy
         "b2022_ortrap_5m15m_20261217.json",  # run 2 (2026-12-17): failed opening-range breakout
@@ -26,6 +28,7 @@ _FNS = ("b2022_secshock_5m_20261216.json",  # run 1: sector-shock proxy
         "b2218_expiry_drift_20261224.json",  # run 5 (2026-12-24): drift around the monthly expiry, rollover; two cells in View 8
         "b2240_month_turn_20261228.json",  # run 6 (2026-12-28): turn of the month, ranks across stock futures; two cells in View 8
         "b2265_breadth_20261230.json",  # run 7 (2026-12-30): days on which most F&O stocks moved the same way; two cells in View 8
+        "b2314_events_20261231.json",  # run 8 (2026-12-31, also for 18, 23 and 29-Dec): world, VIX, streak and holiday events, Views 6, 7 and 8
         "b2075_iv_families_20261221.json")  # B-2075..B-2081 (user 2026-12-21): IV / VIX / Greeks families, Views 5-9, not wired
 
 
@@ -51,6 +54,9 @@ def _build_one(fn, seen):
             seen.add(name)
             if r.get("family") == "gtt_opt":
                 out.append(_b2101_def(r, ref))
+                continue
+            if r.get("family") == "event_opt":
+                out.append(_b2316_def(r, ref))
                 continue
             if r.get("family") == "fno_oi":
                 out.append(_b2123_def(r, ref))
@@ -114,6 +120,21 @@ def _b2123_def(r, ref):
                   f"{r.get('pf_2426')} (n {r['n_2426']}), avg net {r['avg_net_pct']}%/trade, win {r['win_pct']}%, n={r['n']}"),
         notes=(f"signal {r['sig']}, stop {r['k']} ATR, exit {r['exit']}, hold up to {r['hold']} days; best cell of its signal, so "
                f"PFnet is optimistic; {use}"))
+
+
+def _b2316_def(r, ref):
+    use = (f"ACTIVE paper plan in View {_PAPER_TAGS[r['tag']]}, PAPER ONLY, never a real entry." if r["tag"] in _PAPER_TAGS
+           else "paper research only, not wired.")
+    return sr.StrategyDef(
+        name=r["tag"], asset_class=sr.AssetClass.OPTIONS,
+        categories=(sr.TradeCategory.OPTIONS_MULTI if r["multi"] else sr.TradeCategory.OPTIONS,), timeframe="1d",
+        status=sr.StrategyStatus.RESEARCH, entry_fn=None,
+        metrics=sr.Metrics(pfnet=float(r["pfnet"]), pfgross=None, win_rate_pct=float(r["win_pct"]), n_trades=int(r["n"]), avg_held_hrs=None,
+                           avg_held_bars=None, avg_held_raw_unit="", universe="NSE index options, exchange daily prices 2021-2026", run_ref=ref),
+        source=r["src"],
+        evidence=(f"{ref}: PFnet {r['pfnet']} in index points after 0.8% of the premium, 2021-23 {r['pf_2123']}, 2024-26 {r['pf_2426']} "
+                  f"(n {r['n_2426']}), win {r['win_pct']}%, n={r['n']}"),
+        notes=f"{r['sig']}; bought at the day's open, sold at the close; {use}")
 
 
 def _b2136_def(r, ref):

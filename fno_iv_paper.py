@@ -63,6 +63,12 @@ def prev_trading_day(m, day: dt.date):
     return None
 
 
+def after_holiday(m, day: dt.date) -> bool:
+    """B-2316 / B-2317: a weekday without a session lies between the last regular session and `day`."""
+    prev, d = prev_trading_day(m, day), day - dt.timedelta(days=1)
+    return any((d - dt.timedelta(days=i)).weekday() < 5 for i in range((d - prev).days))
+
+
 def _csv_closes() -> dict:
     try:
         with open(VIX_CSV) as f:
@@ -158,12 +164,15 @@ def due_signals(m, conn, variants, table: str, sym_col: str, snap, now, now_ts, 
     day = _roll_day(now)
     vix = None
     for v in variants:
-        for u in F.SYMS:
+        if v["trig"] == "postholiday" and not after_holiday(m, now.date()):
+            continue
+        for u in v.get("syms") or F.SYMS:
             key = (v["tag"], u)
             if key in _ST["done"]:
                 continue
             rows = bars(m, u, v["tf"], now)
-            sig = F.day_signal(rows, v["tf"], v["trig"], v["cut"]) if rows and rows[-1][0].date() == now.date() else None
+            sig = None if not rows or rows[-1][0].date() != now.date() else (
+                F.post_holiday_signal(rows) if v["trig"] == "postholiday" else F.day_signal(rows, v["tf"], v["trig"], v["cut"]))
             if sig is None:
                 continue
             side, i = sig
@@ -295,7 +304,7 @@ def view7_enter(m, conn, snap=None, now=None, now_ts=None) -> list:
 
         def note(tag, u, why):
             m._fno_ml_skip(tag, f"{u} {why}", now_ts)
-        for v, u, s in due_signals(m, conn, F.V7_DEBIT, m._FNO_ML_TABLE, "underlying", snap, now, now_ts, note):
+        for v, u, s in due_signals(m, conn, F.V7_DEBIT + F.V7_EVENT, m._FNO_ML_TABLE, "underlying", snap, now, now_ts, note):
             rows, atm = chains.get(u) or ([], None)
             var, k = m._fml.BY_TAG[v["tag"]], F.nearest(m._fml.ladder(rows), s["c0"])
             cand = m._fml.find(rows, k, "CE" if s["side"] > 0 else "PE")
