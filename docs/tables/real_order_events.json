@@ -184427,7 +184427,31 @@
    "prev_state": null,
    "new_state": "no real short row in this app; no order sent",
    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 15370,
+   "ts": 1798698190.5135481,
+   "symbol": "UPL.NS",
+   "kotak_trading_symbol": "UPL-EQ",
+   "leg": "entry",
+   "event": "confirmed",
+   "order_id": "261231000356512",
+   "prev_state": "no position",
+   "new_state": "long 12 @ Rs468.40",
+   "detail": "reason: swing entry signal from strategy afml_sadf__rev__long__4h__atr1d0_c1d0_exitfixed_hold30__v1 passed the PFnet gate"
+  },
+  {
+   "id": 15371,
+   "ts": 1798698203.3118958,
+   "symbol": "UPL.NS",
+   "kotak_trading_symbol": "UPL-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261231000356722",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs459.40",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
   }
  ],
- "synced_at_utc": "2026-12-31T06:22:52Z"
+ "synced_at_utc": "2026-12-31T06:24:14Z"
 }
