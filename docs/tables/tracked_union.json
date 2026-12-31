@@ -27,10 +27,26 @@
    "owner": "swing",
    "qty": 12,
    "sl_trigger_price": 365.2,
-   "source": "holding",
+   "source": "position",
    "stop_loss": 364.8,
    "strategy": "afml_ffd__revert__long__1d__atr4d0_d0d5_exitbe05r_hold20__v1",
    "symbol": "BEL.NS"
+  },
+  {
+   "day": "2026-12-30",
+   "entry_order_id": "261230000189523",
+   "entry_price": 297.9,
+   "first_seen_day": "2026-12-30",
+   "is_short": 0,
+   "kotak_trading_symbol": "BPCL-EQ",
+   "opened_at": 1798607047.1072102,
+   "owner": "swing",
+   "qty": 5,
+   "sl_trigger_price": 289.6,
+   "source": "position",
+   "stop_loss": 289.58453082273485,
+   "strategy": "reversal__island_turn1cr_tfs__long__1h__atr4_within8__nonovl__v2",
+   "symbol": "BPCL.NS"
   },
   {
    "day": "2026-12-30",
@@ -43,7 +59,7 @@
    "owner": "swing",
    "qty": 48,
    "sl_trigger_price": 112.95,
-   "source": "holding",
+   "source": "position",
    "stop_loss": 112.78,
    "strategy": "ltcm_relval__converge__long__1d__atr2d5_exitfixed_hold20_z2d0__v1",
    "symbol": "CANBK.NS"
@@ -59,7 +75,7 @@
    "owner": "swing",
    "qty": 1,
    "sl_trigger_price": 792.65,
-   "source": "holding",
+   "source": "position",
    "stop_loss": 792.6080414497158,
    "strategy": "ltcm_relval__converge__long__1d__atr2d5_exitfixed_hold20_z2d0__v1",
    "symbol": "GODREJCP.NS"
@@ -75,7 +91,7 @@
    "owner": "swing",
    "qty": 1,
    "sl_trigger_price": 9.51,
-   "source": "holding",
+   "source": "position",
    "stop_loss": 9.38,
    "strategy": "envelope__0d05_fade__long__1h__atr6_h30__v1",
    "symbol": "IDEA.NS"
@@ -91,7 +107,7 @@
    "owner": "swing",
    "qty": 6,
    "sl_trigger_price": 815.9,
-   "source": "holding",
+   "source": "position",
    "stop_loss": 815.866493336462,
    "strategy": "ltcm_relval__converge__long__1d__atr1d5_exittgt2r_hold20_z2d5__v1",
    "symbol": "INDIANB.NS"
@@ -107,7 +123,7 @@
    "owner": "swing",
    "qty": 5,
    "sl_trigger_price": 155.55,
-   "source": "holding",
+   "source": "position",
    "stop_loss": 155.49,
    "strategy": "oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2",
    "symbol": "MOTHERSON.NS"
