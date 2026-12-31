@@ -104,9 +104,14 @@ _B2075 = {
 }
 
 
+REAL = {"postholiday__nifty__short__1d__sl0d45_sameday__v1", "ivrv_gamma__postholiday_none_c0945__long_opt__15m__atr4d0_close__v1"}
+
+
 def _b2123_def(r, ref):
     use = (f"ACTIVE paper plan in View {_PAPER_TAGS[r['tag']]} (user 2026-12-22), PAPER ONLY, never a real entry."
            if r["tag"] in _PAPER_TAGS else "paper research only, not wired.")
+    if r["tag"] in REAL:
+        use = "ACTIVE paper plan in View 8 and real money inside every limit (B-2315, user 2026-12-31)."
     return sr.StrategyDef(
         name=r["tag"], asset_class=sr.AssetClass.FUTURES, categories=(sr.TradeCategory.FUTURES,), timeframe="1d",
         status=sr.StrategyStatus.RESEARCH, entry_fn=None,
@@ -125,6 +130,8 @@ def _b2123_def(r, ref):
 def _b2316_def(r, ref):
     use = (f"ACTIVE paper plan in View {_PAPER_TAGS[r['tag']]}, PAPER ONLY, never a real entry." if r["tag"] in _PAPER_TAGS
            else "paper research only, not wired.")
+    if r["tag"] in REAL:
+        use = "ACTIVE paper plan in View 6 and real money inside every limit (B-2317, user 2026-12-31)."
     return sr.StrategyDef(
         name=r["tag"], asset_class=sr.AssetClass.OPTIONS,
         categories=(sr.TradeCategory.OPTIONS_MULTI if r["multi"] else sr.TradeCategory.OPTIONS,), timeframe="1d",

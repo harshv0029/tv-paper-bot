@@ -121,7 +121,7 @@ def test_step_atr_entry_uses_atr_stop(monkeypatch, db):
 def test_trendday_family_parked():
     tags = {v["tag"] for v in main.FNO_MOMO_ALL_VARIANTS if "trendday" in v["tag"]}
     cmb = {v["tag"] for v in main.FNO_MOMO_B1866_GRID + main.FNO_MOMO_B1891_GRID + main.FNO_MOMO_B1926_GRID + main.FNO_MOMO_B2052_GRID + main.FNO_MOMO_B2053_GRID + main.FNO_MOMO_B2076_GRID + main.FNO_MOMO_B2101_GRID}  # B-1866/B-1891 grids parked too
-    assert tags and tags | cmb == set(main.FNO_V6_PARKED_TAGS)
+    assert tags and (tags | cmb) - set(main.FNO_V6_BACKTEST_JUDGED) == set(main.FNO_V6_PARKED_TAGS) and len(main.FNO_V6_BACKTEST_JUDGED) == 1  # B-2317
     assert all(t in V for t in tags if t in {v["tag"] for v in main.FNO_MOMO_VARIANTS})  # paper keeps running
     assert not any(main._fno_v6_parked(t) for t in NEW + (main.FNO_MOMO_V3B_TAG,))
 

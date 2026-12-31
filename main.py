@@ -55196,9 +55196,14 @@ def _fno_c4_skip(variant, metrics, index_pct, underlying):
     return None
 
 
+# B-2317 (user 2026-12-31 "Go ahead ... Nifty and Put. Both"): the put on the first session after a holiday is a real entry. It trades about
+#   14 days a year, so View 6's own numbers are held against its backtest (bought 09:31, sold by 15:10), not against 30 paper trades.
+FNO_V6_BACKTEST_JUDGED = {v["tag"]: 5.65 for v in _ivf.V6_EVENT}
+
+
 def _fno_v6_parked(tag) -> bool:
-    """B-1833: True for a View 6 tag that is parked to paper only (never a real entry)."""
-    return any(m in str(tag or "") for m in FNO_V6_PARKED_MARKERS)
+    """B-1833: True for a View 6 tag that is parked to paper only (never a real entry). B-2317: the holiday put is not."""
+    return tag not in FNO_V6_BACKTEST_JUDGED and any(m in str(tag or "") for m in FNO_V6_PARKED_MARKERS)
 
 
 FNO_V6_PARKED_TAGS = frozenset(v["tag"] for v in FNO_MOMO_ALL_VARIANTS if _fno_v6_parked(v["tag"]))
@@ -56622,7 +56627,7 @@ def _fno_momo_step(conn, now=None, snapshot=None, now_ts=None, variant=None, quo
     if not _nse_regular_trading_day(now):
         return []
     variant = variant or FNO_MOMO_VARIANTS[0]
-    if variant["gate"] == FNO_C7_GATE:  # B-2076: own paper step, never offered to the real mirror
+    if variant["gate"] == FNO_C7_GATE:  # B-2076: own paper step; only the holiday put (B-2317) is offered to the real mirror
         return _ivp.view6_step(sys.modules[__name__], conn, variant, snapshot, now, now_ts)
     if variant["gate"] == FNO_C8_GATE:  # B-2101: own paper step, never offered to the real mirror
         return _gtt.step(sys.modules[__name__], conn, variant, snapshot, now, now_ts)
@@ -58896,7 +58901,7 @@ def _nc_session(now) -> dt.date:
 
 
 def _nc_trades(conn) -> list:
-    """B-2299: the View 8 trades of the five tested NIFTY rules, newest 60: what the bot really judged, kept over a restart."""
+    """B-2299: the View 8 trades of the tested NIFTY rules, newest 60: what the bot really judged, kept over a restart."""
     import nifty_commentary as _nc
     ist = lambda ts: dt.datetime.utcfromtimestamp(float(ts)) + dt.timedelta(minutes=IST_OFFSET_MIN)  # noqa: E731
     rows = conn.execute(f"SELECT tag, day, status, opened_ts, close_ts, net_pct FROM fno_fut_paper_trades WHERE tag IN ({','.join('?' * len(_nc.RULES))}) "
@@ -58931,7 +58936,7 @@ def _nc_build(now) -> dict:
             (nxt.isoformat(), _nc.next_cells(last, _nc.projection(last) if last else None), True)]
     blocks = _nc.blocks(before, last, nxt.isoformat(), live, pp)
     mins = now.hour * 60 + now.minute if live else None
-    for b, v in zip(blocks, (_nc.verdict(prev.isoformat(), trades), _nc.verdict(day.isoformat(), trades, before, mins), _nc.next_verdict(last, trades, live))):
+    for b, v in zip(blocks, (_nc.verdict(prev.isoformat(), trades), _nc.verdict(day.isoformat(), trades, before, mins), _nc.next_verdict(last, trades, live, _mkd.after_holiday(sys.modules[__name__], nxt.isoformat())))):
         b["verdict"] = v  # B-2299: Buy / Sell / Hold on top of each block
     return {"table": _nc.table(cols, _nc_json("nifty_heard.json")),
             "blocks": blocks, "session": day.isoformat(), "next_day": nxt.isoformat(),
@@ -59383,7 +59388,12 @@ def _fno_opt_viab_fails(slot: dict, v: dict, rank) -> list:
 
 
 def _fno_v6_viab_eval(slots: list, variants: dict) -> dict:
-    """View 6's evaluation (B-2291): PFnet, trades, hold."""
+    """View 6's evaluation (B-2291): PFnet, trades, hold. FNO_V6_BACKTEST_JUDGED rules bring their backtest's numbers."""
+    variants = dict(variants)
+    for tag, held in FNO_V6_BACKTEST_JUDGED.items():
+        d = _registry_entry(tag)
+        if tag in variants and d is not None and d.metrics is not None:
+            variants[tag] = dict(variants[tag], pf_net=d.metrics.pfnet, n=d.metrics.n_trades, avg_held_hrs=held)
     return _fno_opt_viab_eval(slots, variants, _fno_v6_slot_fails)
 
 

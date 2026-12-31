@@ -55,7 +55,7 @@ T_VDN = "niftyvix__vixdn8_nifty__long__1d__sl4d0_h10__v1"
 T_I15N = "ind15__fivevote_nifty__short__15m__sl0d45_eod__v1"          # B-2281: indicator15.py decides, traded like T_N1
 T_I15B = "ind15__fivevote_banknifty__short__15m__sl0d45_eod__v1"
 IND15 = "ind15_sell"
-T_HOLN = "postholiday__nifty__short__1d__sl0d45_sameday__v1"         # B-2315: the first session after a holiday; paper only until the user says yes
+T_HOLN = "postholiday__nifty__short__1d__sl0d45_sameday__v1"         # B-2315: the first session after a holiday; real money (user 2026-12-31 "Go ahead"), BANKNIFTY paper
 T_HOLB = "postholiday__banknifty__short__1d__sl0d45_sameday__v1"
 HOLIDAY = "post_holiday"
 INDEX = {    # hold 0 = the same day; stop in % of the price; put = a bought put stands in when the future is refused
@@ -67,7 +67,7 @@ INDEX = {    # hold 0 = the same day; stop in % of the price; put = a bought put
     T_VDN: {"u": "NIFTY", "side": 1, "event": "vix_drop", "stop": 4.0, "hold": 10},
     T_I15N: {"u": "NIFTY", "side": -1, "event": IND15, "stop": 0.45, "hold": 0, "put": True},
     T_I15B: {"u": "BANKNIFTY", "side": -1, "event": IND15, "stop": 0.45, "hold": 0, "put": True},
-    T_HOLN: {"u": "NIFTY", "side": -1, "event": HOLIDAY, "stop": 0.45, "hold": 0, "paper": True},
+    T_HOLN: {"u": "NIFTY", "side": -1, "event": HOLIDAY, "stop": 0.45, "hold": 0},    # no put stands in: the holiday put is its own rule in View 6
     T_HOLB: {"u": "BANKNIFTY", "side": -1, "event": HOLIDAY, "stop": 0.45, "hold": 0, "paper": True},
 }
 LONG_TAGS = frozenset(t for t, r in SHARES.items() if r["side"] == "long")

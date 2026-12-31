@@ -14,7 +14,7 @@ import strategy_registry as sr
 from tests.test_b2079_iv_paper import chain, ml_rows
 from tests.test_b2079_iv_paper import env as iv_env  # noqa: F401
 from tests.test_b2123_oi_washout import SIG, env, reasons, step  # noqa: F401
-from tests.test_b2267_market_day import eng, step as mstep  # noqa: F401
+from tests.test_b2267_market_day import _real, eng, step as mstep  # noqa: F401
 
 DAYS = pd.bdate_range("2026-11-02", periods=30)
 ROWS = {s: {"sym": s, "close": 100.0, "atr": 2.0} for s in ("TCS", "INFY", "SBIN", "CIPLA", "MARUTI", "SAIL", "IOC", "RELIANCE")}
@@ -89,14 +89,38 @@ def test_first_session_after_a_holiday():
         assert M.after_holiday(m, day) is yes and ivp.after_holiday(m, dt.date.fromisoformat(day)) is yes
 
 
-def test_index_short_after_a_holiday_is_paper_only(eng, monkeypatch):  # noqa: F811
-    monkeypatch.setattr(M, "real_open", lambda *a, **k: 1 / 0)
+def test_index_short_after_a_holiday_nifty_real_banknifty_paper(eng, monkeypatch):  # noqa: F811
+    asked = []
+    monkeypatch.setattr(M, "real_open", lambda m, c, tag, *a, **k: asked.append(tag))
     assert mstep(eng, 565)[0] == 0
     monkeypatch.setattr(M, "after_holiday", lambda m, t: True)
     n, rows = mstep(eng, 566)
     assert {r["tag"] for r in rows} <= {M.T_HOLN, M.T_HOLB} and n == len(rows) >= 1 and all(r["direction"] == "short" for r in rows)
     assert mstep(eng, 567)[0] == 0
-    assert all(M.INDEX[t]["paper"] and not M.INDEX[t].get("put") for t in (M.T_HOLN, M.T_HOLB))
+    assert asked == [M.T_HOLN] and M.INDEX[M.T_HOLB]["paper"] and not any(M.INDEX[t].get("put") for t in (M.T_HOLN, M.T_HOLB))
+    assert main._STRATEGY_TAG_TO_REGISTRY_NAME[M.T_HOLN] == M.T_HOLN and M.T_HOLN not in main.REPLAY_OWED_TAGS
+
+
+def test_real_nifty_future_after_a_holiday(eng, monkeypatch):  # noqa: F811
+    c = _real(eng, monkeypatch, "future", M.T_HOLN)
+    assert c["got"] == "placed" and c["open"][0]["side"] == "S" and c["open"][0]["stop"] == pytest.approx(25112.5) and c["stats"]["viable"] is True
+    c = _real(eng, monkeypatch, "shares", M.T_HOLN)
+    assert c["open"] == [] and c["put"] == [] and c["got"] == "skipped_future_limits"
+
+
+def _slot(**k):
+    return [dict({"name": "Slot 1", "enabled": True, "pf_min": 1.5, "min_trades": 30, "max_hold_hrs": 6.0}, **k)]
+
+
+def test_the_put_meets_view6_numbers_with_its_backtest():
+    tag, other = F.V6_EVENT[0]["tag"], F.V6[0]["tag"]
+    empty = {t: {"pf_net": None, "n": 0, "avg_held_hrs": None} for t in (tag, other)}
+    ev = main._fno_v6_viab_eval(_slot(), empty)
+    assert ev[tag]["admitted_by"] == "Slot 1" and ev[other]["admitted_by"] is None and empty[tag]["n"] == 0
+    for k in ({"pf_min": 1.7}, {"min_trades": 90}, {"max_hold_hrs": 5.0}, {"enabled": False}):
+        assert main._fno_v6_viab_eval(_slot(**k), empty)[tag]["admitted_by"] is None
+    assert not main._fno_v6_parked(tag) and tag not in main.FNO_V6_PARKED_TAGS and all(main._fno_v6_parked(v["tag"]) for v in F.V6)
+    assert main._option_pool_allows(tag, "put")
 
 
 def test_put_and_put_spread_open_after_the_first_bar(iv_env, monkeypatch):  # noqa: F811
@@ -107,7 +131,8 @@ def test_put_and_put_spread_open_after_the_first_bar(iv_env, monkeypatch):  # no
     monkeypatch.setattr(ivp, "live_px", lambda m, u, ts: 26050.0)
     monkeypatch.setattr(main, "_fno_ml_chains", lambda ts: chain())
     v6 = next(v for v in main.FNO_MOMO_ALL_VARIANTS if v["tag"] == F.V6_EVENT[0]["tag"])
-    assert main._fno_v6_parked(v6["tag"])
+    asked = []
+    monkeypatch.setattr(main, "_fno_v6_real_entry", lambda c, tag, var, cand, why, now=None: asked.append((tag, cand)) or "placed")
     with main.closing(main.get_db()) as c:
         ivp.view7_enter(main, c, {}, now, now.timestamp())
         assert not ml_rows(c) and not ivp.view6_step(main, c, v6, {}, now, now.timestamp())   # 22-Dec was a session
@@ -118,9 +143,32 @@ def test_put_and_put_spread_open_after_the_first_bar(iv_env, monkeypatch):  # no
         assert [(x["strike"], x["option_type"], x["side"]) for x in json.loads(r[0]["legs"])] == [(26050.0, "PE", 1), (25800.0, "PE", -1)]
         a = ivp.view6_step(main, c, v6, {}, now, now.timestamp())
         assert len(a) == 1 and a[0]["contract"].endswith("26050 PE")
+        tag, cand = asked[0]
+        assert len(asked) == 1 and tag == v6["tag"] and cand["underlying"] == "NIFTY" and cand["option_type"] == "PE"
+        assert cand["row"]["expiryDate"] and float(cand["row"]["strikePrice"]) == 26050.0
+        assert not c.in_transaction and not ivp.view6_step(main, c, v6, {}, now, now.timestamp()) and len(asked) == 1
 
 
-def test_registered_paper_only():
+def test_the_put_reaches_the_order_path_with_its_own_stop(iv_env, monkeypatch):  # noqa: F811
+    sent, tag = [], F.V6_EVENT[0]["tag"]
+    v6 = next(v for v in main.FNO_MOMO_ALL_VARIANTS if v["tag"] == tag)
+    leg = next(r for r in chain()["NIFTY"][0] if r["strikePrice"] == 26050.0)
+    con = {"underlying": "NIFTY", "right": "put", "kotak_trading_symbol": "NIFTY27FEB26050PE", "instrument_token": "7", "exchange_segment": "nse_fo",
+           "lot_size": 65, "premium": 100.0, "expiry": "2027-02-02", "strike": 26050.0}
+    for n, f in {"is_real_fo_trading_enabled": lambda: True, "_fno_v6_real_contract": lambda *a: (dict(con), None),
+                 "_fno_opt_viab_slots": lambda c, **k: (_slot(), 1.0), "_real_fo_buy_contract": lambda *a, **k: sent.append((a, k))}.items():
+        monkeypatch.setattr(main, n, f)
+    monkeypatch.setitem(main._real_capital_cache, "value", 1e6)
+    cand = {"contract": leg["contract"], "underlying": "NIFTY", "option_type": "PE", "row": leg}
+    with main.closing(main.get_db()) as c:
+        main._fno_v6_real_entry(c, tag, v6, cand, "holiday", now=dt.datetime(2027, 1, 27, 9, 32))
+        monkeypatch.setattr(main, "_fno_opt_viab_slots", lambda c, **k: (_slot(pf_min=1.7), 1.0))
+        assert main._fno_v6_real_entry(c, tag, v6, cand, "holiday", now=dt.datetime(2027, 1, 27, 9, 32)) == "skipped_option_not_viable"
+    (a, k), = sent
+    assert a[4] == tag and a[5] == main.FNO_V6_REAL_TAG_PREFIX + tag and 40.0 <= k["trail_dist"] < 50.0 and k["risk_pct"] == pytest.approx(k["trail_dist"])
+
+
+def test_registered():
     d, n = {x.name: x for x in sr.REGISTRY}, 0
     for t in (*W.SECTOR_RULES, M.T_HOLN, M.T_HOLB, F.V6_EVENT[0]["tag"], F.V7_EVENT[0]["tag"]):
         assert d[t].metrics.pfnet > 1 and d[t].metrics.n_trades >= 30 and "ACTIVE paper plan" in d[t].notes and d[t].entry_fn is None
