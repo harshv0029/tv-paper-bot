@@ -35,7 +35,7 @@ def test_reject_flags_classify_view6_statuses():
 def test_view6_per_index_flags_and_factors(monkeypatch):
     ev = {TAG6: {"admitted_by": None, "fails": {"S1": ["avg_per_trade", "rank"], "S2": ["trades"]}},
           TAG6B: {"admitted_by": "S1", "fails": {"S1": []}}}
-    monkeypatch.setattr(main, "_fno_opt_viab_eval", lambda slots, variants: ev)
+    monkeypatch.setattr(main, "_fno_v6_viab_eval", lambda slots, variants: ev)
     monkeypatch.setattr(main, "fno_momo_paper", lambda limit=1, tag="": {"variants": {}})
     with closing(main.get_db()) as c:
         _paper6(c, TAG6, "NIFTY 04-Dec-2026 25000 CE", "NIFTY")
@@ -80,7 +80,7 @@ def test_pages_have_rejects_box():
 
 def test_b1827_confirmed_entry_counted_from_order_log_when_fo_row_lost(monkeypatch):
     """B-1827: the real_fo_trades row was lost at a deploy boot; the durable order log still has the entry."""
-    monkeypatch.setattr(main, "_fno_opt_viab_eval", lambda slots, variants: {})
+    monkeypatch.setattr(main, "_fno_v6_viab_eval", lambda slots, variants: {})
     monkeypatch.setattr(main, "fno_momo_paper", lambda limit=1, tag="": {"variants": {}})
     with closing(main.get_db()) as c:
         _paper6(c, TAG6, "SENSEX 04-Dec-2026 85000 PE", "SENSEX")

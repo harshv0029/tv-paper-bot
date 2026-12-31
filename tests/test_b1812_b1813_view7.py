@@ -23,7 +23,7 @@ def test_hidden_keys_removed_view6_and_view7(monkeypatch):
         c.execute("INSERT INTO fno_option_viability (slots, saved_at, saved_by) VALUES (?, 1.0, 'v6')", (raw,))
         c.execute("INSERT INTO fno_ml_viability (slots, saved_at, saved_by) VALUES (?, 1.0, 'v7')", (raw,))
         c.commit()
-        for reader in (main._fno_opt_viab_slots, main._fno_ml_viab_slots):
+        for reader in (main._fno_ml_viab_slots,):  # View 6 has its own form since B-2291
             s = reader(c)[0][0]
             assert not {"cap_min", "profit_max", "total_max", "rank_from"} & set(s)
             assert s["cap_max"] == 10000 and s["rank_to"] == 5

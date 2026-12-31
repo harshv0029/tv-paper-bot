@@ -30,21 +30,11 @@ def test_avg_min_gates_on_avg():
     assert ev["none"]["admitted_by"] is None
 
 
-def test_saved_total_floor_is_not_reread_as_avg_floor():
-    with closing(main.get_db()) as c:  # the live definition: a 90 Total % floor must not become a 90% per-trade floor
-        c.execute("DELETE FROM fno_option_viability")
-        c.execute("INSERT INTO fno_option_viability (slots, saved_at, saved_by) VALUES (?, 2.0, 'view6')",
-                  ('[{"name":"Slot 1","enabled":true,"cap_max":100000,"profit_min":1000,"total_min":90,"rank_to":20}]',))
-        c.commit()
-        slots, _ = main._fno_opt_viab_slots(c)
-    assert "total_min" not in slots[0] and slots[0]["avg_min"] is None
-
-
 def test_pages_show_avg_return_per_trade():
     d = os.path.join(os.path.dirname(main.__file__), "static")
     for f in ("trade-view6.html", "trade-view7.html"):
         html = open(os.path.join(d, f), encoding="utf-8").read()
-        assert "Avg return/trade" in html and "Min avg return/trade %" in html
+        assert "Avg return/trade" in html and ("Min avg return/trade %" in html) == (f == "trade-view7.html")  # B-2291
         assert ">Total %<" not in html and "Total %\")" not in html and "Min total %" not in html
 
 

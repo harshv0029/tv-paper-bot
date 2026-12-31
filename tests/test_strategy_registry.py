@@ -10,8 +10,9 @@ from strategy_registry_c20261223 import SOURCES as _C1223
 from strategy_registry_b1536 import SOURCE as _B1536
 from strategy_registry_b2194 import SOURCE as _B2194
 from strategy_registry_b2266 import FREEFALL_SOURCE as _FREEFALL, MARKET_DAY_SOURCE as _MARKET_DAY, SOURCE as _BREADTH
+from strategy_registry_b2281 import SOURCE as _IND15
 
-_B2168_SOURCES = tuple(_B2168.values()) + tuple(_C1223.values()) + (_B1536, _B2194, _FREEFALL, _MARKET_DAY, _BREADTH)  # research rows of the stored-data replays
+_B2168_SOURCES = tuple(_B2168.values()) + tuple(_C1223.values()) + (_B1536, _B2194, _FREEFALL, _MARKET_DAY, _BREADTH, _IND15)  # research rows of the stored-data replays
 
 
 def test_registry_names_are_unique():

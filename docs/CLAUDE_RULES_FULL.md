@@ -892,3 +892,14 @@ No upgrade is queued for a deploy until every step is done and its result is wri
   closes when that paper trade closes. /trade-view8, /trade-view9, /fno-fut-paper.
 - Telegram (B-1933, user 2026-12-08): `telegram_notify.py` + `_tg_*` send a card per viability-passed real attempt (re-sent on any
   change) and :20 / 16:00 status; the watchdog and 4 PM review also dispatch `telegram-notify.yml`. Never put account ids in a message.
+
+## 2026-12-31 (B-2290, B-2291, B-2281)
+- **Thumb rule, combined backtest (B-2290).** User: "Build it and if pfnet >1 then make this active for live trading too. Across the instruments and category wherever
+  applicable. And always use combined backtest data result for this decision. Not like. New data and old data". The PFnet that decides wiring and real money is the one over
+  ALL days of the backtest together, at the cost of what is traded. A split into older and newer days is never the reason to refuse or allow; it may be mentioned as information.
+  Every existing safety limit (View 1's slots, 30 trades, 1% risk, daily loss cap, stop on every trade) stays.
+- **View 6's rule (B-2291).** User: "For view 6 the filter conditions has to be revamped with below factors just like view 1: Slot name, Min pfnet, Min trades, Max hold hrs".
+  A slot asks exactly these; PFnet, trades and average hold are read from all closed paper trades of the variant (frozen quotes out). A slot without min PFnet and min trades
+  admits nothing, so a definition saved before this change can never open real money. View 7 keeps its own form.
+- **15-minute indicator (B-2281).** `indicator15.py`: Sell on shares (short engine) and on NIFTY / BANKNIFTY (View 8, a future or a bought put) is real inside every limit;
+  Buy on shares (0.84) and Sell on commodity futures (1.98, its option not tested yet) are paper only in `indicator15_paper`; read them at `/indicator15`.

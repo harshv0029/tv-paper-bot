@@ -97,6 +97,7 @@ import zigzag_vix_paper as _zzp  # B-2168: PAPER ONLY rule, own table, no order 
 import paper_hold as _phold  # B-2201: a paper-only holder never keeps a strategy allowed real money off a stock
 import mcx_strike_log as _msl  # B-2210: record only, no decision reads it
 import fo_directional as _fod  # B-2191 / B-2193: sold options and stock futures, own table; both switches ship OFF
+import indicator15 as _i15  # B-2281: the 15-minute Buy / Sell indicator
 import market_day as _mkd  # B-2267/8/9: freefall days, NIFTY higher-high days, NIFTY with India VIX
 import breadth_shares as _brd  # B-2266: buy after two broad falls (same day) and after a broad rise (10-session swing)
 import top3_break as _top3  # B-2256: top 3 of the morning's buying and selling, same-day buy and short engines
@@ -1441,6 +1442,7 @@ def init_db():
         conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_fno_fut_paper ON fno_fut_paper_trades "
                      "(tag, src_engine, symbol, src_entry_ts)")
         conn.execute(_fod.DDL)  # B-2191 / B-2193: before _init_real_closed_trades (it puts a trigger on the table)
+        conn.execute(_i15.DDL)  # B-2281: paper rows of the 15-minute indicator (shares Buy, commodity Sell)
         conn.execute(_zzp.DDL)  # B-2168: the zigzag VIX 20+ rule, PAPER ONLY (zigzag_vix_paper.py)
         conn.execute(_phold.DDL)  # B-2201
         for _ddl in _bkp.DDL:  # B-1896 A2 (book_paper.py), git tier
@@ -16153,7 +16155,7 @@ CHAN_SHORT_CELL_INTERVAL = {_t: ("15m" if "__short__15m__" in _t else "5m") for 
 # chan short real-order discipline (SL in the entry request, unwind on SL failure, 15:10 market cover), so those call sites test
 # CHAN_INTRADAY_SHORT_TAGS. Registry row: PFnet 1.297, n 1127 (research harness, chan-research.yml run 38183172728); REPLAY_OWED.
 CHAN_GAP_SHORT_TAG = "chan_gap__short_on_gap__short__1d__atr1d5_top10__v1"
-CHAN_INTRADAY_SHORT_TAGS = frozenset(CHAN_SHORT_CELLS) | {CHAN_GAP_SHORT_TAG, _top3.TAG_SHORT} | _mkd.SHORT_TAGS  # B-2256: + top 3; B-2269
+CHAN_INTRADAY_SHORT_TAGS = frozenset(CHAN_SHORT_CELLS) | {CHAN_GAP_SHORT_TAG, _top3.TAG_SHORT} | _mkd.SHORT_TAGS | _i15.SHORT_TAGS  # B-2256: + top 3; B-2269; B-2281
 
 
 def _chan_short_df_for(symbol, iv):
@@ -16768,8 +16770,27 @@ def _market_day_try_entry(conn, symbol, df, side, last_close, today_str, mins_no
                            today_str, interval, capital, risk_per_trade_pct, fx_to_inr, currency, result, agg_blocked)
 
 
+def _indicator15_try_entry(conn, symbol, df, last_close, today_str, interval, capital, risk_per_trade_pct, fx_to_inr, currency, result):
+    """B-2281: the Sell of the 15-minute indicator opens a short (the real order follows it like every same-day short); its Buy only fills the
+    indicator's own paper table. Result when a short was opened, else None."""
+    if interval != "5m" or not symbol.endswith(".NS") or symbol in ETF_SYMBOLS:
+        return None
+    tag = _i15.T_SELL
+    try:
+        atr_v = _i15.due(sys.modules[__name__], conn, symbol, df, ist_now())
+        for t in (tag, _i15.T_BUY):
+            _record_strategy_scan(t)
+    except Exception as e:  # noqa: BLE001 - no candles, no signal
+        _remark_error(tag, "short", "15-minute indicator", e, symbol)
+        return None
+    if not atr_v:
+        return None
+    return _day_list_enter(conn, symbol, df, "short", tag, atr_v, lambda px: _i15.stop_price(tag, px, atr_v), _i15.SAY, "indicator15", last_close, today_str,
+                           interval, capital, risk_per_trade_pct, fx_to_inr, currency, result, False, one_r_target=True)
+
+
 def _day_list_enter(conn, symbol, df, side, tag, atr_v, stop_of, reason, regime, last_close, today_str, interval, capital, risk_per_trade_pct, fx_to_inr,
-                    currency, result, agg_blocked):
+                    currency, result, agg_blocked, one_r_target=False):
     """One same-day paper position of a listed stock at the live price, stop_of(price) as its fixed stop; one entry a rule, stock and day."""
     g = 1 if side == "long" else -1
     if not _is_strategy_viable_for_real_money(tag) or agg_blocked:
@@ -16804,6 +16825,8 @@ def _day_list_enter(conn, symbol, df, side, tag, atr_v, stop_of, reason, regime,
     if qty <= 0:
         return None
     now_ts, target = time.time(), round(px * (10 if g > 0 else 0.01), 4)  # unreachable on purpose: the exits are the stop and the flatten
+    if one_r_target:  # B-2281: the target is as far away as the stop
+        target = round(2 * px - stop_loss, 4)
     payload = {"symbol": symbol, "action": "buy" if g > 0 else "sell_to_open", "qty": qty, "price": px, "currency": currency, "fx_to_inr": fx_to_inr,
                "strategy": tag, "entry_reason": reason, "stop_loss": stop_loss, "target": target, "atr_at_entry": atr_v,
                "notional_native": round(qty * px, 2), "notional_inr": round(qty * unit_inr, 2)}
@@ -16859,6 +16882,8 @@ def _chan_short_manage(conn, symbol, row, df, ts_utc, interval, mins_now, exit_p
     if mins_now >= CHAN_SHORT_FLATTEN_START_MIN:
         return "flatten_1515"
     try:
+        if row["strategy"] in _i15.SHORT_TAGS:  # B-2281: stop / target / flatten
+            return "target_hit" if exit_price <= row["target"] else None
         if row["strategy"] in (CHAN_GAP_SHORT_TAG, _top3.TAG_SHORT, *_mkd.SHORT_TAGS):
             return None  # B-981: stop / flatten only (same-day open-to-close), no kalman state exit
     except Exception:
@@ -17203,6 +17228,9 @@ def _short_signal_core(
                                         fx_to_inr, currency, result)  # B-2269
             if _md is not None:
                 return _md
+            _i15r = _indicator15_try_entry(conn, symbol, df, last_close, today_str, interval, capital, risk_per_trade_pct, fx_to_inr, currency, result)
+            if _i15r is not None:  # B-2281
+                return _i15r
 
         if _phold.real_only():  # B-2201
             result["action_taken"] = "paper_hold_no_real_signal"
@@ -18001,7 +18029,7 @@ _STRATEGY_TAG_TO_REGISTRY_NAME = {
     **{_t: _t for _t in CHAN_SHORT_CELLS},
     **{_t: _t for _t in CHAN_LONG_CELLS},
     **{_t: _t for _t in _top3.TAGS.values()},
-    **{_t: _t for _t in (*_brd.TAGS.values(), *_mkd.ALL_TAGS)},
+    **{_t: _t for _t in (*_brd.TAGS.values(), *_mkd.ALL_TAGS, _i15.T_SELL, *_i15.PAPER)},
     **{_t: CHAN_GAP_REGISTRY_NAME.get(_t, _t) for _t in CHAN_GAP_LONG_CELLS},
     # Swing's own real-entry call sites pass a plain label (see
     # _maybe_place_real_swing_entry's call sites), not an ORB-prefixed
@@ -20327,8 +20355,8 @@ def _maybe_place_real_short_entry(conn, symbol: str):
         _log_signal_shadow(conn, strategy_tag if 0<2 else strategy, symbol, 'short', False, 'real entry: strategy below PFnet floor', hard_gate=True)
         return
 
-    if _mkd.too_late(strategy_tag, ist_now().hour * 60 + ist_now().minute):
-        _log_real_attempt(conn, symbol, "S", "skipped_after_entry_cutoff", detail="B-2269 its entry window is over")
+    if any(x.too_late(strategy_tag, ist_now().hour * 60 + ist_now().minute) for x in (_mkd, _i15)):
+        _log_real_attempt(conn, symbol, "S", "skipped_after_entry_cutoff", detail="B-2269 / B-2281 its entry window is over")
         return
 
     if strategy_tag == _top3.TAG_SHORT:
@@ -30755,6 +30783,7 @@ _GENERIC_MIRROR_TABLES = (
     "fno_ml_viability",  # B-1801 View 7 slots
     "fno_fut_paper_trades",  # B-1930 Views 8/9 (paper only)
     "zigzag_paper_trades",  # B-2168 (paper only)
+    "indicator15_paper",  # B-2281 (paper only)
     "book_paper_stats", "book_paper_events", "book_paper_runs",  # B-1896 A2 (paper only, git tier)
     "share_paper_prices",  # B-2190 (paper only)
     "mcx_intraday_paper_trades",  # B-2023 MCX intraday/swing paper twins (real legs live in real_fo_positions)
@@ -34240,7 +34269,7 @@ def _scan_only_intraday_cells(symbol: str, side: str):
                 if CHAN_SHORT_CELL_INTERVAL.get(t) in ("5m", "15m"):
                     _scan_cell(t, None, count=True)
             if symbol.endswith(".NS"):
-                for t in (_top3.TAG_SHORT, *_mkd.SHORT_TAGS):
+                for t in (_top3.TAG_SHORT, *_mkd.SHORT_TAGS, *_i15.SHORT_TAGS):
                     _scan_cell(t, None, count=True)
     except Exception:
         pass
@@ -45039,7 +45068,7 @@ def _sl_kind(category: str, tag: str | None, symbol: str | None = None) -> str:
     if category in ("options", "option", "fo_option", "mcx_option") or tag.startswith(("single_leg_", "strike_setup_")):
         return "Trail"  # B-1441 every-category check: every single-strike option (NSE or MCX) trails (2026-10-08 rule)
     if category in ("buy", "short_sell"):
-        return "Fixed" if (tag in CHAN_LONG_CELLS or tag in CHAN_GAP_LONG_CELLS or tag in CHAN_SHORT_CELLS or tag in _top3.TAGS.values() or tag == _brd.TAG_FALL or tag in _mkd.SHARES) else "Trail"
+        return "Fixed" if (tag in CHAN_LONG_CELLS or tag in CHAN_GAP_LONG_CELLS or tag in CHAN_SHORT_CELLS or tag in _top3.TAGS.values() or tag == _brd.TAG_FALL or tag in _mkd.SHARES or tag in _i15.STOP_ATR) else "Trail"
     if category == "swing" and symbol and tag in SWING_EXIT_VARIANTS:
         # B-1500: a position with a stored exit variant states that variant's stop (live = fixed, live_<rule> = trail)
         try:
@@ -45691,6 +45720,8 @@ def _strategy_scan_activity_compute(include_unwired: bool = False):
             rule = "2.5xATR stop, at most 5% below entry, fixed"
         elif tag in _mkd.SHARES:
             rule = f"{_mkd.SHARES[tag]['k']:g}xATR stop, at most 5% from entry, fixed"
+        elif tag in _i15.STOP_ATR:
+            rule = f"{_i15.STOP_ATR[tag]:g}xATR of the 15-minute candles, at most 5% from entry, fixed" + ("" if tag == _i15.T_MCX else "; target the same distance")
         elif tag in _mkd.INDEX:
             rule = f"{_mkd.INDEX[tag]['stop']:g}% stop on the future, fixed"
         elif _cg == "fit5":
@@ -49070,6 +49101,7 @@ _PAPER_ARCHIVE_KEYS = {
     "index_intraday_paper_trades": ("tag", "sig_bar_ts"),
     "real_closed_trades": ("src_table", "opened_at", "kotak_trading_symbol"),
     "zigzag_paper_trades": ("tag", "symbol", "signal_day"),  # B-2168
+    "indicator15_paper": ("tag", "symbol", "day"),  # B-2281
 }
 
 
@@ -50842,6 +50874,7 @@ def _remarks_wired_tags() -> dict:
     out.update({v["tag"]: "view7" for v in _fml.VARIANTS})
     out.update({v["tag"]: "view8_9" for v in _ffh.VARIANTS})
     out.update({t: "view8_9" for t in (*_oiw.RULES, *_mkd.INDEX)})
+    out.update(_i15.PAPER)  # B-2281
     _REMARK_WIRED.update(ts=time.time(), tags=out)
     return out
 
@@ -57523,6 +57556,10 @@ def _fno_fut_step(conn, now=None, now_ts=None, allow_open: bool = True, snap=Non
     if _fno_fut_git_ready():  # B-2123: own 09:16-10:30 IST window, so the entry is as near the open as the feed allows
         out["opened"] += _oiw.enter(sys.modules[__name__], conn, now, now_ts)
         out["opened"] += _mkd.enter(sys.modules[__name__], conn, now, now_ts)  # B-2267/8/9
+        try:
+            _i15.step(sys.modules[__name__], conn, now, now_ts)  # B-2281: paper rows of the 15-minute indicator
+        except Exception as e:  # noqa: BLE001
+            _remark_error(None, "view8_9", "15-minute indicator paper", e)
         for _t in (_oiw.RULES if 9 * 60 + 16 <= mins <= 10 * 60 + 30 else ()):
             _remark(_t, "view8_9", _srm.SCANNED)  # B-2200
     conn.commit()
@@ -58010,9 +58047,9 @@ def _fno_momo_per_var_locked(conn) -> dict:
         return copy.deepcopy(pvc["per_var"])
     by_tag: dict = {}
     for r in conn.execute("SELECT tag, net_pct, close_reason, day, contract, opened_ts, entry_price, underlying, "
-                          "status, observed_net_pct FROM fno_momo_paper_trades ORDER BY id").fetchall():
+                          "status, observed_net_pct, close_ts FROM fno_momo_paper_trades ORDER BY id").fetchall():
         r = tuple(r)
-        by_tag.setdefault(r[0], []).append((r[0], _fno_eff_net(r[1], r[2], r[9])) + r[2:9])
+        by_tag.setdefault(r[0], []).append((r[0], _fno_eff_net(r[1], r[2], r[9])) + r[2:9] + (r[10],))
     per_var, entry_keys = {}, {}
     for v in FNO_MOMO_ALL_VARIANTS:  # B-1677: totals per tag; B-1686: retired tags flagged
         mine = by_tag.get(v["tag"], [])
@@ -58040,12 +58077,14 @@ def _fno_momo_per_var_locked(conn) -> dict:
             if st == "closed" and not _fno_momo_is_stale_close(why):
                 pnl_inr += c * (npct or 0.0) / 100.0
                 cap_used += c  # B-1826: capital behind the INR profit (closed, non-stale trades)
+        held = [(r[9] - r[5]) / 3600.0 for r in mine if r[8] == "closed" and r[9] and r[5] and not _fno_momo_is_stale_close(r[2])]
         gw, gl = sum(x for x in nets if x > 0), -sum(x for x in nets if x < 0)
         per_var[v["tag"]] = {"gate": v["gate"], "retired": bool(v.get("retired")),
                              "trail_pct": round(_fno_momo_trail(v) * 100, 2), "target_pct": round((v.get("target") or 0) * 100, 2) or None, "n": len(nets), "wins": sum(1 for x in nets if x > 0),
                              "net_pct_sum": round(sum(nets), 4),
                              "avg_pct_per_trade": round(sum(nets) / len(nets), 4) if nets else None,  # B-1815
                              "pf_net": round(gw / gl, 3) if gl > 0 else None,  # B-1681: profit factor, net
+                             "avg_held_hrs": round(sum(held) / len(held), 3) if held else None,  # B-2291
                              "stale_excluded": len(allr) - len(nets), "daily": daily, "first_day": first,
                              "min_capital_inr": min(caps) if caps else None, "max_capital_inr": max(caps) if caps else None,
                              "trades_without_lot": no_lot,  # B-1814
@@ -58907,6 +58946,50 @@ def _fno_opt_viab_slot(d: dict, idx: int) -> dict | None:
     return out
 
 
+# B-2291 (user 2026-12-31 "For view 6 the filter conditions has to be revamped with below factors just like view 1: Slot name, Min pfnet,
+# Min trades, Max hold hrs"): View 6's slots ask these three numbers and nothing else, judged on ALL closed paper trades of the variant
+# (frozen quotes left out): pf_net, n, avg_held_hrs. The real-money gate reads the same slots. A slot without both a min PFnet and a min
+# trades count (every slot saved before B-2291) admits nothing, so an old definition can never open the gate. View 7 keeps its own form.
+_FNO_V6_SLOT_FIELDS = ("pf_min", "min_trades", "max_hold_hrs")
+
+
+def _fno_v6_slot(d: dict, idx: int) -> dict | None:
+    """Normalize one View 6 slot; None when a number is unusable. Old fields are dropped, never reinterpreted."""
+    out = {"name": (re.sub(r"\s+", " ", str(d.get("name") or f"Slot {idx}")).strip()[:40] or f"Slot {idx}"),
+           "enabled": bool(d.get("enabled", True))}
+    try:
+        for k in _FNO_V6_SLOT_FIELDS:
+            v = d.get(k)
+            out[k] = None if v in (None, "", "any") else float(v)
+            if out[k] is not None and not 0 <= out[k] < 1e9:  # nan / inf / negative
+                return None
+    except (TypeError, ValueError):
+        return None
+    if out["min_trades"] is not None:
+        if out["min_trades"] < 1 or out["min_trades"] != int(out["min_trades"]):
+            return None
+        out["min_trades"] = int(out["min_trades"])
+    return None if out["pf_min"] == 0 else out
+
+
+def _fno_v6_slot_set(s: dict) -> bool:
+    return s.get("pf_min") is not None and s.get("min_trades") is not None
+
+
+def _fno_v6_slot_fails(slot: dict, v: dict, rank=None) -> list:
+    """Which of a View 6 slot's factors this variant fails (empty = admitted). An unknown number fails its factor."""
+    if not _fno_v6_slot_set(slot):
+        return ["slot_not_set"]
+    out, pf, mh, held = [], v.get("pf_net"), slot.get("max_hold_hrs"), v.get("avg_held_hrs")
+    if pf is None or pf < slot["pf_min"]:
+        out.append("pfnet")
+    if (v.get("n") or 0) < slot["min_trades"]:
+        out.append("min_trades")
+    if mh is not None and (held is None or held > mh):
+        out.append("max_hold")
+    return out
+
+
 # B-1796 (user 2026-12-01 "I hope this ... viability rule is also wipe proof as it is done for view 1"): a second copy
 # in git, like View 1's stack (B-1312/B-1377): every save also commits docs/option_viability.json to the same side
 # branch (never main), as a UNION with the remote rows, and the first read after a wipe merges the git copy back.
@@ -59091,7 +59174,7 @@ def _fno_opt_viab_slots(conn, entry_path: bool = False) -> tuple:
         raw = json.loads(r[0])
     except (TypeError, ValueError):
         raw = []
-    slots = [s for s in (_fno_opt_viab_v6(_fno_opt_viab_slot(d, i))  # B-1811
+    slots = [s for s in (_fno_v6_slot(d, i)  # B-2291
                          for i, d in enumerate(raw if isinstance(raw, list) else [], 1)
                          if isinstance(d, dict)) if s is not None]
     return slots, r[1]
@@ -59166,7 +59249,12 @@ def _fno_opt_viab_fails(slot: dict, v: dict, rank) -> list:
     return out
 
 
-def _fno_opt_viab_eval(slots: list, variants: dict) -> dict:
+def _fno_v6_viab_eval(slots: list, variants: dict) -> dict:
+    """View 6's evaluation (B-2291): PFnet, trades, hold."""
+    return _fno_opt_viab_eval(slots, variants, _fno_v6_slot_fails)
+
+
+def _fno_opt_viab_eval(slots: list, variants: dict, fails_of=None) -> dict:
     """tag -> {"rank", "admitted_by" (first enabled admitting slot or None), "fails": {slot name: [kpi...]}}."""
     ranks = _fno_opt_viab_ranks(variants)
     out = {}
@@ -59175,7 +59263,7 @@ def _fno_opt_viab_eval(slots: list, variants: dict) -> dict:
         for s in slots:
             if not s["enabled"]:
                 continue
-            f = _fno_opt_viab_fails(s, v, ranks.get(t))
+            f = (fails_of or _fno_opt_viab_fails)(s, v, ranks.get(t))
             fails[s["name"]] = f
             if not f and adm is None:
                 adm = s["name"]
@@ -59190,7 +59278,7 @@ def _fno_option_viable(tag: str) -> tuple:
         slots, _ = _fno_opt_viab_slots(c, entry_path=True)  # B-2065
     if not any(s["enabled"] for s in slots):
         return False, "no_definition"
-    ev = _fno_opt_viab_eval(slots, fno_momo_paper(limit=1)["variants"]).get(tag)
+    ev = _fno_v6_viab_eval(slots, fno_momo_paper(limit=1)["variants"]).get(tag)
     if ev is None:
         return False, "unknown_tag"
     return (True, ev["admitted_by"]) if ev["admitted_by"] else (False, "no_slot_admits")
@@ -59201,7 +59289,7 @@ def fno_option_viability_get():
     """B-1794: the live View 6 option viability slots and, per variant, its Total % rank and the admitting slot."""
     with closing(get_db()) as c:
         slots, saved = _fno_opt_viab_slots(c)
-    ev = _fno_opt_viab_eval(slots, fno_momo_paper(limit=1)["variants"])
+    ev = _fno_v6_viab_eval(slots, fno_momo_paper(limit=1)["variants"])
     counts = {s["name"]: sum(1 for e in ev.values() if not e["fails"].get(s["name"], ["off"])) for s in slots}
     saved_ist = ((dt.datetime.utcfromtimestamp(saved) + dt.timedelta(minutes=IST_OFFSET_MIN)).strftime(
         "%Y-%m-%d %H:%M:%S IST") if saved else None)
@@ -59217,8 +59305,7 @@ def fno_option_viability_get():
 
 @app.post("/fno-option-viability")
 async def fno_option_viability_set(request: Request):
-    """B-1794: body {"slots": [{name, enabled, cap_min, cap_max, profit_min, profit_max, total_min, total_max,
-    rank_from, rank_to}, ...]} saves a NEW live definition (history kept, newest wins). No token, same as View 1."""
+    """B-1794 / B-2291: body {"slots": [{name, enabled, pf_min, min_trades, max_hold_hrs}, ...]} saves a NEW live definition (history kept, newest wins). No token, same as View 1."""
     body = await request.json()
     raw = body.get("slots")
     if not isinstance(raw, list) or not raw:
@@ -59227,10 +59314,10 @@ async def fno_option_viability_set(request: Request):
         raise HTTPException(status_code=400, detail=f"at most {FNO_OPT_VIAB_SLOTS_MAX} slots")
     slots = []
     for i, d in enumerate(raw, start=1):
-        s = _fno_opt_viab_v6(_fno_opt_viab_slot(d, i)) if isinstance(d, dict) else None  # B-1811
-        if s is None:
-            raise HTTPException(status_code=400, detail=f"slot {i}: a bound is not a number, a range is inverted, "
-                                                        "or the rank is not a whole number >= 1")
+        s = _fno_v6_slot(d, i) if isinstance(d, dict) else None  # B-2291
+        if s is None or not _fno_v6_slot_set(s):
+            raise HTTPException(status_code=400, detail=f"slot {i}: Min PFnet (above 0) and Min trades (a whole number, 1 or more) are "
+                                                        "needed; Max hold hrs is a number or blank for any")
         slots.append(s)
     if len({s["name"].lower() for s in slots}) != len(slots):
         raise HTTPException(status_code=400, detail="slot names must be unique")
@@ -59457,7 +59544,7 @@ def fno_option_rejects(view: int = 6, mode: str = "rolling"):
                 "AND ts >= ? AND symbol LIKE ?", (since, FNO_V6_REAL_LEG_PREFIX + "%")).fetchall():
             m = re.search(r"View 6 \d+_SINGLE_(\S+)", str(det or ""))
             att.append((sym, "confirmed", f"tag={m.group(1)}" if m else "", None))
-    ev = _fno_opt_viab_eval(slots, fno_momo_paper(limit=1)["variants"])
+    ev = _fno_v6_viab_eval(slots, fno_momo_paper(limit=1)["variants"])
     und = {str(k): str(u) for _, k, u in paper}
     tag_by_contract = {str(k): str(t) for t, k, _ in paper}  # B-1879: a skip logged inside _real_fo_buy_contract has no tag=
     for tag, k, u in paper:
@@ -59618,6 +59705,13 @@ def fno_fut_paper(view: int = 8, limit: int = 200):
             "oi_washout": _oiw.status() if view == 8 else None,  # B-2123: today's signal list
             "health": {k: (_ist(v) if k.endswith("_ts") else v) for k, v in _FNO_FUT_HEALTH.items()}}
 
+
+
+@app.get("/indicator15")
+def indicator15_report():
+    """B-2281: today's Buy / Sell signals of the 15-minute indicator and the record of its paper-only rules."""
+    with closing(get_db()) as conn:
+        return _i15.report(conn)
 
 
 @app.get("/zigzag-paper")

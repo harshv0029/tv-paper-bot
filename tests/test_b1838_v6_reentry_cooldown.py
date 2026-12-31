@@ -126,7 +126,7 @@ def test_works_from_order_log_after_a_restart(db):
 
 
 def test_reason_shows_in_option_rejects(db, monkeypatch):
-    monkeypatch.setattr(main, "_fno_opt_viab_eval", lambda slots, variants: {})
+    monkeypatch.setattr(main, "_fno_v6_viab_eval", lambda slots, variants: {})
     monkeypatch.setattr(main, "fno_momo_paper", lambda limit=1, tag="": {"variants": {}})
     now = time.time()
     with closing(main.get_db()) as c:

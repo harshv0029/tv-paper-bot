@@ -6,8 +6,8 @@ import pytest
 
 import main
 
-STRICT = {"slots": [{"name": "Strict", "enabled": True, "avg_min": 7.0}], "saved_at": 200.0}
-LOOSE = [{"name": "Loose", "enabled": True, "avg_min": 1.0}]
+STRICT = {"slots": [{"name": "Strict", "enabled": True, "pf_min": 7.0, "min_trades": 5}], "saved_at": 200.0}
+LOOSE = [{"name": "Loose", "enabled": True, "pf_min": 1.0, "min_trades": 5}]
 
 
 @pytest.fixture
@@ -18,7 +18,7 @@ def db(monkeypatch, tmp_path):
     main._FNO_OPT_VIAB_GIT_STATE.clear()
     main._FNO_OPT_VIAB_GIT_STATE.update(restored=False, last_push=None)
     monkeypatch.setattr(main, "fno_momo_paper", lambda limit=1: {"variants": {
-        "t": {"n": 9, "avg_pct_per_trade": 3.0, "net_pct_sum": 27.0, "net_pnl_inr": 100.0, "cap_weighted_pct": 3.0}}})
+        "t": {"n": 9, "pf_net": 3.0, "avg_held_hrs": 0.5, "avg_pct_per_trade": 3.0, "net_pct_sum": 27.0, "net_pnl_inr": 100.0, "cap_weighted_pct": 3.0}}})
     c = main.get_db()
     yield c
     c.close()
@@ -56,7 +56,7 @@ def test_held_write_lock_no_longer_blocks_the_check_and_the_stricter_git_rule_st
     assert main._FNO_OPT_VIAB_GIT_STATE["restored"] is False
     monkeypatch.setattr(main, "_fno_opt_viab_restore_git", lambda c: pytest.fail("git restore on the entry path"))
     ok, why = main._fno_option_viable("t")
-    assert (ok, why) == (False, "no_slot_admits")  # avg 3.0: the old local rule (>= 1) would have admitted it
+    assert (ok, why) == (False, "no_slot_admits")  # PFnet 3.0: the old local rule (>= 1) would have admitted it
     db.rollback()
 
 
