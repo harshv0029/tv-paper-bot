@@ -3830,3 +3830,29 @@ The share list did not load at the 30-Dec 12:34 IST boot; the empty list was kep
 as skipped_no_live_tick until the 31-Dec 09:47 IST boot (6 shorts and the ATGL swing buy on 31-Dec). Zero entries with
 signals firing is a fault until the refusal reason says otherwise.
 Profit-booking / exit takeaway: exits and stops already resting at Kotak were not affected; the cost was missed entries.
+
+## 2026-12-31 One intraday Buy/Sell indicator, ranked by accuracy (B-2281)
+250 real-money shares, 5m and 15m (24-Sep to 30-Dec-2026, 39 build / 26 check days) and 1h (Jan-2024 on), entry at the next
+bar's open, out the same day. EMA, MACD, RSI, VWAP and opening-range signals alone are right 44-58% of the time. Price tends
+to snap back after a stretched move, but by less than the cost. The best rules picked on the build period are in B-2281:
+a 15m SELL (61% wins after cost, PFnet 1.51, 1.09 in the check period, signals on 20 of 65 days) and a 15m BUY that is right
+55% but loses after cost. High accuracy in the build period alone means nothing: a learned model fell from 92% to 50%.
+Profit-booking / exit takeaway: for the SELL, target = stop distance (2 ATR of the 15m bar) kept more than holding to the end.
+
+## 2026-12-31: the 15-minute Buy / Sell indicator, tested on every category and built (B-2281)
+Live functions over the stored 15-minute candles, 24-Sep to 30-Dec-2026, all days together, at the traded cost (`scripts/indicator15_replay.py`).
+| Traded as | Trades | Days | Right after costs | PFnet |
+|---|---|---|---|---|
+| Shares, Sell (stop 2 ATR, target the same distance, out 14:45) | 3,279 | 21 | 58.2% | 1.37 |
+| NIFTY + BANKNIFTY, Sell (0.45% stop, first signal of a day, out 15:15) | 38 | 21 | 65.8% | 2.60 |
+| Crude, gold, silver, gas, Sell (4 ATR stop, out 23:00) | 76 | 40 | 51.3% | 1.98 |
+| Shares, Buy after 13:15 | 749 | 61 | 44.6% | 0.84 |
+First look with the research code (exit 15:00): F&O stocks at the futures cost, Sell 2.02; bought stock puts 1.26 and index puts 3.64 on model prices (not real quotes); overnight:
+stock-future short held 3 days 1.51, share buys held 10 days 1.29; rupee-dollar 0.44 to 0.94. Without its 3 best days the shares Sell is 0.91, so a few falling days carry it.
+The re-pricing formula of B-1700 (0.8% to 0.10%) gives 0.99 for this rule against 1.37 measured: for very small trades store the measured number.
+Profit-booking / exit takeaway: leaving at 14:45 instead of 15:00 costs the Sell 1.51 to 1.37; the last quarter of an hour of a falling day is worth money, but Kotak squares off after 15:00.
+
+## 2026-12-31: a rule that needs the NIFTY price was live but could never fire (B-2295)
+The freefall / higher-high rules went live with green tests, but the tests supplied a NIFTY price that the live feed never had. After wiring a rule, read every live input it needs once on the
+running bot (here `^NSEI` in /kotak-neo/live-ticks), not only the tests.
+Profit-booking / exit takeaway: none; entries of 31-Dec that depended on NIFTY's level were impossible until the fix.

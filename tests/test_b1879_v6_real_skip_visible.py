@@ -18,7 +18,7 @@ def db(monkeypatch):
     os.close(fd)
     monkeypatch.setattr(main, "DB_PATH", path)
     main.init_db()
-    monkeypatch.setattr(main, "_fno_opt_viab_eval", lambda slots, variants: {TAG: {"admitted_by": "S1", "fails": {}}})
+    monkeypatch.setattr(main, "_fno_v6_viab_eval", lambda slots, variants: {TAG: {"admitted_by": "S1", "fails": {}}})
     monkeypatch.setattr(main, "fno_momo_paper", lambda limit=1, tag="": {"variants": {}})
 
 

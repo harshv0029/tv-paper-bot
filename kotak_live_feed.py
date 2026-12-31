@@ -126,7 +126,7 @@ def _keep_token_map(token_map: dict, watchlist_symbols: list) -> tuple:
 
 
 async def _stream(ws, reverse_lookup: dict) -> None:
-    from neo_api_client.websocket.feed import SFeedScrip
+    from neo_api_client.websocket.feed import SFeedIndex, SFeedScrip
     async for first in ws:
         for message in drain_pending(ws, first):  # B-1382
             if isinstance(message, SFeedScrip):
@@ -136,6 +136,26 @@ async def _stream(ws, reverse_lookup: dict) -> None:
                               message.trading_symbol, message.instrument_token,
                               last_trade_time=getattr(message, "last_trade_time", None),
                               volume_traded_today=getattr(message, "volume_traded_today", None))
+            elif isinstance(message, SFeedIndex):  # B-2295: an index comes by name, not by the token asked for
+                key = reverse_lookup.get(("index", str(message.name or "").strip().lower()))
+                if key and message.last_traded_price > 0:  # segment "index": an index value is no trade, so never proof of an open market
+                    note_tick(key, "index", message.last_traded_price, message.name, message.instrument_token)
+
+
+async def subscribe_indices(ws, token_map: dict, reverse_lookup: dict) -> None:
+    """B-2295 (2026-12-31): NIFTY and BANKNIFTY never had a live price, because Kotak sends index values only on its index subscription.
+    A refusal never costs the share prices: it is noted and the shares go on."""
+    from neo_api_client.websocket.feed import WsToken
+    names = {s: token_map[s] for s in _INDEX_TOKENS if s in token_map}
+    for s, (_seg, name) in names.items():
+        reverse_lookup[("index", str(name).strip().lower())] = s
+    try:
+        if names:
+            await ws.subscribe_index([WsToken(seg, name) for seg, name in names.values()])
+        _feed_status["index_error"] = None
+    except Exception as e:  # noqa: BLE001
+        _feed_status["index_error"] = f"{type(e).__name__}: {str(e)[:120]}"
+        print(f"[KOTAK FEED] index subscription failed (shares unaffected): {_feed_status['index_error']}")
 
 
 # B-1382: the SDK's feed client queues every parsed tick in an UNBOUNDED asyncio.Queue, and `async for message in ws`
@@ -544,6 +564,8 @@ def feed_check(prices_expected: bool, now=None) -> dict:
     silent = bool(prices_expected and age is not None and age > FEED_SILENT_SECONDS)
     return {"ok": not wrong and not silent, "wrong_count": len(wrong), "not_loaded": not_loaded,
             "last_share_tick_age_s": age, "silent": silent, "resolve_error": _feed_status.get("resolve_error"),
+            "index_no_price": [s for s in _INDEX_TOKENS if not now - float((_live_ticks.get(s) or {}).get("updated_at_utc") or 0) <= 300]
+            if prices_expected else [], "index_error": _feed_status.get("index_error"),  # B-2295: information, `ok` is about the shares
             "wrong": dict(list(wrong.items())[:20])}
 
 
@@ -717,11 +739,14 @@ async def run_feed(watchlist_symbols: list):
             reverse_lookup = {}  # (exchange_segment, instrument_token) -> watchlist_symbol
             ws_tokens = []
             for watchlist_sym, (seg, tok) in token_map.items():
+                if watchlist_sym in _INDEX_TOKENS:
+                    continue  # B-2295: subscribe_indices
                 ws_tokens.append(WsToken(seg, tok))
                 reverse_lookup[(seg, tok)] = watchlist_sym
 
             async with retiring(client.create_websocket()) as ws:  # B-1432
                 await ws.subscribe_scrips(ws_tokens)
+                await subscribe_indices(ws, token_map, reverse_lookup)
                 _feed_status["connected"] = True
                 _feed_status["started_at_utc"] = time.time()
                 _feed_status["last_error"] = None

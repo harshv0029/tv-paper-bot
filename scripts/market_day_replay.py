@@ -17,6 +17,7 @@ import breadth_shares as B  # noqa: E402
 import breadth_shares_replay as R  # noqa: E402
 import market_day as M  # noqa: E402
 
+INDEX = {t: r for t, r in M.INDEX.items() if r["event"] != M.IND15}     # B-2281 has its own replay: scripts/indicator15_replay.py
 COST = {"day": 0.10, "swing": 0.8, "index": 0.05}
 
 
@@ -89,7 +90,7 @@ def run(symbols, bars):
                     e = H["o"][ww[0], k]
                     a = atr[i, k] / close[i, k] * H["c"][prev, k]
                     add(tag, d, walk(r["side"], e, M.stop_price(r, e, a), *(H[c][ww, k] for c in "ohlc")), len(ww))
-            for tag, r in M.INDEX.items():
+            for tag, r in INDEX.items():
                 if r["event"] in ev:
                     k = 0 if r["u"] == "NIFTY" else 1
                     last = ww if not r["hold"] else ([y for y in range(ww[0], bar[hdays[q + r["hold"] - 1]][-1] + 1)] if q + r["hold"] - 1 < len(hdays) else [])
@@ -103,7 +104,7 @@ def run(symbols, bars):
         ev = M.events_daily(n.iloc[i - 3:i + 1].tolist(), v.iloc[i - 3:i + 1].tolist())
         if not ev:
             continue
-        for tag, r in M.INDEX.items():
+        for tag, r in INDEX.items():
             if r["event"] in ev and i + max(r["hold"], 1) < len(n):
                 s = M.INDEX_OF[r["u"]]
                 x = [idx[k][s].to_numpy()[i + 1:i + 1 + max(r["hold"], 1)] for k in "ohlc"]
@@ -135,7 +136,7 @@ if __name__ == "__main__":
     a = a.parse_args()
     got = run(json.load(open(a.symbols)), os.environ["STORE_BARS"])
     res = {"results": {}}
-    for tag in M.ALL_TAGS:
+    for tag in (*M.SHARES, *M.SWINGS, *INDEX):
         c = COST["index" if tag in M.INDEX else "swing" if tag in M.SWINGS else "day"]
         for t in (tag, tag + "|late"):
             if got.get(t):

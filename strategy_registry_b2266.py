@@ -44,6 +44,8 @@ def _market_day():
     C, A = sr.TradeCategory, sr.AssetClass
     res, out = json.load(open(_MD))["results"], []
     for tag in M.ALL_TAGS:
+        if tag not in res:      # B-2281: strategy_registry_b2281.py
+            continue
         r, late = res[tag], res.get(tag + "|late")
         rule = M.SHARES.get(tag) or M.SWINGS.get(tag) or M.INDEX[tag]
         index = tag in M.INDEX

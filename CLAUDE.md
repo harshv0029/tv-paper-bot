@@ -125,6 +125,7 @@ full file wins.
   PFnet > 1 on top of every existing gate. Deploys wait for 08:30 IST unless the user names another time.
 - **Thumb rule (user 2026-12-22, B-2168): backtested PFnet > 1 = wire it for real money.** Measured at the cost of what is really
   traded (0.8% shares) and on trades the account can size. Every existing safety limit stays; show each one before it ships.
+  The PFnet that decides is the COMBINED one, all backtest days together; never split it into old and new data for this decision (user 2026-12-31, "always use combined backtest data result").
   In every category, with no further proof asked for (user 2026-12-30: "wire irrespective of the category of trade ... if it is backtested then nothing more needed").
 - Never tune blind off one result. Use structured sweeps instead.
 - Name every variant with the grammar `<family>__<variant>__<dir>__<tf>__<params>__v<N>`.
@@ -135,7 +136,7 @@ full file wins.
 - Re-test every registry tag every 6 months (`scripts/retest_due.py`).
 - Market rule news (B-1864, user 2026-12-03): the daily review reads `/market-rule-news`; every `new` item is checked against the bot, fixed before its effective date, and recorded in `docs/market_rule_news_seen.json`.
 - NSE official MCP (`mcp__NSE_Bhavcopy__*`, `mcp__NSE_LIVE__*`, B-1669): user 2026-11-22 "use them whenever you think useful". Research, reviews and data checks only; never a real entry/SL source (1-3 min delayed, informational terms).
-- Single-leg options (View 6, B-1757): real entries are gated by View 6's own viability, not View 1; the View 4 daily risk cap applies, at most 50% of
+- Single-leg options (View 6, B-1757): real entries are gated by View 6's own viability, not View 1; its slots ask min PFnet, min trades and max hold hours, as View 1 (user 2026-12-31, B-2291); the View 4 daily risk cap applies, at most 50% of
   free cash; last entry 14:45, swept 15:10 IST. After adding a variant run `scripts/view6_rolls.py`. Detail: full file, "Options views detail".
 - Views 7, 8 and 9 (multi-leg options, futures, hedged futures) are PAPER ONLY, except these View 7 cells, real inside every limit and the only
   sold options kept overnight (user 2026-12-29): sold strangles (B-2252, `fo_strangle_real.py`), ratio spreads (B-2257, `fo_ratio_real.py`),
@@ -144,6 +145,7 @@ full file wins.
   every limit; a bought put stands in for a refused same-day short. All other futures stay paper.
 - **Thumb rule (user 2026-12-18, B-2047): never assume, always fetch before replying.** Every factual claim is read from its
   source (Kotak/Render endpoints, code, git, Gmail, NSE MCP) first; no guessed causes. Unfetchable = say "not verified" + what is needed.
+  Confirmed again 2026-12-31 ("Always validate rather than assuming and reply to me directly"): validate first, then give the direct answer in the first line.
 - **Thumb rule (user 2026-12-18, B-2046): every scheduled task, alarm check-in and reminder fires into THIS chat only**
   (persistent session; never create_new_session_on_fire, never another session or a separate thread). The bot's own alarms still go to Telegram.
 - **Thumb rule (user 2026-12-18, B-2045): naked option buys exit the SAME DAY, never overnight.** Every unhedged real option

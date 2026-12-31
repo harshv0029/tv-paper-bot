@@ -24,7 +24,7 @@ def test_restart_with_network_down_restores_newest(monkeypatch):
     monkeypatch.setattr(main, "_viab_ensure_restored", lambda t: True)
     with main.closing(main.get_db()) as c:  # Upstash gave only the 03-Dec version
         c.execute("INSERT INTO fno_option_viability (slots, saved_at, saved_by) VALUES (?, 1796275224.0, 'view6')",
-                  (json.dumps([{"name": "Slot 1", "enabled": True, "avg_min": 1.0, "cw_avg_min": 1.0}]),))
+                  (json.dumps([{"name": "Slot 1", "enabled": True, "pf_min": 1.0, "min_trades": 1}]),))
         c.commit()
         slots, saved = main._fno_opt_viab_slots(c)
-    assert slots[0]["avg_min"] == 7.0 and saved > 1796275224.0 - 10 ** 6
+    assert slots[0]["pf_min"] is None and saved > 1796275224.0 - 10 ** 6

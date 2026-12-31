@@ -16,6 +16,7 @@ import threading
 import time
 
 import breadth_shares as B
+import indicator15
 
 HOURS = (615, 675, 735, 795)        # 10:15, 11:15, 12:15, 13:15 IST: the closes of the first four hourly candles
 WINDOW_MIN = 15                     # a live event is traded in the first 15 minutes after it was judged
@@ -51,6 +52,9 @@ T_HHB = "higherhigh__banknifty_b70__long__1h__sl0d9_h3__v1"
 T_V3N = "niftyvix__bothup3d_nifty__short__1d__sl2d0_sameday__v1"
 T_V3B = "niftyvix__bothup3d_banknifty__short__1d__sl2d0_sameday__v1"
 T_VDN = "niftyvix__vixdn8_nifty__long__1d__sl4d0_h10__v1"
+T_I15N = "ind15__fivevote_nifty__short__15m__sl0d45_eod__v1"          # B-2281: indicator15.py decides, traded like T_N1
+T_I15B = "ind15__fivevote_banknifty__short__15m__sl0d45_eod__v1"
+IND15 = "ind15_sell"
 INDEX = {    # hold 0 = the same day; stop in % of the price; put = a bought put stands in when the future is refused
     T_N1: {"u": "NIFTY", "side": -1, "event": "nifty_down1", "stop": 0.45, "hold": 0, "put": True},
     T_HHN: {"u": "NIFTY", "side": 1, "event": "higher_high70", "stop": 0.9, "hold": 3},
@@ -58,13 +62,15 @@ INDEX = {    # hold 0 = the same day; stop in % of the price; put = a bought put
     T_V3N: {"u": "NIFTY", "side": -1, "event": "both_up3", "stop": 2.0, "hold": 0, "put": True},
     T_V3B: {"u": "BANKNIFTY", "side": -1, "event": "both_up3", "stop": 2.0, "hold": 0, "put": True},
     T_VDN: {"u": "NIFTY", "side": 1, "event": "vix_drop", "stop": 4.0, "hold": 10},
+    T_I15N: {"u": "NIFTY", "side": -1, "event": IND15, "stop": 0.45, "hold": 0, "put": True},
+    T_I15B: {"u": "BANKNIFTY", "side": -1, "event": IND15, "stop": 0.45, "hold": 0, "put": True},
 }
 LONG_TAGS = frozenset(t for t, r in SHARES.items() if r["side"] == "long")
 SHORT_TAGS = frozenset(t for t, r in SHARES.items() if r["side"] == "short")
 ALL_TAGS = (*SHARES, *SWINGS, *INDEX)
 VARIANTS = tuple({"view": 8, "tag": t, "hedge": None} for t in INDEX)
 LIVE_EVENTS = ("down90", "down80", "up80", "nifty_down1", "higher_high70")
-SAY = {"down90": "90% of the stocks are down", "down80": "80% of the stocks are down", "up80": "80% of the stocks are up",
+SAY = {IND15: "the 15-minute indicator says Sell", "down90": "90% of the stocks are down", "down80": "80% of the stocks are down", "up80": "80% of the stocks are up",
        "nifty_down1": "NIFTY is 1% under yesterday's close", "higher_high70": "NIFTY is over yesterday's high and 70% of the stocks are up",
        "both_up": "NIFTY and India VIX both rose yesterday", "vix_spike": "India VIX rose 10% or more yesterday",
        "both_up3": "India VIX rose three days running while NIFTY rose", "vix_drop": "India VIX fell 8% or more yesterday",
@@ -182,7 +188,7 @@ def judge(m, today, mins, now_ts=None) -> dict:
             px = _tick_px(ticks.get(s), now_ts)
             if px and abs(px / x["close"] - 1) < B.MOVE_MAX:
                 moves[s] = px / x["close"] - 1
-        nifty = _tick_px(ticks.get("^NSEI"), now_ts)
+        nifty = indicator15.index_px(m, ticks, "^NSEI", now_ts)
         if len(moves) < MIN_SHARE * len(b) or not nifty:
             if mins >= hour + WINDOW_MIN - 1:
                 STATE["judged"][hour] = "too few live prices"
@@ -237,13 +243,17 @@ def enter(m, conn, now=None, now_ts=None) -> int:
     n = 0
     try:
         in_daily, in_live = DAILY_FROM <= mins < DAILY_TO, any(h < mins <= h + WINDOW_MIN for h in HOURS)
-        if not in_daily and not in_live:
+        in_ind = indicator15._in(mins, indicator15.SELL_FROM, indicator15.SELL_TO)
+        if not in_daily and not in_live and not in_ind:
             return 0
         live = judge(m, today, mins, now_ts) if in_live else {}
-        d = daily(m, today)
+        d = daily(m, today) if in_daily or in_live else None
+        with _LOCK:
+            _roll(today)
         for tag, r in INDEX.items():
             on = r["event"] in LIVE_EVENTS and r["event"] in live and live[r["event"]]["hour"] < mins <= live[r["event"]]["hour"] + WINDOW_MIN \
-                or r["event"] not in LIVE_EVENTS and in_daily and d and r["event"] in d["events"]
+                or r["event"] not in LIVE_EVENTS and in_daily and d and r["event"] in d["events"] \
+                or r["event"] == IND15 and in_ind and tag not in STATE["done"] and indicator15.index_sell(m, INDEX_OF[r["u"]], now, now_ts)
             m._remark(tag, "view8_9", m._srm.SCANNED)
             if on and tag not in STATE["done"]:
                 n += _open(m, conn, tag, r, now, now_ts, today)
@@ -377,7 +387,7 @@ def real_open(m, conn, tag, r, now) -> str:
     if not r.get("put"):
         return got
     import kotak_live_feed
-    spot = _tick_px(kotak_live_feed.get_live_tick(INDEX_OF[r["u"]]), time.time())
+    spot = indicator15.index_px(m, kotak_live_feed.get_live_ticks(), INDEX_OF[r["u"]], time.time())
     if not spot:
         return skip("skipped_no_index_spot", "put instead of the future")
     m._maybe_place_real_fo_option_entry(conn, INDEX_OF[r["u"]], spot, tag, "put", tag_col=m.IDX_IP_REAL_PREFIX + tag, pick="most_active",

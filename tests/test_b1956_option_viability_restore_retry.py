@@ -21,7 +21,7 @@ def _db(monkeypatch):
     monkeypatch.setattr(main, "_viab_ensure_restored", lambda t: True)
     c = main.get_db()
     c.execute("INSERT INTO fno_option_viability (slots, saved_at, saved_by) VALUES (?, ?, 'view6')",
-              (json.dumps([{"name": "Slot 1", "enabled": True, "avg_min": 1.0, "cw_avg_min": 1.0}]), _OLD))
+              (json.dumps([{"name": "Slot 1", "enabled": True, "pf_min": 1.0, "min_trades": 1}]), _OLD))
     c.commit()
     return c
 
@@ -46,7 +46,7 @@ def test_failed_insert_is_retried_and_never_serves_the_old_rule(monkeypatch):
     c = _db(monkeypatch)
     try:
         slots, saved = main._fno_opt_viab_slots(_FailingInsert(c))
-        assert saved > _OLD and slots[0]["avg_min"] == 7.0  # served from the newest git row meanwhile
+        assert saved > _OLD and slots[0]["pf_min"] is None  # served from the newest git row meanwhile
         assert main._FNO_OPT_VIAB_GIT_STATE["restored"] is False
         assert "locked" in main._FNO_OPT_VIAB_GIT_STATE["last_restore_error"]
         slots, saved = main._fno_opt_viab_slots(c)  # next read retries and the rows land
@@ -61,10 +61,10 @@ def test_newer_user_save_still_wins_over_git(monkeypatch):
     try:
         main._fno_opt_viab_slots(c)
         c.execute("INSERT INTO fno_option_viability (slots, saved_at, saved_by) VALUES (?, ?, 'view6')",
-                  (json.dumps([{"name": "Slot 1", "enabled": True, "avg_min": 3.0, "cw_avg_min": 3.0}]), 4.0e9))
+                  (json.dumps([{"name": "Slot 1", "enabled": True, "pf_min": 3.0, "min_trades": 30}]), 4.0e9))
         c.commit()
         slots, saved = main._fno_opt_viab_slots(c)
-        assert saved == 4.0e9 and slots[0]["avg_min"] == 3.0
+        assert saved == 4.0e9 and slots[0]["pf_min"] == 3.0
     finally:
         c.close()
 

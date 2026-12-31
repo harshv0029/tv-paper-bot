@@ -259,6 +259,8 @@ def test_every_tag_is_known_to_its_engine_and_the_registry():
     res = json.load(open("docs/backtest_data/market_day_replay_20261230.json"))["results"]
     d = {x.name: x for x in sr.REGISTRY}
     for t in M.ALL_TAGS:
+        if t in (M.T_I15N, M.T_I15B):
+            continue   # B-2281: tests/test_b2281_indicator15.py
         assert main._STRATEGY_TAG_TO_REGISTRY_NAME[t] == t and t not in main.REPLAY_OWED_TAGS and res[t]["pfnet_traded"] > 1
         assert d[t].metrics.pfnet == res[t]["pfnet_traded" if t in M.INDEX else "pfnet"]
     assert M.LONG_TAGS <= main.CHAN_INTRADAY_LONG_TAGS and M.SHORT_TAGS <= main.CHAN_INTRADAY_SHORT_TAGS

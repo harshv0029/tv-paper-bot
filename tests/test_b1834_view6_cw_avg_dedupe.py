@@ -79,28 +79,8 @@ def test_fno_momo_paper_reports_n_distinct(db, monkeypatch):
     assert (v[new]["n"], v[new]["n_distinct"]) == (2, 1)
 
 
-def test_old_saved_slot_without_key(db, monkeypatch):
-    V = {"a": {"n": 5, "net_pct_sum": 60.0, "net_pnl_inr": 2000.0, "max_capital_inr": 9000, "cap_weighted_pct": -1.0}}
-    monkeypatch.setattr(main, "fno_momo_paper", lambda limit=1, tag="": {"variants": V})
-    with closing(main.get_db()) as c:  # saved before B-1834: no cw_avg_min, no n_distinct on the row
-        c.execute("INSERT INTO fno_option_viability (slots, saved_at, saved_by) VALUES (?, 1.0, 'view6')",
-                  ('[{"name":"Slot 1","enabled":true,"cap_max":10000,"profit_min":1000,"n_min":5,"rank_to":5}]',))
-        c.commit()
-        slots, _ = main._fno_opt_viab_slots(c)
-    assert slots[0]["cw_avg_min"] is None
-    assert main._fno_opt_viab_eval(slots, V)["a"]["admitted_by"] == "Slot 1"
-    r = TestClient(main.app).post("/fno-option-viability", json={"slots": [
-        {"name": "S", "enabled": True, "cw_avg_min": 0.5}]})
-    assert r.status_code == 200
-    assert r.json()["slots"][0]["cw_avg_min"] == 0.5
-    assert r.json()["variants"]["a"]["admitted_by"] is None  # -1.0% < 0.5%
-    with closing(main.get_db()) as c:
-        assert '"cw_avg_min":0.5' in c.execute("SELECT slots FROM fno_option_viability ORDER BY saved_at DESC"
-                                               ).fetchone()[0]
-
-
 def test_pages_ask_cw_and_show_distinct():
     d = os.path.join(os.path.dirname(main.__file__), "static")
     h6 = open(os.path.join(d, "trade-view6.html"), encoding="utf-8").read()
-    assert '"cw_avg_min"' in h6 and "n_distinct" in h6 and "Min cap-weighted avg %" in h6
+    assert "n_distinct" in h6 and '"cw_avg_min"' not in h6  # B-2291: View 6 asks PFnet, trades and hold
     assert '"cw_avg_min"' in open(os.path.join(d, "trade-view7.html"), encoding="utf-8").read()

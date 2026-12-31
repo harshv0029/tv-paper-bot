@@ -10,9 +10,9 @@ from fastapi.testclient import TestClient
 import main
 
 V = {  # tag -> the fields fno_momo_paper()["variants"] carries
-    "a": {"n": 5, "net_pct_sum": 12.0, "net_pnl_inr": 900.0, "min_capital_inr": 3000, "max_capital_inr": 9000},
-    "b": {"n": 4, "net_pct_sum": 8.0, "net_pnl_inr": 300.0, "min_capital_inr": 1500, "max_capital_inr": 4000},
-    "c": {"n": 3, "net_pct_sum": -2.0, "net_pnl_inr": -150.0, "min_capital_inr": 2000, "max_capital_inr": 5000},
+    "a": {"n": 5, "pf_net": 2.0, "net_pct_sum": 12.0, "net_pnl_inr": 900.0, "min_capital_inr": 3000, "max_capital_inr": 9000},
+    "b": {"n": 4, "pf_net": 1.2, "net_pct_sum": 8.0, "net_pnl_inr": 300.0, "min_capital_inr": 1500, "max_capital_inr": 4000},
+    "c": {"n": 3, "pf_net": 0.8, "net_pct_sum": -2.0, "net_pnl_inr": -150.0, "min_capital_inr": 2000, "max_capital_inr": 5000},
     "d": {"n": 0, "net_pct_sum": 0.0, "net_pnl_inr": 0.0, "min_capital_inr": None, "max_capital_inr": None},
 }
 
@@ -73,14 +73,14 @@ def test_api_save_and_read_back_newest_wins():
     cl = TestClient(main.app)
     assert cl.get("/fno-option-viability").json()["slots"] == []
     assert main._fno_option_viable("a") == (False, "no_definition")
-    r = cl.post("/fno-option-viability", json={"slots": [{"name": "Top2", "rank_from": 1, "rank_to": 2}]})
+    r = cl.post("/fno-option-viability", json={"slots": [{"name": "Top2", "pf_min": 1.0, "min_trades": 1}]})
     assert r.status_code == 200 and r.json()["viable_n"] == 2
-    r = cl.post("/fno-option-viability", json={"slots": [{"name": "Top1", "rank_from": 1, "rank_to": 1}]})
+    r = cl.post("/fno-option-viability", json={"slots": [{"name": "Top1", "pf_min": 1.5, "min_trades": 1}]})
     d = cl.get("/fno-option-viability").json()
     assert [s["name"] for s in d["slots"]] == ["Top1"] and d["variants"]["a"]["admitted_by"] == "Top1"
     assert main._fno_option_viable("a") == (True, "Top1") and main._fno_option_viable("b") == (False, "no_slot_admits")
     for body in ({"slots": []}, {"slots": [{"name": "x", "enabled": False}]},
-                 {"slots": [{"name": "x"}, {"name": "X"}]}, {"slots": [{"cap_min": 9, "cap_max": 1}]}):
+                 {"slots": [{"name": "x"}, {"name": "X"}]}, {"slots": [{"pf_min": 1.2}]}, {"slots": [{"min_trades": 30}]}, {"slots": [{"pf_min": "x", "min_trades": 3}]}):
         assert cl.post("/fno-option-viability", json=body).status_code == 400
 
 
@@ -104,11 +104,11 @@ def test_mirrored_and_restored_after_wipe(monkeypatch):
             slots, _ = main._fno_opt_viab_slots(c)
             if not slots:
                 c.execute("INSERT INTO fno_option_viability (slots, saved_at, saved_by) VALUES (?, ?, 'test')",
-                          ('[{"name":"Keep","enabled":true,"rank_from":1,"rank_to":3}]', 1.0))
+                          ('[{"name":"Keep","enabled":true,"pf_min":1.23,"min_trades":30,"max_hold_hrs":6}]', 1.0))
                 c.commit()
                 main.sync_generic_tables_external(only=("fno_option_viability",))
             else:
-                assert slots[0]["name"] == "Keep" and slots[0]["rank_to"] == 3
+                assert slots[0]["name"] == "Keep" and (slots[0]["pf_min"], slots[0]["min_trades"], slots[0]["max_hold_hrs"]) == (1.23, 30, 6)
                 return
     pytest.fail("option viability slots were not restored after the wipe")
 
@@ -170,7 +170,7 @@ def test_push_git_unions_remote_and_skips_unreadable(monkeypatch):
 def test_post_starts_git_push(monkeypatch):
     started = []
     monkeypatch.setattr(main, "_fno_opt_viab_push_git", lambda: started.append(1) or True)
-    r = TestClient(main.app).post("/fno-option-viability", json={"slots": [{"name": "A"}]})
+    r = TestClient(main.app).post("/fno-option-viability", json={"slots": [{"name": "A", "pf_min": 1.2, "min_trades": 1}]})
     assert r.status_code == 200
     import time as _t
     for _ in range(50):

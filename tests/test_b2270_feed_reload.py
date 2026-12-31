@@ -58,7 +58,7 @@ def test_few_missing_shares_are_fine_but_a_missing_commodity_is_not():
 
 
 def test_run_feed_loads_the_list_again_and_then_streams(monkeypatch):
-    calls, subs = [], []
+    calls, subs, idx = [], [], []
 
     def resolve(_c, syms):
         calls.append(1)
@@ -67,6 +67,9 @@ def test_run_feed_loads_the_list_again_and_then_streams(monkeypatch):
     class WS:
         async def subscribe_scrips(self, t):
             subs.append(len(t))
+
+        async def subscribe_index(self, t):
+            idx.append(t)
 
         def __aiter__(self):
             return self
@@ -78,7 +81,7 @@ def test_run_feed_loads_the_list_again_and_then_streams(monkeypatch):
     async def fake_retiring(ws):
         yield ws
 
-    mod = types.SimpleNamespace(WsToken=lambda *a: a, SFeedScrip=type("SFeedScrip", (), {}))
+    mod = types.SimpleNamespace(WsToken=lambda *a: a, SFeedScrip=type("SFeedScrip", (), {}), SFeedIndex=type("SFeedIndex", (), {}))
     monkeypatch.setitem(sys.modules, "neo_api_client.websocket.feed", mod)
     monkeypatch.setattr(feed, "resolve_tokens", resolve)
     monkeypatch.setattr(feed, "retiring", fake_retiring)
@@ -95,7 +98,7 @@ def test_run_feed_loads_the_list_again_and_then_streams(monkeypatch):
         await asyncio.sleep(0.3)
         t.cancel()
     asyncio.run(go())
-    assert subs == [1, 1, 21] and len(calls) == 3  # loaded again twice, then left alone
+    assert subs == [0, 0, 20] and [len(t) for t in idx] == [1, 1, 1] and len(calls) == 3  # loaded again twice, then left alone
     assert feed._feed_status["unresolved_symbols"] == [] and feed._feed_status["reload_at_utc"] is None
 
 
