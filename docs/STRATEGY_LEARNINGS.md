@@ -3887,7 +3887,7 @@ Twelve ideas: 1 US index and US VIX, 2 crude / copper / gold / gas by sector, 3 
 Profit-booking / exit takeaway: time exits win again (1 day for metals, 5 to 10 days for sector buys); for the holiday Sell a tight 0.45% stop lifts 19 years from 0.98 to 1.50.
 
 ## 2026-12-31 View 5 news daily learning
-494 headlines, 274 stock events in the last day; no news trade opened or closed today, 5 new entries refused by bad news (real money). New news trades stay on paper (B-2254).
+494 headlines, 274 stock events in the last day; no news trade opened or closed today; one swing buy, DIXON, held back from 10:54 IST by confirmed 'lower circuit' news (Livemint, Moneycontrol). New news trades stay on paper (B-2254).
 Profit-booking / exit takeaway: none today.
 
 ## 2026-12-31 daily review: restarts and hand exits
