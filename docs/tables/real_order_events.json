@@ -184331,7 +184331,19 @@
    "prev_state": "no position",
    "new_state": "long 3 @ Rs2523.70",
    "detail": "reason: swing entry signal from strategy am_capitulation__fade__long__4h__atr1d5_exittgt3r_hold30_m4d0__v1 passed the PFnet gate"
+  },
+  {
+   "id": 15362,
+   "ts": 1798696330.212921,
+   "symbol": "THERMAX.NS",
+   "kotak_trading_symbol": "THERMAX-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261231000305290",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs2459.50",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
   }
  ],
- "synced_at_utc": "2026-12-31T05:52:07Z"
+ "synced_at_utc": "2026-12-31T05:54:50Z"
 }
