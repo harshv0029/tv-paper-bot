@@ -183851,7 +183851,31 @@
    "prev_state": null,
    "new_state": "held with its SL - exit sent at the NSE open",
    "detail": "reason: B-1645 outside NSE session; deferred: reversal__island_turn1cr_tfs__long__1h__atr4_within8__nonovl__v2 paper swing exit: island_rule_exit"
+  },
+  {
+   "id": 15322,
+   "ts": 1798688739.132082,
+   "symbol": "NAUKRI.NS",
+   "kotak_trading_symbol": "NAUKRI-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261231000017121",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs1108.00",
+   "detail": "reason: 09:15 IST open protect-first pass: overnight holding had no resting stop-loss (the exchange cancels every resting order at 15:15 IST); placed at Rs1108.00 (target stop Rs1108.00)"
+  },
+  {
+   "id": 15323,
+   "ts": 1798688739.2100189,
+   "symbol": "ZYDUSLIFE.NS",
+   "kotak_trading_symbol": "ZYDUSLIFE-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "261231000018114",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs1271.60",
+   "detail": "reason: 09:15 IST open protect-first pass: overnight holding had no resting stop-loss (the exchange cancels every resting order at 15:15 IST); placed at Rs1271.60 (target stop Rs1271.60)"
   }
  ],
- "synced_at_utc": "2026-12-30T18:47:12Z"
+ "synced_at_utc": "2026-12-31T03:46:49Z"
 }
