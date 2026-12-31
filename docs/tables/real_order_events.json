@@ -184655,7 +184655,19 @@
    "prev_state": "no position",
    "new_state": "DAY LIMIT BUY 4 @ Rs1618.60 resting",
    "detail": "reason: B-1949: live Rs1659.70 ran 2.5% the adverse way from the signal entry Rs1618.60 (tolerance 2.0%); DAY LIMIT BUY 4 rests at Rs1618.60 until 15:10 IST; swing entry signal from strategy swingminrr__minervini_vcp_base__long__1d__atr1d5__v1 passed the PFnet gate; B-1500 exit variant live (swingminrr__minervini_vcp_base__long__1d__atr1d5_rsbandfloor__v1, 0.086092 %/day; first viable variant by return per day)"
+  },
+  {
+   "id": 15389,
+   "ts": 1798710011.901653,
+   "symbol": "AEGISLOG.NS",
+   "kotak_trading_symbol": "AEGISLOG-EQ",
+   "leg": "entry",
+   "event": "limit_cancelled",
+   "order_id": "261231000768360",
+   "prev_state": "limit resting",
+   "new_state": "cancel sent",
+   "detail": "reason: B-1949: 15:10 IST expiry of the resting limit entry (nothing carried overnight)"
   }
  ],
- "synced_at_utc": "2026-12-31T09:35:02Z"
+ "synced_at_utc": "2026-12-31T09:40:40Z"
 }
