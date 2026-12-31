@@ -7391,5 +7391,49 @@
       "mcx-ip: _mcx_ip_loop:25186",
       "band-watch: _band_watch_loop:23469"
     ]
+  },
+  {
+    "boot_ts": 1798714361.8496943,
+    "boot_ist": "2026-12-31 16:22:41 IST",
+    "logged_ist": "2026-12-31 16:33:36 IST",
+    "commit": "6673ddbf661a",
+    "cause_guess": "platform_or_unknown",
+    "in_market_hours": false,
+    "prev_commit": "6673ddbf661a",
+    "prev_boot_ist": "2026-12-31 13:18:30 IST",
+    "prev_last_alive_ist": "2026-12-31 16:16:56 IST",
+    "prev_uptime_min": 178.4,
+    "downtime_s_max": 345.0,
+    "prev_rss_now_mb": 1382.3,
+    "prev_peak_rss_mb": 1731.3,
+    "prev_loop_lag_s": 0.9,
+    "prev_watchdog_alarms": 47,
+    "prev_threadpool": "0/80",
+    "prev_last_alarm": {
+      "ts": 1798713635.9354732,
+      "loop_lag_s": 0.1,
+      "rss_mb": 1568.8,
+      "threadpool": "0/80"
+    },
+    "prev_first_alarm_threads": [
+      "breadth-list: _breadth_load:16732 > fetch_ohlc:170",
+      "top3-list: _top3_load:16618 > fetch_ohlc:186",
+      "scan-wait-sampler: _scan_wait_sampler_loop:42127",
+      "corp-actions: _run:36128 > _corporate_actions_daily:36102 > _apply_corporate_actions:36055",
+      "asyncio_7: _scan_equity_symbol_sync:42208 > _timed_call:42169 > _auto_signal_core:15080 > _open_positions_reserved_risk_inr:13186",
+      "open-protect: _open_protect_loop:50737",
+      "b2045-net: _b2045_net_loop:25607",
+      "idx-ip: _idx_ip_loop:26025 > _idx_ip_tick:26059 > _idx_ip_step:25893"
+    ],
+    "prev_last_alarm_threads": [
+      "scan-wait-sampler: _scan_wait_sampler_loop:42127",
+      "scan-prefetch_7: _prefetch_one_frame:30394 > fetch_ohlc:165",
+      "scan-prefetch_6: _prefetch_one_frame:30394 > fetch_ohlc:170",
+      "scan-prefetch_5: _prefetch_one_frame:30394 > fetch_ohlc:165",
+      "scan-prefetch_4: _prefetch_one_frame:30394 > fetch_ohlc:165",
+      "scan-prefetch_3: _prefetch_one_frame:30394 > fetch_ohlc:170",
+      "scan-prefetch_2: _prefetch_one_frame:30394 > fetch_ohlc:170",
+      "scan-prefetch_1: _prefetch_one_frame:30394 > fetch_ohlc:165"
+    ]
   }
 ]

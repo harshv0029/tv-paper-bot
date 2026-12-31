@@ -290871,5 +290871,21 @@
     "detail": null,
     "raw_response": null,
     "strategy": "starc__fade_full__long__1d__atr2d5_h20__v1"
+  },
+  {
+    "id": 6540,
+    "ts": 1798714676.6256652,
+    "day": "2026-12-31",
+    "symbol": "GLAXO.NS",
+    "kotak_trading_symbol": null,
+    "side": "B",
+    "qty": null,
+    "price_est": null,
+    "notional_inr": null,
+    "status": "skipped_market_closed",
+    "order_id": null,
+    "detail": "paper_qty_forced_1",
+    "raw_response": null,
+    "strategy": "volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1"
   }
 ]

@@ -212158,5 +212158,29 @@
     "prev_state": null,
     "new_state": "none",
     "detail": "reason: Kotak order book is ground truth; this app's swing SL record was rewritten to match it"
+  },
+  {
+    "id": 15402,
+    "ts": 1798714385.6106613,
+    "symbol": "BPCL.NS",
+    "kotak_trading_symbol": "BPCL-EQ",
+    "leg": "tracking",
+    "event": "ghost_removed",
+    "order_id": null,
+    "prev_state": null,
+    "new_state": null,
+    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"reversal__island_turn1cr_tfs__long__1h__atr4_within8__nonovl__v2\", \"opened_at\": 1798607047.1072102, \"day\": \"2026-12-30\", \"entry_price\": 297.9, \"stop_loss\": 289.58453082273485, \"qty\": 5}}"
+  },
+  {
+    "id": 15403,
+    "ts": 1798714613.8710656,
+    "symbol": "BEL.NS",
+    "kotak_trading_symbol": null,
+    "leg": "exit",
+    "event": "exit_deferred_off_session",
+    "order_id": null,
+    "prev_state": null,
+    "new_state": "held with its SL - exit sent at the NSE open",
+    "detail": "reason: B-1645 outside NSE session; deferred: afml_ffd__revert__long__1d__atr4d0_d0d5_exitbe05r_hold20__v1 paper swing exit: book_state_exit"
   }
 ]
