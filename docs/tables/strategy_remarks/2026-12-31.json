@@ -1,6 +1,6 @@
 {"day": "2026-12-31", "rows": [
 {"detail":"intraday scan: database is locked","engine":"buy","first_ts":1798698807,"last_symbol":"CUPID.NS","last_ts":1798698807,"reason":"error_OperationalError","symbols":1,"tag":"*"},
-{"count":124057,"engine":"buy","first_ts":1798655762,"last_symbol":"PETRONET.NS","last_ts":1798740901,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-universal-score"},
+{"count":124173,"engine":"buy","first_ts":1798655762,"last_symbol":"HDFCAMC.NS","last_ts":1798741516,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-universal-score"},
 {"count":11,"engine":"buy","first_ts":1798699075,"last_symbol":"CUPID.NS","last_ts":1798709168,"reason":"paper_opened","symbols":1,"tag":"chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve10d0e4_z1d0__v1"},
 {"count":3,"engine":"buy","first_ts":1798694359,"last_symbol":"CUPID.NS","last_ts":1798694724,"reason":"paper_opened","symbols":1,"tag":"chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve10d0e4_z2d0__v1"},
 {"engine":"buy","first_ts":1798705357,"last_symbol":"DMART.NS","last_ts":1798705357,"reason":"paper_opened","symbols":1,"tag":"ind15__lowband2sd__long__15m__atr2d0_t1r__v1"},
@@ -412,8 +412,8 @@
 {"count":2,"engine":"long","first_ts":1798699368,"last_symbol":"KEI.NS","last_ts":1798700067,"reason":"skipped_liquidity_or_circuit","symbols":2,"tag":"top3_flow__volmove0945_bigvolbreak__long__5m__sl1d0_eod__v1"},
 {"detail":"13:15 not judged: stock list not ready (still being read)","engine":"market_day","first_ts":1798704077,"last_ts":1798704077,"reason":"skipped_hour_not_judged","tag":"*"},
 {"count":60,"detail":"eNqllEEOgjAURK9iXLuwNhMTL/OjUsUEKYGqC+Pd1R1RwTKzg4SX15l+/n1eh1tn4RrqZLaP9eFUvB+7WEWzKtZHM1eYdStLrllauXq9XN18M3POLWa5tLe0bGDlmqLxdr9on093ZWwTf/Q+Tpy9j+cevj2Hop/6/7c9y9+Pt1VFXeco7GkYihmkGUpmKJmhZMbkzMzwj9OCG5Kbzg0pN6TckHJPuu/msvP8jz1IC25Ibjp37pb+TUNqDVJrkFojpoVeD8O4Yodm57MTI0NvmGHcCzg0e251bdjuE79lhnHFDs3OZ580Nt84tOqgVQetOmZs6HUzwkt+iH4hPzM79M4Z4b3CQ/R/9Pd4ApQlGyY=","engine":"news","reason":"scanned_packed","tag":"*"},
-{"count":124054,"engine":"short","first_ts":1798655762,"last_symbol":"PETRONET.NS","last_ts":1798740901,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-range-short"},
-{"count":124054,"engine":"short","first_ts":1798655762,"last_symbol":"PETRONET.NS","last_ts":1798740901,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-trend-short"},
+{"count":124170,"engine":"short","first_ts":1798655762,"last_symbol":"HDFCAMC.NS","last_ts":1798741516,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-range-short"},
+{"count":124170,"engine":"short","first_ts":1798655762,"last_symbol":"HDFCAMC.NS","last_ts":1798741516,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-trend-short"},
 {"count":4,"engine":"short","first_ts":1798691021,"last_symbol":"POLYCAB.NS","last_ts":1798691995,"reason":"paper_opened","symbols":3,"tag":"chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2"},
 {"count":2,"engine":"short","first_ts":1798689153,"last_symbol":"HINDCOPPER.NS","last_ts":1798689569,"reason":"paper_opened","symbols":2,"tag":"chan_kalman__band_mr__short__5m__atr1d5_hold40_ve10d0e4_z1d0_fl1515__v2"},
 {"count":48,"detail":"previous session's daily candle missing in # fetches in a row; no gap short on an old close","engine":"short","first_ts":1798690769,"last_symbol":"VMM.NS","last_ts":1798691375,"reason":"skipped_daily_candle_missing","symbols":48,"tag":"*"},
