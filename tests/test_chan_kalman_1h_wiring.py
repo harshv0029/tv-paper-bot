@@ -66,13 +66,12 @@ def test_exit_stop_and_state_exit():
 
 
 def test_1h_chain_wiring_and_daily_pass_skip():
-    src = inspect.getsource(main._run_long_swing_1h_pass)
+    src = inspect.getsource(main._run_long_swing_1h_pass) + inspect.getsource(main._long_1h_exit)  # B-2288: the exit choice has its own function
     assert src.index("_cup_cheat_long_1h_try_entry(conn") < src.index("_chan_kalman_long_1h_try_entry(conn")
     assert "_chan_kalman_long_1h_exit(df, pos)" in src
     assert "CHAN_KALMAN_1H_CELLS" in inspect.getsource(main._run_swing_scan_pass)
     assert "CHAN_KALMAN_1H_CELLS" in inspect.getsource(main._scan_only_1h_long_cells)
-    assert T in main._with_held_1h_long_symbols.__code__.co_names or "CHAN_KALMAN_1H_CELLS" in inspect.getsource(
-        main._with_held_1h_long_symbols)
+    assert T in main._long_1h_managed_tags()
     ent = inspect.getsource(main._chan_kalman_long_1h_try_entry)
     assert "_maybe_place_real_swing_entry(conn, symbol, qty, entry_price, stop_loss, tag)" in ent
     assert "_is_strategy_wired(tag" in ent

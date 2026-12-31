@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Trade View 11 - Buy / Sell chart</title>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+  :root{--bg:#080b0f;--panel:#12181f;--panel-2:#161e27;--border:#232d3a;--text:#e7ecf2;--muted:#8b99ab;--up:#22c55e;--down:#ef4444;--accent:#3b82f6;--warn:#f59e0b;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,-apple-system,sans-serif;padding:16px;}
+  h1{font-size:16px;font-weight:700;margin:0 0 3px;} h2{font-size:13px;font-weight:700;margin:18px 0 6px;}
+  .sub{color:var(--muted);font-size:12px;margin-bottom:10px;line-height:1.5;}
+  .mode{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;background:rgba(245,158,11,.14);color:var(--warn);}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;align-items:center;}
+  .bar select,.bar input,.bar button,.chip{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font:600 13px Inter,sans-serif;}
+  .bar select{min-width:190px;} .bar input{width:150px;} .chip,.bar button{cursor:pointer;} .chip{padding:4px 9px;font-size:12px;margin:0 6px 6px 0;}
+  .bar button.on{background:var(--accent);border-color:var(--accent);color:#fff;}
+  #chart{height:min(62vh,560px);min-height:320px;background:var(--panel);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+  .key{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin:8px 0;} .key i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px;}
+  .wrap{background:var(--panel);border:1px solid var(--border);border-radius:10px;overflow:auto;max-height:50vh;}
+  table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums;}
+  th{background:var(--panel-2);color:var(--muted);text-align:left;font-weight:600;padding:6px 8px;white-space:nowrap;position:sticky;top:0;}
+  td{padding:6px 8px;border-top:1px solid var(--border);white-space:nowrap;} td.n,th.n{text-align:right;} tbody tr{cursor:pointer;}
+  .up{color:var(--up);} .down{color:var(--down);} .muted{color:var(--muted);} #err{color:var(--warn);}
+</style>
+</head>
+<body>
+<h1>View 11 · Buy / Sell chart <span class="mode">READ ONLY</span></h1>
+<div class="sub">15-minute candles with the signals of the 15-minute indicator. Sell signals come from candles closing 11:15 to 13:00 IST, Buy signals from candles closing 13:15 to 14:30 IST.</div>
+<div class="bar">
+  <select id="sym" aria-label="Symbol"></select>
+  <input id="q" placeholder="Filter the list" aria-label="Filter the list" autocomplete="off" />
+  <button id="lines" class="on">Lines</button>
+  <button id="d1" data-d="1">Today</button><button id="d5" data-d="5">5 days</button><button id="d99" data-d="99">All</button>
+</div>
+<div id="today" class="sub"></div>
+<div id="err" class="sub" role="status"></div>
+<div id="chart"></div>
+<div class="key"><span class="down">▼ Sell</span><span class="up">▲ Buy</span><span class="muted">● repeat, no new trade</span><span style="color:var(--warn)">▼ Sell? market not saved for that candle</span>
+  <span class="ln"><i style="background:#f59e0b"></i>VWAP</span><span class="ln"><i style="background:#a78bfa"></i>EMA 9</span><span class="ln"><i style="background:#38bdf8"></i>EMA 21</span><span class="ln"><i style="background:#64748b"></i>Low band (Buy)</span></div>
+<div id="note" class="sub"></div>
+<h2>Signals on this chart</h2>
+<div class="sub">Result as in the backtest: in at the next candle's open, stop checked first, out the same day, before charges. These are not the bot's real trades.</div>
+<div class="wrap"><table><thead><tr><th>Time (IST)</th><th>Signal</th><th class="n">Entry</th><th class="n">Stop</th><th class="n">Target</th><th class="n">Exit</th><th>Result</th><th class="n">Move %</th></tr></thead><tbody id="rows"></tbody></table></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num=x=>x==null?'–':Number(x).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmt=o=>{const f=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour12:false,...o});return t=>f.format(new Date(t*1000));};
+const full=fmt({day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}),hm=fmt({hour:'2-digit',minute:'2-digit'}),dm=fmt({day:'2-digit',month:'short'});
+let L=null,D=null,cur=null,span=5,want=0,C=null,S={},PL=[],lines=true;
+try{cur=localStorage.getItem('v11sym');}catch(e){}
+function build(){
+  if(C||!window.LightweightCharts)return !!C;
+  C=LightweightCharts.createChart($('#chart'),{autoSize:true,layout:{background:{color:'transparent'},textColor:'#8b99ab'},grid:{vertLines:{color:'#1a222c'},horzLines:{color:'#1a222c'}},
+    rightPriceScale:{borderColor:'#232d3a'},localization:{timeFormatter:full},crosshair:{mode:0},
+    timeScale:{borderColor:'#232d3a',timeVisible:true,secondsVisible:false,tickMarkFormatter:(t,k)=>k<3?dm(t):hm(t)}});
+  S.c=C.addCandlestickSeries({upColor:'#22c55e',downColor:'#ef4444',borderVisible:false,wickUpColor:'#22c55e',wickDownColor:'#ef4444'});
+  [['a','#a78bfa'],['b','#38bdf8'],['w','#f59e0b'],['z','#64748b']].forEach(([k,color])=>{S[k]=C.addLineSeries({color,lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});});
+  return true;}
+function options(){
+  const q=$('#q').value.trim().toUpperCase(),g=(t,a)=>{const r=a.filter(o=>!q||(o.n+' '+o.s).toUpperCase().includes(q));return r.length?`<optgroup label="${t}">`+r.map(o=>`<option value="${esc(o.s)}">${esc(o.n)}</option>`).join('')+'</optgroup>':'';};
+  $('#sym').innerHTML=g('Indexes',L.indexes)+g('Commodities',L.commodities)+g('Shares',L.shares)||'<option value="">No match</option>';
+  $('#sym').value=cur;
+  if($('#sym').value!==cur&&q)$('#sym').selectedIndex=-1;}
+function zoom(){
+  if(!C||!D||!D.bars.length)return;
+  document.querySelectorAll('[data-d]').forEach(b=>b.classList.toggle('on',+b.dataset.d===span));
+  const n=D.bars.length,days=[...new Set(D.bars.map(b=>dm(b[0])))],from=D.bars.findIndex(b=>dm(b[0])===days[Math.max(0,days.length-span)]);
+  C.timeScale().setVisibleLogicalRange({from:from-1,to:n+3});}
+function draw(fit){
+  if(!build()){$('#err').textContent='The chart library did not load. Check the connection and reload the page.';return;}
+  const px=D.bars.length?D.bars[D.bars.length-1][4]:1;
+  S.c.setData(D.bars.map(b=>({time:b[0],open:b[1],high:b[2],low:b[3],close:b[4]})));
+  ['a','b','w','z'].forEach((k,i)=>{S[k].setData(D.bars.map(b=>b[5+i]==null?{time:b[0]}:{time:b[0],value:b[5+i]}));S[k].applyOptions({visible:lines&&(k!=='z'||D.buy_used)});});
+  S.c.setMarkers(D.signals.map(a=>{const buy=a.side==='BUY',q=a.side==='SELL?';
+    return {time:a.t,position:buy?'belowBar':'aboveBar',color:a.repeat?'#8b99ab':q?'#f59e0b':buy?'#22c55e':'#ef4444',shape:a.repeat?'circle':buy?'arrowUp':'arrowDown',text:a.repeat?'':q?'Sell?':buy?'Buy':'Sell',size:a.repeat?0.5:1};}));
+  PL.forEach(p=>S.c.removePriceLine(p));PL=[];
+  const o=[...D.signals].reverse().find(a=>a.result==='open');
+  if(o)[['entry','#3b82f6','Entry'],['stop','#ef4444','Stop'],['target','#22c55e','Target']].forEach(([k,color,title])=>{if(o[k]!=null)PL.push(S.c.createPriceLine({price:o[k],color,title,lineStyle:2,lineWidth:1}));});
+  if(fit)zoom();
+  const last=D.bars[D.bars.length-1];
+  $('#note').innerHTML=(last?`${esc(D.name)} ${num(px)}, candle of ${full(last[0])}${D.forming?' (still forming)':''}. `:'No candles. ')
+    +(D.kind==='commodity'?'World price from Yahoo in dollars, not the MCX rupee price. Sell only, on paper. '
+      :(D.kind==='index'?'Sell only, first signal of a day. Prices from Yahoo. ':'Sell can trade real money inside every limit; Buy is on paper only. Prices from Yahoo. ')
+       +(D.market?`Market at the ${String(Math.floor((D.market.min+15)/60)).padStart(2,'0')}:${String((D.market.min+15)%60).padStart(2,'0')} close: NIFTY ${num(100*D.market.nifty)}% since the open, falling less rising stocks ${num(100*D.market.down)}% (a Sell needs NIFTY down and more than ${num(100*D.need_down)}%).`:'No market check is saved for today yet.'));
+  const t=D.today||[];
+  $('#today').innerHTML=t.length?'The bot\'s signals today: '+t.map(x=>`<button class="chip ${x.side==='BUY'?'up':'down'}" data-s="${esc(x.s)}">${x.side==='BUY'?'▲':'▼'} ${esc(x.n)} ${esc(x.ist)}</button>`).join(''):'The bot has raised no Buy or Sell signal today (since its last restart).';
+  const R={stop:'Stop hit',target:'Target hit','day end':'Closed at day end',open:'Still open',waiting:'Next candle not here yet','no next candle':'No next candle'};
+  $('#rows').innerHTML=[...D.signals].reverse().map(a=>`<tr data-t="${a.t}"><td>${full(a.t+900)}</td><td class="${a.side==='BUY'?'up':a.side==='SELL'?'down':'muted'}">${a.side==='BUY'?'▲ Buy':a.side==='SELL'?'▼ Sell':'▼ Sell?'}</td><td class="n">${num(a.entry)}</td><td class="n">${num(a.stop)}</td><td class="n">${a.entry!=null&&a.target==null?'none':num(a.target)}</td><td class="n">${a.result==='open'?'–':num(a.exit)}</td><td>${a.repeat?'<span class="muted">Repeat, no new trade</span>':a.side==='SELL?'?'<span class="muted">Market not saved, cannot say</span>':R[a.result]||''}</td><td class="n ${a.pct>0?'up':a.pct<0?'down':''}">${a.pct==null?'–':num(a.pct)}</td></tr>`).join('')
+    ||'<tr><td colspan="8" class="muted">No signal on these candles.</td></tr>';}
+async function load(fit){
+  const id=++want,s=cur;if(!s)return;
+  if(fit)$('#err').textContent='Loading '+s.replace('.NS','')+'…';
+  try{
+    const r=await fetch('/indicator15/chart?symbol='+encodeURIComponent(s)),j=await r.json();
+    if(id!==want)return;
+    if(!r.ok)throw new Error(j.detail||r.status);
+    D=j;$('#err').textContent='';draw(fit);
+  }catch(e){if(id===want)$('#err').textContent='Could not load '+s.replace('.NS','')+': '+e.message+(D&&D.symbol!==s?'. The chart still shows '+D.name+'.':'');}}
+function pick(s){if(!s)return;cur=s;try{localStorage.setItem('v11sym',s);}catch(e){}$('#q').value='';options();load(true);}
+$('#sym').onchange=e=>pick(e.target.value);
+$('#q').oninput=options;
+$('#q').onkeydown=e=>{if(e.key==='Enter'){const o=$('#sym').querySelector('option[value]:not([value=""])');if(o)pick(o.value);}};
+$('#lines').onclick=e=>{lines=!lines;e.target.classList.toggle('on',lines);document.querySelectorAll('.ln').forEach(x=>x.style.display=lines?'':'none');if(D&&C)draw(false);};
+document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{span=+b.dataset.d;zoom();});
+$('#today').onclick=e=>{const b=e.target.closest('[data-s]');if(b)pick(b.dataset.s);};
+$('#rows').onclick=e=>{const tr=e.target.closest('[data-t]');if(!tr||!C)return;const i=D.bars.findIndex(b=>b[0]===+tr.dataset.t);if(i>=0)C.timeScale().setVisibleLogicalRange({from:i-25,to:i+25});$('#chart').scrollIntoView({behavior:'smooth',block:'nearest'});};
+const visible=()=>document.visibilityState==='visible'&&$('#chart').clientWidth>0;
+const session=()=>{const [d,h,m]=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date()).replace(/[,:]/g,' ').split(/\s+/),x=+h*60+ +m;return !['Sat','Sun'].includes(d)&&x>=545&&x<(D&&D.kind==='commodity'?1415:935);};
+(async()=>{
+  try{const r=await fetch('/indicator15/symbols');if(!r.ok)throw new Error(r.status);L=await r.json();}
+  catch(e){$('#err').textContent='Could not load the list of symbols: '+e.message;return;}
+  const all=[...L.indexes,...L.commodities,...L.shares];if(!all.some(o=>o.s===cur))cur=L.indexes[0].s;
+  options();await load(true);
+  setInterval(()=>{if(visible()&&session())load(false);},60000);
+})();
+</script>
+</body>
+</html>

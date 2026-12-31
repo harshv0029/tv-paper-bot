@@ -144,10 +144,10 @@ def test_exit_replays_on_4h_bars_by_timestamp():
 
 
 def test_wired_in_1h_leg_and_daily_island_unchanged():
-    src = inspect.getsource(main._run_long_swing_1h_pass)
+    src = inspect.getsource(main._run_long_swing_1h_pass) + inspect.getsource(main._long_1h_exit)  # B-2288: the exit choice has its own function
     assert "_island_long_4h_try_entry(conn, symbol, df, capital" in src
     assert "_island_long_4h_exit(_island_4h_completed_bars(df), pos)" in src
-    assert "SWING_LONG_4H_TAGS" in inspect.getsource(main._with_held_1h_long_symbols)  # B-1605: island + pl1d 4h
+    assert "SWING_LONG_4H_TAGS" in inspect.getsource(main._long_1h_managed_tags)  # B-1605: island + pl1d 4h
     assert set(main.ISLAND_TFS_LONG_4H_TAGS) <= set(main.SWING_LONG_4H_TAGS)
     assert "ISLAND_TFS_LONG_4H_TAGS" in inspect.getsource(main._scan_only_1h_long_cells)
     assert "SWING_LONG_4H_TAGS" in inspect.getsource(main._run_swing_scan_pass)  # daily pass skips 4h positions

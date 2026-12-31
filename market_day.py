@@ -24,7 +24,7 @@ DAILY_FROM, DAILY_TO = 9 * 60 + 20, 10 * 60 + 15
 DAY_OUT_MIN, HOLD_OUT_MIN = 15 * 60 + 15, 15 * 60 + 20
 MIN_SHARE = 0.9                     # of the stocks must have a price of the last 5 minutes when a live event is judged
 FRESH_S = 300
-RETRY_S, MAX_TRIES = 60, 20
+RETRY_S, SLOW_RETRY_S, FAST_TRIES, MAX_TRIES = 60, 300, 20, 60     # B-2301: asked for from 09:15, so slower after 20 tries, but not given up
 ENGINE, SRC = "market_day", "mday"
 INDEX_OF = {"NIFTY": "^NSEI", "BANKNIFTY": "^NSEBANK"}
 
@@ -145,7 +145,7 @@ def daily(m, today):
         _roll(today)
         if STATE["daily"] is None and time.time() >= STATE["next"] and STATE["tries"] < MAX_TRIES:
             STATE["tries"] += 1
-            STATE["next"] = time.time() + RETRY_S
+            STATE["next"] = time.time() + (RETRY_S if STATE["tries"] < FAST_TRIES else SLOW_RETRY_S)
             try:
                 STATE["daily"], STATE["note"] = load_daily(m, today, m._prev_regular_session(today)), ""
                 print(f"[MARKET DAY] {today}: {sorted(STATE['daily']['events']) or 'no event'} from yesterday's NIFTY and VIX")
@@ -160,6 +160,27 @@ def base(m, today):
     if not B.ensure(today, m._prev_regular_session(today), m._breadth_symbols(), m._breadth_load):
         return None
     return B.STATE["lists"].get("base")
+
+
+def prepare(m, today, mins) -> None:
+    """B-2301 (31-Dec-2026: no hour judged after the 10:35 and 11:57 restarts): once a minute from 09:15 the list and yesterday's NIFTY / VIX are
+    asked for, so they are ready before an hour is judged, not started by it. An hour that passed without a judgement gets its reason."""
+    if not 555 <= mins <= HOURS[-1] + 2 * WINDOW_MIN:
+        return
+    with _LOCK:
+        _roll(today)
+        STATE.setdefault("from", mins)
+    if mins <= HOURS[-1] + WINDOW_MIN:
+        daily(m, today)
+        base(m, today)
+    for h in HOURS:
+        if mins > h + WINDOW_MIN and h not in STATE["judged"]:
+            before = STATE["from"] > h + WINDOW_MIN
+            why = "not judged since the last restart (the bot started later)" if before else f"not judged: {STATE.get('wait') or 'no pass ran in its 15 minutes'}"
+            STATE["judged"][h] = why
+            if not before:
+                m._remark(None, "market_day", "skipped_hour_not_judged", None, f"{h // 60}:{h % 60:02d} {why}"[:160])
+            STATE.pop("wait", None)
 
 
 def _tick_px(t, now_ts):
@@ -180,6 +201,7 @@ def judge(m, today, mins, now_ts=None) -> dict:
             return STATE["live"]
         d, b = daily(m, today), base(m, today)
         if not d or not b:
+            STATE["wait"] = f"yesterday's NIFTY / VIX missing ({STATE['note']})" if not d else f"stock list not ready ({B.STATE['note'] or 'still being read'})"
             return STATE["live"]
         import kotak_live_feed
         ticks = kotak_live_feed.get_live_ticks()
@@ -242,6 +264,7 @@ def enter(m, conn, now=None, now_ts=None) -> int:
     mins, today = now.hour * 60 + now.minute, f"{now:%Y-%m-%d}"
     n = 0
     try:
+        prepare(m, today, mins)
         in_daily, in_live = DAILY_FROM <= mins < DAILY_TO, any(h < mins <= h + WINDOW_MIN for h in HOURS)
         in_ind = indicator15._in(mins, indicator15.SELL_FROM, indicator15.SELL_TO)
         if not in_daily and not in_live and not in_ind:
@@ -398,4 +421,6 @@ def real_open(m, conn, tag, r, now) -> str:
 def status() -> dict:
     d = STATE.get("daily") or {}
     return {"day": STATE.get("day"), "yesterday": sorted(d.get("events") or []), "judged": {f"{h // 60}:{h % 60:02d}": v for h, v in (STATE.get("judged") or {}).items()},
-            "note": STATE.get("note") or None}
+            "note": STATE.get("note") or None,
+            "stock_list": {"ready": bool(B.STATE["ready"] and B.STATE["day"] == STATE.get("day")), "tries": B.STATE["tries"], "note": B.STATE["note"] or None,
+                           "stocks": len(B.STATE["lists"].get("base") or {})}}

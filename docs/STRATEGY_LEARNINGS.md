@@ -3856,3 +3856,22 @@ Profit-booking / exit takeaway: leaving at 14:45 instead of 15:00 costs the Sell
 The freefall / higher-high rules went live with green tests, but the tests supplied a NIFTY price that the live feed never had. After wiring a rule, read every live input it needs once on the
 running bot (here `^NSEI` in /kotak-neo/live-ticks), not only the tests.
 Profit-booking / exit takeaway: none; entries of 31-Dec that depended on NIFTY's level were impossible until the fix.
+
+## 2026-12-31: NIFTY commentary levels and simple day reads as a Buy / Sell signal (B-2299, B-2300)
+4,658 NIFTY days from 2008 to 29-Dec-2026, cost 0.05%. Buying over the previous session's outer edge until the close: PFnet 0.68; selling under it: 0.66. Close against
+the CPR, close near the day's high or low, 20/50/200-day averages: 0.69 to 1.08 for the next session, open to close. Best simple read: after a 1% rise, held close to close,
+1.51 (631 days) but 1.10 since 2025; not wired, one of 48 cells tried. The View 6 line therefore uses only the five rules of market_day.py.
+Profit-booking / exit takeaway: a break of yesterday's range is a poor NIFTY entry held to the close; wait for the breadth or VIX condition.
+
+## 2026-12-31: UT Bot Alerts (1,10) and Linear Regression Candles (11,11), alone and together (B-2305, B-2306)
+250 real-money shares, NIFTY + BANKNIFTY, four commodity proxies and rupee-dollar; next-candle entry, stop checked first, all days together, `docs/research/utbot_linreg_20261231.py`.
+Best of the 210 mixes per cell, PFnet at the traded cost (right after cost):
+| Candle | Shares Buy | Shares Sell | Index Buy | Index Sell | Commodity Buy | Commodity Sell |
+|---|---|---|---|---|---|---|
+| 5m same day | 0.55 (26%) | 0.59 (29%) | 0.81 (33%) | 0.80 (33%) | 0.56 (26%) | 0.67 (29%) |
+| 15m same day | 0.73 (32%) | 0.85 (39%) | 1.15 (33%, 95 trades) | 0.83 (30%) | 0.67 (31%) | 0.81 (25%) |
+| 1h same day | 0.89 (43%) | 0.85 (45%) | 0.78 (42%) | 0.99 (44%) | 0.91 (35%) | 0.91 (35%) |
+| 1d held | 1.23 (38%) | 0.96 (34%) | 1.63 (31%) | 1.27 (34%) | 1.22 (20%) | 0.98 (32%) |
+Rupee-dollar loses on every intraday candle. The best of 210 mixes flatters the number; the plain daily index Buy (both agree, 2.5 ATR stop, opposite signal) is 1.45. The setting 1,10 flips
+too often: key 3 on daily shares gives 1.82 against 1.23. The LinReg filter removes trades but barely changes accuracy.
+Profit-booking / exit takeaway: a 1R target raises the share of right trades to about 50% but turns the daily result into a loss (0.84); the money is in the few long runs, so leave on the opposite signal.

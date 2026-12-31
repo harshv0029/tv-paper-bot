@@ -1,0 +1,75 @@
+{
+ "about": "B-2303: one row per NSE trading day for the daily search for new strategies (16:00 IST review). status run | missed. A missed day stays owed until caught_up names the day it was run. No trading day may be without a row at 07:06 IST the next morning.",
+ "days": [
+  {
+   "day": "2026-12-16",
+   "status": "run",
+   "added": 0,
+   "note": "54 cells, none above 1",
+   "caught_up": null
+  },
+  {
+   "day": "2026-12-17",
+   "status": "run",
+   "added": 0,
+   "note": "480 cells, none above 1",
+   "caught_up": null
+  },
+  {
+   "day": "2026-12-18",
+   "status": "missed",
+   "added": 0,
+   "note": "owed: skipped because of that day's other build",
+   "caught_up": null
+  },
+  {
+   "day": "2026-12-21",
+   "status": "run",
+   "added": 0,
+   "note": "1,200 cells, none wired",
+   "caught_up": null
+  },
+  {
+   "day": "2026-12-22",
+   "status": "run",
+   "added": 2,
+   "note": "open-interest washout and breakdown, View 8",
+   "caught_up": null
+  },
+  {
+   "day": "2026-12-23",
+   "status": "missed",
+   "added": 0,
+   "note": "owed: task arrived 22:33 IST, not run",
+   "caught_up": null
+  },
+  {
+   "day": "2026-12-24",
+   "status": "run",
+   "added": 2,
+   "note": "monthly expiry, View 8",
+   "caught_up": null
+  },
+  {
+   "day": "2026-12-28",
+   "status": "run",
+   "added": 2,
+   "note": "turn of the month, View 8",
+   "caught_up": null
+  },
+  {
+   "day": "2026-12-29",
+   "status": "missed",
+   "added": 0,
+   "note": "owed: skipped for a full chat",
+   "caught_up": null
+  },
+  {
+   "day": "2026-12-30",
+   "status": "run",
+   "added": 2,
+   "note": "broad moves, View 8",
+   "caught_up": null
+  }
+ ]
+}
