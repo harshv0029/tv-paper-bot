@@ -65,22 +65,6 @@
    "symbol": "GODREJCP.NS"
   },
   {
-   "day": "2026-12-31",
-   "entry_order_id": "261231000145307",
-   "entry_price": 382.7,
-   "first_seen_day": "2026-12-31",
-   "is_short": 1,
-   "kotak_trading_symbol": "HINDCOPPER-EQ",
-   "opened_at": 1798691003.311711,
-   "owner": "short",
-   "qty": 11,
-   "sl_trigger_price": 401.9,
-   "source": "position",
-   "stop_loss": null,
-   "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2",
-   "symbol": "HINDCOPPER.NS"
-  },
-  {
    "day": "2026-12-30",
    "entry_order_id": "261230000375741",
    "entry_price": 10.06,
