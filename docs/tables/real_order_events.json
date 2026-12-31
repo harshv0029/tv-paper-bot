@@ -184079,7 +184079,31 @@
    "prev_state": "closed",
    "new_state": "open",
    "detail": "reason: NSE market opened (calendar session window): protection pass, then queued-entry replay | {\"segment\": \"nse\", \"calendar_open\": true, \"ticks\": {\"open\": false, \"reason\": \"only 0 nse symbols with a new trade in 120s (need 2; snapshots never count)\", \"symbols\": [], \"count\": 0, \"segment\": \"nse\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 11.8}, \"replay\": {\"placed\": 0, \"dropped\": 0, \"requeued\": 1, \"considered\": 1}}"
+  },
+  {
+   "id": 15341,
+   "ts": 1798689359.00798,
+   "symbol": "BPCL.NS",
+   "kotak_trading_symbol": "BPCL-EQ",
+   "leg": "reroute",
+   "event": "swing_1h_state_restored",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "reversal__island_turn1cr_tfs__long__1h__atr4_within8__nonovl__v2: entry bar 2026-12-30 09:15 @ Rs297.90, stop Rs289.58",
+   "detail": "reason: B-1381: paper swing exit state was lost; rebuilt from the real row and hourly bars so the 1h engine evaluates this cell's own exit rule again (no order placed by the rebuild)"
+  },
+  {
+   "id": 15342,
+   "ts": 1798689525.294951,
+   "symbol": "ATGL.NS",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "queued_trigger_dropped",
+   "order_id": null,
+   "prev_state": "queued at open",
+   "new_state": "dropped",
+   "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_real_switch_off_or_orphan | swing envelope__0d05_fade__long__1h__atr6_h30__v1: skipped_real_switch_off_or_orphan: the swing engine took no attempt (real swing switch off or orphan tag)"
   }
  ],
- "synced_at_utc": "2026-12-31T03:56:33Z"
+ "synced_at_utc": "2026-12-31T03:59:19Z"
 }
