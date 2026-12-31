@@ -6,6 +6,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
+| B-2308 UT Bot / linear-regression candle rules, all with PFnet above 1: 58 index rules (View 8 future, or a bought put for a refused same-day Sell) and 3 daily share Buys through every existing gate; 33 share 1h/4h, commodity and currency rules paper only. Check after deploy: /utbot, View 8 `skips`, /strategy-remarks shows utbot tags scanned, view-speed, memory | 8ae467620 | 2026-12-31 13:45 "Commit if pfnet >1 for that category" | Yes, entry and exit |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
