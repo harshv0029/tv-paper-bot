@@ -241,7 +241,12 @@ def d_triangle(df, kind="asc", vol=False, look=20, tol=0.02):
     x = np.arange(look, dtype=float)
 
     def slope(s):
-        return s.rolling(look).apply(lambda y: np.polyfit(x, y, 1)[0] * look / y.mean(), raw=True)
+        # the least-squares slope in closed form: what np.polyfit(x, y, 1)[0] gives, for every window at once
+        out, w = np.full(len(s), np.nan), x - x.mean()
+        if len(s) >= look:
+            y = np.lib.stride_tricks.sliding_window_view(s.to_numpy(float), look)
+            out[look - 1:] = y @ (w / (w ** 2).sum()) * look / y.mean(axis=1)
+        return pd.Series(out, index=s.index)
     sh, sl = slope(h), slope(l)
     top = h.shift(1).rolling(look).max()
     if kind == "asc":

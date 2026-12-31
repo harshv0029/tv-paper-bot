@@ -3724,3 +3724,103 @@ Profit-booking / exit takeaway: for the cup patterns longer holds pay (60 days b
   a rule that wins rarely but big (trend, breakout) is cut although its PFnet is above 1; win rate alone is not profit.
 - Live rates 30-Dec 10:10 IST: Kalman band short 15m ve10 5 of 9, Kalman srcmain long 15m ve10 2 of 7, news short 1 of 9 (paper only now).
 - Profit-booking / exit takeaway: exits are untouched; only the entry quantity changes.
+
+## 2026-12-30: why no options were bought beside the day's shares (user question)
+- Shares bought or shorted today: 12. Options: 0. Eight swing buys: options are not bought beside swing trades (user rule 2026-12-10, B-1970, and same-day exit, B-2045). CUPID, THERMAX and
+  FLUOROCHEM have no stock options. LAURUSLABS was tried at 09:34 IST: the 2800 CE lot cost Rs 47,961 against a Rs 47,734 budget, no other strike fitted or was liquid.
+- Even with the cash, one LAURUSLABS lot risks about 8% of Rs 47,961 = Rs 3,837 by the bot's own per-lot risk (3% stop plus 5% limit gap), more than the 2% daily loss cap of about Rs 2,180. At this account
+  size a stock option lot must cost under about Rs 27,000 to pass.
+- LAURUSLABS then fell from 2,770 to 2,631, so that call would have lost.
+- Profit-booking / exit takeaway: the same-day stops saved Rs 2,237 on LAURUSLABS and CUPID against holding to the close; the THERMAX short left Rs 756 after its sector-news cover.
+
+## 2026-12-30 B-2022 daily discovery run 7: days on which nearly every stock moves the same way (View 8), 189,750 cells, two wired on paper
+- Data: 277 F&O names, Jan-2021 to Dec-2026, 27 kinds of day (share of stocks down or up, share at a 20-day low or high, NIFTY move), 15 picks, both directions, 0.10% futures cost.
+- HOLDS: after two sessions in a row with 70% or more of the stocks down, the 20 with the least overnight and most daytime gain over 63 days, bought at the next open for 3 days: PFnet 1.79 on
+  1,039 trades (52 such days, 67% of them positive, worst -2.9% a trade), 0.26% a day. Every stock on those days 1.31, the opposite 20 lower. Rises steadily with the limit: 60% 1.11, 65% 1.42,
+  70% 1.89, 75% 2.28, 80% 2.68 (first such day in 10 sessions). 70% was kept, not the best.
+- HOLDS, few days: after one session with 90% or more up, the 20 nearest their 250-day high, bought for 10 days: 2.98 on 539 trades (27 days, 81% positive), above 1.5 in every year it traded, 0.23% a day.
+  Every stock on those days 2.24. It fades quickly below 85% (80%: 1.13).
+- WEAK SPOTS: 2023 and 2024 of the fall rule are only 0.96 and 1.04; away from a month end it is 1.52 and 1.05 without its five best days. All trades of one day are one result: 52 and 27, not 1,039 and 539.
+- FAILS: selling short after a broad fall or rise loses in nearly every form (0.5 to 0.9); one broad fall of 75% alone 1.11 at 3 days.
+- Lesson: a broad fall is a time to buy, not to short or to block buying. The breadth filter against buying suggested in the 30-Dec daily review is therefore not supported by this data for the days after such a fall.
+- Profit-booking / exit takeaway: time exit on day 3 and day 10; targets, breakeven and stops from 2.5 to 4 ATR change little, a 2% trail costs a third of the PFnet of the rise rule.
+
+## 2026-12-28: option exits on real quotes, 19 days of View 6 paper trades (B-1899, B-1689, B-1723, B-1724, B-2208)
+- Trail delay: 6,084 entries, every quote the bot kept (about 3 s apart). Trail on each quote 0.66 to 0.68 with 0 to 120 s delay, 0.73 at 300 s, 0.75 at 600 s. The live way
+  (5-minute closes) scores 0.79 whatever the delay from 0 to 600 s. So the 120 s delay changes nothing, and the 5-minute close is better than the quote trail.
+- Stop width from the index's own 5-minute move x delta: 1x 0.66, 2x 0.80, 3x 0.82, 4x 0.84, 6x 0.86. Wider is less bad, never above 1. Leaving when delta falls under
+  0.25 / 0.30 / 0.35: 0.72 against 0.71. Leaving when theta passes 10 to 50% of the premium a day: 0.66 to 0.70, no help.
+- Entry by implied / realised volatility: 5 years daily, at-the-money, open to close: 0.79 under 0.7, 1.07 and 1.04 between 0.7 and 1.0, 0.84 to 0.92 above. On View 6 no group stays above 1 without its best day.
+  Black-Scholes projected 30-minute gain and India VIX over the last 5 / 15 minutes: no group above 1 without its best day.
+- Books 7 to 12 on index candles bought as real options (2 whole days, parts of about 10 others): median 0.82 at 20 or more trades, under buying at every bar (0.87 to 1.09). 83 cells of 50 or more trades stay above 1 without their best day: too few days, repeat at 20 tape days.
+- Profit-booking / exit takeaway: no trail, delay, delta or theta exit lifts these entries above 1; keep the 5-minute close trail and work on the entries.
+
+## 2026-12-28: three open questions answered on the stored candles (B-1521, B-832, B-773)
+- Gap-and-go, rate-of-change exit sold at the next open instead of the signal close: 12,302 trades, 2,773 stocks, 1.228 against 1.199; from 2025 1.003 against 0.993. The next open is no worse (mean gap +0.21%).
+- O'Neil weekly buys by entry year, one position per stock, 84 cells: median 2.07 (2017), 0.24, 0.60, 2.62, 3.16, 1.14, 4.34, 1.12, 0.81 (2025), 0.97 (2026). 81 of 84 are above 1 pooled, but the gain sits in 2020, 2021 and 2023; in 2018 none is above 1 and in 2025 14 of 78. It is a rising-market rule.
+- Monthly loss cap of 4 / 6 / 8% on daily and 4h shorts and on same-day trades: it limits the fall because it stops trading, but no losing list becomes a winning one (shorts 0.46 to 0.70 without, 0.45 to 0.79 with).
+- Profit-booking / exit takeaway: selling the strong-close exit at the next open is fine; weekly O'Neil winners need the hold of about 20 weeks and a rising market.
+
+## 2026-12-28: cup, saucer and double-bottom ranked against the bot's own 200 stocks, every NSE stock traded (B-1483)
+- Every NSE stock traded (2,270 daily, 2,040 weekly), strength ranked against the bot's own 200 stocks, 1,284 cells, registered as _rsn200. Long cells above 1: weekly cup
+  with handle 108 of 108 (best 2.91, 164 trades), cup without handle 72 of 72 (2.41, 660), double bottom 64 of 72 (3.01 on 33), saucer 45 of 72 (1.34, 86); daily cup with
+  handle 106 of 108 (2.34, 259), cup without handle 55 of 72 (1.75, 289), saucer 32 of 60 (1.46, 131), double bottom 0 of 72 (0.98). Shorts: at best 1.09 weekly on 280
+  trades, 0.95 daily.
+- Profit-booking / exit takeaway: the ATR 3 stop with the longest hold (60 days, 26 weeks) leads each family; percentage stops with a 20% target are lower.
+
+## 2026-12-30 IST: the day after quarterly results (B-437, Chan example 7.2)
+- Data: 57,875 results announcements, 31-Jan-2021 to 30-Dec-2026, now in the store. Gap of at least half a normal gap at the first open after them, out at the close.
+- As taught (go with the gap) it loses on the 250 traded stocks: buy the gap up 0.66 to 0.71, sell the gap down 0.91 to 1.03 (0.17% cost, 5 stop widths); at 0.8% cost 0.41 to 0.57. On the full NSE list the same (0.27 and 0.64 to 0.75 at 0.8%).
+- The mirror, selling the gap up short, looks good on daily candles: 1.35 with a 0.5 ATR stop, 2,520 trades, both halves above 1.2. It is not real money: on 5-minute candles the entry at 09:15 gives 1.50, at 09:20 0.86, at 09:30 0.78; on hourly candles since 2024 1.23 at 09:15 and 0.79 at 10:15. The whole gain is in the first five minutes at the opening price, which the bot does not trade.
+- Rule for later tests: a day-open entry is only believed after the same test at 09:20 or later.
+- Profit-booking / exit takeaway: the fade after results is over within five minutes; whoever is not in at the opening price has nothing left to book.
+
+## 2026-12-30 IST: pattern rules on 4-hour candles (B-870)
+- 1,692 cells on the 240 traded stocks with data, 1-hour candles joined since Jan-2024, 0.8% cost: 31 above 1 with 300 or more trades, all long. Best: buy after an exhaustion gap, 10 candles, 6 ATR stop, 1.39 on 1,289 trades; fade of the 5% envelope 1.26; runaway gap 1.26; new or full moon 1.25; Starc band fade 1.23. No short cell is above 1.
+- Best of 1,692, so expect less live. Longest hold (10 candles) and widest stop win again; 6-candle holds are at 1.05 or lower.
+- Profit-booking / exit takeaway: on 4-hour candles give the trade 10 candles; stops under 2.5 ATR take the profit away.
+
+## 2026-12-30 IST: following foreign funds and brokers in index futures (B-2129, second run)
+- 1,982 days (2019 to 29-Dec-2026) instead of 972; 1,320 cells on NIFTY and BANKNIFTY. Median cell: follow the foreign funds long 1.13, but 0.83 since 2023; every short side 0.45 or lower; the rest under 1 or on fewer than 40 trades. No usable rule at 0.8% cost.
+- Starc-band fade and runaway gap SHORT, 30 cells (B-1295): best 0.65 at 0.8%, none works.
+- Profit-booking / exit takeaway: none; no entry edge to book.
+
+## 2026-12-30: should a news buy be held for 5 sessions instead of being sold on day 1 (B-2261, user question)
+- No: there is no headline archive, so no real backtest. Proxy B-2194 (big volume and price days, 0.8% cost): good-news buys held 3 days at best 0.72, 10 days at best 0.92.
+- Paper news buys: 16 closed, 19% won, PFnet 0.12; the 3 held longest lost 2.2%, 4.0% and 6.6%. The change was removed before it shipped.
+- Profit-booking / exit takeaway: a news buy is still sold at the 09:20 IST check of the next trading day.
+
+## 2026-12-30: shares after broad days, wired in the same-day and swing engines (B-2266, user "build it backtest it", then "yes wire them")
+- 39,490 cells on the 250 traded stocks, daily 2016 to 2026 and 4h / 1h / 15m / 5m where stored. Only daily candles work.
+- After two sessions on which 70% of the stocks fell: buy the 5 with the least overnight less daytime gain, same day. 1.57 with a 2.5 ATR stop, 1.42 with the bot's 5% stop limit (404 trades, 81 days, 0.10% cost). Held 3 days as delivery 0.73 to 0.87. On hourly candles 2024-2026 (28 days) 1.22 bought at 09:15 and 1.16 at 10:15: the edge is not only the opening print, but it is thinner than the daily figure.
+- After a session on which 90% rose: the 20 nearest their 250-day high, 10 sessions, 2.5 ATR stop, 0.8% cost: 2.23 (360 trades on only 18 days, 1.66 without the 3 best, 2022 0.92); bought two hours late the result is the same. At 85% about 1.3.
+- Today's stock list flatters every buy.
+- Profit-booking / exit takeaway: the bounce after broad falls is a one-day trade, sell at 15:10; the strength after a broad rise needs the full 10 sessions and a fixed stop.
+
+## 2026-12-30: can a freefall day be sold short (B-2267, user question)
+- Hourly candles Jan-2024 to Dec-2026 (721 days), 250 stocks, NIFTY, BANKNIFTY: once 70 / 80 / 90% of the stocks are down or NIFTY is 0.5 / 0.75 / 1% down, sell stocks (weakest, strongest, all), index futures or buy puts at the next hour, out the same day, 5 stops. 1,000 cells, 62 above 1. 15m and 5m the same on the last months.
+- Selling the weakest stocks is the worst: 0.53 at 80% down, 0.32 at 90% down. All stocks 0.67 to 0.89. After the close of a big fall, index shorts for 1 to 5 days 0.72 to 1.07.
+- Only NIFTY futures at 1% down with a stop of about 0.45% stands out: 1.74 on 61 trades, 1.18 without the 3 best days, 2024 3.77, 2025 0.98, 2026 1.22. Daily candles since 2007 without a stop: 1.50 in 2008-2015, but 0.80, 0.71 and 0.86 since 2016. Bought as a put (modelled premium) 1.43, 0.90 without the 3 best days.
+- The other side pays: buying the 5 hardest-hit stocks once 90% are down, out the same day, 2.25 at 0.10% cost (165 trades, 33 days, 1.49 without the 3 best, 2024 0.64); at 80% down 1.37 (530 trades, 106 days).
+- 30-Dec-2026: NIFTY closed 0.78% down; its low was 0.98% down, so the 1% short would not have fired.
+- Profit-booking / exit takeaway: by the time a fall is visible the easy part is gone; a short needs a very tight stop, and the better trade is the same-day bounce of the hardest-hit stocks.
+
+## 2026-12-30: freefall days, wired (B-2267; user "if pfnet greater than 1 then wire it for real money too")
+- Replayed through market_day.py's own functions. Buy the 5 hardest-hit stocks once 90% are down: 2.03 (165 trades, 33 days); once 80% are down: 1.26 (530, 106 days). Stop 1.5 ATR, at most 5%; out 15:10.
+- NIFTY future sold at 1% down, 0.45% stop, same day: 1.74 (61 trades); a bought put stands in when the future is refused.
+- Profit-booking / exit takeaway: see the freefall entry above; the bounce is sold the same day.
+
+## 2026-12-30: days on which NIFTY makes a higher high (B-2268, user question)
+- Hourly candles, 728 days; triggers from "over yesterday's high" to "90% of the stocks up", both directions, stocks, index futures, calls and puts, same day and 1 to 3 days: 924 cells, 257 above 1.
+- Buying the index is a multi-day trade: over yesterday's high with 70% of the stocks up, held 3 sessions, 0.9% stop: NIFTY 1.71 (119 trades, 1.40 without the 3 best days), BANKNIFTY 1.40. Daily candles since 2007 agree (closing over yesterday's high, 3 days on: 1.26 and 1.34). The same day only it is about even.
+- Stocks: the 5 laggards once 80% are up, same day 1.26 (385 trades, 77 days). Selling the strongest at best 1.06. Calls at best 1.06 on estimated premiums, puts never.
+- Profit-booking / exit takeaway: do not sell an index buy of an up day the same afternoon; the gain comes over the next two sessions.
+
+## 2026-12-30: NIFTY together with India VIX (B-2269, user question)
+- Daily candles 2008 to 2026, 22 signals from the two, both directions, index futures, calls, puts, and the 5 strongest / weakest of 250 stocks: 1,704 cells.
+- Both rise on one day (NIFTY over 0.2%, VIX over 2%): sell yesterday's 5 strongest stocks, same day 1.27 (750 trades, 150 days); sold at 10:15 instead of the open 1.49 on 35 days since 2024. After a VIX jump of 10%: 1.29 (450), at 10:15 1.14.
+- VIX up three days running while NIFTY rises: sell the index the same day, NIFTY 1.62 and BANKNIFTY 1.63 (122 days), 1.2 without the 3 best.
+- VIX down 8%: buy. The 5 strongest stocks 10 sessions 1.76 when NIFTY also rose 1% (235 trades, 47 days), 5 sessions 1.44 without that (440); NIFTY future 10 sessions 1.40 (215).
+- Trap: selling the 5 weakest looks best on daily candles (1.54) and is 0.94 when sold at 10:15. The gain is the opening print. Same trap as B-437.
+- A call held 3 days after NIFTY and VIX both fall shows 1.62 on estimated premiums; not wired, a bought option leaves the same day (B-2045).
+- Profit-booking / exit takeaway: a falling VIX pays for patience (5 to 10 sessions), a rising VIX beside a rising NIFTY pays the same day only.

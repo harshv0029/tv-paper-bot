@@ -48,6 +48,8 @@ for _t, _r in fut_combos.RULES.items():  # B-2194: these trade on paper under th
 KEEP += tuple(fut_combos.RULES)
 COLS = ("tag", "run", "n", "pfnet", "pfgross", "win_pct", "avg_net_pct", "avg_held_bars", "avg_held_hours", "avg_stop_pct", "ret_per_day_pct", "early_n", "early_pf",
         "later_n", "later_pf", "liquid_n", "liquid_pf")
+DAYS["20261228"] = tuple(p.replace("20261223", "20261228") for p in (_BEST, _CELLS))  # B-2164: officer and auditor exits, first dated list
+SOURCES["B-2164"], ROW_OF["officer_exit"] = "scripts/store_replay.py --families officer_exit (B-2164)", "B-2164"
 
 
 def _cells(files):

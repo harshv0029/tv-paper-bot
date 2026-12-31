@@ -47,10 +47,18 @@ def test_pair_scan_deque_is_bounded():
     assert len(main._pair_scan_stats[("t", "S")][1]) == main._PAIR_SCAN_RECENT_MAX
 
 
+def _read_overrides_once(monkeypatch):
+    """Live reuses this read for a few seconds; under pytest that cache is bypassed, so the matrix re-read the table
+    ~13,000 times (~25 s) and could outlast the 30-second window checked below."""
+    main._load_viable_overrides()
+    monkeypatch.setattr(main, "_load_viable_overrides", lambda: __import__("strategy_registry").VIABLE_OVERRIDES)
+
+
 def test_matrix_rows_entries_and_pct(monkeypatch):
     _reset()
     _fresh_db()
     tag = next(t for t in main._STRATEGY_TAG_TO_REGISTRY_NAME if main._is_strategy_viable_for_real_money(t))
+    _read_overrides_once(monkeypatch)
     now = time.time()
     with closing(main.get_db()) as c:
         for ts, act, px in ((now - 100, "buy", 100.0), (now - 50, "sell", 110.0)):

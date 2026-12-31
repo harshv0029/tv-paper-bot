@@ -29,7 +29,13 @@ jobs:
           OUT_DIR: ${{ runner.temp }}/fo
         run: |
           bad=0
-          for d in ${DAYS:-$(TZ=Asia/Kolkata date +%F)}; do
+          # B-2197: GitHub starts this hours late (29-Dec: 02:17 IST). Before 15:35 IST the day to export is the previous weekday.
+          D=$(TZ=Asia/Kolkata date +%F)
+          if [ "$(TZ=Asia/Kolkata date +%H%M)" -lt 1535 ]; then
+            D=$(date -d "$D - 1 day" +%F)
+            while [ "$(date -d "$D" +%u)" -ge 6 ]; do D=$(date -d "$D - 1 day" +%F); done
+          fi
+          for d in ${DAYS:-$D}; do
             echo "$d" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' || { echo "bad day $d"; exit 1; }
             python3 scripts/fo_candles_fetch.py "$d" || { bad=1; continue; }  # B-1899: paged, one retry per page
             f="$OUT_DIR/$d.json.gz"

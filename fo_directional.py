@@ -291,6 +291,9 @@ def _must_close(m, r):
     if r["src"] == "strangle":  # B-2252 (user 2026-12-29): the only sold options kept overnight, out on expiry day
         import fo_strangle_real
         return fo_strangle_real.must_close(m, r)
+    if r["src"] == "mday":  # B-2267/8/9: index futures of market_day.py, out with their rule
+        import market_day
+        return market_day.must_close(m, r)
     if r["src"] == "ratio":  # B-2257 (user 2026-12-29): the same for the ratio spreads
         import fo_ratio_real
         return fo_ratio_real.must_close(m, r)

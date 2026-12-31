@@ -460,6 +460,7 @@ def test_chain_v3_path_used_with_nearest_expiry(monkeypatch):
         paths.append(path)
         return {"expiryDates": ["30-Dec-2026", "27-Jan-2027"]} if "contract-info" in path else V3
     monkeypatch.setattr(main, "_nse_get_json", fake)
+    monkeypatch.setattr(main, "ist_now", lambda: main.dt.datetime(2026, 11, 25, 9, 30))  # before both expiries
     rows = main._fno_chain_fetch("FINNIFTY")
     assert len(rows) == 2 and "option-chain-v3?type=Indices&symbol=FINNIFTY&expiry=30-Dec-2026" in paths[1]
     assert main._FNO_CHAIN_CACHE[("FINNIFTY", "")]["error"] is None

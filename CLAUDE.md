@@ -125,6 +125,7 @@ full file wins.
   PFnet > 1 on top of every existing gate. Deploys wait for 08:30 IST unless the user names another time.
 - **Thumb rule (user 2026-12-22, B-2168): backtested PFnet > 1 = wire it for real money.** Measured at the cost of what is really
   traded (0.8% shares) and on trades the account can size. Every existing safety limit stays; show each one before it ships.
+  In every category, with no further proof asked for (user 2026-12-30: "wire irrespective of the category of trade ... if it is backtested then nothing more needed").
 - Never tune blind off one result. Use structured sweeps instead.
 - Name every variant with the grammar `<family>__<variant>__<dir>__<tf>__<params>__v<N>`.
   Tags are immutable and never merged with another name. Register every result, pass or
@@ -139,6 +140,8 @@ full file wins.
 - Views 7, 8 and 9 (multi-leg options, futures, hedged futures) are PAPER ONLY, except these View 7 cells, real inside every limit and the only
   sold options kept overnight (user 2026-12-29): sold strangles (B-2252, `fo_strangle_real.py`), ratio spreads (B-2257, `fo_ratio_real.py`),
   weekly option sales (B-2258, `fo_optsale_real.py`), stock strangles (B-2259, `fo_strangle_real.py`; out 4 sessions before expiry). Names, files and pages: full file, "Options views detail".
+- View 8's index futures of `market_day.py` (B-2267/8/9, user 2026-12-30: freefall, NIFTY higher-high and NIFTY + India VIX days) are real inside
+  every limit; a bought put stands in for a refused same-day short. All other futures stay paper.
 - **Thumb rule (user 2026-12-18, B-2047): never assume, always fetch before replying.** Every factual claim is read from its
   source (Kotak/Render endpoints, code, git, Gmail, NSE MCP) first; no guessed causes. Unfetchable = say "not verified" + what is needed.
 - **Thumb rule (user 2026-12-18, B-2046): every scheduled task, alarm check-in and reminder fires into THIS chat only**

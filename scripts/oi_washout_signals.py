@@ -30,14 +30,19 @@ def fill_from_exchange(f, cash):
     return pd.concat([cash[["sym", "ts", "o", "h", "l", "c", "adj"]], add], ignore_index=True), len(add)
 
 
-def build(fno, cash, day=None):
-    """fno: fno_nse rows (stock futures used), cash: 1d rows with .NS names."""
+def build(fno, cash, day=None, cash_long=None):
+    """fno: fno_nse rows (stock futures used), cash: 1d rows with .NS names, cash_long: the same reaching back 250 sessions (B-2265)."""
     f = fno[fno["typ"] == "STF"]
     day = pd.Timestamp(day) if day else f["date"].max()
     oi = f[f["date"] <= day].groupby(["sym", "date"], as_index=False)["oi"].sum()
     cash = cash.assign(sym=cash["sym"].str.replace(".NS", "", regex=False))
     cash, filled = fill_from_exchange(f[f["date"] <= day], cash)
     r = W.compute(cash, oi, day)
+    try:  # B-2265: a failure here never holds back the older lists
+        far = cash if cash_long is None else pd.concat([cash_long.assign(sym=cash_long["sym"].str.replace(".NS", "", regex=False)), cash])
+        wide = W.breadth_lists(r["rows"], far, oi, day)
+    except Exception as e:  # noqa: BLE001
+        wide = {"wash_long": [], "thrust_long": [], "breadth": {"error": f"{type(e).__name__}: {str(e)[:150]}"}}
     front = f[f["date"] <= day].groupby("date")["exp"].agg(lambda x: x.min())
     cal = sorted(front.index)
     exps = [d for d in cal if front[d] == d]  # an expiry day is its own nearest expiry
@@ -48,7 +53,7 @@ def build(fno, cash, day=None):
     rolls = [dict(r["rows"][s], roll_pct=round(100 * roll[s], 2), rank=i, since_expiry=since) for i, s in enumerate(top, 1) if s in r["rows"]]
     return {"schema": 1, "tag": W.TAG, "signal_date": f"{day:%Y-%m-%d}", "judged": r["judged"], "missing": r["missing"], "bars_filled": filled,
             "made_utc": f"{dt.datetime.now(dt.timezone.utc):%Y-%m-%dT%H:%M:%SZ}", "signals": sig, "breakdowns": brk, "rolls": rolls,
-            "judged_brk": r["judged_brk"],
+            "judged_brk": r["judged_brk"], "breadth": wide.pop("breadth"), **{k: [dict(x, since_expiry=since) for x in v] for k, v in wide.items()},
             **{k: [dict(x, since_expiry=since) for x in v] for k, v in {**W.expiry_lists(r["rows"], day, front[day]), **W.month_lists(r["rows"], day)}.items()}}  # B-2218, B-2240
 
 
@@ -77,7 +82,8 @@ def main(argv=None):
     fno = fno_long[fno_long["date"] >= pd.Timestamp(start)]
     names = sorted(fno.loc[fno["typ"] == "STF", "sym"].unique())
     cash = mh.load("1d", [s + ".NS" for s in names], start, f"{end}")
-    p = build(fno, cash, a.day)
+    p = build(fno, cash, a.day, mh.load("1d", [s + ".NS" for s in names], f"{end - dt.timedelta(days=400)}", f"{end}"))
+    print(f"breadth {p['breadth']}: {len(p['wash_long'])} buys after two broad falls, {len(p['thrust_long'])} after a broad rise")
     try:  # B-2194: a failure here never holds back the three older lists
         p["combos"], p["combos_note"] = combos(fno_long, mh.load("idx1d", ["^NSEI", "^INDIAVIX"], f"{end - dt.timedelta(days=500)}", f"{end}"), a.day)
     except Exception as e:  # noqa: BLE001

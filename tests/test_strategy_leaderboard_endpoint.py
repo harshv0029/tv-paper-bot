@@ -74,6 +74,9 @@ def test_empty_categories_are_empty_lists_not_fabricated_rows():
     # futures gained MCX proxy sweep rows 2026-10-10 (B-343); options was empty until B-2194.
     # options gained the sold-option research rows 2026-12-24 (B-2194): figures only, no entry function.
     sold = {x.name for x in sr.REGISTRY if x.name.startswith("sold_opt__") and x.entry_fn is None}
+    # 2026-12-30 (B-2267 / B-2269): the same-day index shorts that may take a bought put instead of the future.
+    import market_day
+    sold |= {t for t, r in market_day.INDEX.items() if r.get("put")}
     assert result["options"] == sr.viable_leaderboard(sr.TradeCategory.OPTIONS)
     assert all(r["name"] in sold for r in result["options"])
     assert result["futures"] == sr.viable_leaderboard(sr.TradeCategory.FUTURES)

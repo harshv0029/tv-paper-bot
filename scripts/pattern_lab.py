@@ -9,6 +9,7 @@ Env: TF (1d|4h|1h|15m|5m; 4h = session-anchored resample of 1h, scripts/resample
 Output docs/pattern_lab_results[_tf][_n200].json: {tag: {pfnet, win_pct, n, avg_net_pct, avg_held_bars}}.
 """
 import json
+from array import array
 import os
 import sys
 import warnings
@@ -724,7 +725,7 @@ def main_run():
                             sp = []
                             r, hd = simulate(sg, o, h, l, c, atr, H, k, cost, side, stops=sp)
                             if r:
-                                a = acc.setdefault((rule, dname, H, k), [[], [], [], cost])
+                                a = acc.setdefault((rule, dname, H, k), [array("f"), array("f"), array("f"), cost])  # lists ran out of memory on the full NSE list
                                 a[0].extend(r)
                                 a[1].extend(hd)
                                 a[2].extend(sp)

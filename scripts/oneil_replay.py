@@ -512,6 +512,9 @@ def rs_universe_split(app, shard, nsh, rs_universe="full", cap=0):
     if rs_universe == "n200":
         fetch = sorted(set(app.SWING_WATCHLIST))
         trade = fetch[shard::nsh]
+    elif rs_universe == "n200_full":  # B-2195: trades the shard's slice of the full NSE list, RS still against the bot's list
+        trade = sorted(app._load_nse_universe_from_file())[shard::nsh]
+        fetch = sorted(set(app.SWING_WATCHLIST) | set(trade))
     elif rs_universe in ("", "full"):
         fetch = sorted(app._load_nse_universe_from_file())[shard::nsh]  # NOT main.NSE_FULL_UNIVERSE
         trade = fetch
@@ -524,7 +527,24 @@ def rs_universe_split(app, shard, nsh, rs_universe="full", cap=0):
     return fetch, trade
 
 
-def run_specs(specs, data, cost, slip=0.0, crosscheck=False, use_main=False, trade_set=None):
+def rs_against(closes, pop, lb):
+    """12-month return percentile (1-99, as rs_rank_matrix) of every stock inside `pop`: a member is ranked in it, any other stock
+    as if it alone had joined it. So a stock's rank never depends on which other stocks its shard holds."""
+    ret = closes / closes.shift(lb) - 1
+    pop = [s for s in closes.columns if s in pop]
+    out = orx.rs_rank_matrix(closes[pop], lb).reindex(columns=closes.columns)
+    rest = [s for s in closes.columns if s not in set(pop)]
+    base, r = ret[pop].to_numpy(float), ret[rest].to_numpy(float)
+    res = np.full(r.shape, np.nan)
+    for i in range(len(r)):
+        b = np.sort(base[i][~np.isnan(base[i])])
+        lo, hi = np.searchsorted(b, r[i], "left"), np.searchsorted(b, r[i], "right")
+        res[i] = np.where(np.isnan(r[i]), np.nan, (lo + (hi - lo) / 2 + 1) / (len(b) + 1) * 98 + 1)
+    out[rest] = res
+    return out
+
+
+def run_specs(specs, data, cost, slip=0.0, crosscheck=False, use_main=False, trade_set=None, rs_pop=None):
     """Replay every spec on every symbol of one timeframe. Returns (cells, crosscheck_notes). trade_set (B-1483): RS is
     ranked over every loaded symbol but only these symbols are traded (None = all)."""
     cells = {bc.band_tag(s["tag"], s.get("band_cap", "off")): new_cell() for s in specs}
@@ -533,7 +553,7 @@ def run_specs(specs, data, cost, slip=0.0, crosscheck=False, use_main=False, tra
         return cells, notes
     tf = specs[0]["tf"]
     closes = pd.DataFrame({s: df["Close"] for s, df in data.items()})
-    rs_all = orx.rs_rank_matrix(closes, CFG[tf]["rs_lb"])
+    rs_all = rs_against(closes, set(rs_pop), CFG[tf]["rs_lb"]) if rs_pop else orx.rs_rank_matrix(closes, CFG[tf]["rs_lb"])
     for i, (sym, df) in enumerate(data.items()):
         if trade_set is not None and sym not in trade_set:
             continue
@@ -605,7 +625,7 @@ def main_run():
     if use_main:   # B-1070: the main.py-calling run is a NEW tag set (v1 -> v2); v1 results stay untouched
         tags = [re.sub(r"__v1$", "__v2", t) for t in tags]
     rs_universe = (os.environ.get("RS_UNIVERSE") or "full").strip().lower()
-    if rs_universe == "n200":   # B-1483: own tags (rsn200), RS rank inside the live NIFTY-200 swing population
+    if rs_universe.startswith("n200"):   # B-1483: own tags (rsn200), RS rank inside the live NIFTY-200 swing population
         tags = [add_rsn_param(t) for t in tags]
     specs = [dict(parse_tag(t), band_cap=md) for t in tags for md in modes]
     period_override = (os.environ.get("PERIOD") or "").strip()
@@ -616,13 +636,13 @@ def main_run():
                 else sorted(app._load_nse_universe_from_file()))  # NOT main.NSE_FULL_UNIVERSE (NIFTY-200 after import)
     cap = int(os.environ.get("MAXSYM", "0") or 0)
     syms, trade_syms = rs_universe_split(app, shard, nsh, rs_universe, cap)
-    trade_set = set(trade_syms) if rs_universe == "n200" else None
+    trade_set = set(trade_syms) if rs_universe.startswith("n200") else None
     cells_all, notes_all, loaded = {}, [], {}
     for tf in sorted({s["tf"] for s in specs}):
         data = load_data(syms, tf, dict(CFG[tf], period=period_override) if period_override else CFG[tf])
         loaded[tf] = len(data) if trade_set is None else sum(1 for k in data if k in trade_set)
         cells, notes = run_specs([s for s in specs if s["tf"] == tf], data, cost, slip, os.environ.get("CROSSCHECK") == "1",
-                                 use_main, trade_set)
+                                 use_main, trade_set, app.SWING_WATCHLIST if rs_universe == "n200_full" else None)
         cells_all.update(cells)
         notes_all += notes
     out = os.path.join(ROOT, "docs", f"oneil_replay_s{shard}.json")

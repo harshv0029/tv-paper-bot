@@ -29,3 +29,5 @@ def test_commodity_signals_are_counted(monkeypatch, tmp_path):
     d = main.entry_funnel()["categories"]["commodity"]
     assert d["paper_entries_today"] == before + 1 and d["strategies_fired"] == 1
     assert "no setup fired" not in d["verdict"]
+    w = main._entry_funnel_window(time.time() - 86400, {}, {"commodity": ["x"]})["categories"]["commodity"]  # the 24-hour block too
+    assert w["paper_entries"] == 1 and "no setup fired" not in w["verdict"]

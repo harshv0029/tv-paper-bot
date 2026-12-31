@@ -52,8 +52,11 @@ def test_a_top_ranked_strategy_reports_its_category_and_rank():
 
 def test_every_row_carries_viable_and_never_fabricates_metrics_for_unvalidated_strategies():
     result = main.strategy_info()
+    first = {}   # one lookup table: a search per row took over 10 minutes at 150,000 rows
+    for s in sr.REGISTRY:
+        first.setdefault(s.name, s)
     for name, row in result.items():
-        s = next(s for s in sr.REGISTRY if s.name == name)
+        s = first[name]
         assert row["viable"] == s.is_viable()
         if s.metrics is None:
             assert row["pfnet"] is None and row["win_rate_pct"] is None

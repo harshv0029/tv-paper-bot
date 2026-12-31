@@ -44,3 +44,12 @@ def test_mirrored_paper_hold_exit(tmp_path):
 def test_stats():
     s = rp.stats([2.0, -1.0, 1.0])
     assert s["pfnet"] == 3.0 and s["n"] == 3
+
+
+def test_export_call_put_match_paper_ce_pe(tmp_path):
+    """The candle export says call / put, the paper legs CE / PE: without the mapping no leg finds its candles."""
+    p = tmp_path / "2026-12-07.json.gz"
+    with gzip.open(p, "wt") as f:
+        json.dump({"rows": [{"instrument_token": "C1", "underlying": "NIFTY", "right": "call", "strike": 25850, "expiry": "2026-12-08",
+                             "bucket_start_ts": T0, "open": 1, "high": 1, "low": 1, "close": 1}]}, f)
+    assert rp._token(rp.load_candles([str(p)]), _trade()) == "C1"
