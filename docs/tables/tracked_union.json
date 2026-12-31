@@ -11,7 +11,7 @@
    "owner": "swing",
    "qty": 18,
    "sl_trigger_price": 1077.3,
-   "source": "position+holding",
+   "source": "holding",
    "stop_loss": 1077.300698618461,
    "strategy": "afml_sadf__rev__long__4h__atr1d0_c1d0_exitfixed_hold30__v1",
    "symbol": "ASTRAL.NS"
