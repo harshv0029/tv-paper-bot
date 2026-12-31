@@ -66,6 +66,11 @@ def signals(symbol, x, market) -> list:
     return out
 
 
+def _dist(kind, side, close, atr, entry):
+    """Entry to stop, as the engines set it."""
+    return min(INDEX_STOP * close if kind == "index" else I.STOP_ATR[I.T_BUY if side == "BUY" else I.T_MCX if kind == "commodity" else I.T_SELL] * atr, .05 * entry)
+
+
 def trades(symbol, d, x, sig, now) -> list:
     """What each signal did: in at the next candle's open, the stop checked before the target in every candle, out the same day (as the backtest).
     A signal while the one before is still open is a repeat; an index and a commodity trade the first signal of a day only."""
@@ -87,7 +92,7 @@ def trades(symbol, d, x, sig, now) -> list:
             continue
         g, last = 1 if side == "BUY" else -1, {"index": 900, "commodity": 1365}.get(kind, 885 if side == "BUY" else 870)
         e, atr = float(O[i]), float(x["atr"].iloc[i - 1])
-        dist = min(INDEX_STOP * float(C[i - 1]) if kind == "index" else I.STOP_ATR[I.T_BUY if side == "BUY" else I.T_MCX if kind == "commodity" else I.T_SELL] * atr, .05 * e)
+        dist = _dist(kind, side, float(C[i - 1]), atr, e)
         st, tg, px, why = e - g * dist, e + g * dist if kind == "share" else None, None, None
         k = i
         for k in range(i, len(d)):
@@ -114,6 +119,72 @@ def _r(v, n=2):
     return None if v is None or not np.isfinite(v) else round(float(v), n)
 
 
+def _hm(mins):
+    return f"{int(mins) // 60:02d}:{int(mins) % 60:02d}"
+
+
+def verdict(symbol, d, x, rows, market, now) -> dict:
+    """B-2310: what the indicator says NOW (user 2026-12-31: "does not show buy or sell or hold for live market"), from the last closed candle.
+    SELL / BUY only while the bot itself would still take it (LATE_MIN after the close); an earlier signal still running, or none, is HOLD;
+    CANNOT JUDGE when a price or the market check is missing. `rows` = trades() with positions in d; `x` = series(). Display only."""
+    kind, today, mins = _kind(symbol), f"{now:%Y-%m-%d}", now.hour * 60 + now.minute
+    a, b = (540, 1410) if kind == "commodity" else (555, 930)
+    if now.weekday() > 4 or not a <= mins < b:
+        return {"say": "CLOSED", "why": f"The market trades {_hm(a)} to {_hm(b)} IST on trading days."}
+    at = [i for i in range(len(d)) if f"{d.index[i]:%Y-%m-%d}" == today]
+    if not at and mins >= a + 30:
+        return {"say": "CANNOT JUDGE", "why": "No candles for today: a holiday, or the prices are late."}
+    done = [i for i in at if (now - d.index[i]).total_seconds() >= 900]
+    if not done:
+        return {"say": "HOLD", "why": f"The first candle of the day closes at {_hm(a + 15)}."}
+    j, r = done[-1], x.iloc[done[-1]]
+    m0 = int(r["min"])
+    out = {"candle": f"{_hm(m0)} to {_hm(m0 + 15)}", "price": _r(d["Close"].iloc[-1])}
+    age = mins - (m0 + 15)
+    if age > 25:
+        return {**out, "say": "CANNOT JUDGE", "why": f"The last closed candle is from {_hm(m0 + 15)}: the prices are {age} minutes late."}
+    last = next((q for q in rows if q["t"] == j), None)
+    run = next((q for q in reversed(rows) if q["t"] in at and not q["repeat"] and q.get("result") in ("open", "waiting")), None)
+    if run and run["t"] == j and age <= I.LATE_MIN:
+        g, e = 1 if run["side"] == "BUY" else -1, run.get("entry") or float(d["Close"].iloc[-1])
+        dist = _dist(kind, run["side"], float(d["Close"].iloc[j]), float(r["atr"]), e)
+        return {**out, "say": run["side"], "entry": _r(e), "stop": _r(e - g * dist), "target": _r(e + g * dist) if kind == "share" else None,
+                "why": f"New signal at the {_hm(m0 + 15)} close. The bot takes it until {_hm(m0 + 15 + I.LATE_MIN)}, not later."}
+    if run:
+        side, since = run["side"].capitalize(), _hm(int(x["min"].iloc[run["t"]]) + 15)
+        tg = f", target {run['target']:,.2f}" if run.get("target") else ""
+        lv = f" from {run['entry']:,.2f}: stop {run['stop']:,.2f}{tg}" if run.get("entry") else ""
+        return {**out, "say": "HOLD", "running": run["side"], "why": f"The {since} {side} is still running{lv}. Too late for a new entry."}
+    if last and last["side"] == "SELL?":
+        return {**out, "say": "CANNOT JUDGE", "why": "This symbol meets its own Sell conditions, but the market check (NIFTY, falling stocks) of this candle is not saved."}
+    sf, st, bf, bt = I.SELL_FROM, I.SELL_TO, I.BUY_FROM, I.BUY_TO
+    if last and last["repeat"]:
+        why = "The signal repeats, but this symbol already had its trade of the day."
+    elif sf <= m0 <= st:
+        weak, mk = (0 if not np.isfinite(r["votes"]) else int(round((4 - r["votes"]) / 2))), market.get((today, m0))
+        no = [f"only {weak} of 4 price signs are weak"] if weak < 4 else []
+        no += [] if r["quiet"] else ["the volume is not below normal"]
+        if kind == "commodity":
+            no += ["the price is not below the day's open"] if r["move"] >= 0 else []
+        elif mk:
+            no += ["NIFTY is above its open"] if mk[0] >= 0 else []
+            no += [f"falling less rising stocks is {100 * mk[1]:.0f}%, a Sell needs over {100 * I.DOWN_NET:.0f}%"] if mk[1] <= I.DOWN_NET else []
+        why = "No Sell: " + "; ".join(no or ["the conditions are not all met"]) + "."
+    elif kind == "share" and bf <= m0 <= bt:
+        no = [f"the price is {r['z']:+.1f} deviations from its 20-candle average, a Buy needs under -2"] if not r["z"] < -2 else []
+        no += [] if r["quiet"] else ["the volume is not below normal"]
+        why = "No Buy: " + "; ".join(no or ["the conditions are not all met"]) + "."
+    else:
+        why = "No signal is possible on this candle."
+    if m0 < sf:
+        why += f" The next Sell check is at the {_hm(sf + 15)} close."
+    elif kind == "share" and m0 < bf and m0 >= st:
+        why += f" The next check (Buy) is at the {_hm(bf + 15)} close."
+    elif m0 >= (bt if kind == "share" else st):
+        why += " No more signals today."
+    return {**out, "say": "HOLD", "why": why}
+
+
 def chart(m, conn, symbol, now=None) -> dict:
     now, kind = (now or m.ist_now()).replace(tzinfo=None), _kind(symbol)
     om, em = (540, 1410) if kind == "commodity" else (555, 930)
@@ -126,8 +197,9 @@ def chart(m, conn, symbol, now=None) -> dict:
         y = y[y.index >= days[-1]]
         x.loc[y.index] = y
     done = (now - d.index).total_seconds() >= 900                     # a candle still forming gives no signal
-    sig = signals(symbol, x[done], {} if kind == "commodity" else market_rows(conn))
-    rows = trades(symbol, d, x, sig, now)
+    mkt = {} if kind == "commodity" else market_rows(conn)
+    rows = trades(symbol, d, x, signals(symbol, x[done], mkt), now)
+    say = verdict(symbol, d, x, rows, mkt, now)
     c, dy = d["Close"], d.index.normalize()
     v = d["Volume"].where(d["Volume"] > 0, 0.0) if kind != "index" else c * 0 + 1
     vwap = ((d["High"] + d["Low"] + c) / 3 * v).groupby(dy).cumsum() / v.groupby(dy).cumsum().replace(0, np.nan)
@@ -146,7 +218,7 @@ def chart(m, conn, symbol, now=None) -> dict:
     return {"symbol": symbol, "kind": kind, "name": INDEXES.get(symbol) or MCX.get(symbol) or symbol[:-3], "forming": bool(len(done) and not done[-1]),
             "bars": [[t, _r(o), _r(h), _r(lo), _r(cl), _r(a), _r(b), _r(w), _r(z)] for t, o, h, lo, cl, a, b, w, z in
                      zip(ts, d["Open"], d["High"], d["Low"], c, e9, e21, vwap, mean - 2 * sd)],
-            "signals": rows, "buy_used": kind == "share", "market": dict(mk) if mk else None, "need_down": I.DOWN_NET, "made": int(time.time())}
+            "signals": rows, "now": say, "buy_used": kind == "share", "market": dict(mk) if mk else None, "need_down": I.DOWN_NET, "made": int(time.time())}
 
 
 def today_signals() -> list:
