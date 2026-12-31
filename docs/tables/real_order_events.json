@@ -184511,7 +184511,151 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: B-1909 real_positions_swing row removed: absent from Kotak positions and holdings | {\"table\": \"real_positions_swing\", \"row\": {\"strategy\": \"swingminrr__minervini_vcp_base__long__1d__atr1d5__v1\", \"opened_at\": 1798691075.1779635, \"day\": \"2026-12-31\", \"entry_price\": 1618.6, \"stop_loss\": 1523.55, \"qty\": 4}}"
+  },
+  {
+   "id": 15377,
+   "ts": 1798709561.9503229,
+   "symbol": "THERMAX.NS",
+   "kotak_trading_symbol": "THERMAX-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 real_positions_swing row removed: absent from Kotak positions and holdings | {\"table\": \"real_positions_swing\", \"row\": {\"strategy\": \"am_capitulation__fade__long__4h__atr1d5_exittgt3r_hold30_m4d0__v1\", \"opened_at\": 1798696316.6546643, \"day\": \"2026-12-31\", \"entry_price\": 2523.7, \"stop_loss\": 2455.54, \"qty\": 3}}"
+  },
+  {
+   "id": 15378,
+   "ts": 1798709561.959098,
+   "symbol": "UPL.NS",
+   "kotak_trading_symbol": "UPL-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 real_positions_swing row removed: absent from Kotak positions and holdings | {\"table\": \"real_positions_swing\", \"row\": {\"strategy\": \"afml_sadf__rev__long__4h__atr1d0_c1d0_exitfixed_hold30__v1\", \"opened_at\": 1798698190.470289, \"day\": \"2026-12-31\", \"entry_price\": 468.4, \"stop_loss\": 459.4027852593109, \"qty\": 12}}"
+  },
+  {
+   "id": 15379,
+   "ts": 1798709562.062423,
+   "symbol": "UPL.NS",
+   "kotak_trading_symbol": "UPL-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"afml_sadf__rev__long__4h__atr1d0_c1d0_exitfixed_hold30__v1\", \"opened_at\": 1798698190.470289, \"day\": \"2026-12-31\", \"entry_price\": 468.4, \"stop_loss\": 459.4027852593109, \"qty\": 12}}"
+  },
+  {
+   "id": 15380,
+   "ts": 1798709562.0881467,
+   "symbol": "AEGISLOG.NS",
+   "kotak_trading_symbol": "AEGISLOG-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"swingminrr__minervini_vcp_base__long__1d__atr1d5__v1\", \"opened_at\": 1798691075.1779635, \"day\": \"2026-12-31\", \"entry_price\": 1618.6, \"stop_loss\": 1523.55, \"qty\": 4}}"
+  },
+  {
+   "id": 15381,
+   "ts": 1798709562.1029146,
+   "symbol": "THERMAX.NS",
+   "kotak_trading_symbol": "THERMAX-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"am_capitulation__fade__long__4h__atr1d5_exittgt3r_hold30_m4d0__v1\", \"opened_at\": 1798696316.6546643, \"day\": \"2026-12-31\", \"entry_price\": 2523.7, \"stop_loss\": 2455.54, \"qty\": 3}}"
+  },
+  {
+   "id": 15382,
+   "ts": 1798709563.6722393,
+   "symbol": "THERMAX.NS",
+   "kotak_trading_symbol": "THERMAX-EQ",
+   "leg": "kotak",
+   "event": "kotak_order_not_in_app_log",
+   "order_id": "261231000750384",
+   "prev_state": null,
+   "new_state": "rejected",
+   "detail": "reason: UNLOGGED - no app log row for this Kotak order (placed outside a logging path or manually); Kotak facts: 31-Dec-2026 14:57:25 S MKT qty 3 trg 0.00 status rejected rejRsn RMS:Rule: Check T1 holdings including TT/BE/Z/T/TS ,No Holdings Present  for entity account-*** across exchange across"
+  },
+  {
+   "id": 15383,
+   "ts": 1798709563.6752245,
+   "symbol": "THERMAX.NS",
+   "kotak_trading_symbol": "THERMAX-EQ",
+   "leg": "kotak",
+   "event": "kotak_order_not_in_app_log",
+   "order_id": "261231000757457",
+   "prev_state": null,
+   "new_state": "complete",
+   "detail": "reason: UNLOGGED - no app log row for this Kotak order (placed outside a logging path or manually); Kotak facts: 31-Dec-2026 15:00:46 S MKT qty 3 trg 0.00 status complete rejRsn --"
+  },
+  {
+   "id": 15384,
+   "ts": 1798709563.675489,
+   "symbol": "AEGISLOG.NS",
+   "kotak_trading_symbol": "AEGISLOG-EQ",
+   "leg": "kotak",
+   "event": "kotak_order_not_in_app_log",
+   "order_id": "261231000757449",
+   "prev_state": null,
+   "new_state": "complete",
+   "detail": "reason: UNLOGGED - no app log row for this Kotak order (placed outside a logging path or manually); Kotak facts: 31-Dec-2026 15:00:46 S MKT qty 4 trg 0.00 status complete rejRsn --"
+  },
+  {
+   "id": 15385,
+   "ts": 1798709563.6817498,
+   "symbol": "UPL.NS",
+   "kotak_trading_symbol": "UPL-EQ",
+   "leg": "kotak",
+   "event": "kotak_order_not_in_app_log",
+   "order_id": "261231000757465",
+   "prev_state": null,
+   "new_state": "complete",
+   "detail": "reason: UNLOGGED - no app log row for this Kotak order (placed outside a logging path or manually); Kotak facts: 31-Dec-2026 15:00:46 S MKT qty 12 trg 0.00 status complete rejRsn --"
+  },
+  {
+   "id": 15386,
+   "ts": 1798709563.6837964,
+   "symbol": "AEGISLOG.NS",
+   "kotak_trading_symbol": "AEGISLOG-EQ",
+   "leg": "kotak",
+   "event": "kotak_order_not_in_app_log",
+   "order_id": "261231000750380",
+   "prev_state": null,
+   "new_state": "rejected",
+   "detail": "reason: UNLOGGED - no app log row for this Kotak order (placed outside a logging path or manually); Kotak facts: 31-Dec-2026 14:57:25 S MKT qty 4 trg 0.00 status rejected rejRsn RMS:Rule: Check T1 holdings including TT/BE/Z/T/TS ,No Holdings Present  for entity account-*** across exchange across"
+  },
+  {
+   "id": 15387,
+   "ts": 1798709563.7017763,
+   "symbol": "UPL.NS",
+   "kotak_trading_symbol": "UPL-EQ",
+   "leg": "kotak",
+   "event": "kotak_order_not_in_app_log",
+   "order_id": "261231000750389",
+   "prev_state": null,
+   "new_state": "rejected",
+   "detail": "reason: UNLOGGED - no app log row for this Kotak order (placed outside a logging path or manually); Kotak facts: 31-Dec-2026 14:57:25 S MKT qty 12 trg 0.00 status rejected rejRsn RMS:Rule: Check T1 holdings including TT/BE/Z/T/TS ,No Holdings Present  for entity account-*** across exchange across"
+  },
+  {
+   "id": 15388,
+   "ts": 1798709610.3878047,
+   "symbol": "AEGISLOG.NS",
+   "kotak_trading_symbol": "AEGISLOG-EQ",
+   "leg": "entry",
+   "event": "limit_resting",
+   "order_id": "261231000768360",
+   "prev_state": "no position",
+   "new_state": "DAY LIMIT BUY 4 @ Rs1618.60 resting",
+   "detail": "reason: B-1949: live Rs1659.70 ran 2.5% the adverse way from the signal entry Rs1618.60 (tolerance 2.0%); DAY LIMIT BUY 4 rests at Rs1618.60 until 15:10 IST; swing entry signal from strategy swingminrr__minervini_vcp_base__long__1d__atr1d5__v1 passed the PFnet gate; B-1500 exit variant live (swingminrr__minervini_vcp_base__long__1d__atr1d5_rsbandfloor__v1, 0.086092 %/day; first viable variant by return per day)"
   }
  ],
- "synced_at_utc": "2026-12-31T09:32:56Z"
+ "synced_at_utc": "2026-12-31T09:35:02Z"
 }
