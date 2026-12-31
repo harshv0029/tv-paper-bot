@@ -34,22 +34,6 @@
   },
   {
    "day": "2026-12-30",
-   "entry_order_id": "261230000189523",
-   "entry_price": 297.9,
-   "first_seen_day": "2026-12-30",
-   "is_short": 0,
-   "kotak_trading_symbol": "BPCL-EQ",
-   "opened_at": 1798607047.1072102,
-   "owner": "swing",
-   "qty": 5,
-   "sl_trigger_price": 289.6,
-   "source": "holding",
-   "stop_loss": 289.58453082273485,
-   "strategy": "reversal__island_turn1cr_tfs__long__1h__atr4_within8__nonovl__v2",
-   "symbol": "BPCL.NS"
-  },
-  {
-   "day": "2026-12-30",
    "entry_order_id": "261230000236227",
    "entry_price": 121.91,
    "first_seen_day": "2026-12-30",
