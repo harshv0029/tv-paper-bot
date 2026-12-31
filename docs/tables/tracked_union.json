@@ -1,6 +1,22 @@
 {
  "rows": [
   {
+   "day": "2026-12-31",
+   "entry_order_id": "261231000147869",
+   "entry_price": 1618.6,
+   "first_seen_day": "2026-12-31",
+   "is_short": 0,
+   "kotak_trading_symbol": "AEGISLOG-EQ",
+   "opened_at": 1798691075.1779635,
+   "owner": "swing",
+   "qty": 4,
+   "sl_trigger_price": 1523.8,
+   "source": "position",
+   "stop_loss": 1523.55,
+   "strategy": "swingminrr__minervini_vcp_base__long__1d__atr1d5__v1",
+   "symbol": "AEGISLOG.NS"
+  },
+  {
    "day": "2026-12-30",
    "entry_order_id": "261230000234210",
    "entry_price": 402.75,
@@ -111,6 +127,22 @@
    "stop_loss": 815.866493336462,
    "strategy": "ltcm_relval__converge__long__1d__atr1d5_exittgt2r_hold20_z2d5__v1",
    "symbol": "INDIANB.NS"
+  },
+  {
+   "day": "2026-12-31",
+   "entry_order_id": "261231000147806",
+   "entry_price": 3722.5,
+   "first_seen_day": "2026-12-31",
+   "is_short": 1,
+   "kotak_trading_symbol": "KEI-EQ",
+   "opened_at": 1798691074.255122,
+   "owner": "short",
+   "qty": 1,
+   "sl_trigger_price": 3788.3,
+   "source": "position",
+   "stop_loss": null,
+   "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2",
+   "symbol": "KEI.NS"
   },
   {
    "day": "2026-12-30",
