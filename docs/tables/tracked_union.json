@@ -41,7 +41,7 @@
       "source": "holding",
       "entry_price": 121.91,
       "stop_loss": 112.78,
-      "sl_trigger_price": 112.95,
+      "sl_trigger_price": 112.93,
       "strategy": "ltcm_relval__converge__long__1d__atr2d5_exitfixed_hold20_z2d0__v1",
       "entry_order_id": "261230000236227",
       "opened_at": 1798608657.9191236,
@@ -105,7 +105,7 @@
       "source": "holding",
       "entry_price": 165.54,
       "stop_loss": 155.49,
-      "sl_trigger_price": 155.55,
+      "sl_trigger_price": 155.51,
       "strategy": "oneil_rsscreen__top__long__1d__atr2_h40_rs90_rsn200_srcmain__nonovl__v2",
       "entry_order_id": "261230000248960",
       "opened_at": 1798609068.4050553,
@@ -145,5 +145,5 @@
       "first_seen_day": "2026-11-09"
     }
   ],
-  "synced_at_utc": "2026-12-31T09:58:10Z"
+  "synced_at_utc": "2026-12-31T17:41:17Z"
 }
