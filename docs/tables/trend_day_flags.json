@@ -11411,7 +11411,25 @@
       "from_high20": -15.41,
       "from_high250": -25.81,
       "from_avg200": -5.82
+    },
+    {
+      "day": "2026-12-31",
+      "symbol": "ATGL.NS",
+      "state": "sideways",
+      "bars": 495,
+      "close": 481.6,
+      "ema_fast": 517.4206,
+      "ema_slow": 544.3954,
+      "ema_slow_prev": 565.5184,
+      "adx": 17.5922,
+      "computed_ts": 1798656450.4846218,
+      "rsi14": 14.85,
+      "atr_pct": 3.0,
+      "vol_ratio": 0.7,
+      "from_high20": -13.77,
+      "from_high250": -43.97,
+      "from_avg200": -21.58
     }
   ],
-  "synced_at_utc": "2026-12-30T17:35:30Z"
+  "synced_at_utc": "2026-12-31T04:11:09Z"
 }
