@@ -51,6 +51,8 @@ _feed_status = {
     # B-1269: the MCX futures contract each proxy (GC=F/SI=F/CL=F) resolved to, so the expiry roll
     # is visible on /kotak-neo/live-ticks' status without waiting for a tick.
     "mcx_contracts": {},
+    "resolve_error": None,  # B-2270: why the share list did not load (None = it loaded)
+    "reload_at_utc": None,  # B-2270: when an incomplete share list is loaded again
 }
 
 # After the SDK's own built-in initial-connect retries (max_connect_retries,
@@ -102,6 +104,38 @@ RESOLVE_TOKENS_TIMEOUT_SECONDS = 120
 # just not a fresh scrip-master download.
 _TOKEN_MAP_CACHE_TTL_SECONDS = 24 * 60 * 60
 _token_map_cache = {"value": None, "resolved_at": 0.0}
+
+# B-2270 (live 30-Dec 12:34 to 31-Dec-2026 09:47 IST): the share list failed to load at one boot, the empty map was kept
+# for 24 h and every real share entry was refused. A map with more than this many shares, or any commodity, missing is never kept: the feed
+# runs on what it has and loads the list again after 1, 2, 4, 8, then every 15 minutes (the download is large).
+MAX_MISSING_SHARES = 5
+
+
+def _missing_shares(token_map: dict, watchlist_symbols: list) -> list:
+    return [s for s in watchlist_symbols if _bare_nse_symbol(s) and s not in token_map]
+
+
+def _keep_token_map(token_map: dict, watchlist_symbols: list) -> tuple:
+    """(map to use, complete?). An incomplete load is filled from the previous map and cached only when complete then."""
+    token_map = {**(_token_map_cache["value"] or {}), **token_map}
+    complete = (len(_missing_shares(token_map, watchlist_symbols)) <= MAX_MISSING_SHARES
+                and not any(s in _MCX_SYMBOL_MAP and s not in token_map for s in watchlist_symbols))
+    _token_map_cache["value"] = token_map
+    _token_map_cache["resolved_at"] = time.time() if complete else 0.0  # 0 = load again on the next pass
+    return token_map, complete
+
+
+async def _stream(ws, reverse_lookup: dict) -> None:
+    from neo_api_client.websocket.feed import SFeedScrip
+    async for first in ws:
+        for message in drain_pending(ws, first):  # B-1382
+            if isinstance(message, SFeedScrip):
+                key = reverse_lookup.get((message.exchange_segment, str(message.instrument_token)))
+                if key:
+                    note_tick(key, message.exchange_segment, message.last_traded_price,
+                              message.trading_symbol, message.instrument_token,
+                              last_trade_time=getattr(message, "last_trade_time", None),
+                              volume_traded_today=getattr(message, "volume_traded_today", None))
 
 
 # B-1382: the SDK's feed client queues every parsed tick in an UNBOUNDED asyncio.Queue, and `async for message in ws`
@@ -479,6 +513,7 @@ def _resolve_mcx_tokens(client, watchlist_symbols: list) -> dict:
     return resolved
 
 
+FEED_SILENT_SECONDS = 300  # B-2271: no share printed any tick for this long in market hours
 _SHARE_SERIES = ("-EQ", "-BE", "-BZ", "-SM", "-ST")  # ordinary share first, then trade-to-trade and small-company shares
 
 
@@ -488,20 +523,28 @@ def _series_rank(row) -> int:
     return next((i for i, suffix in enumerate(_SHARE_SERIES) if ts.endswith(suffix)), len(_SHARE_SERIES))
 
 
-def feed_check(prices_expected: bool) -> dict:
+def feed_check(prices_expected: bool, now=None) -> dict:
     """B-2246: the shares whose live feed cannot be right: another series than a share (any time), or no price while the
-    market is open (prices_expected). In-memory read, no Kotak call."""
-    wrong = {}
+    market is open (prices_expected). B-2271: also the shares that never loaded, and a feed that went silent.
+    In-memory read, no Kotak call."""
+    now = time.time() if now is None else now
+    wrong = {s: "not loaded" for s in _feed_status.get("unresolved_symbols") or [] if s.endswith(".NS")}
+    not_loaded, newest = len(wrong), 0.0
     for sym in _feed_status.get("subscribed_symbols") or []:
         if not sym.endswith(".NS"):
             continue
         tick = _live_ticks.get(sym) or {}
+        newest = max(newest, float(tick.get("updated_at_utc") or 0))
         ts = str(tick.get("trading_symbol") or "").upper()
         if ts and not ts.endswith(_SHARE_SERIES):
             wrong[sym] = f"wrong series {ts}"
         elif prices_expected and not (tick.get("ltp") or 0) > 0:
             wrong[sym] = "no price"
-    return {"ok": not wrong, "wrong_count": len(wrong), "wrong": dict(list(wrong.items())[:20])}
+    age = round(now - newest) if newest else None
+    silent = bool(prices_expected and age is not None and age > FEED_SILENT_SECONDS)
+    return {"ok": not wrong and not silent, "wrong_count": len(wrong), "not_loaded": not_loaded,
+            "last_share_tick_age_s": age, "silent": silent, "resolve_error": _feed_status.get("resolve_error"),
+            "wrong": dict(list(wrong.items())[:20])}
 
 
 def resolve_tokens(client, watchlist_symbols: list) -> dict:
@@ -538,6 +581,7 @@ def resolve_tokens(client, watchlist_symbols: list) -> dict:
             nse_names[bare] = sym
 
     if nse_names:
+        _feed_status["resolve_error"] = None
         try:
             with kotak_scrip_lowmem.only_columns("pSymbolName", "pTrdSymbol", "pSymbol"):  # B-2068
                 all_nse_cm = client.search_scrip(exchange_segment="nse_cm", symbol="")
@@ -564,14 +608,27 @@ def resolve_tokens(client, watchlist_symbols: list) -> dict:
                 # two prior Render OOM crashes from this exact download -
                 # see _TOKEN_MAP_CACHE_TTL_SECONDS's comment).
                 del all_nse_cm, by_name
-        except Exception:
-            pass  # left unresolved - run_feed's own check reports this
+            else:
+                _feed_status["resolve_error"] = f"share list was not a list: {type(all_nse_cm).__name__}"
+        except Exception as e:  # left unresolved: run_feed loads the list again (B-2270)
+            _feed_status["resolve_error"] = f"{type(e).__name__}: {str(e)[:200]}"
 
     mcx_wanted = [sym for sym in watchlist_symbols if sym in _MCX_SYMBOL_MAP]
     if mcx_wanted:
         resolved.update(_resolve_mcx_tokens(client, mcx_wanted))
 
     return resolved
+
+
+async def _stream_until(ws, reverse_lookup: dict, seconds) -> bool:
+    """Stream until the socket ends (True) or, with an incomplete share list, until it is due to be loaded again (False)."""
+    try:
+        await asyncio.wait_for(_stream(ws, reverse_lookup), timeout=seconds)
+    except asyncio.TimeoutError:
+        if seconds is None:
+            raise
+        return False
+    return True
 
 
 async def run_feed(watchlist_symbols: list):
@@ -582,7 +639,9 @@ async def run_feed(watchlist_symbols: list):
     over. See module docstring for the Render free-tier caveat this
     design accepts rather than hides."""
     backoff = RESTART_BACKOFF_MIN_SECONDS
+    reload_wait = RESTART_BACKOFF_MIN_SECONDS  # B-2270
     while True:
+        complete = True
         try:
             # asyncio.to_thread (2026-09-16, same live Render restart-loop
             # fix applied to kotak_fo_candle_feed.resolve_fo_universe - see
@@ -630,8 +689,9 @@ async def run_feed(watchlist_symbols: list):
                         asyncio.to_thread(resolve_tokens, client, watchlist_symbols),
                         timeout=RESOLVE_TOKENS_TIMEOUT_SECONDS,
                     )
-                _token_map_cache["value"] = token_map
-                _token_map_cache["resolved_at"] = time.time()
+                token_map, complete = _keep_token_map(token_map, watchlist_symbols)
+                if complete:
+                    reload_wait = RESTART_BACKOFF_MIN_SECONDS
             else:
                 token_map = _token_map_cache["value"]
             _feed_status["subscribed_symbols"] = sorted(token_map.keys())
@@ -652,7 +712,7 @@ async def run_feed(watchlist_symbols: list):
             # install can't crash the whole app at import time - same
             # reasoning as kotak_neo.py's lazy `import kotak_neo` in
             # main.py's endpoints.
-            from neo_api_client.websocket.feed import WsToken, SFeedScrip
+            from neo_api_client.websocket.feed import WsToken
 
             reverse_lookup = {}  # (exchange_segment, instrument_token) -> watchlist_symbol
             ws_tokens = []
@@ -666,15 +726,10 @@ async def run_feed(watchlist_symbols: list):
                 _feed_status["started_at_utc"] = time.time()
                 _feed_status["last_error"] = None
                 backoff = RESTART_BACKOFF_MIN_SECONDS  # a real connection succeeded - reset the backoff
-                async for first in ws:
-                    for message in drain_pending(ws, first):  # B-1382
-                        if isinstance(message, SFeedScrip):
-                            key = reverse_lookup.get((message.exchange_segment, str(message.instrument_token)))
-                            if key:
-                                note_tick(key, message.exchange_segment, message.last_traded_price,
-                                          message.trading_symbol, message.instrument_token,
-                                          last_trade_time=getattr(message, "last_trade_time", None),
-                                          volume_traded_today=getattr(message, "volume_traded_today", None))
+                _feed_status["reload_at_utc"] = None if complete else time.time() + reload_wait
+                if not await _stream_until(ws, reverse_lookup, None if complete else reload_wait):
+                    reload_wait = min(reload_wait * 2, RESTART_BACKOFF_MAX_SECONDS)
+                    continue  # B-2270: load the share list again
         except Exception as e:
             _feed_status["connected"] = False
             _feed_status["last_error"] = str(e)

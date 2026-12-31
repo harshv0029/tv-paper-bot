@@ -3824,3 +3824,9 @@ Profit-booking / exit takeaway: for the cup patterns longer holds pay (60 days b
 - Trap: selling the 5 weakest looks best on daily candles (1.54) and is 0.94 when sold at 10:15. The gain is the opening print. Same trap as B-437.
 - A call held 3 days after NIFTY and VIX both fall shows 1.62 on estimated premiums; not wired, a bought option leaves the same day (B-2045).
 - Profit-booking / exit takeaway: a falling VIX pays for patience (5 to 10 sessions), a rising VIX beside a rising NIFTY pays the same day only.
+
+## 2026-12-31 Live price feed outage: no real share entry for 21 hours (B-2270, B-2271, B-2272)
+The share list did not load at the 30-Dec 12:34 IST boot; the empty list was kept and every real share entry was refused
+as skipped_no_live_tick until the 31-Dec 09:47 IST boot (6 shorts and the ATGL swing buy on 31-Dec). Zero entries with
+signals firing is a fault until the refusal reason says otherwise.
+Profit-booking / exit takeaway: exits and stops already resting at Kotak were not affected; the cost was missed entries.

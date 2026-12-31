@@ -19863,6 +19863,7 @@ def _log_real_attempt(conn, symbol, side, status, kotak_trading_symbol=None, qty
         # B-1533 (user 2026-11-10: "build B-1533 with first skip only"): an identical skip (same day, symbol,
         # side, status, strategy) is written once; the funnel event above still counts every repeat.
         conn.commit()  # B-2239: the funnel event is a write; left open it locked the database for the whole Kotak pass
+        _REPEAT_SKIP_LAST[(symbol, side)] = (time.time(), status, detail)  # B-2272
         return
     if leg == "exit":
         # B-1408: exit/cover rows carry their position's strategy tag, so /entry-funnel cannot tell them from entries
@@ -19877,6 +19878,10 @@ def _log_real_attempt(conn, symbol, side, status, kotak_trading_symbol=None, qty
          json.dumps(raw_response, default=str) if raw_response is not None else None, strategy),
     )
     conn.commit()
+
+
+# B-2272: a repeated identical skip writes no row, so the open replay reads its status here. One entry per symbol and side.
+_REPEAT_SKIP_LAST: dict = {}
 
 
 def _real_skip_already_logged(conn, day, symbol, side, status, strategy):
@@ -46863,6 +46868,48 @@ def _feed_check(now=None) -> dict:
         return {"ok": None, "error": f"{type(e).__name__}: {e}"[:200]}
 
 
+_FEED_ALARM = {"active": False, "sent_ts": 0.0}
+FEED_ALARM_REPEAT_SECONDS = 1800
+
+
+def _feed_alarm_text(chk: dict, st: dict, now) -> str | None:
+    """B-2271: the alarm line when real share entries cannot work, else None. NSE days 09:00-15:30 IST, 10 min after a boot."""
+    hm = now.hour * 60 + now.minute
+    if not (is_nse_trading_day(now.date()) and 9 * 60 <= hm < 15 * 60 + 30) or time.time() - _BOOT_TS < 600:
+        return None
+    import kotak_live_feed
+    if hm >= 9 * 60 + 20 and not st.get("connected"):
+        why = "the live price feed is not connected"
+    elif chk.get("silent"):
+        why = f"no share price has arrived for {int(chk.get('last_share_tick_age_s') or 0) // 60} min"
+    elif int(chk.get("wrong_count") or 0) > kotak_live_feed.MAX_MISSING_SHARES:
+        why = f"{chk['wrong_count']} shares have no live price"
+    else:
+        return None
+    return f"ALARM: {why}. Real share entries are being refused. The bot reloads the feed by itself; {now:%H:%M} IST."
+
+
+def _feed_alarm_tick(now=None) -> None:
+    """B-2271: Telegram alarm when share prices are missing, repeated every 30 min, plus one line when they are back.
+    In-memory check, no Kotak call, no account data. Never raises."""
+    try:
+        import kotak_live_feed
+        now = now or ist_now()
+        st = kotak_live_feed.get_feed_status()
+        text = _feed_alarm_text(_feed_check(now), st, now)
+        if text:
+            if not _FEED_ALARM["active"] or time.time() - _FEED_ALARM["sent_ts"] >= FEED_ALARM_REPEAT_SECONDS:
+                _FEED_ALARM.update(active=True, sent_ts=time.time())
+                print(f"[B-2271] {text} {st.get('resolve_error') or ''}")
+                _tgn.send(text)
+        elif _FEED_ALARM["active"]:
+            _FEED_ALARM["active"] = False
+            if is_nse_trading_day(now.date()) and 9 * 60 <= now.hour * 60 + now.minute < 15 * 60 + 30:
+                _tgn.send(f"Live share prices are back, {now:%H:%M} IST.")
+    except Exception as e:  # noqa: BLE001
+        print(f"[B-2271] feed alarm failed (non-fatal): {str(e)[:160]}")
+
+
 @app.get("/health")
 async def health():
     # B-1359: async so /health never queues behind a full worker-thread pool; every call below is in-memory.
@@ -50164,6 +50211,9 @@ def _replay_one_swing_trigger(conn, row):
                        "AND (detail IS NULL OR detail NOT LIKE ?) ORDER BY id DESC LIMIT 1",
                        (row["symbol"], ts0, REAL_EXIT_ROW_MARK + "%")).fetchone()
     if not got:
+        rep = _REPEAT_SKIP_LAST.get((row["symbol"], "B"))
+        if rep and rep[0] >= ts0:  # B-2272: refused again for the reason already logged today (ATGL, 31-Dec-2026)
+            return str(rep[1]), str(rep[2] or "")
         return "skipped_real_switch_off_or_orphan", "the swing engine took no attempt (real swing switch off or orphan tag)"
     return str(got["status"]), str(got["detail"] or "")
 
@@ -56859,6 +56909,7 @@ def _fno_momo_tick_hook() -> None:
     finally:
         _FNO_MOMO_HEALTH["pass_done_ts"] = time.time()
         _nifty_commentary_maybe_save()  # B-2176: display record only (never raises)
+        _feed_alarm_tick()  # B-2271 (never raises)
         _tg_tick()  # B-1933 Telegram trade cards + :20 / 16:00 status (never raises)
 
 
