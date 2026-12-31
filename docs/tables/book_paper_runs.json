@@ -3,69 +3,69 @@
     {
       "tf": "15m",
       "since": "2026-12-28",
-      "last_day": "2026-12-30",
+      "last_day": "2026-12-31",
       "stocks": 251,
       "missing": 0,
-      "signals": 2876,
-      "trades": 83639,
-      "seconds": 36.87,
-      "ran_ts": 1798625613.5101688
+      "signals": 2340,
+      "trades": 58237,
+      "seconds": 42.12,
+      "ran_ts": 1798715420.8686352
     },
     {
       "tf": "1d",
       "since": "2026-12-24",
-      "last_day": "2026-12-29",
+      "last_day": "2026-12-30",
       "stocks": 251,
       "missing": 0,
-      "signals": 238,
-      "trades": 96,
-      "seconds": 9.99,
-      "ran_ts": 1798625613.519952
+      "signals": 281,
+      "trades": 218,
+      "seconds": 19.64,
+      "ran_ts": 1798715420.9232576
     },
     {
       "tf": "1h",
       "since": "2026-12-24",
-      "last_day": "2026-12-29",
+      "last_day": "2026-12-30",
       "stocks": 251,
       "missing": 0,
-      "signals": 5,
-      "trades": 0,
-      "seconds": 10.42,
-      "ran_ts": 1798625613.5226452
+      "signals": 7,
+      "trades": 6,
+      "seconds": 16.48,
+      "ran_ts": 1798715420.9264834
     },
     {
       "tf": "1m",
       "since": "2026-12-28",
-      "last_day": "2026-12-30",
+      "last_day": "2026-12-31",
       "stocks": 251,
       "missing": 0,
-      "signals": 104,
-      "trades": 104,
-      "seconds": 2.7,
-      "ran_ts": 1798625613.5234299
+      "signals": 44,
+      "trades": 44,
+      "seconds": 3.13,
+      "ran_ts": 1798715420.927787
     },
     {
       "tf": "4h",
       "since": "2026-12-24",
-      "last_day": "2026-12-29",
+      "last_day": "2026-12-30",
       "stocks": 251,
       "missing": 0,
-      "signals": 126,
-      "trades": 28,
-      "seconds": 7.67,
-      "ran_ts": 1798625613.5259047
+      "signals": 208,
+      "trades": 119,
+      "seconds": 9.16,
+      "ran_ts": 1798715420.9306664
     },
     {
       "tf": "5m",
       "since": "2026-12-28",
-      "last_day": "2026-12-30",
+      "last_day": "2026-12-31",
       "stocks": 251,
       "missing": 0,
-      "signals": 5140,
-      "trades": 127597,
-      "seconds": 29.53,
-      "ran_ts": 1798625613.5482984
+      "signals": 4395,
+      "trades": 104311,
+      "seconds": 63.48,
+      "ran_ts": 1798715420.938141
     }
   ],
-  "synced_at_utc": "2026-12-30T17:35:32Z"
+  "synced_at_utc": "2026-12-31T17:39:45Z"
 }
