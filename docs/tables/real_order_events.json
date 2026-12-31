@@ -184223,7 +184223,19 @@
    "prev_state": "none",
    "new_state": "resting BUY trigger Rs3788.30",
    "detail": "reason: resting buy-stop placed so the open short is protected"
+  },
+  {
+   "id": 15353,
+   "ts": 1798694297.0974343,
+   "symbol": "POLYCAB.NS",
+   "kotak_trading_symbol": null,
+   "leg": "short_cover",
+   "event": "skipped_no_real_row",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "no real short row in this app; no order sent",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-31T05:06:44Z"
+ "synced_at_utc": "2026-12-31T05:20:15Z"
 }
