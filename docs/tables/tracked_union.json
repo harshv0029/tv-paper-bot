@@ -161,6 +161,22 @@
    "symbol": "NAUKRI.NS"
   },
   {
+   "day": "2026-12-31",
+   "entry_order_id": "261231000305148",
+   "entry_price": 2523.7,
+   "first_seen_day": "2026-12-31",
+   "is_short": 0,
+   "kotak_trading_symbol": "THERMAX-EQ",
+   "opened_at": 1798696316.6546643,
+   "owner": "swing",
+   "qty": 3,
+   "sl_trigger_price": 2459.5,
+   "source": "position",
+   "stop_loss": 2455.54,
+   "strategy": "am_capitulation__fade__long__4h__atr1d5_exittgt3r_hold30_m4d0__v1",
+   "symbol": "THERMAX.NS"
+  },
+  {
    "day": "2026-11-09",
    "entry_order_id": "261109000519865",
    "entry_price": 1207.5,
