@@ -39,6 +39,9 @@ TABLE = "indicator15_paper"
 DDL = (f"CREATE TABLE IF NOT EXISTS {TABLE} (id INTEGER PRIMARY KEY AUTOINCREMENT, tag TEXT NOT NULL, symbol TEXT NOT NULL, day TEXT NOT NULL, "
        "status TEXT NOT NULL, opened_ts REAL NOT NULL, entry_px REAL NOT NULL, stop_px REAL NOT NULL, target_px REAL, last_px REAL, close_ts REAL, "
        "exit_px REAL, close_reason TEXT, net_pct REAL, UNIQUE(tag, symbol, day))")
+MARKET_TABLE = "indicator15_market"             # B-2297: what the market check read, once per Sell-window candle (View 11 shows it; no rule reads it)
+MARKET_DDL = (f"CREATE TABLE IF NOT EXISTS {MARKET_TABLE} (id INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT NOT NULL, min INTEGER NOT NULL, "
+              "nifty REAL NOT NULL, down REAL NOT NULL, saved_ts REAL NOT NULL, UNIQUE(day, min))")
 STATE = {"day": None}
 _LOCK = threading.RLock()
 
@@ -229,6 +232,21 @@ def _paper_open(m, conn, tag, symbol, atr_frac, today, now_ts):
         m._remark(tag, PAPER[tag], "paper_opened", symbol)
 
 
+def save_market(m, conn, now, now_ts) -> bool:
+    """Keeps the market check of the candle that just closed, for View 11. Only a record: no entry reads it."""
+    mins, today = now.hour * 60 + now.minute, f"{now:%Y-%m-%d}"
+    c = mins - mins % 15 - 15
+    if not SELL_FROM <= c <= SELL_TO or mins % 15 > LATE_MIN or conn.execute(f"SELECT 1 FROM {MARKET_TABLE} WHERE day = ? AND min = ?", (today, c)).fetchone():
+        return False
+    mk = market(m, today, now_ts)
+    if not mk:
+        return False
+    conn.execute(f"INSERT OR IGNORE INTO {MARKET_TABLE} (day, min, nifty, down, saved_ts) VALUES (?,?,?,?,?)", (today, c, round(mk[0], 6), round(mk[1], 4), now_ts))
+    conn.execute(f"DELETE FROM {MARKET_TABLE} WHERE day < ?", (f"{now - dt.timedelta(days=60):%Y-%m-%d}",))
+    conn.commit()
+    return True
+
+
 def step(m, conn, now=None, now_ts=None) -> int:
     """Once a minute: closes the paper rows of the own table, looks for the commodity Sell. Places no order."""
     now, now_ts = now or m.ist_now(), now_ts or time.time()
@@ -256,6 +274,10 @@ def step(m, conn, now=None, now_ts=None) -> int:
             conn.execute(f"UPDATE {TABLE} SET last_px = ? WHERE id = ?", (px, r["id"]))
     conn.commit()
     if _in(mins, SELL_FROM, SELL_TO):
+        try:
+            save_market(m, conn, now, now_ts)
+        except Exception as e:  # noqa: BLE001 - a record for a page must never stop the paper rows
+            print(f"[INDICATOR15] market record failed (non-fatal): {type(e).__name__}: {str(e)[:120]}")
         for s in MCX:
             if s not in ticks or conn.execute(f"SELECT 1 FROM {TABLE} WHERE tag = ? AND symbol = ? AND day = ?", (T_MCX, s, today)).fetchone():
                 continue

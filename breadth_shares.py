@@ -25,7 +25,7 @@ NIGHT_N, HIGH_N, HIGH_MIN, MOVE_MAX = 63, 250, 200, 0.35
 MIN_STOCKS = 100          # fewer stocks with yesterday's candle than this: no list
 MIN_COVERAGE = 0.9        # ... or fewer than this share of the stocks asked
 LAST_ENTRY_MIN = 10 * 60 + 15   # the fall rule buys from 09:20 to 10:15 IST (tested at 09:15 and 10:15)
-RETRY_S, MAX_TRIES = 60, 8
+RETRY_S, SLOW_RETRY_S, FAST_TRIES, MAX_TRIES = 60, 300, 8, 60     # B-2301: a try asks only for the stocks whose candle was missing
 
 
 def day_str(x) -> str:
@@ -108,8 +108,31 @@ def rise_exit(days, lows, last_close, entry_day: str, stop: float, hold: int = H
 
 
 # ------------------------------------------------------------------------------------------------------ the same-day engine's list
-STATE = {"day": None, "ready": False, "busy": False, "lists": {}, "note": "", "tries": 0, "next": 0.0}
+STATE = {"day": None, "ready": False, "busy": False, "lists": {}, "note": "", "tries": 0, "next": 0.0, "frames": {}}
 _LOCK = threading.Lock()
+
+
+def with_session(df, df5, prev_session: str, before: str):
+    """B-2302: `df` (finished daily candles) with a missing candle of `prev_session` built from that session's 5-minute candles; else `df` as it is.
+    Only when nothing but that one candle is missing, the session is whole (09:15 to 15:25) and the price fits the last close (no split in between)."""
+    if df is None or not len(df) or day_str(df["Date"].iloc[-1]) != before or df5 is None or not len(df5):
+        return df
+    t = pd.to_datetime(df5["Date"])
+    t = (t if t.dt.tz is not None else t.dt.tz_localize("UTC")).dt.tz_convert("Asia/Kolkata")
+    d = df5[(t.dt.strftime("%Y-%m-%d") == prev_session).to_numpy()]
+    hm = t[(t.dt.strftime("%Y-%m-%d") == prev_session).to_numpy()].dt.strftime("%H:%M")
+    if len(d) < 70 or hm.iloc[0] != "09:15" or hm.iloc[-1] < "15:20":
+        return df
+    row = {"Open": float(d["Open"].iloc[0]), "High": float(d["High"].max()), "Low": float(d["Low"].min()), "Close": float(d["Close"].iloc[-1])}
+    if not all(v > 0 for v in row.values()) or abs(row["Open"] / float(df["Close"].iloc[-1]) - 1) > 0.2:
+        return df
+    new = df.iloc[[-1]].copy()
+    new["Date"] = pd.Series([prev_session if isinstance(df["Date"].iloc[-1], str) else pd.Timestamp(prev_session, tz=getattr(df["Date"].iloc[-1], "tzinfo", None))], index=new.index)
+    for k, v in row.items():
+        new[k] = v
+    if "Volume" in new.columns:
+        new["Volume"] = float(d["Volume"].sum())
+    return pd.concat([df, new], ignore_index=True)
 
 
 def lists_for(frames: dict, asked: int, prev_session: str):
@@ -125,7 +148,7 @@ def ensure(today: str, prev_session: str, symbols, load, thread=True) -> bool:
     """True once today's lists are final. load(symbol) -> finished daily candles. Built once a day in the background; the scan never waits."""
     with _LOCK:
         if STATE["day"] != today:
-            STATE.update(day=today, ready=False, busy=False, lists={}, note="", tries=0, next=0.0)
+            STATE.update(day=today, ready=False, busy=False, lists={}, note="", tries=0, next=0.0, frames={})
         if STATE["ready"]:
             return True
         if STATE["busy"] or time.time() < STATE["next"] or STATE["tries"] >= MAX_TRIES:
@@ -138,11 +161,18 @@ def ensure(today: str, prev_session: str, symbols, load, thread=True) -> bool:
     return STATE["ready"]
 
 
+def ready(today: str) -> bool:
+    return bool(STATE["day"] == today and STATE["ready"])
+
+
 def _work(today, prev_session, symbols, load):
     li, note = None, ""
     try:
-        frames = {}
+        with _LOCK:
+            frames = dict(STATE.get("frames") or {}) if STATE["day"] == today else {}   # good ones of an earlier try
         for s in symbols:
+            if s in frames:
+                continue
             try:
                 frames[s] = load(s)
             except Exception:  # noqa: BLE001 - that stock is not counted
@@ -152,7 +182,10 @@ def _work(today, prev_session, symbols, load):
         note = f"{type(e).__name__}: {e}"
     with _LOCK:
         if STATE["day"] == today:
-            STATE.update(busy=False, note=note, tries=STATE["tries"] + 1, next=time.time() + RETRY_S)
+            STATE.update(busy=False, note=note, tries=STATE["tries"] + 1, next=time.time() + (RETRY_S if STATE["tries"] < FAST_TRIES else SLOW_RETRY_S))
             if li is not None:
-                STATE.update(ready=True, lists=li)
+                STATE.update(ready=True, lists=li, frames={})
+            else:
+                STATE["frames"] = {s: d for s, d in frames.items() if d is not None and len(d)
+                                   and day_str((d["Date"] if "Date" in d.columns else d.index.to_series()).iloc[-1]) >= prev_session}
     print(f"[BREADTH] {today}: {note or {k: (v if not isinstance(v, list) else [r['symbol'] for r in v]) for k, v in li.items() if k != 'base'}}")

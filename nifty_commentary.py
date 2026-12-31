@@ -604,6 +604,70 @@ def _cap(out, miss):
     return _pick(out, n) + ([f"Not available: {', '.join(miss)}."] if miss else [])
 
 
+# ---------------------------------------------------------------- B-2299 (user 2026-12-31): Buy, Sell or Hold on top of each block
+# The bot's own NIFTY rules (market_day.py), each with its PFnet over all backtest days at the traded cost and its score: the share of those trades that
+# made money after charges. HOLD_SCORE = how often waiting was right (docs/research/nifty_hold_score_20261231.py: 4,254 days since 2008 with no rule due). Nothing else decides: the page's
+# levels were tested as a signal on 2008-2026 days and lose (buy over the upper trigger 0.68, sell under the lower one 0.66).
+RULES = {
+    "freefall__nifty_down1pct__short__1h__sl0d45_eod__v1": ("SELL", "Nifty was 1% under the last close", 1.74, 54),
+    "higherhigh__nifty_b70__long__1h__sl0d9_h3__v1": ("BUY", "Nifty was over the last session's high with 70% of the stocks up", 1.71, 55),
+    "niftyvix__bothup3d_nifty__short__1d__sl2d0_sameday__v1": ("SELL", "India VIX had risen three days running while Nifty rose", 1.62, 59),
+    "niftyvix__vixdn8_nifty__long__1d__sl4d0_h10__v1": ("BUY", "India VIX had fallen 8% or more the day before", 1.40, 55),
+    "ind15__fivevote_nifty__short__15m__sl0d45_eod__v1": ("SELL", "the 15-minute indicator said Sell", 2.60, 66),
+}
+HOLD_SCORE = 50
+RULES_LIVE_FROM = "2027-01-01"      # the first full session with all five rules and a live Nifty price
+
+
+def _if_then(close, high, when):
+    return f"Sell if Nifty is at or under {_n(0.99 * close)} {when}, buy if it is over {_n(high)} with 70% of the stocks up"
+
+
+def verdict(day, trades, prev=None, mins=None) -> dict:
+    """Buy / Sell / Hold of one session: what the tested rules did. trades = View 8 rows of RULES; prev = the session before; mins = now while live."""
+    mine = [t for t in trades if t["day"] == day and t["tag"] in RULES]
+    sides = {RULES[t["tag"]][0] for t in mine}
+    if len(sides) == 1:
+        def one(t):
+            r = RULES[t["tag"]]
+            res = f"closed {t['net_pct']:+.2f}%" if t["status"] == "closed" and t.get("net_pct") is not None else t["status"]
+            return f"{r[1]} (PFnet {r[2]:.2f}, in at {t['at']}, {res})"
+        return {"call": sides.pop(), "score": max(RULES[t["tag"]][3] for t in mine), "why": "; ".join(one(t) for t in mine) + "."}
+    if sides:
+        return {"call": "HOLD", "score": HOLD_SCORE, "why": "the tested rules disagree, one says buy and one says sell."}
+    held = [t for t in trades if t["day"] < day and t["tag"] in RULES and (t["status"] == "open" or (t.get("closed_day") or "") > day)]
+    why = f"keep the {RULES[held[0]['tag']][0].lower()} of {_day(held[0]['day'])}" if held else "none of the five tested Nifty rules has fired" if mins is not None else \
+        "none of the five tested Nifty rules fired"
+    if day < RULES_LIVE_FROM and not held:
+        why += " (they were not all live yet)"
+    left = [x for x in (615, 675, 735, 795) if mins is not None and x >= mins]
+    if left and (prev or {}).get("c") and prev.get("h"):
+        why += ". " + _if_then(prev["c"], prev["h"], "at " + _or([f"{x // 60}:{x % 60:02d}" for x in left]))
+    return {"call": "HOLD", "score": RULES[held[0]["tag"]][3] if held else HOLD_SCORE, "why": why + "."}
+
+
+def _or(xs):
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " or " + xs[-1]
+
+
+def next_verdict(d, trades, live=False) -> dict:
+    """Buy / Sell / Hold for the open of the next session, from the finished (or, while live, current) Nifty and VIX closes."""
+    import market_day
+    rows = [r for r in (d or {}).get("hist") or [] if len(r) > 4 and r[3] and r[4]][-4:]
+    if not d or not rows or rows[-1][0] != d["day"] or len(rows) < 4:
+        return {"call": "HOLD", "score": None, "why": "the last four closes of Nifty and India VIX are not all there, so no rule can say more."}
+    ev, tail = market_day.events_daily([r[3] for r in rows], [r[4] for r in rows]), " (from prices so far, can change by the close)" if live else ""
+    if "both_up3" in ev and "vix_drop" not in ev:
+        return {"call": "SELL", "score": 59, "why": f"from 9:20, out the same day: India VIX rose three days running while Nifty rose (PFnet 1.62){tail}."}
+    if "vix_drop" in ev and "both_up3" not in ev:
+        return {"call": "BUY", "score": 55, "why": f"from 9:20, held up to 10 sessions: India VIX fell 8% or more (PFnet 1.40){tail}."}
+    held = [t for t in trades if t["tag"] in RULES and t["status"] == "open" and RULES[t["tag"]][0] == "BUY"]
+    why = f"keep the buy of {_day(held[0]['day'])}" if held else f"no tested rule trades the open{tail}"
+    if d.get("h"):
+        why += ". " + _if_then(d["c"], d["h"], "at 10:15, 11:15, 12:15 or 13:15")
+    return {"call": "HOLD", "score": RULES[held[0]["tag"]][3] if held else HOLD_SCORE, "why": why + "."}
+
+
 def blocks(prev, last, next_day, live=False, prev_proj=None) -> list:
     """The three blocks. prev / last = digests (prev may be None); prev_proj = the plan that was made for `prev`."""
     out = []

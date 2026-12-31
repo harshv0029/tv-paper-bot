@@ -127,9 +127,9 @@ def test_signal_and_exit_parity_with_replay_walk(tag, monkeypatch):
 
 
 def test_pass_wiring_sites():
-    src = inspect.getsource(main._run_long_swing_1h_pass)
+    src = inspect.getsource(main._run_long_swing_1h_pass) + inspect.getsource(main._long_1h_exit)  # B-2288: the exit choice has its own function
     assert "BOOK_BARS_CELLS" in src and "_book_bars_exit" in src and "_book_bars_try_entry" in src
-    assert "BOOK_BARS_CELLS" in inspect.getsource(main._with_held_1h_long_symbols)
+    assert "BOOK_BARS_CELLS" in inspect.getsource(main._long_1h_managed_tags)
     assert "BOOK_BARS_CELLS" in inspect.getsource(main._scan_only_1h_long_cells)
     assert "BOOK_BARS_CELLS" in inspect.getsource(main._run_swing_scan_pass)  # daily pass leaves 1h/4h rows alone
 

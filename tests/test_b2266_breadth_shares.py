@@ -188,6 +188,8 @@ def test_no_rise_entry(eng, why):
         eng["wired"] = False
     elif why == "no_price":
         px = 0.0
+    elif why == "old_candles":
+        B.STATE["ready"] = False        # nor has the day's own list (with it the buy goes on: tests/test_b2301)
     assert rise(f, px)[:2] == (0, []) and eng["real"] == []
     assert (why == "old_candles") == any("skipped_daily_candle_missing" in a for a in eng["remarks"])
 

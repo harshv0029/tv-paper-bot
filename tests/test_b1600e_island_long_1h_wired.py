@@ -40,10 +40,10 @@ def test_signal_restops_with_cell_k(monkeypatch):
 
 
 def test_wired_into_every_1h_leg_path():
-    src = inspect.getsource(main._run_long_swing_1h_pass)
+    src = inspect.getsource(main._run_long_swing_1h_pass) + inspect.getsource(main._long_1h_exit)  # B-2288: the exit choice has its own function
     assert "ISLAND_TFS_LONG_1H_TAGS" in src and "_island_long_1h_try_entry" in src
     assert "_island_long_1h_signal" in inspect.getsource(main._scan_only_1h_long_cells)
-    assert "ISLAND_TFS_LONG_1H_TAGS" in inspect.getsource(main._with_held_1h_long_symbols)
+    assert "ISLAND_TFS_LONG_1H_TAGS" in inspect.getsource(main._long_1h_managed_tags)
     assert not set(main.ISLAND_TFS_LONG_1H_TAGS) & main.REPLAY_OWED_TAGS  # owed until replay-verified; the sweep verifies them
     for t in main.ISLAND_TFS_LONG_1H_TAGS:
         assert main._strategy_hold_spec(t)[0] == main.BRK20_MAX_HOLD_BARS

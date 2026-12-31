@@ -98,6 +98,7 @@ import paper_hold as _phold  # B-2201: a paper-only holder never keeps a strateg
 import mcx_strike_log as _msl  # B-2210: record only, no decision reads it
 import fo_directional as _fod  # B-2191 / B-2193: sold options and stock futures, own table; both switches ship OFF
 import indicator15 as _i15  # B-2281: the 15-minute Buy / Sell indicator
+import indicator15_chart as _i15c  # B-2297 View 11 (read only)
 import market_day as _mkd  # B-2267/8/9: freefall days, NIFTY higher-high days, NIFTY with India VIX
 import breadth_shares as _brd  # B-2266: buy after two broad falls (same day) and after a broad rise (10-session swing)
 import top3_break as _top3  # B-2256: top 3 of the morning's buying and selling, same-day buy and short engines
@@ -1442,6 +1443,7 @@ def init_db():
         conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_fno_fut_paper ON fno_fut_paper_trades "
                      "(tag, src_engine, symbol, src_entry_ts)")
         conn.execute(_fod.DDL)  # B-2191 / B-2193: before _init_real_closed_trades (it puts a trigger on the table)
+        conn.execute(_i15.MARKET_DDL)  # B-2297: the market check per candle, for View 11 (a record only)
         conn.execute(_i15.DDL)  # B-2281: paper rows of the 15-minute indicator (shares Buy, commodity Sell)
         conn.execute(_zzp.DDL)  # B-2168: the zigzag VIX 20+ rule, PAPER ONLY (zigzag_vix_paper.py)
         conn.execute(_phold.DDL)  # B-2201
@@ -16726,8 +16728,21 @@ def _breadth_symbols() -> list:
 
 def _breadth_load(symbol, today=None):
     """Finished daily candles (the 2-year frame the swing scan reads too)."""
+    today = today or ist_now().strftime("%Y-%m-%d")
     d = fetch_ohlc(symbol, "2y", "1d")
-    return d[d["Date"].astype(str).str[:10] < (today or ist_now().strftime("%Y-%m-%d"))]
+    return _breadth_whole(symbol, d[d["Date"].astype(str).str[:10] < today], today)
+
+
+def _breadth_whole(symbol, d, today):
+    """B-2302 (31-Dec-2026: Yahoo had no daily candle of 30-Dec for 48 stocks): the missing candle of the last session from its 5-minute candles.
+    For the breadth and market-day lists only; the swing rules still wait for the stock's own daily candle (B-2244)."""
+    prev = _prev_regular_session(today)
+    if d is None or not len(d) or str(d["Date"].iloc[-1])[:10] >= prev:
+        return d
+    try:
+        return _brd.with_session(d, fetch_ohlc(symbol, "5d", "5m"), prev, _prev_regular_session(prev))
+    except Exception:  # noqa: BLE001 - no 5-minute candles: the stock stays uncounted, as before
+        return d
 
 
 def _breadth_fall_try_entry(conn, symbol, df, last_close, today_str, mins_now, interval, capital, risk_per_trade_pct, fx_to_inr, currency, result,
@@ -30784,6 +30799,7 @@ _GENERIC_MIRROR_TABLES = (
     "fno_fut_paper_trades",  # B-1930 Views 8/9 (paper only)
     "zigzag_paper_trades",  # B-2168 (paper only)
     "indicator15_paper",  # B-2281 (paper only)
+    "indicator15_market",  # B-2297 View 11 (8 rows a day, 60 days kept)
     "book_paper_stats", "book_paper_events", "book_paper_runs",  # B-1896 A2 (paper only, git tier)
     "share_paper_prices",  # B-2190 (paper only)
     "mcx_intraday_paper_trades",  # B-2023 MCX intraday/swing paper twins (real legs live in real_fo_positions)
@@ -36296,6 +36312,7 @@ def _run_swing_scan_pass(conn):
     from the others until it's flat again."""
     today = ist_now().strftime("%Y-%m-%d")
     _phold.resolve(sys.modules[__name__], conn)  # B-2201
+    _run_held_1h_long_exits_first(conn)  # B-2288: a due sale of a held share never waits for the entry scans
     _done_syms = {r[0] for r in conn.execute("SELECT symbol FROM swing_done_today WHERE day = ?", (today,)).fetchall()}
 
     if is_real_swing_trading_enabled():
@@ -36367,7 +36384,11 @@ def _run_swing_scan_pass(conn):
         print(f"[SWING] minervini RS percentile computation failed (non-fatal, entries skip the RS gate this cycle): {e}")
         rs_pct = {}
 
-    for symbol, df in _scan_visit_items(dfs.items()):
+    try:  # B-2288: shares really held come first, so their daily exits are not behind the entries of 200 others
+        _held_real = {r[0] for r in conn.execute("SELECT symbol FROM real_positions_swing").fetchall()}
+    except Exception:  # noqa: BLE001
+        _held_real = set()
+    for symbol, df in _scan_visit_items(sorted(dfs.items(), key=lambda kv: kv[0] not in _held_real)):
         try:  # B-1274 stage 2 / B-1275: scan-only evaluation of every cell for a held / done-today symbol (no order, no row)
             _blocked_pre = symbol in _done_syms or conn.execute(
                 "SELECT 1 FROM signal_state_swing WHERE symbol = ?", (symbol,)).fetchone() is not None
@@ -38274,13 +38295,18 @@ def _scan_only_1h_long_cells(df1h, count: bool, evaluate: bool):
     return [x for x in fired if x[1]]
 
 
+def _long_1h_managed_tags() -> set:
+    """Every long tag whose open position is managed on 1h / 4h bars by _run_long_swing_1h_pass."""
+    return set(MACDDIV_LONG_LIVE_CELLS) | set(ENVELOPE_LONG_LIVE_CELLS) | set(CUP_CHEAT_LONG_LIVE_CELLS) | set(CHAN_KALMAN_1H_CELLS) | set(BRK20_1H_LONG_CELLS) \
+        | set(SWING_LONG_4H_TAGS) | set(ISLAND_TFS_LONG_1H_TAGS) | set(BOOK_BARS_CELLS)
+
+
 def _with_held_1h_long_symbols(conn, symbols: list) -> list:
     """B-1381: `symbols` plus every symbol holding an open 1h long-cell swing row. The pass only visited SWING_WATCHLIST
     (NIFTY-200), so a held symbol outside it (GSEC5IETF, an ETF) never had its strategy exit evaluated."""
     out, seen = list(symbols), set(symbols)
     try:
-        cells = set(MACDDIV_LONG_LIVE_CELLS) | set(ENVELOPE_LONG_LIVE_CELLS) | set(CUP_CHEAT_LONG_LIVE_CELLS) | set(CHAN_KALMAN_1H_CELLS) | set(BRK20_1H_LONG_CELLS) \
-            | set(SWING_LONG_4H_TAGS) | set(ISLAND_TFS_LONG_1H_TAGS) | set(BOOK_BARS_CELLS)
+        cells = _long_1h_managed_tags()
         for r in conn.execute("SELECT symbol, strategy FROM signal_state_swing").fetchall():
             if r[1] in cells and r[0] not in seen:
                 out.append(r[0])
@@ -38643,6 +38669,59 @@ def _last_days_slice(df, days, now_utc=None):
     return df[(ts >= now_utc - pd.Timedelta(days=days)).values]
 
 
+def _long_1h_exit(conn, symbol, df, pos, fetch):
+    """(reason, exit price) when the exit rule of this open 1h / 4h long position has fired on finished bars, else None."""
+    if pos["strategy"] in ENVELOPE_LONG_LIVE_CELLS:
+        return _envelope_long_1h_exit(df, pos)
+    elif pos["strategy"] in CUP_CHEAT_LONG_LIVE_CELLS:
+        return _cup_cheat_long_1h_exit(df, pos)
+    elif pos["strategy"] in CHAN_KALMAN_1H_CELLS:
+        return _chan_kalman_long_1h_exit(df, pos)
+    elif pos["strategy"] in BRK20_1H_LONG_CELLS:
+        return _brk20_long_1h_exit(df, pos, conn, symbol)  # B-1485: + peak-HIGH trail
+    elif pos["strategy"] in ISLAND_TFS_LONG_4H_TAGS:
+        return _island_long_4h_exit(_island_4h_completed_bars(df), pos)  # B-1600 (b): replay on 4h bars
+    elif pos["strategy"] in PL1D_TFS_LONG_4H_TAGS:
+        return _pl1d_long_4h_exit(_island_4h_completed_bars(df), pos)  # B-1605: replay on 4h bars
+    elif pos["strategy"] in ISLAND_TFS_LONG_1H_TAGS:
+        return _island_long_4h_exit(df, pos)  # B-1600 (e): same brk20 exit, replayed on the 1h bars
+    elif pos["strategy"] in BOOK_BARS_CELLS:
+        return _book_bars_exit(symbol, df, pos, fetch)  # B-1896 A3: book exit_reason replay from the entry bar
+    else:
+        return _macddiv_long_1h_exit(df, pos)
+
+
+def _run_held_1h_long_exits_first(conn, fetch=None) -> int:
+    """B-2288 (31-Dec 2026: BPCL's exit was due at the open and sent 11:09, because the 1h pass is the last step of the swing scan and every
+    restart starts the scan again): the first step of the swing scan. Runs the SAME exit rule and the SAME close as _run_long_swing_1h_pass, only
+    for shares really held under a 1h / 4h rule. Never enters, never touches a stop; the 1h pass still checks everything later. Never raises."""
+    fetch, n = fetch or fetch_ohlc, 0
+    try:
+        held = [r[0] for r in conn.execute("SELECT s.symbol FROM signal_state_swing s JOIN real_positions_swing r ON r.symbol = s.symbol ORDER BY s.symbol").fetchall()]
+    except Exception as e:  # noqa: BLE001
+        print(f"[SWING EXITS FIRST] held lookup failed (non-fatal): {e}")
+        return 0
+    cells = _long_1h_managed_tags()
+    for symbol in held:
+        try:
+            pos = conn.execute("SELECT * FROM signal_state_swing WHERE symbol = ?", (symbol,)).fetchone()
+            if pos is None or pos["strategy"] not in cells:
+                continue
+            df = _swing_1h_long_frame(fetch, symbol)
+            if df is None or len(df) < 60:
+                continue  # the 1h pass later in the scan logs the missing candles
+            ex = _long_1h_exit(conn, symbol, df, pos, fetch)
+            if ex:
+                _macddiv_long_1h_close_paper(conn, symbol, pos, ex[1], ex[0])
+                conn.execute("INSERT OR IGNORE INTO swing_done_today (day, symbol) VALUES (?, ?)", (ist_now().strftime("%Y-%m-%d"), symbol))
+                conn.commit()  # no new buy of the same share later in this scan
+                n += 1
+        except Exception as e:  # noqa: BLE001 - one share must not stop the others or the scan
+            print(f"[SWING EXITS FIRST] {symbol} failed (non-fatal): {e}")
+            _remark_error(None, "swing", "exits first", e, symbol)
+    return n
+
+
 def _run_long_swing_1h_pass(conn, symbols, capital, today, done_syms, fetch=None):
     """1h leg of the LONG swing engine: exits for open macddiv cells first, then entries. Hourly bars with the
     still-forming bar dropped. Never raises per symbol."""
@@ -38672,24 +38751,7 @@ def _run_long_swing_1h_pass(conn, symbols, capital, today, done_syms, fetch=None
             if pos is None:
                 _scan_only_1h_long_cells(df, count=False, evaluate=False)  # marks cells the first-fire chain below may not reach
             if pos is not None:
-                if pos["strategy"] in ENVELOPE_LONG_LIVE_CELLS:
-                    ex = _envelope_long_1h_exit(df, pos)
-                elif pos["strategy"] in CUP_CHEAT_LONG_LIVE_CELLS:
-                    ex = _cup_cheat_long_1h_exit(df, pos)
-                elif pos["strategy"] in CHAN_KALMAN_1H_CELLS:
-                    ex = _chan_kalman_long_1h_exit(df, pos)
-                elif pos["strategy"] in BRK20_1H_LONG_CELLS:
-                    ex = _brk20_long_1h_exit(df, pos, conn, symbol)  # B-1485: + peak-HIGH trail
-                elif pos["strategy"] in ISLAND_TFS_LONG_4H_TAGS:
-                    ex = _island_long_4h_exit(_island_4h_completed_bars(df), pos)  # B-1600 (b): replay on 4h bars
-                elif pos["strategy"] in PL1D_TFS_LONG_4H_TAGS:
-                    ex = _pl1d_long_4h_exit(_island_4h_completed_bars(df), pos)  # B-1605: replay on 4h bars
-                elif pos["strategy"] in ISLAND_TFS_LONG_1H_TAGS:
-                    ex = _island_long_4h_exit(df, pos)  # B-1600 (e): same brk20 exit, replayed on the 1h bars
-                elif pos["strategy"] in BOOK_BARS_CELLS:
-                    ex = _book_bars_exit(symbol, df, pos, fetch)  # B-1896 A3: book exit_reason replay from the entry bar
-                else:
-                    ex = _macddiv_long_1h_exit(df, pos)
+                ex = _long_1h_exit(conn, symbol, df, pos, fetch)
                 if ex:
                     _macddiv_long_1h_close_paper(conn, symbol, pos, ex[1], ex[0])
                 _fired = _scan_only_1h_long_cells(df, count=True, evaluate=True)  # B-1275: managed symbol still scanned (no entry)
@@ -39819,6 +39881,8 @@ def _run_breadth_rise_entries(conn, dfs: dict, capital, today: str) -> int:
     if not _nse_equity_market_open_now():
         return 0  # the rules buy the session after the signal, at a live price
     li, note = _brd.lists_for({s: dfs[s] for s in asked if s in dfs}, len(asked), _prev_regular_session(today))
+    if li is None and _brd.ready(today):  # B-2302: too few daily candles here; the day's list has the missing ones from 5-minute candles
+        li = _brd.STATE["lists"]
     if li is None:
         _remark(_brd.TAG_RISE, "swing", "skipped_daily_candle_missing", None, f"no list: {note}")
         return 0
@@ -58777,6 +58841,16 @@ def _nc_session(now) -> dt.date:
     return d if _nse_regular_trading_day(d) and now.hour * 60 + now.minute >= 9 * 60 + 15 else _nc_trading_day(d, -1)
 
 
+def _nc_trades(conn) -> list:
+    """B-2299: the View 8 trades of the five tested NIFTY rules, newest 60: what the bot really judged, kept over a restart."""
+    import nifty_commentary as _nc
+    ist = lambda ts: dt.datetime.utcfromtimestamp(float(ts)) + dt.timedelta(minutes=IST_OFFSET_MIN)  # noqa: E731
+    rows = conn.execute(f"SELECT tag, day, status, opened_ts, close_ts, net_pct FROM fno_fut_paper_trades WHERE tag IN ({','.join('?' * len(_nc.RULES))}) "
+                        "ORDER BY opened_ts DESC LIMIT 60", tuple(_nc.RULES)).fetchall()
+    return [{"tag": r["tag"], "day": r["day"], "status": r["status"], "net_pct": r["net_pct"], "at": f"{ist(r['opened_ts']):%H:%M}",
+             "closed_day": f"{ist(r['close_ts']):%Y-%m-%d}" if r["close_ts"] else None} for r in rows]
+
+
 def _nc_build(now) -> dict:
     import nifty_commentary as _nc
     with closing(get_db()) as conn:
@@ -58792,6 +58866,7 @@ def _nc_build(now) -> dict:
         if pp is None:  # the plan is a pure function of the day before it, so it can be rebuilt from that day's prices
             r2 = next((r for r in _nc_shipped_hist() + ((before or {}).get("hist") or []) if r[0] == d2), None)
             pp = _nc.projection({"h": r2[1], "l": r2[2], "c": r2[3], "vix": r2[4]}) if r2 else None
+        trades = _nc_trades(conn)
     nxt = _nc_trading_day(day, 1)
     live = bool(last) and not last.get("final")
     # columns: the previous session, the last one, the next trading day
@@ -58800,8 +58875,12 @@ def _nc_build(now) -> dict:
     cols = [(prev.isoformat(), _nc.day_cells(before, pp, d3, _nc_week(digests, before, prev)), False),
             (day.isoformat(), _nc.day_cells(last, plan, before, _nc_week(digests, last, day)), False),
             (nxt.isoformat(), _nc.next_cells(last, _nc.projection(last) if last else None), True)]
+    blocks = _nc.blocks(before, last, nxt.isoformat(), live, pp)
+    mins = now.hour * 60 + now.minute if live else None
+    for b, v in zip(blocks, (_nc.verdict(prev.isoformat(), trades), _nc.verdict(day.isoformat(), trades, before, mins), _nc.next_verdict(last, trades, live))):
+        b["verdict"] = v  # B-2299: Buy / Sell / Hold on top of each block
     return {"table": _nc.table(cols, _nc_json("nifty_heard.json")),
-            "blocks": _nc.blocks(before, last, nxt.isoformat(), live, pp), "session": day.isoformat(), "next_day": nxt.isoformat(),
+            "blocks": blocks, "session": day.isoformat(), "next_day": nxt.isoformat(),
             "as_of_ist": now.strftime("%d-%b-%Y %H:%M IST"), "paper_only": True,
             "note": "Rules, not advice. No order of the bot reads this."}
 
@@ -59712,6 +59791,33 @@ def indicator15_report():
     """B-2281: today's Buy / Sell signals of the 15-minute indicator and the record of its paper-only rules."""
     with closing(get_db()) as conn:
         return _i15.report(conn)
+
+
+@app.get("/trade-view11")
+def trade_view11_page():
+    """B-2297: View 11, candles of one symbol with the Buy / Sell signals of the 15-minute indicator (read only)."""
+    return FileResponse("static/trade-view11.html", headers={"Cache-Control": "no-store, max-age=0"})
+
+
+@app.get("/indicator15/symbols")
+def indicator15_symbols():
+    """B-2297: the drop-down of View 11."""
+    return _i15c.symbols(sys.modules[__name__])
+
+
+@app.get("/indicator15/chart")
+def indicator15_chart_data(symbol: str = "^NSEI"):
+    """B-2297: 15-minute candles and signals of one symbol (indicator15_chart.py). Read only."""
+    m = sys.modules[__name__]
+    if not _i15c.allowed(m, symbol):
+        raise HTTPException(status_code=404, detail="This symbol is not in View 11's list.")
+    try:
+        with closing(get_db()) as conn:
+            return {**_i15c.chart(m, conn, symbol), "today": _i15c.today_signals()}
+    except HTTPException:
+        raise
+    except Exception as e:  # noqa: BLE001 - no candles: say so on the page
+        raise HTTPException(status_code=502, detail=f"No candles for {symbol} now ({type(e).__name__}).")
 
 
 @app.get("/zigzag-paper")

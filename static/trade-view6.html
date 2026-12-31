@@ -459,11 +459,17 @@
   function load() {
     fetch("/nifty-commentary").then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }).then(d => {
       if (!(d.blocks || []).length) throw new Error(d.error || "no data");
-      head.textContent = `${d.as_of_ist} · rules, not advice · no order reads this`;
+      head.textContent = `${d.as_of_ist} · rules, not advice · no order reads this · (%) = how often the call was right in tests`;
       box.replaceChildren(...d.blocks.map(b => {
         const c = el("div", "card"), u = el("ul"); u.style.cssText = "margin:6px 0 0;padding-left:16px;font-size:12px;line-height:1.5";
         (b.lines || []).forEach(l => u.append(el("li", l.startsWith("Not available") ? "dim" : "", l)));
-        c.append(el("div", "k", `${b.title} · ${b.state}`), u); return c; }));
+        c.append(el("div", "k", `${b.title} · ${b.state}`));
+        if (b.verdict) {  // B-2299: Buy, Sell or Hold from the bot's own tested NIFTY rules
+          const v = el("div"), t = el("b", "", b.verdict.call[0] + b.verdict.call.slice(1).toLowerCase() + (b.verdict.score == null ? "" : ` (${b.verdict.score}%)`)), k = {BUY: "#22c55e", SELL: "#ef4444"}[b.verdict.call] || "#f59e0b";
+          v.style.cssText = "margin:6px 0 2px;font-size:12.5px;line-height:1.5;white-space:normal"; t.style.cssText = `color:${k};font-size:16px;margin-right:8px`;
+          t.title = "Score: how often this call made money in the tests, after charges. For Hold: how often a blind buy or sell would have failed.";
+          v.append(t, b.verdict.why); c.append(v); }
+        c.append(u); return c; }));
       drawTable(d.table);
     }).catch(e => { if (!box.querySelector("ul")) { box.replaceChildren(el("div", "empty", "Nifty commentary unavailable: " + e.message));
         const c = el("td", "empty", "Numbers unavailable: " + e.message), r = el("tr"); c.colSpan = 4; r.append(c); document.getElementById("ncbody").replaceChildren(r); } });
