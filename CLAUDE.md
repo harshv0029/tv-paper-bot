@@ -160,6 +160,8 @@ full file wins.
 - `docs/ACTIONABLES_BACKLOG.md` is the single backlog. Every actionable, new strategy or
   new indicator gets its own row; every new finding too, in the same turn it is found (user 2026-12-31, "Always"). Close rows with evidence. Never delete a row, and never
   skip an item: park it with a reason instead.
+- **Thumb rule (user 2026-12-31, "Do not allow my miss. Strictly"): a scheduled or ordered job is never skipped.** No reason counts (long chat, late start, similar work done that day).
+  Every NSE trading day has its row in `docs/strategy_research_log.json` (B-2303); the 16:00 review writes it, the 07:06 check and the 16:00 review look for a day without one or still owed and run it first.
 - Decide open questions yourself, as the owner would. Ask only when the choice is
   irreversible, spends money outside the rules, or needs something only the user has.
 - Keep working until the backlog is closed. Run each NSE no-entry day check and the daily
