@@ -439,7 +439,29 @@
       "taken": 1,
       "reason": "real swing entry placed",
       "hard_gate": 0
+    },
+    {
+      "id": 41,
+      "ts": 1798700992.678351,
+      "day": "2026-12-31",
+      "strategy_tag": "dp_session_shift__mom__long__1h__atr4d0_exitfixed_hold40_x1d25__v1",
+      "symbol": "ABCAPITAL.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 42,
+      "ts": 1798701876.5430996,
+      "day": "2026-12-31",
+      "strategy_tag": "dp_session_shift__mom__long__1h__atr4d0_exitfixed_hold40_x1d25__v1",
+      "symbol": "TORNTPOWER.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
     }
   ],
-  "synced_at_utc": "2026-12-31T06:17:48Z"
+  "synced_at_utc": "2026-12-31T07:29:08Z"
 }
