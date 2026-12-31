@@ -6,6 +6,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
+| B-2281 15-minute indicator: Sell on shares (short engine) and on NIFTY / BANKNIFTY (View 8 future or bought put), real inside every limit; shares Buy and commodity Sell paper only. B-2291 View 6 slots ask min PFnet, min trades, max hold hours (an old slot admits nothing). B-2295 NIFTY / BANKNIFTY live prices through the index subscription. Check after deploy: ^NSEI in /kotak-neo/live-ticks, /health feed_check index_no_price, /fno-option-viability, /indicator15 | df92b975d | 31-Dec 11:47 "Deploy all of them right now, once all testing is done" (third deploy of the day, on the user's word) | yes |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
