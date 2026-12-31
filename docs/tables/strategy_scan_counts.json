@@ -240743,7 +240743,7 @@
   {
    "day": "2026-12-31",
    "tag": "bollinger_mean_reversion__si__long__1d__atrnone__v1",
-   "n": 20
+   "n": 21
   },
   {
    "day": "2026-12-31",
@@ -249498,7 +249498,7 @@
   {
    "day": "2026-12-31",
    "tag": "donchian_breakout__ng__short__1d__atrnone__v1",
-   "n": 20
+   "n": 21
   },
   {
    "day": "2026-12-31",
@@ -256911,5 +256911,5 @@
    "n": 10
   }
  ],
- "synced_at_utc": "2026-12-31T14:29:55Z"
+ "synced_at_utc": "2026-12-31T14:31:12Z"
 }
