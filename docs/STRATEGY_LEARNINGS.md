@@ -3856,3 +3856,9 @@ Profit-booking / exit takeaway: leaving at 14:45 instead of 15:00 costs the Sell
 The freefall / higher-high rules went live with green tests, but the tests supplied a NIFTY price that the live feed never had. After wiring a rule, read every live input it needs once on the
 running bot (here `^NSEI` in /kotak-neo/live-ticks), not only the tests.
 Profit-booking / exit takeaway: none; entries of 31-Dec that depended on NIFTY's level were impossible until the fix.
+
+## 2026-12-31: NIFTY commentary levels and simple day reads as a Buy / Sell signal (B-2299, B-2300)
+4,658 NIFTY days from 2008 to 29-Dec-2026, cost 0.05%. Buying over the previous session's outer edge until the close: PFnet 0.68; selling under it: 0.66. Close against
+the CPR, close near the day's high or low, 20/50/200-day averages: 0.69 to 1.08 for the next session, open to close. Best simple read: after a 1% rise, held close to close,
+1.51 (631 days) but 1.10 since 2025; not wired, one of 48 cells tried. The View 6 line therefore uses only the five rules of market_day.py.
+Profit-booking / exit takeaway: a break of yesterday's range is a poor NIFTY entry held to the close; wait for the breadth or VIX condition.
