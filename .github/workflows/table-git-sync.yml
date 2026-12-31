@@ -96,6 +96,7 @@ jobs:
           real_closed_trades src_table,opened_at,kotak_trading_symbol
           zigzag_paper_trades tag,symbol,signal_day
           indicator15_paper tag,symbol,day
+          utbot_paper tag,symbol,bar
           EOF
       - name: Commit if changed
         run: |

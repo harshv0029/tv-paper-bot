@@ -343,14 +343,14 @@ def exit_reason(m, row, fpx, now):
     return None
 
 
-def closed(m, conn, row, reason) -> None:
+def closed(m, conn, row, reason, src=None, label="B-2267") -> None:
     """The paper trade has closed: its real leg goes too (the future, or the put that stood in for it)."""
     import fo_directional as D
     try:
-        D.close_for(m, conn, SRC, row["tag"], f"B-2267 paper trade closed: {reason}")
+        D.close_for(m, conn, src or SRC, row["tag"], f"{label} paper trade closed: {reason}")
         leg = conn.execute("SELECT * FROM real_fo_positions WHERE strategy_tag = ?", (m.IDX_IP_REAL_PREFIX + row["tag"],)).fetchone()
         if leg is not None:
-            m._close_real_fo_option_leg(conn, leg, f"B-2267 {row['tag']}: paper trade closed ({reason}), exit")
+            m._close_real_fo_option_leg(conn, leg, f"{label} {row['tag']}: paper trade closed ({reason}), exit")
         conn.commit()
     except Exception as e:  # noqa: BLE001 - the leg keeps its stop and its own day-end exit
         print(f"[MARKET DAY] real exit of {row['tag']} failed: {type(e).__name__}: {str(e)[:200]}")
@@ -374,7 +374,7 @@ def must_close(m, r):
     return None
 
 
-def real_open(m, conn, tag, r, now) -> str:
+def real_open(m, conn, tag, r, now, src=None) -> str:
     """One real lot: the future when every limit holds, else (same-day shorts) a put through the index-option path and its own limits."""
     import fo_directional as D
     import nse_fo_chain
@@ -401,8 +401,8 @@ def real_open(m, conn, tag, r, now) -> str:
         stop = float(px) * (1 - r["side"] * r["stop"] / 100.0)
         v = {"choice": "none", "why": low} if low else D.decide(m, conn, "future", c, side, float(px), stop, stats)
         if v["choice"] == "future":
-            got = D.open_leg(m, conn, leg_key=key, kind="future", side=side, src=SRC, src_key=tag, contract=c, price=float(px), stop=stop, tag=tag,
-                             reason=f"B-2267 {SAY[r['event']]}; {v['why']}")
+            got = D.open_leg(m, conn, leg_key=key, kind="future", side=side, src=src or SRC, src_key=tag, contract=c, price=float(px), stop=stop, tag=tag,
+                             reason=f"{'B-2308' if src else 'B-2267'} {r.get('say') or SAY[r['event']]}; {v['why']}")
             if got != "not_sent":
                 return got
         else:

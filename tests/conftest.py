@@ -619,4 +619,10 @@ def _no_top3_list_thread(request, monkeypatch):
         monkeypatch.setattr(indicator15, "due", lambda *a, **k: None)
         monkeypatch.setattr(indicator15, "step", lambda *a, **k: 0)
         monkeypatch.setattr(indicator15, "index_sell", lambda *a, **k: False)
+    if "test_b2308" not in request.node.nodeid:   # it reads candles of the indexes, commodities and the rupee
+        import utbot
+        monkeypatch.setattr(utbot, "enter", lambda *a, **k: 0)
+        monkeypatch.setattr(utbot, "step", lambda *a, **k: 0)
+        monkeypatch.setattr(utbot, "step_shares", lambda *a, **k: 0)
+        monkeypatch.setattr(utbot, "swing_due", lambda *a, **k: {})
     yield

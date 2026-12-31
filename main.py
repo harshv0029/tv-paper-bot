@@ -98,6 +98,7 @@ import paper_hold as _phold  # B-2201: a paper-only holder never keeps a strateg
 import mcx_strike_log as _msl  # B-2210: record only, no decision reads it
 import fo_directional as _fod  # B-2191 / B-2193: sold options and stock futures, own table; both switches ship OFF
 import indicator15 as _i15  # B-2281: the 15-minute Buy / Sell indicator
+import utbot as _utb  # B-2308: UT Bot and LinReg candles
 import indicator15_chart as _i15c  # B-2297 View 11 (read only)
 import market_day as _mkd  # B-2267/8/9: freefall days, NIFTY higher-high days, NIFTY with India VIX
 import breadth_shares as _brd  # B-2266: buy after two broad falls (same day) and after a broad rise (10-session swing)
@@ -1444,6 +1445,7 @@ def init_db():
                      "(tag, src_engine, symbol, src_entry_ts)")
         conn.execute(_fod.DDL)  # B-2191 / B-2193: before _init_real_closed_trades (it puts a trigger on the table)
         conn.execute(_i15.MARKET_DDL)  # B-2297: the market check per candle, for View 11 (a record only)
+        conn.execute(_utb.DDL)  # B-2308: paper rows of the UT Bot / LinReg rules
         conn.execute(_i15.DDL)  # B-2281: paper rows of the 15-minute indicator (shares Buy, commodity Sell)
         conn.execute(_zzp.DDL)  # B-2168: the zigzag VIX 20+ rule, PAPER ONLY (zigzag_vix_paper.py)
         conn.execute(_phold.DDL)  # B-2201
@@ -18044,7 +18046,7 @@ _STRATEGY_TAG_TO_REGISTRY_NAME = {
     **{_t: _t for _t in CHAN_SHORT_CELLS},
     **{_t: _t for _t in CHAN_LONG_CELLS},
     **{_t: _t for _t in _top3.TAGS.values()},
-    **{_t: _t for _t in (*_brd.TAGS.values(), *_mkd.ALL_TAGS, _i15.T_SELL, *_i15.PAPER)},
+    **{_t: _t for _t in (*_brd.TAGS.values(), *_mkd.ALL_TAGS, _i15.T_SELL, *_i15.PAPER, *_utb.RULES)},
     **{_t: CHAN_GAP_REGISTRY_NAME.get(_t, _t) for _t in CHAN_GAP_LONG_CELLS},
     # Swing's own real-entry call sites pass a plain label (see
     # _maybe_place_real_swing_entry's call sites), not an ORB-prefixed
@@ -30799,6 +30801,7 @@ _GENERIC_MIRROR_TABLES = (
     "fno_fut_paper_trades",  # B-1930 Views 8/9 (paper only)
     "zigzag_paper_trades",  # B-2168 (paper only)
     "indicator15_paper",  # B-2281 (paper only)
+    "utbot_paper",  # B-2308 (paper only)
     "indicator15_market",  # B-2297 View 11 (8 rows a day, 60 days kept)
     "book_paper_stats", "book_paper_events", "book_paper_runs",  # B-1896 A2 (paper only, git tier)
     "share_paper_prices",  # B-2190 (paper only)
@@ -36595,6 +36598,8 @@ def _run_swing_scan_pass(conn):
             elif pos["strategy"] == _brd.TAG_RISE or pos["strategy"] in _mkd.SWINGS:  # B-2266 / B-2269: the fixed stop, or the end of its last session
                 reason = _brd.rise_exit(df["Date"].astype(str).tolist(), df["Low"].to_numpy(float), df["Close"].iloc[-1], pos["entry_day"], pos["initial_stop_loss"],
                                         (_mkd.SWINGS.get(pos["strategy"]) or {"hold": _brd.HOLD})["hold"])
+            elif pos["strategy"] in _utb.SWING:  # B-2308: the fixed stop, or UT Bot says Sell on a finished daily candle
+                reason = _utb.swing_exit(pos["strategy"], _utb.finished(df, "1d", ist_now()), pos["entry_day"], pos["initial_stop_loss"])
             elif pos["strategy"] in NEWS_TRADE_TAGS.values():
                 reason = None  # B-1543: exits are owned by the news lifecycle (_news_real_close) and the resting SL
             elif pos["strategy"] == ORPHAN_SWING_STRATEGY_TAG:
@@ -36988,6 +36993,10 @@ def _run_swing_scan_pass(conn):
     except Exception as e:
         print(f"[BREADTH] rise entry pass failed (non-fatal): {e}")
         _remark_error(_brd.TAG_RISE, "swing", "entry pass", e)
+    try:
+        _run_utbot_swing_entries(conn, dfs, capital, today)  # B-2308
+    except Exception as e:
+        _remark_error(None, "swing", "UT Bot entry pass", e)
     try:
         with _stage_rss('swing_pattern_cells'):
             _run_pattern_cell_entries(conn, dfs, capital, today)
@@ -38727,7 +38736,7 @@ def _run_long_swing_1h_pass(conn, symbols, capital, today, done_syms, fetch=None
     still-forming bar dropped. Never raises per symbol."""
     fetch = fetch or fetch_ohlc
     for symbol in _scan_visit(symbols):
-        _tok = _df_scan = None  # B-2201: _tok is set while a stock held only on paper gets its real attempt through the entry chain below
+        _tok = _df_scan = df = None  # B-2201: _tok is set while a stock held only on paper gets its real attempt through the entry chain below
         try:
             pos = conn.execute("SELECT * FROM signal_state_swing WHERE symbol = ?", (symbol,)).fetchone()
             if (pos is not None and pos["strategy"] not in MACDDIV_LONG_LIVE_CELLS and pos["strategy"] not in ENVELOPE_LONG_LIVE_CELLS and pos["strategy"] not in CUP_CHEAT_LONG_LIVE_CELLS and pos["strategy"] not in CHAN_KALMAN_1H_CELLS and pos["strategy"] not in BRK20_1H_LONG_CELLS
@@ -38774,6 +38783,10 @@ def _run_long_swing_1h_pass(conn, symbols, capital, today, done_syms, fetch=None
             _remark_error(None, "swing", "scan", e, symbol)
         finally:
             _phold.end(sys.modules[__name__], conn, _tok)
+            try:  # B-2308: the 1h / 4h UT Bot share rules on the candles just loaded (paper only)
+                _utb.step_shares(sys.modules[__name__], conn, symbol, df if df is not None else _df_scan)
+            except Exception as e:
+                _remark_error(None, "swing", "UT Bot paper", e, symbol)
 
 
 for _t in SWINGMINRR_SHORT_1H_CELLS:
@@ -39894,6 +39907,24 @@ def _run_breadth_rise_entries(conn, dfs: dict, capital, today: str) -> int:
             rows = [(s, li["base"][s]["atr"], "") for s in _mkd.pick({s: x["move"] for s, x in li["base"].items()}, r["pick"])]
             n += _list_swing_enter(conn, tag, rows, lambda px, a, r=r: _mkd.stop_price(r, px, a, capped=False), f"{_mkd.SAY[r['event']]}: one of its 5 strongest stocks",
                                    li["day"], capital, today)
+    return n
+
+
+def _run_utbot_swing_entries(conn, dfs: dict, capital, today: str) -> int:
+    """B-2308: shares on which UT Bot said Buy on yesterday's daily candle, bought at today's live price through the shared list entry."""
+    for tag in _utb.SWING:
+        _record_strategy_scan(tag)
+    if not _nse_equity_market_open_now():
+        return 0
+    now, prev, due, n = ist_now(), _prev_regular_session(today), {t: [] for t in _utb.SWING}, 0
+    for s in _breadth_symbols():
+        if s not in dfs:
+            continue
+        for tag, x in _utb.swing_due(_utb.finished(dfs[s], "1d", now)).items():
+            if x["bar"][:10] == prev:
+                due[tag].append((s, x["atr"], ""))
+    for tag, rows in due.items():
+        n += _list_swing_enter(conn, tag, rows, lambda px, a, t=tag: _utb.levels(_utb.SWING[t], px, a)[1], _utb.say(tag), prev, capital, today)
     return n
 
 
@@ -45063,6 +45094,7 @@ _SWING_SL_RULES = {
     **{_t: f"entry - {GAPFADE_CELLS[_t][2]:g}xATR(Wilder), frozen (exit also on High<prior High, {GAPFADE_MAX_HOLD_BARS}-bar max hold)"
        for _t in GAPFADE_TAGS},
     **{_t: f"entry - {_r['k']:g}xATR14(simple mean), frozen (exit also after session {_r['hold']}, the entry day being the first)" for _t, _r in _mkd.SWINGS.items()},
+    **{_t: f"entry - {_r['stop_atr']:g}xATR10(Wilder), frozen (exit also when UT Bot says Sell on a daily candle)" for _t, _r in _utb.SWING.items()},
     _brd.TAG_RISE: f"entry - {_brd.ATR_K:g}xATR14(simple mean), frozen (exit also after session {_brd.HOLD}, the entry day being the first)",
     **{_t: f"entry - {a:g}xATR14(simple mean), frozen (exit also on the close of bar {h} after entry)"
        for _t, (a, h) in CHAN_SHAPE_CELLS.items()},
@@ -45786,6 +45818,8 @@ def _strategy_scan_activity_compute(include_unwired: bool = False):
             rule = f"{_mkd.SHARES[tag]['k']:g}xATR stop, at most 5% from entry, fixed"
         elif tag in _i15.STOP_ATR:
             rule = f"{_i15.STOP_ATR[tag]:g}xATR of the 15-minute candles, at most 5% from entry, fixed" + ("" if tag == _i15.T_MCX else "; target the same distance")
+        elif tag in _utb.RULES:
+            rule = _utb.sl_text(tag)
         elif tag in _mkd.INDEX:
             rule = f"{_mkd.INDEX[tag]['stop']:g}% stop on the future, fixed"
         elif _cg == "fit5":
@@ -49166,6 +49200,7 @@ _PAPER_ARCHIVE_KEYS = {
     "real_closed_trades": ("src_table", "opened_at", "kotak_trading_symbol"),
     "zigzag_paper_trades": ("tag", "symbol", "signal_day"),  # B-2168
     "indicator15_paper": ("tag", "symbol", "day"),  # B-2281
+    "utbot_paper": ("tag", "symbol", "bar"),  # B-2308
 }
 
 
@@ -50939,6 +50974,8 @@ def _remarks_wired_tags() -> dict:
     out.update({v["tag"]: "view8_9" for v in _ffh.VARIANTS})
     out.update({t: "view8_9" for t in (*_oiw.RULES, *_mkd.INDEX)})
     out.update(_i15.PAPER)  # B-2281
+    out.update({t: "view8_9" for t in _utb.INDEX})  # B-2308
+    out.update({t: r["group"] if r["group"] != "shares" else "swing" for t, r in _utb.PAPER.items()})
     _REMARK_WIRED.update(ts=time.time(), tags=out)
     return out
 
@@ -57571,6 +57608,8 @@ def _fno_fut_step(conn, now=None, now_ts=None, allow_open: bool = True, snap=Non
             reason = _oiw.exit_reason(sys.modules[__name__], conn, row, fpx, now, now_ts)
         elif row["src_engine"] == _mkd.ENGINE:  # B-2267/8/9: own stop, session count or 15:15
             reason = _mkd.exit_reason(sys.modules[__name__], row, fpx, now)
+        elif row["src_engine"] == _utb.ENGINE:  # B-2308: own stop / target / trail, the opposite signal, the day's end
+            reason = _utb.exit_reason(sys.modules[__name__], conn, row, fpx, now)
         elif key not in srcs:
             reason = "source_paper_exit"
         elif row["src_engine"] in _ffh.INTRADAY_ENGINES and mins >= FNO_FUT_INTRADAY_EOD_MIN:
@@ -57591,6 +57630,9 @@ def _fno_fut_step(conn, now=None, now_ts=None, allow_open: bool = True, snap=Non
         if row["src_engine"] == _mkd.ENGINE:  # the real leg follows its paper trade
             conn.commit()
             _mkd.closed(sys.modules[__name__], conn, row, reason)
+        elif row["src_engine"] == _utb.ENGINE:
+            conn.commit()
+            _utb.closed(sys.modules[__name__], conn, row, reason)
     in_window = allow_open and FNO_FUT_OPEN_START_MIN <= mins <= FNO_FUT_OPEN_END_MIN
     for _v in (_ffh.VARIANTS if in_window else ()):
         _remark(_v["tag"], "view8_9", _srm.SCANNED)  # B-2200
@@ -57620,10 +57662,15 @@ def _fno_fut_step(conn, now=None, now_ts=None, allow_open: bool = True, snap=Non
     if _fno_fut_git_ready():  # B-2123: own 09:16-10:30 IST window, so the entry is as near the open as the feed allows
         out["opened"] += _oiw.enter(sys.modules[__name__], conn, now, now_ts)
         out["opened"] += _mkd.enter(sys.modules[__name__], conn, now, now_ts)  # B-2267/8/9
+        out["opened"] += _utb.enter(sys.modules[__name__], conn, now, now_ts)  # B-2308
         try:
             _i15.step(sys.modules[__name__], conn, now, now_ts)  # B-2281: paper rows of the 15-minute indicator
         except Exception as e:  # noqa: BLE001
             _remark_error(None, "view8_9", "15-minute indicator paper", e)
+        try:
+            _utb.step(sys.modules[__name__], conn, now, now_ts)  # B-2308: paper rows of the commodity and currency rules
+        except Exception as e:  # noqa: BLE001
+            _remark_error(None, "view8_9", "UT Bot paper", e)
         for _t in (_oiw.RULES if 9 * 60 + 16 <= mins <= 10 * 60 + 30 else ()):
             _remark(_t, "view8_9", _srm.SCANNED)  # B-2200
     conn.commit()
@@ -59760,7 +59807,7 @@ def fno_fut_paper(view: int = 8, limit: int = 200):
                                               extra_cost=_oiw.roll_cost(r) if r["src_engine"] == _oiw.ENGINE else 0.0)
         for k in ("fut_token", "opt_token"):
             r.pop(k, None)
-    tags = [v["tag"] for v in _ffh.VARIANTS + _oiw.VARIANTS + _mkd.VARIANTS + _ivp.F.V8 + _ivp.F.V9 if v["view"] == view]
+    tags = [v["tag"] for v in _ffh.VARIANTS + _oiw.VARIANTS + _mkd.VARIANTS + _utb.VARIANTS + _ivp.F.V8 + _ivp.F.V9 if v["view"] == view]
     summ = _ffh.summarize(allc)
     _day = lambda ts: (dt.datetime.utcfromtimestamp(ts) + dt.timedelta(minutes=IST_OFFSET_MIN)).strftime("%Y-%m-%d")
     daily, opn = _ffh.daily_by_tag(allc, _day), _ffh.open_by_tag(allo)
@@ -59791,6 +59838,13 @@ def indicator15_report():
     """B-2281: today's Buy / Sell signals of the 15-minute indicator and the record of its paper-only rules."""
     with closing(get_db()) as conn:
         return _i15.report(conn)
+
+
+@app.get("/utbot")
+def utbot_report():
+    """B-2308: the paper-only UT Bot / LinReg rules (shares 1h / 4h, commodity, currency). Index rules: /fno-fut-paper?view=8; daily shares: the swing pages."""
+    with closing(get_db()) as conn:
+        return _utb.report(conn)
 
 
 @app.get("/trade-view11")

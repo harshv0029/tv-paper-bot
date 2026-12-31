@@ -3471,6 +3471,11 @@ def _extend_with_sweeps():
     except Exception:
         pass
     try:
+        import strategy_registry_b2308 as _b2308  # UT Bot Alerts and Linear Regression Candles
+        REGISTRY.extend(_b2308.build())
+    except Exception:
+        pass
+    try:
         import strategy_registry_c20261223 as _c1223  # market ideas and spread pairs of 23-Dec-2026 (no real entry)
         REGISTRY.extend(_c1223.build())
     except Exception:
