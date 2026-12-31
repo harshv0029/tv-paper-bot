@@ -3875,3 +3875,21 @@ Best of the 210 mixes per cell, PFnet at the traded cost (right after cost):
 Rupee-dollar loses on every intraday candle. The best of 210 mixes flatters the number; the plain daily index Buy (both agree, 2.5 ATR stop, opposite signal) is 1.45. The setting 1,10 flips
 too often: key 3 on daily shares gives 1.82 against 1.23. The LinReg filter removes trades but barely changes accuracy.
 Profit-booking / exit takeaway: a 1R target raises the share of right trades to about 50% but turns the daily result into a loss (0.84); the money is in the few long runs, so leave on the opposite signal.
+
+## 2026-12-31 B-2022 daily discovery run 8 (for 18, 23, 29 and 31-Dec): world moves, India VIX, streaks, holidays (Views 6, 7, 8), 31,209 cells, 11 wired on paper
+Data: 277 F&O names, Jan-2021 to Dec-2026; four indexes' exchange option prices 2021-2026; NIFTY and BANKNIFTY daily from 2007; hourly from 2024. Futures 0.10%, index 0.05%, options 0.8% of premium.
+Twelve ideas: 1 US index and US VIX, 2 crude / copper / gold / gas by sector, 3 rupee and US yields, 4 India VIX falls, 5 NIFTY streaks, 6 new lows and highs, 7 holidays, 8 weekdays,
+9 narrow NIFTY range, 10 single options, 11 debit spreads, 12 straddles and iron flies. Chosen only when neighbours, both halves and all stops / exits (385 each) agree.
+- HOLDS: the first session after a holiday falls. NIFTY sold 1.50 (283 days since 2007), put 1.64, put spread 1.85, call 0.55; ordinary Mondays put 0.86. A 10:15 entry is no worse (2.23).
+- HOLDS: after S&P 500 -1.5% buy autos 2.22 and banks 2.07; after copper -4% in 5 days sell metals one day 3.38; after India VIX -8% buy IT 2.11 and drug makers 2.02; NIFTY up 3 / 4 days: fuel-paint-tyre 1.64, banks 1.82.
+- FAILS: crude -4%, sell oil producers: 2.25 at the open, 0.67 from 10:15. Many new lows, buy the weakest: 1.73 but 0.92 in 2021-23. Call after S&P 500 -2%: 2.78, but 0.82 at -1.5%.
+- FAILS: iron fly sold every day, open to close. In percent of the most it can lose it showed 1.54, in index points 0.65 to 0.80: a few bad prints with a tiny credit made the profit. Always score options in points.
+Profit-booking / exit takeaway: time exits win again (1 day for metals, 5 to 10 days for sector buys); for the holiday Sell a tight 0.45% stop lifts 19 years from 0.98 to 1.50.
+
+## 2026-12-31 View 5 news daily learning
+494 headlines, 274 stock events in the last day; no news trade opened or closed today, 5 new entries refused by bad news (real money). New news trades stay on paper (B-2254).
+Profit-booking / exit takeaway: none today.
+
+## 2026-12-31 daily review: restarts and hand exits
+Four restarts in market hours cost the four market-day checks and half of the afternoon stock sweeps. The user sold AEGISLOG, THERMAX and UPL by hand at 15:00 for +Rs 415; the bot then tried to rebuy AEGISLOG (B-2312).
+Profit-booking / exit takeaway: the three hand exits kept the day's gain; by 16:00 the shares stood Rs 43 higher in all, so little was left on the table.
