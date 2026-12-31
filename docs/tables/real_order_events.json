@@ -184103,7 +184103,19 @@
    "prev_state": "queued at open",
    "new_state": "dropped",
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_real_switch_off_or_orphan | swing envelope__0d05_fade__long__1h__atr6_h30__v1: skipped_real_switch_off_or_orphan: the swing engine took no attempt (real swing switch off or orphan tag)"
+  },
+  {
+   "id": 15343,
+   "ts": 1798690319.4293928,
+   "symbol": "HINDCOPPER.NS",
+   "kotak_trading_symbol": null,
+   "leg": "short_cover",
+   "event": "skipped_no_real_row",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "no real short row in this app; no order sent",
+   "detail": "reason: short paper exit: exited_short_stop_hit"
   }
  ],
- "synced_at_utc": "2026-12-31T03:59:19Z"
+ "synced_at_utc": "2026-12-31T04:12:30Z"
 }
