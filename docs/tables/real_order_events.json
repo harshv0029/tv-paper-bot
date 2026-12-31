@@ -184379,7 +184379,19 @@
    "prev_state": null,
    "new_state": "no real short row in this app; no order sent",
    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 15366,
+   "ts": 1798697545.3969564,
+   "symbol": "KEI.NS",
+   "kotak_trading_symbol": "KEI-EQ",
+   "leg": "short_cover",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "short 1",
+   "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2026-12-31T06:09:18Z"
+ "synced_at_utc": "2026-12-31T06:12:35Z"
 }
