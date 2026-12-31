@@ -184067,7 +184067,19 @@
    "prev_state": "live SL at Kotak",
    "new_state": "resting SELL trigger Rs9.51",
    "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); a live SELL SL at Rs9.51 already covers the position (target stop Rs9.51), adopted, nothing placed"
+  },
+  {
+   "id": 15340,
+   "ts": 1798689347.7388663,
+   "symbol": "MARKET:NSE",
+   "kotak_trading_symbol": null,
+   "leg": "market",
+   "event": "market_open_event",
+   "order_id": null,
+   "prev_state": "closed",
+   "new_state": "open",
+   "detail": "reason: NSE market opened (calendar session window): protection pass, then queued-entry replay | {\"segment\": \"nse\", \"calendar_open\": true, \"ticks\": {\"open\": false, \"reason\": \"only 0 nse symbols with a new trade in 120s (need 2; snapshots never count)\", \"symbols\": [], \"count\": 0, \"segment\": \"nse\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 11.8}, \"replay\": {\"placed\": 0, \"dropped\": 0, \"requeued\": 1, \"considered\": 1}}"
   }
  ],
- "synced_at_utc": "2026-12-31T03:49:41Z"
+ "synced_at_utc": "2026-12-31T03:56:33Z"
 }
