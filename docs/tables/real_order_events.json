@@ -184103,7 +184103,115 @@
       "prev_state": "queued at open",
       "new_state": "dropped",
       "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_real_switch_off_or_orphan | swing envelope__0d05_fade__long__1h__atr6_h30__v1: skipped_real_switch_off_or_orphan: the swing engine took no attempt (real swing switch off or orphan tag)"
+    },
+    {
+      "id": 15343,
+      "ts": 1798690319.4293928,
+      "symbol": "HINDCOPPER.NS",
+      "kotak_trading_symbol": null,
+      "leg": "short_cover",
+      "event": "skipped_no_real_row",
+      "order_id": null,
+      "prev_state": null,
+      "new_state": "no real short row in this app; no order sent",
+      "detail": "reason: short paper exit: exited_short_stop_hit"
+    },
+    {
+      "id": 15344,
+      "ts": 1798690764.760818,
+      "symbol": "MARKET:MCX",
+      "kotak_trading_symbol": null,
+      "leg": "market",
+      "event": "market_open_event",
+      "order_id": null,
+      "prev_state": "closed",
+      "new_state": "open",
+      "detail": "reason: MCX market opened (live ticks: 2 mcx symbols printed new trades today within 120s): protection pass, then queued-entry replay | {\"segment\": \"mcx\", \"calendar_open\": false, \"ticks\": {\"open\": true, \"reason\": \"2 mcx symbols printed new trades today within 120s\", \"symbols\": [\"CL=F\", \"GC=F\"], \"count\": 2, \"segment\": \"mcx\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 12.8}, \"replay\": {\"note\": \"no queued-entry engine for mcx\"}}"
+    },
+    {
+      "id": 15345,
+      "ts": 1798691004.4724524,
+      "symbol": "HINDCOPPER.NS",
+      "kotak_trading_symbol": "HINDCOPPER-EQ",
+      "leg": "short_entry",
+      "event": "confirmed",
+      "order_id": "261231000145307",
+      "prev_state": "no position",
+      "new_state": "short 11 @ Rs382.70",
+      "detail": "reason: paper short entry signal from strategy chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2 passed the PFnet gate"
+    },
+    {
+      "id": 15346,
+      "ts": 1798691021.1050074,
+      "symbol": "HINDCOPPER.NS",
+      "kotak_trading_symbol": "HINDCOPPER-EQ",
+      "leg": "short_sl",
+      "event": "placed",
+      "order_id": "261231000145845",
+      "prev_state": "none",
+      "new_state": "resting BUY trigger Rs401.90",
+      "detail": "reason: resting buy-stop placed so the open short is protected"
+    },
+    {
+      "id": 15347,
+      "ts": 1798691075.4120533,
+      "symbol": "AEGISLOG.NS",
+      "kotak_trading_symbol": "AEGISLOG-EQ",
+      "leg": "entry",
+      "event": "confirmed",
+      "order_id": "261231000147869",
+      "prev_state": "no position",
+      "new_state": "long 4 @ Rs1618.60",
+      "detail": "reason: swing entry signal from strategy swingminrr__minervini_vcp_base__long__1d__atr1d5__v1 passed the PFnet gate; B-1500 exit variant live (swingminrr__minervini_vcp_base__long__1d__atr1d5_rsbandfloor__v1, 0.086092 %/day; first viable variant by return per day)"
+    },
+    {
+      "id": 15348,
+      "ts": 1798691075.6900332,
+      "symbol": "KEI.NS",
+      "kotak_trading_symbol": "KEI-EQ",
+      "leg": "short_entry",
+      "event": "confirmed",
+      "order_id": "261231000147806",
+      "prev_state": "no position",
+      "new_state": "short 1 @ Rs3722.50",
+      "detail": "reason: paper short entry signal from strategy chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2 passed the PFnet gate"
+    },
+    {
+      "id": 15349,
+      "ts": 1798691089.4665592,
+      "symbol": "AEGISLOG.NS",
+      "kotak_trading_symbol": "AEGISLOG-EQ",
+      "leg": "sl",
+      "event": "placed",
+      "order_id": "261231000148247",
+      "prev_state": "none",
+      "new_state": "resting SELL trigger Rs1523.80",
+      "detail": "reason: resting stop-loss placed so the open position is protected"
+    },
+    {
+      "id": 15350,
+      "ts": 1798691089.888971,
+      "symbol": "KEI.NS",
+      "kotak_trading_symbol": "KEI-EQ",
+      "leg": "short_sl",
+      "event": "kotak_rejected",
+      "order_id": "261231000148402",
+      "prev_state": "sent to Kotak",
+      "new_state": "rejected",
+      "detail": "reason: resting BUY stop-loss to protect an open short position; Kotak rejected it | Kotak rejRsn: RMS:Rule: Check circuit limit including square off order exceeds : Circuit breach, Order Price :3846.10,  Low Price Range:3108.90 High Price Range:3799.70  for entity account-*** across exchange acr"
+    },
+    {
+      "id": 15351,
+      "ts": 1798691095.5484066,
+      "symbol": "KEI.NS",
+      "kotak_trading_symbol": "KEI-EQ",
+      "leg": "short_sl",
+      "event": "placed",
+      "order_id": "261231000148557",
+      "prev_state": "none",
+      "new_state": "resting BUY trigger Rs3788.30",
+      "detail": "reason: resting buy-stop placed so the open short is protected"
     }
   ],
-  "synced_at_utc": "2026-12-31T04:10:57Z"
+  "synced_at_utc": "2026-12-31T04:48:24Z"
 }
