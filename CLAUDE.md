@@ -144,6 +144,7 @@ full file wins.
   every limit; a bought put stands in for a refused same-day short. All other futures stay paper.
 - **Thumb rule (user 2026-12-18, B-2047): never assume, always fetch before replying.** Every factual claim is read from its
   source (Kotak/Render endpoints, code, git, Gmail, NSE MCP) first; no guessed causes. Unfetchable = say "not verified" + what is needed.
+  Confirmed again 2026-12-31 ("Always validate rather than assuming and reply to me directly"): validate first, then give the direct answer in the first line.
 - **Thumb rule (user 2026-12-18, B-2046): every scheduled task, alarm check-in and reminder fires into THIS chat only**
   (persistent session; never create_new_session_on_fire, never another session or a separate thread). The bot's own alarms still go to Telegram.
 - **Thumb rule (user 2026-12-18, B-2045): naked option buys exit the SAME DAY, never overnight.** Every unhedged real option

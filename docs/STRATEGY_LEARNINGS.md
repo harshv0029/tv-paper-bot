@@ -3830,3 +3830,11 @@ The share list did not load at the 30-Dec 12:34 IST boot; the empty list was kep
 as skipped_no_live_tick until the 31-Dec 09:47 IST boot (6 shorts and the ATGL swing buy on 31-Dec). Zero entries with
 signals firing is a fault until the refusal reason says otherwise.
 Profit-booking / exit takeaway: exits and stops already resting at Kotak were not affected; the cost was missed entries.
+
+## 2026-12-31 One intraday Buy/Sell indicator, ranked by accuracy (B-2281)
+250 real-money shares, 5m and 15m (24-Sep to 30-Dec-2026, 39 build / 26 check days) and 1h (Jan-2024 on), entry at the next
+bar's open, out the same day. EMA, MACD, RSI, VWAP and opening-range signals alone are right 44-58% of the time. Price tends
+to snap back after a stretched move, but by less than the cost. The best rules picked on the build period are in B-2281:
+a 15m SELL (61% wins after cost, PFnet 1.51, 1.09 in the check period, signals on 20 of 65 days) and a 15m BUY that is right
+55% but loses after cost. High accuracy in the build period alone means nothing: a learned model fell from 92% to 50%.
+Profit-booking / exit takeaway: for the SELL, target = stop distance (2 ATR of the 15m bar) kept more than holding to the end.
