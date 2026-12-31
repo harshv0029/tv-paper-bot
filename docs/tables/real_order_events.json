@@ -184307,7 +184307,19 @@
    "prev_state": "long 5 @ Rs297.90",
    "new_state": "closed, 5 @ Rs291.40",
    "detail": "reason: reversal__island_turn1cr_tfs__long__1h__atr4_within8__nonovl__v2 paper swing exit: island_rule_exit"
+  },
+  {
+   "id": 15360,
+   "ts": 1798695763.4550269,
+   "symbol": "BPCL.NS",
+   "kotak_trading_symbol": "BPCL-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"reversal__island_turn1cr_tfs__long__1h__atr4_within8__nonovl__v2\", \"opened_at\": 1798607047.1072102, \"day\": \"2026-12-30\", \"entry_price\": 297.9, \"stop_loss\": 289.58453082273485, \"qty\": 5}}"
   }
  ],
- "synced_at_utc": "2026-12-31T05:40:36Z"
+ "synced_at_utc": "2026-12-31T05:43:22Z"
 }
