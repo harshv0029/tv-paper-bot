@@ -156,7 +156,7 @@ full file wins.
 
 ## Backlog and process
 - `docs/ACTIONABLES_BACKLOG.md` is the single backlog. Every actionable, new strategy or
-  new indicator gets its own row. Close rows with evidence. Never delete a row, and never
+  new indicator gets its own row; every new finding too, in the same turn it is found (user 2026-12-31, "Always"). Close rows with evidence. Never delete a row, and never
   skip an item: park it with a reason instead.
 - Decide open questions yourself, as the owner would. Ask only when the choice is
   irreversible, spends money outside the rules, or needs something only the user has.
