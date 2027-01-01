@@ -747,7 +747,84 @@
       "taken": 1,
       "reason": "real long entry placed",
       "hard_gate": 0
+    },
+    {
+      "id": 69,
+      "ts": 1798781373.2940104,
+      "day": "2027-01-01",
+      "strategy_tag": "dp_sweep_reclaim__swp__long__1d__atr4d0_exitbe05r_hold20_n10__v1",
+      "symbol": "BEL.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 70,
+      "ts": 1798784733.8411787,
+      "day": "2027-01-01",
+      "strategy_tag": "utbot__shares_ut_utflip__long__1d__k2_sl4d0_open__v1",
+      "symbol": "UNOMINDA.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 71,
+      "ts": 1798787793.1844633,
+      "day": "2027-01-01",
+      "strategy_tag": "utbot__shares_ut_utflip__long__1d__k1_sl4d0_open__v1",
+      "symbol": "ADANIPORTS.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 72,
+      "ts": 1798793311.302147,
+      "day": "2027-01-01",
+      "strategy_tag": "afml_cusum__mom__long__1d__atr2d5_exitfixed_h2d0_hold20__v1",
+      "symbol": "ABBOTINDIA.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 73,
+      "ts": 1798793754.3509169,
+      "day": "2027-01-01",
+      "strategy_tag": "dp_index_lead__lag__long__1d__atr0d5_exittrail1r_hold20_z1d5__v1",
+      "symbol": "SBILIFE.NS",
+      "direction": "long",
+      "taken": 1,
+      "reason": "real swing entry placed",
+      "hard_gate": 0
+    },
+    {
+      "id": 74,
+      "ts": 1798793789.9288204,
+      "day": "2027-01-01",
+      "strategy_tag": "dp_sweep_reclaim__swp__long__1d__atr4d0_exitbe05r_hold20_n10__v1",
+      "symbol": "SUNDARMFIN.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 75,
+      "ts": 1798794433.1391184,
+      "day": "2027-01-01",
+      "strategy_tag": "macddiv__hist_any__long__1h__atr3_w5__nonovl__v2",
+      "symbol": "BHARTIHEXA.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
     }
   ],
-  "synced_at_utc": "2027-01-01T05:01:12Z"
+  "synced_at_utc": "2027-01-01T10:26:54Z"
 }
