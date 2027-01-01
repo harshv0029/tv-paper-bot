@@ -186011,7 +186011,19 @@
    "prev_state": "short 4",
    "new_state": "short 4 (cover failed)",
    "detail": "reason: short paper exit: exited_short_stop_hit | order 270101000154587 rejected: RMS:Rule: Check circuit limit including square off order exceeds : Circuit breach, Order Price :230.13,  Low Price Range:188.25 High Price Range:227.86  for entity account-*** across exchange across segment across product "
+  },
+  {
+   "id": 15502,
+   "ts": 1798780453.850997,
+   "symbol": "CUPID.NS",
+   "kotak_trading_symbol": "CUPID-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "270101000157318",
+   "prev_state": "none",
+   "new_state": "resting BUY trigger Rs229.66",
+   "detail": "reason: resting stop-loss placed so the open position is protected | placed synchronously during short governance backfill"
   }
  ],
- "synced_at_utc": "2027-01-01T05:14:01Z"
+ "synced_at_utc": "2027-01-01T05:15:08Z"
 }
