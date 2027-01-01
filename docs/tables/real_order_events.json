@@ -186143,7 +186143,19 @@
    "prev_state": null,
    "new_state": "no real short row in this app; no order sent",
    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 15513,
+   "ts": 1798784855.1545968,
+   "symbol": "PATANJALI.NS",
+   "kotak_trading_symbol": null,
+   "leg": "short_cover",
+   "event": "skipped_no_real_row",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "no real short row in this app; no order sent",
+   "detail": "reason: short paper exit: exited_short_state_exit"
   }
  ],
- "synced_at_utc": "2027-01-01T06:12:39Z"
+ "synced_at_utc": "2027-01-01T06:27:44Z"
 }
