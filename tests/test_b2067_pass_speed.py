@@ -132,6 +132,7 @@ def _run_all_variants(monkeypatch, tmp_path, name, memo):
     for k in ("_FNO_ATMC_HIST", "_FNO_PX_HIST", "_FNO_PX_HIST_1H", "_FNO_IDX_HIST", "_FNO_OI_DAY_FIRST"):
         monkeypatch.setattr(main, k, {})
     monkeypatch.setattr(main, "_FNO_ATMC_CACHE", {"ts": 0.0, "chains": {}})
+    monkeypatch.setattr(main._gtt, "_ST", {"day": None, "orders": {}, "done": {}, "why": {}})   # its once-a-day notes must not leak into the second run
     solve = main._fno_option_metrics_solve
     with monkeypatch.context() as m:
         m.setattr(main, "_fno_option_metrics_solve", lambda *a: solved.__setitem__(0, solved[0] + 1) or solve(*a))

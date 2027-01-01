@@ -16,7 +16,7 @@ RCT = dict(src_table="real_positions", direction="long", kotak_trading_symbol="A
 BASE = {"news_trades": dict(NEWS, opened_ts=100.5), "news_paper_variants": dict(NEWS, opened_ts=100.5),
         "mcx_intraday_paper_trades": dict(MCX, opened_ts=100.5), "index_intraday_paper_trades": dict(MCX, opened_ts=100.5),
         "real_closed_trades": dict(RCT, opened_at=100.5), "zigzag_paper_trades": dict(ZZP, opened_ts=100.5),
-        "indicator15_paper": dict(I15, opened_ts=100.5)}
+        "indicator15_paper": dict(I15, opened_ts=100.5), "utbot_paper": dict(I15, bar="2026-01-02 10:45", risk=1.0, opened_ts=100.5)}
 OPEN = {t: "pending" if t == "real_closed_trades" else "open" for t in BASE}
 DONE = {t: dict(status="resolved", resolved_ts=200.0) if t == "real_closed_trades" else dict(status="closed", close_ts=200.0)
         for t in BASE}
@@ -55,7 +55,7 @@ def test_closed_beats_open_in_either_order(db, t):
 @pytest.mark.parametrize("t", sorted(BASE))
 def test_restore_after_a_wipe_keeps_the_local_row_with_the_same_id(db, monkeypatch, t):
     ts = "opened_at" if t == "real_closed_trades" else "opened_ts"
-    other = {ts: 500.0, **({"sig_bar_ts": "y"} if "intraday" in t else {"signal_day": "2026-02-02"} if t.startswith("zigzag") else {"day": "2026-02-03"} if t.startswith("indicator15") else {})}
+    other = {ts: 500.0, **({"sig_bar_ts": "y"} if "intraday" in t else {"signal_day": "2026-02-02"} if t.startswith("zigzag") else {"day": "2026-02-03"} if t.startswith("indicator15") else {"bar": "z"} if t.startswith("utbot") else {})}
     main._paper_archive_merge(db, t, [dict(BASE[t], status=OPEN[t], **other)])  # takes id 1
     body = {"rows": [dict(BASE[t], id=1, **DONE[t])]}
     monkeypatch.setattr(main.requests, "get", lambda url, **k: _R(200, body) if url.endswith(f"/{t}.json") else _R(404))

@@ -1,6 +1,6 @@
 """B-2076..B-2081 glue: runs the fno_iv_families cells inside the PAPER engines of Views 6 (parked), 7, 8 and 9.
 
-PAPER ONLY: rows go to fno_momo_paper_trades / fno_ml_paper_trades / fno_fut_paper_trades; no Kotak order call and no real-order function is reached
+PAPER ONLY: rows go to fno_momo_paper_trades / fno_ml_paper_trades / fno_fut_paper_trades; no order call is made here, and only the holiday put (B-2317) is offered to View 6's real mirror; no other real-order function is reached
 from here (tests/test_b2079_iv_paper.py asserts it). `m` is the main module.
 
 No new market fetch: index bars come from the idx-ip engine's own frame cache (5m / 15m; 1h is built from 15m), option prices
@@ -61,6 +61,12 @@ def prev_trading_day(m, day: dt.date):
         if m._nse_regular_trading_day(d):
             return d
     return None
+
+
+def after_holiday(m, day: dt.date) -> bool:
+    """B-2316 / B-2317: a weekday without a session lies between the last regular session and `day`."""
+    prev, d = prev_trading_day(m, day), day - dt.timedelta(days=1)
+    return any((d - dt.timedelta(days=i)).weekday() < 5 for i in range((d - prev).days))
 
 
 def _csv_closes() -> dict:
@@ -158,12 +164,15 @@ def due_signals(m, conn, variants, table: str, sym_col: str, snap, now, now_ts, 
     day = _roll_day(now)
     vix = None
     for v in variants:
-        for u in F.SYMS:
+        if v["trig"] == "postholiday" and not after_holiday(m, now.date()):
+            continue
+        for u in v.get("syms") or F.SYMS:
             key = (v["tag"], u)
             if key in _ST["done"]:
                 continue
             rows = bars(m, u, v["tf"], now)
-            sig = F.day_signal(rows, v["tf"], v["trig"], v["cut"]) if rows and rows[-1][0].date() == now.date() else None
+            sig = None if not rows or rows[-1][0].date() != now.date() else (
+                F.post_holiday_signal(rows) if v["trig"] == "postholiday" else F.day_signal(rows, v["tf"], v["trig"], v["cut"]))
             if sig is None:
                 continue
             side, i = sig
@@ -219,8 +228,8 @@ def cell_exit(m, v, u: str, bar, side: int, now, now_ts, c0=None, risk=None):
 
 # ---------------------------------------------------------------- View 6 (parked to paper: main._fno_v6_parked)
 def view6_step(m, conn, variant, snap=None, now=None, now_ts=None) -> list:
-    """One pass of one ivrv_gamma cell: at most one paper leg per index and day. Unlike the other View 6 plans the entry is
-    never offered to the real mirror. Exits: index stop / target, the premium trailing SL, 15:10 IST."""
+    """One pass of one ivrv_gamma cell: at most one paper leg per index and day. Only the holiday put
+    (B-2317) is offered to the real mirror; the parked cells never are. Exits: index stop / target, the premium trailing SL, 15:10 IST."""
     now, now_ts, tag, v, acts = _naive(m, now), now_ts or time.time(), variant["tag"], variant["iv"], []
     day, chains, state = _roll_day(now), m._fno_ml_chains(now_ts), m._FNO_MOMO_STATES[variant["tag"]]
     for row in conn.execute("SELECT * FROM fno_momo_paper_trades WHERE status = 'open' AND tag = ?", (tag,)).fetchall():
@@ -246,6 +255,7 @@ def view6_step(m, conn, variant, snap=None, now=None, now_ts=None) -> list:
         state["last_scan"] = {"ts": now_ts, "candidate": cand, "entered": cand is not None, "skip": why,
                               "checked": [{"underlying": u, "skip": why}]}
         m._fno_momo_scan_log(conn, tag, day, state["last_scan"])
+    real = False
     if now.hour * 60 + now.minute < F.FLAT_MIN:
         for _, u, s in due_signals(m, conn, (v,), "fno_momo_paper_trades", "underlying", snap, now, now_ts, note):
             rows, ot = (chains.get(u) or ([], None))[0], "CE" if s["side"] > 0 else "PE"
@@ -265,9 +275,15 @@ def view6_step(m, conn, variant, snap=None, now=None, now_ts=None) -> list:
             done((tag, u))
             acts.append({"action": "entry", "contract": leg["contract"], "price": px, "reason": why})
             print(f"[FNO_IV] PAPER entry {tag} {leg['contract']} @ {px} ({why})")
+            if not m._fno_v6_parked(tag):
+                conn.commit()  # B-2091: broker calls follow; never hold the write lock through them
+                cand = {"contract": leg["contract"], "underlying": u, "option_type": ot, "row": leg}
+                real = m._fno_v6_real_entry(conn, tag, variant, cand, why, now=now) == "placed" or real
     conn.commit()
     if acts:
         m._fno_paper_push("fno_momo_paper_trades")  # B-2067: one push per View 6 pass
+        if real:
+            m._fno_paper_push_flush()  # a real leg depends on this paper row
     return acts
 
 
@@ -295,7 +311,7 @@ def view7_enter(m, conn, snap=None, now=None, now_ts=None) -> list:
 
         def note(tag, u, why):
             m._fno_ml_skip(tag, f"{u} {why}", now_ts)
-        for v, u, s in due_signals(m, conn, F.V7_DEBIT, m._FNO_ML_TABLE, "underlying", snap, now, now_ts, note):
+        for v, u, s in due_signals(m, conn, F.V7_DEBIT + F.V7_EVENT, m._FNO_ML_TABLE, "underlying", snap, now, now_ts, note):
             rows, atm = chains.get(u) or ([], None)
             var, k = m._fml.BY_TAG[v["tag"]], F.nearest(m._fml.ladder(rows), s["c0"])
             cand = m._fml.find(rows, k, "CE" if s["side"] > 0 else "PE")

@@ -294,6 +294,9 @@ def _must_close(m, r):
     if r["src"] == "mday":  # B-2267/8/9: index futures of market_day.py, out with their rule
         import market_day
         return market_day.must_close(m, r)
+    if r["src"] == "utbot":  # B-2308: index futures of utbot.py
+        import utbot
+        return utbot.must_close(m, r)
     if r["src"] == "ratio":  # B-2257 (user 2026-12-29): the same for the ratio spreads
         import fo_ratio_real
         return fo_ratio_real.must_close(m, r)

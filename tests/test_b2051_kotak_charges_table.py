@@ -1,4 +1,5 @@
 """B-2051: real charges come from docs/kotak_charges_table.json (measured from Kotak's contract notes)."""
+import datetime as dt
 import json
 import os
 
@@ -22,13 +23,15 @@ def test_option_stt_is_015_pct():
     assert main._CHARGE_RATES["bse_option"][0] == 0.0015
 
 
-def test_titan_options_10dec_match_contract_note():
+def test_titan_options_10dec_match_contract_note(monkeypatch):
+    monkeypatch.setattr(main, "ist_now", lambda: dt.datetime(2026, 12, 10, 12, 0))
     # Kotak contract note 10-Dec: STT 33.00 + exch 15.58 + SEBI 0.05 + stamp 1.00 + GST 2.80 = 52.43
     est = main._estimate_statutory_charges_inr("nse_fo", "TITAN26DEC5200CE", "NRML", 22190.01, 21665.0)
     assert abs(est - 52.43) < 1.5, est
 
 
-def test_sensex_options_02dec_match_contract_note():
+def test_sensex_options_02dec_match_contract_note(monkeypatch):
+    monkeypatch.setattr(main, "ist_now", lambda: dt.datetime(2026, 12, 2, 12, 0))  # the BSE fee of that day, not the one from 1-Jan-2027 (B-2115)
     # Kotak contract note 02-Dec (BSE): STT 46.00 + exch 19.95 + SEBI 0.06 + stamp 1.00 + GST 3.60 = 70.61
     est = main._estimate_statutory_charges_inr("bse_fo", "SENSEX26D0382800PE", "NRML", 30843.0, 30512.99)
     assert abs(est - 70.61) < 1.5, est

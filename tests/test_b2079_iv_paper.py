@@ -347,7 +347,9 @@ def test_no_real_order_path_from_views_7_8_9():
                                                                   "fno_optsale_paper.py", "fno_stkstrangle_paper.py"))
     bad = r"_real_entry|_real_exit|_real_close|_real_open|place_\w*order|modify_order|cancel_order|kotak_real|_log_real|_close_real|" \
           r"real_fo_positions|real_positions|is_real_"
-    assert re.findall(bad, block) == []
+    one = "real = m._fno_v6_real_entry(conn, tag, variant, cand, why, now=now)"   # B-2317: View 6's holiday put, behind _fno_v6_parked
+    assert block.count(one) == 1
+    assert re.findall(bad, block.replace(one, "")) == []
     # no other function that reads these tables can send an order either
     readers = {n for n, s in fns.items() if re.search(r"fno_ml_paper_trades|fno_fut_paper_trades|_FNO_ML_TABLE|_FNO_FUT_TABLE", s)}
     order = re.compile(r"place_\w*order|kotak_real_\w*orders\.|_place_real|_close_real|_v6_real_e")

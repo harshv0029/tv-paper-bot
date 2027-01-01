@@ -35,7 +35,13 @@ B-2265 (B-2022 daily discovery, 30-Dec-2026): eighth and ninth variant, after a 
 (a) 70% or more of them fell on two sessions in a row: the 20 with the lowest night63 (B-2240) are bought at the next open, out near the close
 of the 3rd day. (b) 90% or more rose in one session: the 20 closest to their 250-day high are bought, out near the close of the 10th day.
 Neither fires when it was already true on one of the 5 sessions before. Both: stop 4 x ATR, no breakeven step
-(docs/research/breadth_washout_20261230.py: PFnet 1.79 on 1,039 trades and 2.98 on 539 at 0.10% cost; every stock then 1.31 and 2.24)."""
+(docs/research/breadth_washout_20261230.py: PFnet 1.79 on 1,039 trades and 2.98 on 539 at 0.10% cost; every stock then 1.31 and 2.24).
+
+B-2314 (B-2022 daily discovery, 31-Dec-2026, for 18, 23, 29 and 31-Dec): seven sector rules, SECTOR_RULES. After S&P 500 falls 1.5% in a session: buy
+autos and banks. After copper falls 4% in 5 sessions: sell metals short for one day. After India VIX falls 8%: buy IT and drug makers. After NIFTY
+rises 3 (4) sessions running: buy fuel, paint, tyre and airline names (banks). None fires when it was already true on one of the 5 sessions before.
+The S&P 500 and copper closes come after the list is made, so the bot reads them itself in the morning (world_move()). All: stop 4 x ATR, no breakeven
+(docs/research/event_days_20261231.py: PFnet 1.64 to 3.38 at 0.10% cost)."""
 from __future__ import annotations
 
 import datetime as dt
@@ -55,7 +61,23 @@ TAG_MON_L = "month_fut__last_night63__long__1d__atr4d0_exitfixed_h3__v1"
 TAG_MON_S = "month_fut__left10_night63__short__1d__atr4d0_exitfixed_h5__v1"
 TAG_WASH = "breadth_fut__down70x2_night63lo__long__1d__atr4d0_exitfixed_h3__v1"
 TAG_THRUST = "breadth_fut__up90_hi250__long__1d__atr4d0_exitfixed_h10__v1"
-VARIANTS = tuple({"view": 8, "tag": t, "hedge": None} for t in (TAG, TAG_BRK, TAG_ROLL, TAG_EXP_L, TAG_EXP_S, TAG_MON_L, TAG_MON_S, TAG_WASH, TAG_THRUST)) + tuple(
+SECTORS = {
+    "auto": "APOLLOTYRE ASHOKLEY BAJAJ-AUTO BHARATFORG BOSCHLTD EICHERMOT HEROMOTOCO M&M MARUTI MOTHERSON TVSMOTOR",
+    "bank": "AUBANK AXISBANK BANDHANBNK BANKBARODA CANBK FEDERALBNK HDFCBANK ICICIBANK IDFCFIRSTB INDIANB INDUSINDBK KOTAKBANK PNB SBIN UNIONBANK",
+    "metal": "APLAPOLLO HINDALCO HINDCOPPER HINDZINC JINDALSTEL JSWSTEEL NATIONALUM NMDC SAIL TATASTEEL VEDL",
+    "it": "COFORGE HCLTECH INFY KPITTECH LTTS MPHASIS OFSS PERSISTENT TATAELXSI TCS TECHM WIPRO",
+    "pharma": "ALKEM AUROPHARMA BIOCON CIPLA DIVISLAB DRREDDY GLENMARK LAURUSLABS LUPIN MANKIND SUNPHARMA TORNTPHARM ZYDUSLIFE",
+    "fuel": "APOLLOTYRE ASIANPAINT BALKRISIND BERGEPAINT BPCL HINDPETRO INDIGO IOC MRF PIDILITIND"}
+SECTOR_RULES = {   # tag -> list key, sector, side, sessions held, what must be true; world = (Yahoo symbol, sessions, fall)
+    "event_fut__us15dn_auto__long__1d__atr4d0_exitfixed_h10__v1": ("us15_auto", "auto", 1, 10, {"world": ("^GSPC", 1, 0.015), "say": "S&P 500 fell 1.5% or more"}),
+    "event_fut__us15dn_bank__long__1d__atr4d0_exitfixed_h10__v1": ("us15_bank", "bank", 1, 10, {"world": ("^GSPC", 1, 0.015), "say": "S&P 500 fell 1.5% or more"}),
+    "event_fut__copper4dn5_metal__short__1d__atr4d0_exitfixed_h1__v1": ("copper4_metal", "metal", -1, 1, {"world": ("HG=F", 5, 0.04), "say": "copper fell 4% or more in 5 sessions"}),
+    "event_fut__vix8dn_it__long__1d__atr4d0_exitfixed_h5__v1": ("vix8_it", "it", 1, 5, {"vix": 0.08, "say": "India VIX fell 8% or more"}),
+    "event_fut__vix8dn_pharma__long__1d__atr4d0_exitfixed_h10__v1": ("vix8_pharma", "pharma", 1, 10, {"vix": 0.08, "say": "India VIX fell 8% or more"}),
+    "event_fut__nifty3up_fuel__long__1d__atr4d0_exitfixed_h5__v1": ("up3_fuel", "fuel", 1, 5, {"up": 3, "say": "NIFTY rose 3 sessions running"}),
+    "event_fut__nifty4up_bank__long__1d__atr4d0_exitfixed_h5__v1": ("up4_bank", "bank", 1, 5, {"up": 4, "say": "NIFTY rose 4 sessions running"})}
+EVENT_FRESH = 5
+VARIANTS = tuple({"view": 8, "tag": t, "hedge": None} for t in (TAG, TAG_BRK, TAG_ROLL, TAG_EXP_L, TAG_EXP_S, TAG_MON_L, TAG_MON_S, TAG_WASH, TAG_THRUST, *SECTOR_RULES)) + tuple(
     {"view": r["view"], "tag": t, "hedge": r["hedge"]} for t, r in fut_combos.RULES.items())  # B-2194: Views 8 and 9
 WINDOW, OI_DROP, PX_ATR = 5, 0.10, 0.5
 BRK_DAYS, BRK_OI_DROP = 55, 0.05
@@ -74,6 +96,7 @@ RULES = {TAG: {"key": "signals", "atr_k": ATR_K, "hold": HOLD_DAYS, "src": "oi_w
          TAG_MON_S: {"key": "month_short", "atr_k": 4.0, "hold": 5, "src": "month_mid_night63_short", "be": None, "side": -1, "month_left": MONTH_LEFT},
          TAG_WASH: {"key": "wash_long", "atr_k": 4.0, "hold": 3, "src": "breadth_down70x2_night63lo", "be": None},
          TAG_THRUST: {"key": "thrust_long", "atr_k": 4.0, "hold": 10, "src": "breadth_up90_hi250", "be": None},
+         **{t: {"key": k, "atr_k": 4.0, "hold": h, "src": k, "be": None, "side": sd, "world": w.get("world")} for t, (k, _s, sd, h, w) in SECTOR_RULES.items()},
          **fut_combos.RULES}
 OPEN_FROM_MIN, OPEN_TO_MIN = 9 * 60 + 16, 10 * 60 + 30
 DAY_END_MIN, EXPIRY_MIN = 15 * 60 + 20, 15 * 60 + 15
@@ -217,6 +240,57 @@ def breadth_lists(rows, cash, oi, day) -> dict:
     return out
 
 
+def first_now(hit) -> bool:
+    """True on the last session and on none of the EVENT_FRESH before it (needs that many)."""
+    hit = [bool(x) for x in hit]
+    return len(hit) > EVENT_FRESH and hit[-1] and not any(hit[-1 - EVENT_FRESH:-1])
+
+
+def sector_lists(rows, nifty, vix, day) -> dict:
+    """B-2314: {list key: [stock rows]} for `day`. nifty, vix: daily closes (index = date). The `world` rules are listed every day; the live side
+    trades them only when world_move() says so."""
+    import pandas as pd
+    day, out = pd.Timestamp(day), {}
+    n, v = nifty[nifty.index <= day].dropna(), vix[vix.index <= day].dropna()
+    up, dv = n.diff() > 0, v.pct_change()
+    for _t, (key, sector, _side, _h, w) in SECTOR_RULES.items():
+        if "vix" in w:
+            on = v.index[-1] == day and first_now(dv <= -w["vix"])
+        elif "up" in w:
+            on = n.index[-1] == day and first_now(up.astype(int).rolling(w["up"]).sum() == w["up"])
+        else:
+            on = True
+        out[key] = [dict(rows[s], why=w["say"]) for s in SECTORS[sector].split() if s in rows] if on else []
+    return out
+
+
+def world_move(m, rule, signal_date: str) -> bool:
+    """Did the world price fall enough by the last session dated on or before `signal_date` (its close comes before NSE's next open), for the
+    first time in 5 sessions? Raises when that session's candle is missing."""
+    sym, n, fall = rule["world"]
+    d = m.fetch_ohlc(sym, "3mo", "1d")
+    c = d.assign(day=d["Date"].astype(str).str[:10]).dropna(subset=["Close"]).drop_duplicates("day", keep="last").set_index("day")["Close"]
+    c = c[c.index <= signal_date]
+    if len(c) < n + EVENT_FRESH + 2 or (dt.date.fromisoformat(signal_date) - dt.date.fromisoformat(c.index[-1])).days > 3:
+        raise ValueError(f"{sym}: last daily candle {c.index[-1] if len(c) else 'none'}, wanted {signal_date}")
+    return first_now(c.pct_change(n) <= -fall)
+
+
+def world_ok(m, rule, signal_date, now_ts, mins):
+    """None = not known yet (asked again after 5 minutes), else whether the rule may trade today."""
+    w = _ST.setdefault("world", {}).setdefault(rule["world"], {"ok": None, "at": 0.0})
+    if w["ok"] is None and now_ts >= w["at"]:
+        w["at"] = now_ts + RETRY_S
+        try:
+            w["ok"] = world_move(m, rule, signal_date)
+        except Exception as e:  # noqa: BLE001
+            w["why"] = f"{type(e).__name__}: {str(e)[:120]}"
+    if w["ok"] is None and mins > OPEN_TO_MIN and not w.get("noted"):
+        w["noted"] = True
+        _note(m, now_ts, rule["world"][0], "skipped_world_price_missing", w.get("why", ""))
+    return w["ok"]
+
+
 def month_days_left(m, day: str) -> int:
     """Trading days of the month after `day`."""
     d, n = dt.date.fromisoformat(day), 0
@@ -252,7 +326,7 @@ def payload(m, now, now_ts):
     """Last trading day's list, or None. Asked again every 5 min until it arrives; an older list is never used."""
     today = f"{now:%Y-%m-%d}"
     if _ST["day"] != today:
-        _ST.update(day=today, payload=None, retry_at=0.0, error=None, done=set(), noted=False)
+        _ST.update(day=today, payload=None, retry_at=0.0, error=None, done=set(), noted=False, world={})
     if _ST["payload"] is None and now_ts >= _ST["retry_at"]:
         _ST["retry_at"] = now_ts + RETRY_S
         try:
@@ -316,6 +390,8 @@ def _enter(m, conn, now, now_ts, mins) -> int:
     for tag, rule, s in [(t, r, s) for t, r in RULES.items() for s in lists.get(r["key"]) or []]:
         u, done = s["sym"], (tag, s["sym"])  # each variant decides for itself, so both can hold the same stock
         if done in _ST["done"]:
+            continue
+        if rule.get("world") and not world_ok(m, rule, p["signal_date"], now_ts, mins):  # B-2314
             continue
         if conn.execute(f"SELECT 1 FROM {m._FNO_FUT_TABLE} WHERE tag = ? AND symbol = ? AND (status = 'open' OR "
                         "CAST(src_entry_ts AS INTEGER) = ?) LIMIT 1", (tag, u, src)).fetchone():

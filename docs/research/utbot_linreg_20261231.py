@@ -152,6 +152,7 @@ def main():
     p.add_argument("--atr", type=int, default=10)
     p.add_argument("--lin", type=int, default=11)
     p.add_argument("--sig", type=int, default=11)
+    p.add_argument("--each-index", action="store_true", help="NIFTY and BANKNIFTY as groups of their own, no shares")
     p.add_argument("--quick", action="store_true", help="one stop only (2.5 ATR, no target): for settings sweeps")
     p.add_argument("--out")
     a = p.parse_args()
@@ -159,6 +160,9 @@ def main():
     SESSION.update(syms + OTHER["index"])
     F = frames(a.tf, syms + sum(OTHER.values(), []), a.start)
     groups = {"shares": [s for s in syms if s in F], **{k: [s for s in v if s in F] for k, v in OTHER.items()}}
+    if a.each_index:
+        groups = {"^NSEI": ["^NSEI"], "^NSEBANK": ["^NSEBANK"]}
+        F = {s: v for s, v in F.items() if s in groups}
     prep = {}
     for s, x in F.items():
         if len(x) < 60:
@@ -186,7 +190,7 @@ def main():
         for g in (1, -1):
             for same in ((True, False) if a.tf in ("5m", "15m", "1h") else (False,)):
                 last_in, out_by = (22 * 60, 23 * 60) if mcx else (14 * 60 + 45, 15 * 60 + 15 if g > 0 else 14 * 60 + 50)
-                cost = {"shares": .10 if same else (.35 if g > 0 else .05), "index": .05, "commodity": .08, "currency": .05}[grp]
+                cost = {"shares": .10 if same else (.35 if g > 0 else .05), "index": .05, "commodity": .08, "currency": .05}.get(grp, .05)
                 for en in ENTRIES:
                     for ex in EXITS:
                         for k in ((2.5,) if a.quick else STOPS):

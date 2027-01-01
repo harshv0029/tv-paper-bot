@@ -55,6 +55,9 @@ T_VDN = "niftyvix__vixdn8_nifty__long__1d__sl4d0_h10__v1"
 T_I15N = "ind15__fivevote_nifty__short__15m__sl0d45_eod__v1"          # B-2281: indicator15.py decides, traded like T_N1
 T_I15B = "ind15__fivevote_banknifty__short__15m__sl0d45_eod__v1"
 IND15 = "ind15_sell"
+T_HOLN = "postholiday__nifty__short__1d__sl0d45_sameday__v1"         # B-2315: the first session after a holiday; real money (user 2026-12-31 "Go ahead"), BANKNIFTY paper
+T_HOLB = "postholiday__banknifty__short__1d__sl0d45_sameday__v1"
+HOLIDAY = "post_holiday"
 INDEX = {    # hold 0 = the same day; stop in % of the price; put = a bought put stands in when the future is refused
     T_N1: {"u": "NIFTY", "side": -1, "event": "nifty_down1", "stop": 0.45, "hold": 0, "put": True},
     T_HHN: {"u": "NIFTY", "side": 1, "event": "higher_high70", "stop": 0.9, "hold": 3},
@@ -64,13 +67,15 @@ INDEX = {    # hold 0 = the same day; stop in % of the price; put = a bought put
     T_VDN: {"u": "NIFTY", "side": 1, "event": "vix_drop", "stop": 4.0, "hold": 10},
     T_I15N: {"u": "NIFTY", "side": -1, "event": IND15, "stop": 0.45, "hold": 0, "put": True},
     T_I15B: {"u": "BANKNIFTY", "side": -1, "event": IND15, "stop": 0.45, "hold": 0, "put": True},
+    T_HOLN: {"u": "NIFTY", "side": -1, "event": HOLIDAY, "stop": 0.45, "hold": 0},    # no put stands in: the holiday put is its own rule in View 6
+    T_HOLB: {"u": "BANKNIFTY", "side": -1, "event": HOLIDAY, "stop": 0.45, "hold": 0, "paper": True},
 }
 LONG_TAGS = frozenset(t for t, r in SHARES.items() if r["side"] == "long")
 SHORT_TAGS = frozenset(t for t, r in SHARES.items() if r["side"] == "short")
 ALL_TAGS = (*SHARES, *SWINGS, *INDEX)
 VARIANTS = tuple({"view": 8, "tag": t, "hedge": None} for t in INDEX)
 LIVE_EVENTS = ("down90", "down80", "up80", "nifty_down1", "higher_high70")
-SAY = {IND15: "the 15-minute indicator says Sell", "down90": "90% of the stocks are down", "down80": "80% of the stocks are down", "up80": "80% of the stocks are up",
+SAY = {HOLIDAY: "first session after a market holiday", IND15: "the 15-minute indicator says Sell", "down90": "90% of the stocks are down", "down80": "80% of the stocks are down", "up80": "80% of the stocks are up",
        "nifty_down1": "NIFTY is 1% under yesterday's close", "higher_high70": "NIFTY is over yesterday's high and 70% of the stocks are up",
        "both_up": "NIFTY and India VIX both rose yesterday", "vix_spike": "India VIX rose 10% or more yesterday",
        "both_up3": "India VIX rose three days running while NIFTY rose", "vix_drop": "India VIX fell 8% or more yesterday",
@@ -99,6 +104,16 @@ def events_daily(nifty, vix) -> set:
     three = all(vix[-k] > vix[-k - 1] for k in (1, 2, 3)) and nifty[-1] > nifty[-4]
     return {name for name, hit in (("both_up", rn > .002 and rv > .02), ("vix_spike", rv > .10), ("vix_drop", rv < -.08),
                                    ("vix_drop_nifty_up", rv < -.08 and rn > .01), ("both_up3", three)) if hit}
+
+
+def after_holiday(m, today) -> bool:
+    """A weekday without a session lies between the last regular session and `today`."""
+    d, prev = dt.date.fromisoformat(today) - dt.timedelta(days=1), dt.date.fromisoformat(m._prev_regular_session(today))
+    while d > prev:
+        if d.weekday() < 5:
+            return True
+        d -= dt.timedelta(days=1)
+    return False
 
 
 def pick(moves: dict, which: str, n: int = 5) -> list:
@@ -276,6 +291,7 @@ def enter(m, conn, now=None, now_ts=None) -> int:
         for tag, r in INDEX.items():
             on = r["event"] in LIVE_EVENTS and r["event"] in live and live[r["event"]]["hour"] < mins <= live[r["event"]]["hour"] + WINDOW_MIN \
                 or r["event"] not in LIVE_EVENTS and in_daily and d and r["event"] in d["events"] \
+                or r["event"] == HOLIDAY and in_daily and after_holiday(m, today) \
                 or r["event"] == IND15 and in_ind and tag not in STATE["done"] and indicator15.index_sell(m, INDEX_OF[r["u"]], now, now_ts)
             m._remark(tag, "view8_9", m._srm.SCANNED)
             if on and tag not in STATE["done"]:
@@ -312,6 +328,8 @@ def _open(m, conn, tag, r, now, now_ts, today) -> int:
            "open_reason": f"{SAY[r['event']]}; stop {stop:.2f} ({r['stop']}%), " + (f"out after {r['hold']} sessions" if r["hold"] else "out 15:15 IST")}
     conn.execute(f"INSERT OR IGNORE INTO {m._FNO_FUT_TABLE} ({','.join(row)}) VALUES ({','.join('?' * len(row))})", tuple(row.values()))
     conn.commit()                    # no write lock is held through the Kotak calls
+    if r.get("paper"):
+        return 1
     try:
         real_open(m, conn, tag, r, now)
     except Exception as e:  # noqa: BLE001 - the paper trade stands
@@ -343,14 +361,14 @@ def exit_reason(m, row, fpx, now):
     return None
 
 
-def closed(m, conn, row, reason) -> None:
+def closed(m, conn, row, reason, src=None, label="B-2267") -> None:
     """The paper trade has closed: its real leg goes too (the future, or the put that stood in for it)."""
     import fo_directional as D
     try:
-        D.close_for(m, conn, SRC, row["tag"], f"B-2267 paper trade closed: {reason}")
+        D.close_for(m, conn, src or SRC, row["tag"], f"{label} paper trade closed: {reason}")
         leg = conn.execute("SELECT * FROM real_fo_positions WHERE strategy_tag = ?", (m.IDX_IP_REAL_PREFIX + row["tag"],)).fetchone()
         if leg is not None:
-            m._close_real_fo_option_leg(conn, leg, f"B-2267 {row['tag']}: paper trade closed ({reason}), exit")
+            m._close_real_fo_option_leg(conn, leg, f"{label} {row['tag']}: paper trade closed ({reason}), exit")
         conn.commit()
     except Exception as e:  # noqa: BLE001 - the leg keeps its stop and its own day-end exit
         print(f"[MARKET DAY] real exit of {row['tag']} failed: {type(e).__name__}: {str(e)[:200]}")
@@ -374,7 +392,7 @@ def must_close(m, r):
     return None
 
 
-def real_open(m, conn, tag, r, now) -> str:
+def real_open(m, conn, tag, r, now, src=None) -> str:
     """One real lot: the future when every limit holds, else (same-day shorts) a put through the index-option path and its own limits."""
     import fo_directional as D
     import nse_fo_chain
@@ -401,8 +419,8 @@ def real_open(m, conn, tag, r, now) -> str:
         stop = float(px) * (1 - r["side"] * r["stop"] / 100.0)
         v = {"choice": "none", "why": low} if low else D.decide(m, conn, "future", c, side, float(px), stop, stats)
         if v["choice"] == "future":
-            got = D.open_leg(m, conn, leg_key=key, kind="future", side=side, src=SRC, src_key=tag, contract=c, price=float(px), stop=stop, tag=tag,
-                             reason=f"B-2267 {SAY[r['event']]}; {v['why']}")
+            got = D.open_leg(m, conn, leg_key=key, kind="future", side=side, src=src or SRC, src_key=tag, contract=c, price=float(px), stop=stop, tag=tag,
+                             reason=f"{'B-2308' if src else 'B-2267'} {r.get('say') or SAY[r['event']]}; {v['why']}")
             if got != "not_sent":
                 return got
         else:

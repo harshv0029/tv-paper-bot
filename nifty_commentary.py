@@ -614,9 +614,10 @@ RULES = {
     "niftyvix__bothup3d_nifty__short__1d__sl2d0_sameday__v1": ("SELL", "India VIX had risen three days running while Nifty rose", 1.62, 59),
     "niftyvix__vixdn8_nifty__long__1d__sl4d0_h10__v1": ("BUY", "India VIX had fallen 8% or more the day before", 1.40, 55),
     "ind15__fivevote_nifty__short__15m__sl0d45_eod__v1": ("SELL", "the 15-minute indicator said Sell", 2.60, 66),
+    "postholiday__nifty__short__1d__sl0d45_sameday__v1": ("SELL", "it was the first session after a market holiday", 1.50, 41),   # B-2315
 }
 HOLD_SCORE = 50
-RULES_LIVE_FROM = "2027-01-01"      # the first full session with all five rules and a live Nifty price
+RULES_LIVE_FROM = "2027-01-01"      # the first full session with all the rules and a live Nifty price
 
 
 def _if_then(close, high, when):
@@ -636,8 +637,8 @@ def verdict(day, trades, prev=None, mins=None) -> dict:
     if sides:
         return {"call": "HOLD", "score": HOLD_SCORE, "why": "the tested rules disagree, one says buy and one says sell."}
     held = [t for t in trades if t["day"] < day and t["tag"] in RULES and (t["status"] == "open" or (t.get("closed_day") or "") > day)]
-    why = f"keep the {RULES[held[0]['tag']][0].lower()} of {_day(held[0]['day'])}" if held else "none of the five tested Nifty rules has fired" if mins is not None else \
-        "none of the five tested Nifty rules fired"
+    why = f"keep the {RULES[held[0]['tag']][0].lower()} of {_day(held[0]['day'])}" if held else "none of the six tested Nifty rules has fired" if mins is not None else \
+        "none of the six tested Nifty rules fired"
     if day < RULES_LIVE_FROM and not held:
         why += " (they were not all live yet)"
     left = [x for x in (615, 675, 735, 795) if mins is not None and x >= mins]
@@ -650,13 +651,18 @@ def _or(xs):
     return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " or " + xs[-1]
 
 
-def next_verdict(d, trades, live=False) -> dict:
-    """Buy / Sell / Hold for the open of the next session, from the finished (or, while live, current) Nifty and VIX closes."""
+def next_verdict(d, trades, live=False, holiday=False) -> dict:
+    """Buy / Sell / Hold for the open of the next session, from the finished (or, while live, current) Nifty and VIX closes.
+    holiday: the market is closed on a weekday between the last session and the next one."""
     import market_day
     rows = [r for r in (d or {}).get("hist") or [] if len(r) > 4 and r[3] and r[4]][-4:]
     if not d or not rows or rows[-1][0] != d["day"] or len(rows) < 4:
         return {"call": "HOLD", "score": None, "why": "the last four closes of Nifty and India VIX are not all there, so no rule can say more."}
     ev, tail = market_day.events_daily([r[3] for r in rows], [r[4] for r in rows]), " (from prices so far, can change by the close)" if live else ""
+    if holiday and "vix_drop" in ev:
+        return {"call": "HOLD", "score": HOLD_SCORE, "why": f"the tested rules disagree: sell after a holiday, buy after a fall in India VIX{tail}."}
+    if holiday:
+        return {"call": "SELL", "score": 41, "why": "from 9:20, out the same day: the first session after a market holiday (PFnet 1.50)."}
     if "both_up3" in ev and "vix_drop" not in ev:
         return {"call": "SELL", "score": 59, "why": f"from 9:20, out the same day: India VIX rose three days running while Nifty rose (PFnet 1.62){tail}."}
     if "vix_drop" in ev and "both_up3" not in ev:

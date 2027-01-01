@@ -76,7 +76,8 @@ def test_empty_categories_are_empty_lists_not_fabricated_rows():
     sold = {x.name for x in sr.REGISTRY if x.name.startswith("sold_opt__") and x.entry_fn is None}
     # 2026-12-30 (B-2267 / B-2269): the same-day index shorts that may take a bought put instead of the future.
     import market_day
-    sold |= {t for t, r in market_day.INDEX.items() if r.get("put")}
+    import utbot
+    sold |= {t for t, r in market_day.INDEX.items() if r.get("put")} | {t for t in utbot.INDEX if utbot._rr(t, 1.0)["put"]}   # B-2308
     assert result["options"] == sr.viable_leaderboard(sr.TradeCategory.OPTIONS)
     assert all(r["name"] in sold for r in result["options"])
     assert result["futures"] == sr.viable_leaderboard(sr.TradeCategory.FUTURES)

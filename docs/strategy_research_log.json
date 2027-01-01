@@ -20,7 +20,7 @@
    "status": "missed",
    "added": 0,
    "note": "owed: skipped because of that day's other build",
-   "caught_up": null
+   "caught_up": "2026-12-31"
   },
   {
    "day": "2026-12-21",
@@ -41,7 +41,7 @@
    "status": "missed",
    "added": 0,
    "note": "owed: task arrived 22:33 IST, not run",
-   "caught_up": null
+   "caught_up": "2026-12-31"
   },
   {
    "day": "2026-12-24",
@@ -62,13 +62,20 @@
    "status": "missed",
    "added": 0,
    "note": "owed: skipped for a full chat",
-   "caught_up": null
+   "caught_up": "2026-12-31"
   },
   {
    "day": "2026-12-30",
    "status": "run",
    "added": 2,
    "note": "broad moves, View 8",
+   "caught_up": null
+  },
+  {
+   "day": "2026-12-31",
+   "status": "run",
+   "added": 11,
+   "note": "run 8, also for 18, 23 and 29-Dec: 12 ideas, 31,209 cells; View 6 +1, View 7 +1, View 8 +9, all paper",
    "caught_up": null
   }
  ]

@@ -11,7 +11,7 @@ import main
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from test_b2079_iv_paper import F, R, TS0, at, chain, env, frame, ivp, live  # noqa: E402,F401  (env is the autouse fixture)
 
-GRID = main.FNO_MOMO_B2076_GRID
+GRID = tuple(v for v in main.FNO_MOMO_B2076_GRID if v["tag"] not in main.FNO_V6_BACKTEST_JUDGED)  # B-2317: the holiday put is real
 ORB5 = GRID[0]
 
 
@@ -110,5 +110,8 @@ def test_vix_missing_is_a_logged_skip(monkeypatch):
             step(c, now, TS0)
         assert rows_of(c, "open") == []
         assert [tuple(r) for r in c.execute("SELECT tag, skip FROM fno_momo_scan_log")] == [(ORB5["tag"], "skipped_vix_missing")]
-    assert not re.search("real_entry|kotak", open(ivp.__file__).read().split("PAPER ONLY", 1)[1].split('"""', 1)[1].lower()
+    src = open(ivp.__file__).read().split("PAPER ONLY", 1)[1].split('"""', 1)[1].lower()
+    gate = "if not m._fno_v6_parked(tag):"
+    assert src.count("real_entry") == 1 and gate in src and src.index(gate) < src.index("m._fno_v6_real_entry(") < src.index(gate) + 400   # B-2317
+    assert not re.search("kotak", src
                          .replace("kotak_fo_candle_feed", "").replace("kotak_trading_symbol", "").replace("_fno_kotak_spot_cache", ""))

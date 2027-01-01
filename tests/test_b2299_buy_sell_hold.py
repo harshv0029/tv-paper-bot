@@ -21,11 +21,14 @@ def tr(tag, day=D, status="open", net=None, closed=None):
 
 
 def test_the_rules_are_the_nifty_rules_of_the_bot_with_their_tested_pfnet():
-    assert set(nc.RULES) == {t for t, r in M.INDEX.items() if r["u"] == "NIFTY"}
+    assert set(nc.RULES) == {t for t, r in M.INDEX.items() if r["u"] == "NIFTY" and not r.get("paper")}
     res = json.load(open(os.path.join(ROOT, "docs", "backtest_data", "market_day_replay_20261230.json")))["results"]
     for t, (side, _why, pf, score) in nc.RULES.items():
         assert side == ("BUY" if M.INDEX[t]["side"] > 0 else "SELL") and pf > 1
-        if t != M.T_I15N:
+        if t == M.T_HOLN:
+            r = next(x for x in json.load(open(os.path.join(ROOT, "docs", "backtest_data", "b2314_events_20261231.json")))["rows"] if x["tag"] == t)
+            assert round(r["pfnet"], 2) == pf and round(r["win_pct"]) == score
+        elif t != M.T_I15N:
             assert round(res[t]["pfnet_traded"], 2) == pytest.approx(pf, abs=.011)
             assert round(res[t]["win_pct_traded"]) == score
     i15 = json.load(open(os.path.join(ROOT, "docs", "backtest_data", "indicator15_replay_20261231.json")))["results"]["index"]
@@ -63,6 +66,15 @@ def test_the_next_day(closes, vix, call, word):
     d = {"day": h[-1][0], "h": h[-1][1], "c": h[-1][3], "hist": h}
     v = nc.next_verdict(d, [])
     assert v["call"] == call and v["score"] == {"SELL": 59, "BUY": 55, "HOLD": 50}[call] and word in v["why"] and "so far" not in v["why"] and "so far" in nc.next_verdict(d, [], True)["why"]
+
+
+def test_the_day_after_a_holiday_is_a_sell():
+    for vix, call, word in (([13, 13, 13, 13], "SELL", "market holiday"), ([15, 15, 15, 13], "HOLD", "disagree")):
+        h = rows([100, 101, 102, 103], vix)
+        v = nc.next_verdict({"day": h[-1][0], "h": h[-1][1], "c": h[-1][3], "hist": h}, [], holiday=True)
+        assert v["call"] == call and word in v["why"]
+    assert nc.verdict(D, [tr(M.T_HOLN)])["call"] == "SELL"
+    assert [M.after_holiday(main, d) for d in ("2027-01-25", "2027-01-27", "2027-01-28", "2027-03-11")] == [False, True, False, True]
 
 
 def test_missing_closes_never_give_a_call():

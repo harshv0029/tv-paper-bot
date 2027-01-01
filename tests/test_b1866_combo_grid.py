@@ -32,7 +32,7 @@ def test_v6_grid_knobs():
 
 def test_v7_additions():
     tags = {v["tag"] for v in ml.VARIANTS}
-    assert len(ml.VARIANTS) == 58 and len(tags) == 58  # 21 + 8 (B-1891) + 8 (B-1926) + 10 (B-2078 / B-2079) + 4 (B-2252) + 3 (B-2257) + 3 (B-2258) + 1 (B-2259)
+    assert len(ml.VARIANTS) == 59 and len(tags) == 59  # 21 + 8 (B-1891) + 8 (B-1926) + 10 (B-2078 / B-2079) + 4 (B-2252) + 3 (B-2257) + 3 (B-2258) + 1 (B-2259)
     assert "fno_multileg__dspread2_mom5m15m_idxdir_delta_ivatm_lev40__debit_long__5m__trail2_hold15__v1" in tags
     assert "fno_multileg__lstrang4_brk15__neutral_long__5m__tgt12_hold30__v1" in tags
     v6 = {v["tag"] for v in main.FNO_MOMO_ALL_VARIANTS}

@@ -55,12 +55,15 @@ V6 = (
     _v(6, "ivrv_gamma__ema_vixlt15_c1445__long_opt__5m__atr4d0_r2__v1", "ema", "5m", "vixlt15", 4.0, "r2"),
     _v(6, "ivrv_gamma__ema_vixlt15_c1330__long_opt__1h__atr1d0_close__v1", "ema", "1h", "vixlt15", 1.0, "close", cut=(13, 30)),
 )
+# B-2316 / B-2317 (daily discovery, 31-Dec-2026): the first session after a market holiday, NIFTY put spread and put
+V7_EVENT = (_v(7, "trend_debit__postholiday_none_w5__long_opt__15m__atr4d0_close__v1", "postholiday", "15m", "none", 4.0, "close", width=5, syms=("NIFTY",)),)
+V6_EVENT = (_v(6, "ivrv_gamma__postholiday_none_c0945__long_opt__15m__atr4d0_close__v1", "postholiday", "15m", "none", 4.0, "close", syms=("NIFTY",)),)
 
 
 def v7_variants() -> tuple:
     """The View 7 cells in fno_multileg.VARIANTS form. `iv` marks them: entries come from fno_iv_paper, not View 6."""
     base = {"trail": None, "target": None, "hold_min": 375}  # no time exit: index rule or 15:10 IST
-    out = [dict(base, tag=v["tag"], structure="tdebit", k=v["width"], exit=f"atr{v['k']}_{v['ex']}", iv=v) for v in V7_DEBIT]
+    out = [dict(base, tag=v["tag"], structure="tdebit", k=v["width"], exit=f"atr{v['k']}_{v['ex']}", iv=v) for v in V7_DEBIT + V7_EVENT]
     for v in V7_CONDOR:
         out.append(dict(base, tag=v["tag"], structure="condor", k=4, exit=v["ex"], iv=v,
                         profit_frac=0.5 if "tp50" in v["ex"] else None, loss_frac=1.0 if "sl1x" in v["ex"] else None))
@@ -115,6 +118,12 @@ def day_signal(rows, tf: str, trig: str, cut=(14, 45)):
     if got and (_end(rows, got[1], tf) + dt.timedelta(minutes=TF_MIN[tf])).time() > dt.time(15, 10):
         return None
     return got
+
+
+def post_holiday_signal(rows):
+    """(-1, index of today's first bar): a put side from the first completed bar on. The caller knows that yesterday was a holiday."""
+    i = next((i for i, r in enumerate(rows) if r[0].date() == rows[-1][0].date()), None)
+    return (-1, i) if i is not None and rows[i][0].time() == dt.time(9, 15) else None
 
 
 def _first_signal(rows, tf, trig, cut):

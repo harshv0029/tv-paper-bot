@@ -116,6 +116,12 @@ def _prune_multitasking_tasks() -> int:
         return 0
 
 
+def pins_like_cache(collected: dict) -> dict:
+    """B-2318: prefetched frames as pins that expire exactly when the shared cache's copy would (180 s, not the sweep's 300 s)."""
+    early = _PINNED_TTL_SECONDS - _CACHE_TTL_SECONDS
+    return {k: (ts - early, df) for k, (ts, df) in collected.items()}
+
+
 def fetch_ohlc(symbol: str, period: str, interval: str) -> pd.DataFrame:
     """Fetches OHLC data, cached briefly in memory so a sweep of many strategy
     params against the same symbol/period/interval only hits Yahoo Finance once,
