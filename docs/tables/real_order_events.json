@@ -185387,7 +185387,31 @@
    "prev_state": "none",
    "new_state": "resting SELL trigger Rs1079.20",
    "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+   "id": 15450,
+   "ts": 1798775652.402068,
+   "symbol": "IRFC.NS",
+   "kotak_trading_symbol": "IRFC-EQ",
+   "leg": "entry",
+   "event": "confirmed",
+   "order_id": "270101000034086",
+   "prev_state": "no position",
+   "new_state": "long 145 @ Rs74.05",
+   "detail": "reason: swing entry signal from strategy dp_index_lead__lag__long__1d__atr0d5_exittrail1r_hold20_z1d5__v1 passed the PFnet gate"
+  },
+  {
+   "id": 15451,
+   "ts": 1798775663.7988997,
+   "symbol": "IRFC.NS",
+   "kotak_trading_symbol": "IRFC-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "270101000034295",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs73.25",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
   }
  ],
- "synced_at_utc": "2027-01-01T03:53:16Z"
+ "synced_at_utc": "2027-01-01T03:55:42Z"
 }
