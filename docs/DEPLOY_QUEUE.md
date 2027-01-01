@@ -6,6 +6,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
+| B-2333 share scan: no full trade replay per share, View 6 mirror encodes only what changed. Check after deploy: /scan-sla equity_5m_bar_sweep misses, push:fno_momo_paper_trades seconds | this commit | 2027-01-01 watchdog task (tested speed fix) | No, same results |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |

@@ -5076,6 +5076,49 @@ def today_realized_pnl(conn, since_ts: float) -> float:
     return val
 
 
+# B-2333 (1-Jan-2027: 45% of the sampled share-scan time): the cost book was replayed over the whole trade history for every
+# share. `trades` is only ever added to, so the book is kept and only rows after the last one seen are replayed. The rows
+# already seen are checked first (count, newest id, and the sums of what the book reads); any difference = a full replay.
+_ORB_BOOK: dict = {}
+_ORB_BOOK_LOCK = threading.Lock()
+
+
+def _orb_sells(conn) -> list:
+    """[(symbol, ts, pnl_inr)] of every paper sell of the 'orb-*' engines, in trade order, on the average cost in INR."""
+    like = (ORB_STRATEGY_PREFIX + "%",)
+    with _ORB_BOOK_LOCK:
+        st = _ORB_BOOK.get("v")
+        if st:
+            seen = tuple(conn.execute("SELECT COUNT(*), TOTAL(qty), TOTAL(price), TOTAL(fx_to_inr), TOTAL(ts) FROM trades "
+                                      "WHERE id <= ? AND strategy LIKE ?", (st["last"], *like)).fetchone())
+            if st["db"] != DB_PATH or seen != st["seen"]:
+                st = None
+        if not st:
+            st = {"db": DB_PATH, "last": -1, "book": {}, "sells": []}
+        rows = conn.execute("SELECT id, symbol, action, qty, price, fx_to_inr, ts FROM trades WHERE id > ? AND strategy LIKE ? "
+                            "ORDER BY id", (st["last"], *like)).fetchall()
+        if rows or "seen" not in st:
+            _ORB_BOOK.pop("v", None)  # never a half-replayed book after an error
+            for t in rows:
+                # Normalize to INR/unit at the row's own fx rate so symbols in different currencies (NSE in INR, US/crypto in
+                # USD) can be summed together correctly.
+                price_inr = t["price"] * t["fx_to_inr"]
+                b = st["book"].setdefault(t["symbol"], {"qty": 0.0, "avg": 0.0})
+                if t["action"] == "buy":
+                    new_qty = b["qty"] + t["qty"]
+                    b["avg"] = ((b["qty"] * b["avg"]) + (t["qty"] * price_inr)) / new_qty if new_qty else 0.0
+                    b["qty"] = new_qty
+                else:
+                    pnl = (price_inr - b["avg"]) * min(t["qty"], b["qty"])
+                    b["qty"] -= t["qty"]
+                    st["sells"].append((t["symbol"], t["ts"], pnl))
+                st["last"] = t["id"]
+            st["seen"] = tuple(conn.execute("SELECT COUNT(*), TOTAL(qty), TOTAL(price), TOTAL(fx_to_inr), TOTAL(ts) FROM trades "
+                                            "WHERE id <= ? AND strategy LIKE ?", (st["last"], *like)).fetchone())
+            _ORB_BOOK["v"] = st
+        return list(st["sells"])
+
+
 def _today_realized_pnl_uncached(conn, since_ts: float) -> float:
     """Realized P&L today across all auto-signal ('orb-*') trades, all symbols -
     this is the shared capital/risk pool the daily loss cap applies to.
@@ -5122,28 +5165,8 @@ def _today_realized_pnl_uncached(conn, since_ts: float) -> float:
     def _real_covered(symbol: str) -> bool:
         return real_trading_active and symbol.endswith(".NS")
 
-    all_trades = conn.execute(
-        "SELECT symbol, action, qty, price, fx_to_inr, ts FROM trades WHERE strategy LIKE ? ORDER BY id",
-        (ORB_STRATEGY_PREFIX + "%",),
-    ).fetchall()
-    book: dict[str, dict] = {}
-    db_closed = []
-    for t in all_trades:
-        # Normalize to INR/unit at the row's own fx rate so symbols in
-        # different currencies (NSE in INR, US/crypto in USD) can be summed
-        # together correctly - mixing raw $ and Rs numbers would silently
-        # misstate P&L by the exchange rate (~83-88x for USD).
-        price_inr = t["price"] * t["fx_to_inr"]
-        b = book.setdefault(t["symbol"], {"qty": 0.0, "avg": 0.0})
-        if t["action"] == "buy":
-            new_qty = b["qty"] + t["qty"]
-            b["avg"] = ((b["qty"] * b["avg"]) + (t["qty"] * price_inr)) / new_qty if new_qty else 0.0
-            b["qty"] = new_qty
-        else:
-            pnl = (price_inr - b["avg"]) * min(t["qty"], b["qty"])
-            b["qty"] -= t["qty"]
-            if t["ts"] >= since_ts and not _real_covered(t["symbol"]):
-                db_closed.append({"symbol": t["symbol"], "exit_time_utc": t["ts"], "pnl_inr": pnl})
+    db_closed = [{"symbol": sym, "exit_time_utc": ts, "pnl_inr": pnl} for sym, ts, pnl in _orb_sells(conn)
+                 if ts >= since_ts and not _real_covered(sym)]
     durable = [d for d in _durable_trade_outcomes_since(since_ts) if not _real_covered(d.get("symbol", ""))]
     merged = _merge_closed_trades(db_closed, durable)
     paper_total = sum(t.get("pnl_inr", 0.0) for t in merged)
@@ -30895,6 +30918,42 @@ _GENERIC_MIRROR_FULL_EVERY = 12
 _generic_mirror_tail: dict = {}
 
 
+# B-2333: the View 6 paper table (27 MB of JSON) changes only in its open rows and at its end, but every pass re-read and
+# re-encoded all of it (push 60-140 s a tick, starving the share scan). Per 100-row chunk SQLite sums the columns that any
+# write changes; a chunk with the same sums keeps its hash, the others are encoded again. Every Nth pass is a full one.
+_GENERIC_MIRROR_SUMS = {"fno_momo_paper_trades": (
+    "last_ts", "close_ts", "last_price", "stop_price", "peak_price", "close_price", "net_pct", "observed_exit_price",
+    "observed_net_pct", "trough_price")}
+_generic_mirror_sums_state: dict = {}
+
+
+def _generic_mirror_build_by_sums(conn, table: str, force_full: bool = False):
+    """(n_rows, texts {chunk: JSON} of the chunks encoded now, hashes of all chunks, digest)."""
+    per = _GENERIC_MIRROR_ROWS_PER_CHUNK
+    conn.execute("BEGIN")  # the sums and the rows are read from the same state of the table
+    try:
+        cols = _GENERIC_MIRROR_SUMS[table]
+        sums = [tuple(r) for r in conn.execute(
+            f"SELECT COUNT(*), MIN(rid), MAX(rid), SUM(is_open), {', '.join(f'TOTAL({c})' for c in cols)} FROM (SELECT rowid AS rid, "
+            f"status = 'open' AS is_open, {', '.join(cols)}, (ROW_NUMBER() OVER (ORDER BY rowid) - 1) / {per} AS chunk FROM {table}) "
+            "GROUP BY chunk ORDER BY chunk").fetchall()]
+        st = None if force_full else _generic_mirror_sums_state.get(table)
+        if st is not None and (st["db"] != DB_PATH or st["passes"] >= _GENERIC_MIRROR_FULL_EVERY):
+            st = None
+        old, hashes, texts = (st["sums"], list(st["hashes"]), {}) if st else ([], [], {})
+        hashes = hashes[:len(sums)] + [None] * (len(sums) - len(hashes))
+        for i, sg in enumerate(sums):
+            if i < len(old) and old[i] == sg:
+                continue
+            rows = [dict(r) for r in conn.execute(f"SELECT * FROM {table} WHERE rowid BETWEEN ? AND ? ORDER BY rowid", (sg[1], sg[2])).fetchall()]
+            texts[i] = json.dumps(rows, default=str)
+            hashes[i] = hashlib.sha256(texts[i].encode("utf-8")).hexdigest()
+    finally:
+        conn.rollback()
+    _generic_mirror_sums_state[table] = {"db": DB_PATH, "sums": sums, "hashes": list(hashes), "passes": st["passes"] + 1 if st else 0}
+    return sum(x[0] for x in sums), texts, hashes, hashlib.sha256("|".join(hashes).encode()).hexdigest()
+
+
 def _generic_mirror_build_append_only(conn, table: str, force_full: bool = False, where=None, params=()):
     """Returns (n_rows, texts {chunk index: JSON}, hashes, digest) for an append-only table; texts holds only the
     chunks rebuilt this pass (the unchanged prefix keeps its hashes from the last pass). B-1950: `where`/`params`
@@ -32087,6 +32146,8 @@ def sync_generic_tables_external(only=None) -> int:
                         _flt = _real_fo_mirror_filter(conn) or (None, ())
                     n_rows, texts, hashes, digest = _generic_mirror_build_append_only(conn, table, where=_flt[0],
                                                                                        params=_flt[1])
+                elif table in _GENERIC_MIRROR_SUMS:  # B-2333
+                    n_rows, texts, hashes, digest = _generic_mirror_build_by_sums(conn, table)
                 else:
                     rows = [dict(r) for r in conn.execute(f"SELECT * FROM {table} ORDER BY rowid").fetchall()]
                     chunks = _generic_mirror_row_chunks(rows)
@@ -32102,8 +32163,9 @@ def sync_generic_tables_external(only=None) -> int:
                     hashes = [hashlib.sha256(c.encode("utf-8")).hexdigest() for c in chunks]
                 need = [i for i in range(len(hashes)) if i >= len(prev) or prev[i] != hashes[i]]
                 if any(i not in texts for i in need):  # B-1911: remote differs inside the skipped prefix -> full build
-                    n_rows, texts, hashes, digest = _generic_mirror_build_append_only(conn, table, force_full=True,
-                                                                                       where=_flt[0], params=_flt[1])
+                    n_rows, texts, hashes, digest = (
+                        _generic_mirror_build_by_sums(conn, table, force_full=True) if table in _GENERIC_MIRROR_SUMS else
+                        _generic_mirror_build_append_only(conn, table, force_full=True, where=_flt[0], params=_flt[1]))
                     need = [i for i in range(len(hashes)) if i >= len(prev) or prev[i] != hashes[i]]
             for i in need:
                 _upstash_set(_generic_mirror_key(table, f"r{i}"), texts[i])  # own keys: an old-format meta never points here
