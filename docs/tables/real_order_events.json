@@ -185327,7 +185327,55 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"afml_ffd__revert__long__1d__atr4d0_d0d5_exitbe05r_hold20__v1\", \"opened_at\": 1798608584.1132834, \"day\": \"2026-12-30\", \"entry_price\": 402.75, \"stop_loss\": 364.8, \"qty\": 12}}"
+  },
+  {
+   "id": 15445,
+   "ts": 1798775371.4128258,
+   "symbol": "AMBUJACEM.NS",
+   "kotak_trading_symbol": "AMBUJACEM-EQ",
+   "leg": "entry",
+   "event": "confirmed",
+   "order_id": "270101000024323",
+   "prev_state": "no position",
+   "new_state": "long 62 @ Rs319.35",
+   "detail": "reason: swing entry signal from strategy dp_index_lead__lag__long__1d__atr0d5_exittrail1r_hold20_z1d5__v1 passed the PFnet gate"
+  },
+  {
+   "id": 15446,
+   "ts": 1798775379.9020283,
+   "symbol": "AMBUJACEM.NS",
+   "kotak_trading_symbol": "AMBUJACEM-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "270101000024634",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs313.90",
+   "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); a live SELL SL at Rs313.90 already covers the position (target stop Rs313.88), adopted, nothing placed"
+  },
+  {
+   "id": 15447,
+   "ts": 1798775382.897036,
+   "symbol": "AMBUJACEM.NS",
+   "kotak_trading_symbol": "AMBUJACEM-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "270101000024634",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs313.90",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+   "id": 15448,
+   "ts": 1798775442.9511974,
+   "symbol": "BAJFINANCE.NS",
+   "kotak_trading_symbol": "BAJFINANCE-EQ",
+   "leg": "entry",
+   "event": "confirmed",
+   "order_id": "270101000027305",
+   "prev_state": "no position",
+   "new_state": "long 17 @ Rs1093.60",
+   "detail": "reason: swing entry signal from strategy dp_index_lead__lag__long__1d__atr0d5_exittrail1r_hold20_z1d5__v1 passed the PFnet gate"
   }
  ],
- "synced_at_utc": "2027-01-01T03:49:29Z"
+ "synced_at_utc": "2027-01-01T03:51:05Z"
 }
