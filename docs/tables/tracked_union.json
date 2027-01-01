@@ -113,6 +113,22 @@
    "symbol": "INDIANB.NS"
   },
   {
+   "day": "2027-01-01",
+   "entry_order_id": "270101000034086",
+   "entry_price": 74.05,
+   "first_seen_day": "2027-01-01",
+   "is_short": 0,
+   "kotak_trading_symbol": "IRFC-EQ",
+   "opened_at": 1798775652.3212113,
+   "owner": "swing",
+   "qty": 145,
+   "sl_trigger_price": 73.25,
+   "source": "position",
+   "stop_loss": 73.05,
+   "strategy": "dp_index_lead__lag__long__1d__atr0d5_exittrail1r_hold20_z1d5__v1",
+   "symbol": "IRFC.NS"
+  },
+  {
    "day": "2026-12-30",
    "entry_order_id": "261230000248960",
    "entry_price": 165.54,
