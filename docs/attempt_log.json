@@ -734782,5 +734782,316 @@
         "time_local": "2027-01-01 23:19:05.686655"
       }
     }
+  },
+  {
+    "synced_at_utc": "2027-01-01T17:51:59Z",
+    "attempts": {
+      "MARUTI.NS": {
+        "checked_at_utc": 1798825874.3269665,
+        "symbol": "MARUTI.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:14.326913"
+      },
+      "TITAN.NS": {
+        "checked_at_utc": 1798825874.4061532,
+        "symbol": "TITAN.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:14.406099"
+      },
+      "MARICO.NS": {
+        "checked_at_utc": 1798825874.4324498,
+        "symbol": "MARICO.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:14.432403"
+      },
+      "LODHA.NS": {
+        "checked_at_utc": 1798825874.4479828,
+        "symbol": "LODHA.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:14.447930"
+      },
+      "NYKAA.NS": {
+        "checked_at_utc": 1798825874.458862,
+        "symbol": "NYKAA.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:14.458824"
+      },
+      "TCS.NS": {
+        "checked_at_utc": 1798825874.4672914,
+        "symbol": "TCS.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:14.467185"
+      },
+      "LGEINDIA.NS": {
+        "checked_at_utc": 1798825874.4863083,
+        "symbol": "LGEINDIA.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:14.486274"
+      },
+      "MUTHOOTFIN.NS": {
+        "checked_at_utc": 1798825874.492166,
+        "symbol": "MUTHOOTFIN.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:14.492118"
+      },
+      "APOLLOHOSP.NS": {
+        "checked_at_utc": 1798825874.499543,
+        "symbol": "APOLLOHOSP.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:14.499517"
+      },
+      "ADANIENT.NS": {
+        "checked_at_utc": 1798825874.5066562,
+        "symbol": "ADANIENT.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:14.506630"
+      },
+      "LAURUSLABS.NS": {
+        "checked_at_utc": 1798825874.5139246,
+        "symbol": "LAURUSLABS.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:14.513883"
+      },
+      "LTM.NS": {
+        "checked_at_utc": 1798825874.5211184,
+        "symbol": "LTM.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:14.521092"
+      },
+      "BAJAJFINSV.NS": {
+        "checked_at_utc": 1798825874.5276988,
+        "symbol": "BAJAJFINSV.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:14.527671"
+      },
+      "DIVISLAB.NS": {
+        "checked_at_utc": 1798825874.5339646,
+        "symbol": "DIVISLAB.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:14.533939"
+      },
+      "KOTAKBANK.NS": {
+        "checked_at_utc": 1798825874.540895,
+        "symbol": "KOTAKBANK.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:14.540863"
+      },
+      "MCX.NS": {
+        "checked_at_utc": 1798825874.5492105,
+        "symbol": "MCX.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:14.549174"
+      },
+      "M&MFIN.NS": {
+        "checked_at_utc": 1798825874.556858,
+        "symbol": "M&MFIN.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:14.556817"
+      },
+      "MRF.NS": {
+        "checked_at_utc": 1798825874.5661817,
+        "symbol": "MRF.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:14.566151"
+      },
+      "NATIONALUM.NS": {
+        "checked_at_utc": 1798825874.5721042,
+        "symbol": "NATIONALUM.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:14.572066"
+      },
+      "LTF.NS": {
+        "checked_at_utc": 1798825874.5890832,
+        "symbol": "LTF.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:14.589057"
+      },
+      "MAXHEALTH.NS": {
+        "checked_at_utc": 1798825874.5975065,
+        "symbol": "MAXHEALTH.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:14.597469"
+      },
+      "LUPIN.NS": {
+        "checked_at_utc": 1798825874.6055105,
+        "symbol": "LUPIN.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:14.605482"
+      },
+      "ADANIPORTS.NS": {
+        "checked_at_utc": 1798825874.611454,
+        "symbol": "ADANIPORTS.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:14.611427"
+      },
+      "MANKIND.NS": {
+        "checked_at_utc": 1798825874.6179943,
+        "symbol": "MANKIND.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:14.617958"
+      },
+      "GC=F": {
+        "checked_at_utc": 1798825877.9555802,
+        "symbol": "GC=F",
+        "status": "data_error",
+        "detail": "404: No data for symbol='GC=F' period='5d' interval='5m'."
+      },
+      "MFSL.NS": {
+        "checked_at_utc": 1798825879.1005242,
+        "symbol": "MFSL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:19.100481"
+      },
+      "RELIANCE.NS": {
+        "checked_at_utc": 1798825879.1093788,
+        "symbol": "RELIANCE.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:19.109332"
+      },
+      "LICI.NS": {
+        "checked_at_utc": 1798825879.120095,
+        "symbol": "LICI.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:19.120050"
+      },
+      "GRASIM.NS": {
+        "checked_at_utc": 1798825879.128726,
+        "symbol": "GRASIM.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:19.128694"
+      },
+      "MAHABANK.NS": {
+        "checked_at_utc": 1798825879.135663,
+        "symbol": "MAHABANK.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:19.135631"
+      },
+      "MOTILALOFS.NS": {
+        "checked_at_utc": 1798825879.2135117,
+        "symbol": "MOTILALOFS.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:19.213465"
+      },
+      "LENSKART.NS": {
+        "checked_at_utc": 1798825879.220764,
+        "symbol": "LENSKART.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:19.220732"
+      },
+      "^BSESN": {
+        "checked_at_utc": 1798825879.2863374,
+        "symbol": "^BSESN",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:19.286289"
+      },
+      "NAUKRI.NS": {
+        "checked_at_utc": 1798825879.29079,
+        "symbol": "NAUKRI.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:19.290746"
+      },
+      "NHPC.NS": {
+        "checked_at_utc": 1798825879.2996285,
+        "symbol": "NHPC.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:19.299587"
+      },
+      "NTPC.NS": {
+        "checked_at_utc": 1798825879.3823564,
+        "symbol": "NTPC.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:19.382199"
+      },
+      "ICICIBANK.NS": {
+        "checked_at_utc": 1798825879.4038746,
+        "symbol": "ICICIBANK.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:19.403843"
+      },
+      "NLCINDIA.NS": {
+        "checked_at_utc": 1798825879.410993,
+        "symbol": "NLCINDIA.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:19.410961"
+      },
+      "INFY.NS": {
+        "checked_at_utc": 1798825879.4169853,
+        "symbol": "INFY.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:19.416942"
+      },
+      "LT.NS": {
+        "checked_at_utc": 1798825879.4815686,
+        "symbol": "LT.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:19.481527"
+      },
+      "^NSEBANK": {
+        "checked_at_utc": 1798825879.4880862,
+        "symbol": "^NSEBANK",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:19.488053"
+      },
+      "M&M.NS": {
+        "checked_at_utc": 1798825879.493037,
+        "symbol": "M&M.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:19.493008"
+      },
+      "MPHASIS.NS": {
+        "checked_at_utc": 1798825879.5009637,
+        "symbol": "MPHASIS.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:19.500934"
+      },
+      "MOTHERSON.NS": {
+        "checked_at_utc": 1798825879.5075634,
+        "symbol": "MOTHERSON.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:19.507526"
+      },
+      "LICHSGFIN.NS": {
+        "checked_at_utc": 1798825879.5136542,
+        "symbol": "LICHSGFIN.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:19.513627"
+      },
+      "NMDC.NS": {
+        "checked_at_utc": 1798825879.5221949,
+        "symbol": "NMDC.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:19.522160"
+      },
+      "OBEROIRLTY.NS": {
+        "checked_at_utc": 1798825879.5297072,
+        "symbol": "OBEROIRLTY.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:19.529670"
+      },
+      "NESTLEIND.NS": {
+        "checked_at_utc": 1798825879.5872025,
+        "symbol": "NESTLEIND.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:19.587127"
+      },
+      "MAZDOCK.NS": {
+        "checked_at_utc": 1798825879.604404,
+        "symbol": "MAZDOCK.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:19.604372"
+      },
+      "MEESHO.NS": {
+        "checked_at_utc": 1798825879.6120496,
+        "symbol": "MEESHO.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:19.612015"
+      },
+      "^NSEI": {
+        "checked_at_utc": 1798825879.6185844,
+        "symbol": "^NSEI",
+        "status": "closed",
+        "time_local": "2027-01-01 23:21:19.618554"
+      }
+    }
   }
 ]
