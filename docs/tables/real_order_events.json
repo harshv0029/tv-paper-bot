@@ -186083,7 +186083,19 @@
    "prev_state": "resting",
    "new_state": "filled @ Rs229.66",
    "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=B qty=4"
+  },
+  {
+   "id": 15508,
+   "ts": 1798780937.3946643,
+   "symbol": "BEL.NS",
+   "kotak_trading_symbol": "BEL-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"afml_ffd__revert__long__1d__atr4d0_d0d5_exitbe05r_hold20__v1\", \"opened_at\": 1798608584.1132834, \"day\": \"2026-12-30\", \"entry_price\": 402.75, \"stop_loss\": 364.8, \"qty\": 12}}"
   }
  ],
- "synced_at_utc": "2027-01-01T05:20:29Z"
+ "synced_at_utc": "2027-01-01T05:22:42Z"
 }
