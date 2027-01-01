@@ -13,7 +13,7 @@ import oi_washout
 import strategy_registry as sr
 
 _PAPER_TAGS = {v["tag"]: v["view"] for v in
-               fno_iv_families.V6 + fno_iv_families.V6_EVENT + fno_iv_families.V7_EVENT + fno_iv_families.V7_DEBIT + fno_iv_families.V7_CONDOR + fno_iv_families.V8 + fno_iv_families.V9}
+               fno_iv_families.V6 + fno_iv_families.V6_EVENT + fno_iv_families.V7_EVENT + fno_iv_families.V6_SHOCK + fno_iv_families.V7_SHOCK + fno_iv_families.V7_DEBIT + fno_iv_families.V7_CONDOR + fno_iv_families.V8 + fno_iv_families.V9}
 _PAPER_TAGS.update({v["tag"]: 6 for v in fno_gtt_paper.VARIANTS})  # B-2101
 _PAPER_TAGS.update({v["tag"]: v["view"] for v in oi_washout.VARIANTS})  # B-2123
 _PAPER_TAGS.update({t: 8 for t in (market_day.T_HOLN, market_day.T_HOLB)})  # B-2315
@@ -29,6 +29,7 @@ _FNS = ("b2022_secshock_5m_20261216.json",  # run 1: sector-shock proxy
         "b2240_month_turn_20261228.json",  # run 6 (2026-12-28): turn of the month, ranks across stock futures; two cells in View 8
         "b2265_breadth_20261230.json",  # run 7 (2026-12-30): days on which most F&O stocks moved the same way; two cells in View 8
         "b2314_events_20261231.json",  # run 8 (2026-12-31, also for 18, 23 and 29-Dec): world, VIX, streak and holiday events, Views 6, 7 and 8
+        "b2343_sector_shock_20270101.json",  # run 9 (2027-01-01): a sector falls far more than NIFTY in a day, Views 6 to 9
         "b2075_iv_families_20261221.json")  # B-2075..B-2081 (user 2026-12-21): IV / VIX / Greeks families, Views 5-9, not wired
 
 

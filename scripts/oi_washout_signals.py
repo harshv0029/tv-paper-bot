@@ -70,6 +70,16 @@ def combos(fno, idx, day=None):
     return FC.todays(ser, idx_s, n[n.index <= day], v[v.index <= day], day), None
 
 
+def index_row(fno, sym, day):
+    """{sym, close, atr} of an index's near future on `day`, or None (B-2344)."""
+    f = fno[(fno["typ"] == "IDF") & (fno["sym"] == sym) & (fno["date"] <= pd.Timestamp(day))]
+    for x in FC.book(FC.series(f, min_days=62)):
+        if pd.Timestamp(x.g.date.iloc[-1]) == pd.Timestamp(day) and not x.g.bad.iloc[-1] and x.atr[-1] > 0:
+            raw = float(x.g.raw.iloc[-1])
+            return {"sym": sym, "close": round(raw, 4), "atr": round(float(x.atr[-1]) * raw / x.c[-1], 4)}
+    return None
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--day")
@@ -82,12 +92,22 @@ def main(argv=None):
     fno = fno_long[fno_long["date"] >= pd.Timestamp(start)]
     names = sorted(fno.loc[fno["typ"] == "STF", "sym"].unique())
     cash = mh.load("1d", [s + ".NS" for s in names], start, f"{end}")
-    p = build(fno, cash, a.day, mh.load("1d", [s + ".NS" for s in names], f"{end - dt.timedelta(days=400)}", f"{end}"))
+    cash_long = mh.load("1d", [s + ".NS" for s in names], f"{end - dt.timedelta(days=400)}", f"{end}")
+    p = build(fno, cash, a.day, cash_long)
     print(f"breadth {p['breadth']}: {len(p['wash_long'])} buys after two broad falls, {len(p['thrust_long'])} after a broad rise")
     try:  # B-2194: a failure here never holds back the three older lists
         p["combos"], p["combos_note"] = combos(fno_long, mh.load("idx1d", ["^NSEI", "^INDIAVIX"], f"{end - dt.timedelta(days=500)}", f"{end}"), a.day)
     except Exception as e:  # noqa: BLE001
         p["combos"], p["combos_note"] = {}, f"{type(e).__name__}: {str(e)[:150]}"
+    by_sym = {r["sym"]: r for r in p["all_rows"]}
+    try:  # B-2343 / B-2344: a failure here never holds back the other lists
+        n = mh.load("idx1d", ["^NSEI"], f"{end - dt.timedelta(days=400)}", f"{end}").set_index("ts")["c"].sort_index()
+        far = pd.concat([cash_long.assign(sym=cash_long["sym"].str.replace(".NS", "", regex=False)),
+                         fill_from_exchange(fno[fno["typ"] == "STF"], cash.assign(sym=cash["sym"].str.replace(".NS", "", regex=False)))[0]])
+        p.update(W.shock_lists(by_sym, far, n, p["signal_date"], index_row(fno, "BANKNIFTY", p["signal_date"])))
+    except Exception as e:  # noqa: BLE001
+        p["shock_note"] = f"{type(e).__name__}: {str(e)[:150]}"
+    print(f"sector shock: {[s['sym'] for s in p.get('shock_long') or []]} {p.get('shock_note') or ''}")
     try:  # B-2314: a failure here never holds back the other lists
         ix = mh.load("idx1d", ["^NSEI", "^INDIAVIX"], start, f"{end}")
         n, v = (ix[ix["sym"] == s].set_index("ts")["c"].sort_index() for s in ("^NSEI", "^INDIAVIX"))

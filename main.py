@@ -55267,7 +55267,7 @@ FNO_V6_PARKED_MARKERS = FNO_V6_PARKED_MARKERS + ("_c5_", "_c6_")
 import fno_iv_families as _ivf
 FNO_C7_GATE = "ivrv_c7"
 FNO_MOMO_B2076_GRID = tuple({"tag": v["tag"], "gate": FNO_C7_GATE, "iv": v, "trail": _ivf.V6_TRAIL, "trail_arm_r": 1.0}
-                            for v in _ivf.V6 + _ivf.V6_EVENT)
+                            for v in _ivf.V6 + _ivf.V6_EVENT + _ivf.V6_SHOCK)
 # B-2101 (user 2026-12-22 "Try that"): GTT-style bought index puts, trigger / stop / target fixed at a :20 mark, PAPER ONLY
 #   (parked marker gtt_opt__), own step in fno_gtt_paper.py. `trail` only carries the stop width for the table; it never trails.
 import fno_gtt_paper as _gtt

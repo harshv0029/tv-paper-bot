@@ -17,6 +17,7 @@ import os
 import time
 
 import fno_iv_families as F
+import oi_washout
 import option_premium_proxy as P
 
 ENGINE = F.ENGINE
@@ -166,13 +167,15 @@ def due_signals(m, conn, variants, table: str, sym_col: str, snap, now, now_ts, 
     for v in variants:
         if v["trig"] == "postholiday" and not after_holiday(m, now.date()):
             continue
+        if v["trig"] == "secshock" and not oi_washout.shock_today(m, now, now_ts):  # B-2345 / B-2346
+            continue
         for u in v.get("syms") or F.SYMS:
             key = (v["tag"], u)
             if key in _ST["done"]:
                 continue
             rows = bars(m, u, v["tf"], now)
             sig = None if not rows or rows[-1][0].date() != now.date() else (
-                F.post_holiday_signal(rows) if v["trig"] == "postholiday" else F.day_signal(rows, v["tf"], v["trig"], v["cut"]))
+                F.first_bar_signal(rows, F.EVENT_SIDE[v["trig"]]) if v["trig"] in F.EVENT_SIDE else F.day_signal(rows, v["tf"], v["trig"], v["cut"]))
             if sig is None:
                 continue
             side, i = sig
@@ -311,7 +314,7 @@ def view7_enter(m, conn, snap=None, now=None, now_ts=None) -> list:
 
         def note(tag, u, why):
             m._fno_ml_skip(tag, f"{u} {why}", now_ts)
-        for v, u, s in due_signals(m, conn, F.V7_DEBIT + F.V7_EVENT, m._FNO_ML_TABLE, "underlying", snap, now, now_ts, note):
+        for v, u, s in due_signals(m, conn, F.V7_DEBIT + F.V7_EVENT + F.V7_SHOCK, m._FNO_ML_TABLE, "underlying", snap, now, now_ts, note):
             rows, atm = chains.get(u) or ([], None)
             var, k = m._fml.BY_TAG[v["tag"]], F.nearest(m._fml.ladder(rows), s["c0"])
             cand = m._fml.find(rows, k, "CE" if s["side"] > 0 else "PE")

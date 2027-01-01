@@ -3893,3 +3893,26 @@ Profit-booking / exit takeaway: none today.
 ## 2026-12-31 daily review: restarts and hand exits
 Four restarts in market hours cost the four market-day checks and half of the afternoon stock sweeps. The user sold AEGISLOG, THERMAX and UPL by hand at 15:00 for +Rs 415; the bot then tried to rebuy AEGISLOG (B-2312).
 Profit-booking / exit takeaway: the three hand exits kept the day's gain; by 16:00 the shares stood Rs 43 higher in all, so little was left on the table.
+
+## 2027-01-01 B-2022 daily discovery run 9: one sector falls far more than NIFTY (Views 6, 7, 8, 9), about 6,000 cells, four wired on paper
+Data: 277 F&O names, Jan-2021 to Dec-2026, exchange option prices of every F&O stock (72 months) and of four indexes, hourly from 2024. Futures 0.10%, index 0.05%, options 0.8% of premium.
+Seven ideas: 1 stock-option positioning (max pain, skew, put/call, implied volatility, largest open-interest strikes), 2 one sector falling or rising against NIFTY, 3 laggards and leaders inside it,
+4 sector rank over 20 / 60 / 120 days, 5 days on which stocks move very differently, 6 months in which they all move together, 7 the same days on index options and hedged index futures.
+- HOLDS: a sector 2.5 deviations or more under NIFTY in a day, its stocks bought next open for 10 sessions: 2.25 (1,054 trades, 91 days; 2021-23 2.84, 2024-26 1.96; 95% of 385 stops and exits above 1).
+  It rises with the size of the fall (1.5: 1.44, 2.0: 1.78, 2.5: 2.25). Every stock on those days 1.66, every stock on any day 1.11, against NIFTY over the same days 1.49. Metals, banks and oil pay most; autos 0.66.
+- HOLDS: the day after, BANKNIFTY future with an at-the-money put for 10 sessions 2.27 (87 trades; any 10th day 1.08), NIFTY call spread 1.54, NIFTY call 1.55 (1.01 without its 5 best).
+- FAILS its control: every option-positioning signal. They score 2.0 to 2.9 one day before the monthly expiry, but so does simply buying the weakest 20 stocks (2.92): the expiry does the work (B-2218).
+- FAILS: months in which all stocks move together: 2.22 when bought again every week of such a stretch, 1.76 and 0.51 in 2021-23 when bought only at its start (11 dates).
+- FAILS: days on which stocks move very differently: 1.94, but 1.30 with another look-back and 0.49 in 2026. Strong sectors after a rise, and every short side: below 1.
+- WEAK SPOTS: 2026 alone is 0.98 for the stock rule. All trades of a day are one result: 91, not 1,054.
+Profit-booking / exit takeaway: time again: day 10 beats day 5, a 4 ATR stop beats every tighter one (0.5 ATR 1.37, 1 ATR 1.53, 2.5 ATR 1.97).
+
+## 2027-01-01 View 5 news daily learning
+486 headlines, no news trade opened or closed. Three entries were held back: CUPID both ways at 09:39 IST (lower circuit and buyback news together, 202.79, closed 210.21) and a VOLTAS buy at 11:36
+(1,077.30, closed 1,076.30). CUPID: the long it refused would have gained 3.7%, the short it refused would have lost the same; the short that lost money was taken by another rule. One day, no change.
+Profit-booking / exit takeaway: on a share with opposite big news on one day, staying out cost nothing on average.
+
+## 2027-01-01 daily review: a short in a share whose price band keeps widening
+CUPID short 4 at 184.33 cost Rs 181, more than the other real trades of the day lost together: every stop order was refused as outside the band, and the exchange widened the band three times. Fixed the same day (B-2329, B-2332).
+The user sold IRFC, BAJFINANCE and AMBUJACEM by hand at 15:16 for +Rs 481; by 16:00 those shares were worth Rs 45 less in all.
+Profit-booking / exit takeaway: the hand exits kept the day's gain; a short needs a stop that is valid inside today's price band.

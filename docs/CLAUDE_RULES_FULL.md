@@ -907,3 +907,10 @@ No upgrade is queued for a deploy until every step is done and its result is wri
   admits nothing, so a definition saved before this change can never open real money. View 7 keeps its own form.
 - **15-minute indicator (B-2281).** `indicator15.py`: Sell on shares (short engine) and on NIFTY / BANKNIFTY (View 8, a future or a bought put) is real inside every limit;
   Buy on shares (0.84) and Sell on commodity futures (1.98, its option not tested yet) are paper only in `indicator15_paper`; read them at `/indicator15`.
+
+## 2027-01-01 (B-2341, B-2347, B-2348)
+- **Views 7, 8 and 9 viability (B-2347).** User: "Make view 7 viablilitu rule same as view 6. And update" / "Do the same for view 8 and 9 too". Slots of min PFnet, min trades and
+  max hold hrs, each view its own (fno_ml_viability, saved_by = the view), View 6's slots until the view saves its own. Shown only: the real orders of View 7 and View 8 still
+  pass View 1's rule, until the user says these slots decide them.
+- **View 5 table 5b (B-2341).** User: "5b table on view 5 does not have date wise profit %. Where are those data as done in view 6. Add them and keep populations each day".
+- **View 11 (B-2348).** User: "I want SL and target both. And max hold time to be mentioned below each buy or sell signal".

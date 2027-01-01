@@ -59,11 +59,15 @@ V6 = (
 V7_EVENT = (_v(7, "trend_debit__postholiday_none_w5__long_opt__15m__atr4d0_close__v1", "postholiday", "15m", "none", 4.0, "close", width=5, syms=("NIFTY",)),)
 V6_EVENT = (_v(6, "ivrv_gamma__postholiday_none_c0945__long_opt__15m__atr4d0_close__v1", "postholiday", "15m", "none", 4.0, "close", syms=("NIFTY",)),)
 
+# B-2345 / B-2346 (daily discovery, 1-Jan-2027): the session after a sector shock (oi_washout.shock_lists), NIFTY call spread and call. PAPER ONLY
+V7_SHOCK = (_v(7, "trend_debit__secshock_none_w5__long_opt__15m__atr4d0_close__v1", "secshock", "15m", "none", 4.0, "close", width=5, syms=("NIFTY",)),)
+V6_SHOCK = (_v(6, "ivrv_gamma__secshock_none_c0945__long_opt__15m__atr4d0_close__v1", "secshock", "15m", "none", 4.0, "close", syms=("NIFTY",)),)
+
 
 def v7_variants() -> tuple:
     """The View 7 cells in fno_multileg.VARIANTS form. `iv` marks them: entries come from fno_iv_paper, not View 6."""
     base = {"trail": None, "target": None, "hold_min": 375}  # no time exit: index rule or 15:10 IST
-    out = [dict(base, tag=v["tag"], structure="tdebit", k=v["width"], exit=f"atr{v['k']}_{v['ex']}", iv=v) for v in V7_DEBIT + V7_EVENT]
+    out = [dict(base, tag=v["tag"], structure="tdebit", k=v["width"], exit=f"atr{v['k']}_{v['ex']}", iv=v) for v in V7_DEBIT + V7_EVENT + V7_SHOCK]
     for v in V7_CONDOR:
         out.append(dict(base, tag=v["tag"], structure="condor", k=4, exit=v["ex"], iv=v,
                         profit_frac=0.5 if "tp50" in v["ex"] else None, loss_frac=1.0 if "sl1x" in v["ex"] else None))
@@ -120,10 +124,13 @@ def day_signal(rows, tf: str, trig: str, cut=(14, 45)):
     return got
 
 
-def post_holiday_signal(rows):
-    """(-1, index of today's first bar): a put side from the first completed bar on. The caller knows that yesterday was a holiday."""
+EVENT_SIDE = {"postholiday": -1, "secshock": 1}   # bought puts / calls from the first completed bar on, when the caller says the event is there
+
+
+def first_bar_signal(rows, side):
+    """(side, index of today's first bar), or None when the 09:15 bar is missing."""
     i = next((i for i, r in enumerate(rows) if r[0].date() == rows[-1][0].date()), None)
-    return (-1, i) if i is not None and rows[i][0].time() == dt.time(9, 15) else None
+    return (side, i) if i is not None and rows[i][0].time() == dt.time(9, 15) else None
 
 
 def _first_signal(rows, tf, trig, cut):

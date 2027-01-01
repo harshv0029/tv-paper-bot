@@ -41,7 +41,11 @@ B-2314 (B-2022 daily discovery, 31-Dec-2026, for 18, 23, 29 and 31-Dec): seven s
 autos and banks. After copper falls 4% in 5 sessions: sell metals short for one day. After India VIX falls 8%: buy IT and drug makers. After NIFTY
 rises 3 (4) sessions running: buy fuel, paint, tyre and airline names (banks). None fires when it was already true on one of the 5 sessions before.
 The S&P 500 and copper closes come after the list is made, so the bot reads them itself in the morning (world_move()). All: stop 4 x ATR, no breakeven
-(docs/research/event_days_20261231.py: PFnet 1.64 to 3.38 at 0.10% cost)."""
+(docs/research/event_days_20261231.py: PFnet 1.64 to 3.38 at 0.10% cost).
+
+B-2343 / B-2344 (B-2022 daily discovery, 1-Jan-2027): a sector falls 2.5 standard deviations or more against NIFTY in one session (SHOCK_SECTORS, equal weight,
+the 120 sessions before; not within 5 sessions of its last such fall): its F&O stocks are bought for 10 sessions (View 8), and BANKNIFTY with an
+at-the-money put (View 9). Stop 4 x ATR (docs/research/sector_shock_20270101.py: PFnet 2.25 on 1,054 trades and 2.18 on 87)."""
 from __future__ import annotations
 
 import datetime as dt
@@ -77,7 +81,18 @@ SECTOR_RULES = {   # tag -> list key, sector, side, sessions held, what must be 
     "event_fut__nifty3up_fuel__long__1d__atr4d0_exitfixed_h5__v1": ("up3_fuel", "fuel", 1, 5, {"up": 3, "say": "NIFTY rose 3 sessions running"}),
     "event_fut__nifty4up_bank__long__1d__atr4d0_exitfixed_h5__v1": ("up4_bank", "bank", 1, 5, {"up": 4, "say": "NIFTY rose 4 sessions running"})}
 EVENT_FRESH = 5
-VARIANTS = tuple({"view": 8, "tag": t, "hedge": None} for t in (TAG, TAG_BRK, TAG_ROLL, TAG_EXP_L, TAG_EXP_S, TAG_MON_L, TAG_MON_S, TAG_WASH, TAG_THRUST, *SECTOR_RULES)) + tuple(
+SHOCK_SECTORS = {
+    "IT": SECTORS["it"], "metals": SECTORS["metal"], "banks": SECTORS["bank"], "drug makers": SECTORS["pharma"],
+    "fuel, paint and tyres": "BPCL HINDPETRO IOC ASIANPAINT BERGEPAINT PIDILITIND INDIGO MRF APOLLOTYRE BALKRISIND",
+    "oil, gas and coal": "ONGC OIL GAIL PETRONET COALINDIA RELIANCE",
+    "autos": "MARUTI M&M BAJAJ-AUTO HEROMOTOCO EICHERMOT TVSMOTOR ASHOKLEY BHARATFORG MOTHERSON BOSCHLTD",
+    "gold": "TITAN MUTHOOTFIN MANAPPURAM KALYANKJIL", "realty": "DLF GODREJPROP OBEROIRLTY PRESTIGE LODHA PHOENIXLTD",
+    "consumer goods": "HINDUNILVR ITC NESTLEIND BRITANNIA DABUR MARICO COLPAL TATACONSUM GODREJCP"}
+SHOCK_Z, SHOCK_WINDOW, SHOCK_MIN = 2.5, 120, 80
+TAG_SHOCK = "sector_shock_fut__z2d5_members__long__1d__atr4d0_exitfixed_h10__v1"
+TAG_SHOCK_IDX = "sector_shock_fut__banknifty_atmput__long__1d__atr4d0_exitfixed_h10__v1"
+VARIANTS = tuple({"view": 8, "tag": t, "hedge": None} for t in (TAG, TAG_BRK, TAG_ROLL, TAG_EXP_L, TAG_EXP_S, TAG_MON_L, TAG_MON_S, TAG_WASH, TAG_THRUST, *SECTOR_RULES, TAG_SHOCK)) + (
+    {"view": 9, "tag": TAG_SHOCK_IDX, "hedge": 0.0},) + tuple(
     {"view": r["view"], "tag": t, "hedge": r["hedge"]} for t, r in fut_combos.RULES.items())  # B-2194: Views 8 and 9
 WINDOW, OI_DROP, PX_ATR = 5, 0.10, 0.5
 BRK_DAYS, BRK_OI_DROP = 55, 0.05
@@ -96,6 +111,8 @@ RULES = {TAG: {"key": "signals", "atr_k": ATR_K, "hold": HOLD_DAYS, "src": "oi_w
          TAG_MON_S: {"key": "month_short", "atr_k": 4.0, "hold": 5, "src": "month_mid_night63_short", "be": None, "side": -1, "month_left": MONTH_LEFT},
          TAG_WASH: {"key": "wash_long", "atr_k": 4.0, "hold": 3, "src": "breadth_down70x2_night63lo", "be": None},
          TAG_THRUST: {"key": "thrust_long", "atr_k": 4.0, "hold": 10, "src": "breadth_up90_hi250", "be": None},
+         TAG_SHOCK: {"key": "shock_long", "atr_k": 4.0, "hold": 10, "src": "sector_shock", "be": None},
+         TAG_SHOCK_IDX: {"key": "shock_index", "atr_k": 4.0, "hold": 10, "src": "sector_shock_banknifty", "be": None, "view": 9, "hedge": 0.0},
          **{t: {"key": k, "atr_k": 4.0, "hold": h, "src": k, "be": None, "side": sd, "world": w.get("world")} for t, (k, _s, sd, h, w) in SECTOR_RULES.items()},
          **fut_combos.RULES}
 OPEN_FROM_MIN, OPEN_TO_MIN = 9 * 60 + 16, 10 * 60 + 30
@@ -262,6 +279,41 @@ def sector_lists(rows, nifty, vix, day) -> dict:
             on = True
         out[key] = [dict(rows[s], why=w["say"]) for s in SECTORS[sector].split() if s in rows] if on else []
     return out
+
+
+def shock_lists(rows, cash, nifty, day, index_row=None) -> dict:
+    """B-2343 / B-2344: {"shock_long": stocks of the sectors that fell, "shock_index": [BANKNIFTY]} for `day`. cash: daily bars (sym without .NS)
+    and nifty: daily closes, both reaching back SHOCK_WINDOW + EVENT_FRESH sessions or more."""
+    import pandas as pd
+    day, out, n = pd.Timestamp(day), {"shock_long": [], "shock_index": []}, nifty[nifty.index <= day].dropna()
+    names = {s for v in SHOCK_SECTORS.values() for s in v.split()}
+    x = cash[cash["sym"].isin(names) & (cash["ts"] <= day)].drop_duplicates(["sym", "ts"])
+    f = (x["adj"] / x["c"]).where(x["adj"].notna().groupby(x["sym"]).transform("all"), 1.0)
+    c = x.assign(ac=x["c"] * f).pivot(index="ts", columns="sym", values="ac").reindex(n.index)
+    if not len(n) or n.index[-1] != day:
+        return out
+    move = c.pct_change(fill_method=None)
+    move = move.where(move.abs() < NIGHT_MAX)
+    hit = []
+    for name, syms in SHOCK_SECTORS.items():
+        m = move[[s for s in syms.split() if s in move]]
+        if m.shape[1] < 3 or m.iloc[-1].notna().sum() < 3:
+            continue
+        rel = m.mean(axis=1) - n.pct_change()
+        z = rel / rel.shift().rolling(SHOCK_WINDOW, min_periods=SHOCK_MIN).std()
+        if first_now(z <= -SHOCK_Z):
+            hit.append(name)
+            why = f"{name} fell {100 * -m.mean(axis=1).iloc[-1]:.1f}% in a day, {-z.iloc[-1]:.1f} standard deviations under NIFTY"
+            out["shock_long"] += [dict(rows[s], why=why) for s in syms.split() if s in rows]
+    if hit and index_row:
+        out["shock_index"] = [dict(index_row, why=f"sector shock: {', '.join(hit)}")]
+    return out
+
+
+def shock_today(m, now, now_ts):
+    """B-2345 / B-2346: did a sector shock come out of the last session? None = list not here yet."""
+    p = payload(m, now, now_ts)
+    return None if p is None else bool(p.get("shock_long"))
 
 
 def world_move(m, rule, signal_date: str) -> bool:
