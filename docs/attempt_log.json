@@ -730389,5 +730389,3041 @@
         "action_taken": "no_setup"
       }
     }
+  },
+  {
+    "synced_at_utc": "2027-01-01T17:08:03Z",
+    "attempts": {
+      "DIVISLAB.NS": {
+        "checked_at_utc": 1798823113.9115448,
+        "symbol": "DIVISLAB.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.911523"
+      },
+      "ADANIPORTS.NS": {
+        "checked_at_utc": 1798823113.919104,
+        "symbol": "ADANIPORTS.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.919082"
+      },
+      "CL=F": {
+        "checked_at_utc": 1798821940.0838346,
+        "symbol": "CL=F",
+        "status": "data_error",
+        "detail": "404: No data for symbol='CL=F' period='5d' interval='5m'."
+      },
+      "INFY.NS": {
+        "checked_at_utc": 1798823113.6858644,
+        "symbol": "INFY.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.685841"
+      },
+      "GRASIM.NS": {
+        "checked_at_utc": 1798823113.9536586,
+        "symbol": "GRASIM.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.953636"
+      },
+      "^NSEI": {
+        "checked_at_utc": 1798823118.6768272,
+        "symbol": "^NSEI",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.676806"
+      },
+      "APOLLOHOSP.NS": {
+        "checked_at_utc": 1798823113.719363,
+        "symbol": "APOLLOHOSP.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.719340"
+      },
+      "BAJAJFINSV.NS": {
+        "checked_at_utc": 1798823113.726809,
+        "symbol": "BAJAJFINSV.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.726787"
+      },
+      "^BSESN": {
+        "checked_at_utc": 1798823118.4752274,
+        "symbol": "^BSESN",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.475205"
+      },
+      "MARUTI.NS": {
+        "checked_at_utc": 1798823114.0404131,
+        "symbol": "MARUTI.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:14.040386"
+      },
+      "SI=F": {
+        "checked_at_utc": 1798821942.679744,
+        "symbol": "SI=F",
+        "status": "data_error",
+        "detail": "404: No data for symbol='SI=F' period='5d' interval='5m'."
+      },
+      "ADANIENT.NS": {
+        "checked_at_utc": 1798823113.8066404,
+        "symbol": "ADANIENT.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.806612"
+      },
+      "^NSEBANK": {
+        "checked_at_utc": 1798823118.7624075,
+        "symbol": "^NSEBANK",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.762384"
+      },
+      "RELIANCE.NS": {
+        "checked_at_utc": 1798823113.8785017,
+        "symbol": "RELIANCE.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.878473"
+      },
+      "GC=F": {
+        "checked_at_utc": 1798823117.3538392,
+        "symbol": "GC=F",
+        "status": "data_error",
+        "detail": "404: No data for symbol='GC=F' period='5d' interval='5m'."
+      },
+      "TCS.NS": {
+        "checked_at_utc": 1798823118.597386,
+        "symbol": "TCS.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.597365"
+      },
+      "TITAN.NS": {
+        "checked_at_utc": 1798823118.340776,
+        "symbol": "TITAN.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.340747"
+      },
+      "ICICIBANK.NS": {
+        "checked_at_utc": 1798823118.6202662,
+        "symbol": "ICICIBANK.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.620235"
+      },
+      "NIFTY2710524750CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798782274.0656154,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710524800CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710524850CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710524900CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710524950CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525000CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525050CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525100CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525150CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525200CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525250CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525300CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525350CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525400CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525450CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525500CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525550CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525600CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525650CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN24750CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798782274.0656154,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN24800CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN24850CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN24900CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN24950CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25000CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25050CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25100CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25150CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25200CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25250CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25300CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25350CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25400CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25450CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25500CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25550CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25600CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25650CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710524750PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798782274.0656154,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710524800PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710524850PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710524900PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710524950PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525000PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525050PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525100PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525150PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "setup_volume_profile_poc"
+      },
+      "NIFTY2710525200PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525250PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525300PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525350PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525400PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525450PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525500PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525550PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525600PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525650PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN24750PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798782274.0656154,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN24800PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "setup_volume_profile_poc"
+      },
+      "NIFTY27JAN24850PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN24900PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN24950PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25000PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25050PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25100PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25150PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25200PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "setup_volume_profile_poc"
+      },
+      "NIFTY27JAN25250PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25300PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25350PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25400PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25450PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "setup_volume_profile_poc"
+      },
+      "NIFTY27JAN25500PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25550PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25600PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25650PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN61900CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN62000CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN62100CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN62200CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN62300CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN62400CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "setup_volume_profile_poc"
+      },
+      "BANKNIFTY27JAN62500CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN62600CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN62700CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN62800CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN62900CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN63000CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN63100CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN63200CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN63300CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN63400CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN63500CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN63600CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN63700CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN61900PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN62000PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "setup_volume_profile_poc"
+      },
+      "BANKNIFTY27JAN62100PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN62200PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN62300PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN62400PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN62500PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN62600PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN62700PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN62800PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN62900PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN63000PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "setup_volume_profile_poc"
+      },
+      "BANKNIFTY27JAN63100PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN63200PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN63300PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN63400PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN63500PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "setup_volume_profile_poc"
+      },
+      "BANKNIFTY27JAN63600PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN63700PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN27850CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN27900CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28000CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28050CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28100CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28150CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28200CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28250CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28300CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28400CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28450CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28500CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28550CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28600CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28650CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN27900PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN27950PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28000PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28050PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28100PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28150PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28200PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28250PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28300PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28400PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28450PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28500PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28600PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14000CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14025CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14050CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14075CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14100CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14125CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14150CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14175CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14200CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14225CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14250CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14275CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14300CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14325CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14350CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14375CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14000PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14025PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14050PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14075PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14100PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14125PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14150PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14175PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14200PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14225PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14250PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14275PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14300PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14325PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14350PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14375PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "360ONE.NS": {
+        "checked_at_utc": 1798821944.0924482,
+        "symbol": "360ONE.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:44.092422"
+      },
+      "ABB.NS": {
+        "checked_at_utc": 1798821938.6734474,
+        "symbol": "ABB.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:38.673415"
+      },
+      "ABCAPITAL.NS": {
+        "checked_at_utc": 1798821944.2047067,
+        "symbol": "ABCAPITAL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:44.204663"
+      },
+      "ADANIENSOL.NS": {
+        "checked_at_utc": 1798821944.3259518,
+        "symbol": "ADANIENSOL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:44.325926"
+      },
+      "ADANIGREEN.NS": {
+        "checked_at_utc": 1798821941.3306556,
+        "symbol": "ADANIGREEN.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:41.330619"
+      },
+      "ADANIPOWER.NS": {
+        "checked_at_utc": 1798821938.73737,
+        "symbol": "ADANIPOWER.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:38.737325"
+      },
+      "AMBUJACEM.NS": {
+        "checked_at_utc": 1798821933.0125291,
+        "symbol": "AMBUJACEM.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:33.012488"
+      },
+      "APARINDS.NS": {
+        "checked_at_utc": 1798821933.4185832,
+        "symbol": "APARINDS.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:33.418548"
+      },
+      "APLAPOLLO.NS": {
+        "checked_at_utc": 1798821944.0514257,
+        "symbol": "APLAPOLLO.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:44.051393"
+      },
+      "ASHOKLEY.NS": {
+        "checked_at_utc": 1798821933.1481264,
+        "symbol": "ASHOKLEY.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:33.148101"
+      },
+      "ASIANPAINT.NS": {
+        "checked_at_utc": 1798821944.2919843,
+        "symbol": "ASIANPAINT.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:44.291961"
+      },
+      "ASTRAL.NS": {
+        "checked_at_utc": 1798821933.4643226,
+        "symbol": "ASTRAL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:33.464290"
+      },
+      "ATGL.NS": {
+        "checked_at_utc": 1798821941.3490086,
+        "symbol": "ATGL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:41.348984"
+      },
+      "AUBANK.NS": {
+        "checked_at_utc": 1798821944.1012418,
+        "symbol": "AUBANK.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:44.101219"
+      },
+      "AUROPHARMA.NS": {
+        "checked_at_utc": 1798821938.749202,
+        "symbol": "AUROPHARMA.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:38.749162"
+      },
+      "AXISBANK.NS": {
+        "checked_at_utc": 1798821933.1918023,
+        "symbol": "AXISBANK.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:33.191764"
+      },
+      "BAJAJ-AUTO.NS": {
+        "checked_at_utc": 1798821933.0826354,
+        "symbol": "BAJAJ-AUTO.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:33.082609"
+      },
+      "BAJAJHLDNG.NS": {
+        "checked_at_utc": 1798821944.3347616,
+        "symbol": "BAJAJHLDNG.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:44.334722"
+      },
+      "BAJFINANCE.NS": {
+        "checked_at_utc": 1798821933.04961,
+        "symbol": "BAJFINANCE.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:33.049586"
+      },
+      "BANKBARODA.NS": {
+        "checked_at_utc": 1798821944.141761,
+        "symbol": "BANKBARODA.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:44.141728"
+      },
+      "BANKINDIA.NS": {
+        "checked_at_utc": 1798822536.7368066,
+        "symbol": "BANKINDIA.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.736783"
+      },
+      "BDL.NS": {
+        "checked_at_utc": 1798822536.6945045,
+        "symbol": "BDL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.694481"
+      },
+      "BEL.NS": {
+        "checked_at_utc": 1798822530.8854847,
+        "symbol": "BEL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:30.885462"
+      },
+      "BHARATFORG.NS": {
+        "checked_at_utc": 1798822531.0785902,
+        "symbol": "BHARATFORG.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:31.078567"
+      },
+      "BHARTIARTL.NS": {
+        "checked_at_utc": 1798822536.605339,
+        "symbol": "BHARTIARTL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.605299"
+      },
+      "BHEL.NS": {
+        "checked_at_utc": 1798822536.5519135,
+        "symbol": "BHEL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.551890"
+      },
+      "BIOCON.NS": {
+        "checked_at_utc": 1798822536.8690224,
+        "symbol": "BIOCON.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.868992"
+      },
+      "BLUESTARCO.NS": {
+        "checked_at_utc": 1798822530.877486,
+        "symbol": "BLUESTARCO.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:30.877459"
+      },
+      "BOSCHLTD.NS": {
+        "checked_at_utc": 1798822536.32061,
+        "symbol": "BOSCHLTD.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.320559"
+      },
+      "BPCL.NS": {
+        "checked_at_utc": 1798822530.910308,
+        "symbol": "BPCL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:30.910285"
+      },
+      "BRITANNIA.NS": {
+        "checked_at_utc": 1798822536.5325794,
+        "symbol": "BRITANNIA.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.532550"
+      },
+      "BSE.NS": {
+        "checked_at_utc": 1798822531.0705817,
+        "symbol": "BSE.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:31.070559"
+      },
+      "CANBK.NS": {
+        "checked_at_utc": 1798822530.9950974,
+        "symbol": "CANBK.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:30.995027"
+      },
+      "CGPOWER.NS": {
+        "checked_at_utc": 1798822531.0030868,
+        "symbol": "CGPOWER.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:31.003013"
+      },
+      "CHOLAFIN.NS": {
+        "checked_at_utc": 1798822530.9481297,
+        "symbol": "CHOLAFIN.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:30.948101"
+      },
+      "CIPLA.NS": {
+        "checked_at_utc": 1798822536.5687587,
+        "symbol": "CIPLA.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.568736"
+      },
+      "COALINDIA.NS": {
+        "checked_at_utc": 1798822530.9752572,
+        "symbol": "COALINDIA.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:30.975232"
+      },
+      "COCHINSHIP.NS": {
+        "checked_at_utc": 1798822536.541943,
+        "symbol": "COCHINSHIP.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.541916"
+      },
+      "COFORGE.NS": {
+        "checked_at_utc": 1798822536.7453856,
+        "symbol": "COFORGE.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.745363"
+      },
+      "COLPAL.NS": {
+        "checked_at_utc": 1798822536.7630105,
+        "symbol": "COLPAL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.762984"
+      },
+      "CONCOR.NS": {
+        "checked_at_utc": 1798822530.9560063,
+        "symbol": "CONCOR.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:30.955983"
+      },
+      "CUMMINSIND.NS": {
+        "checked_at_utc": 1798822536.711109,
+        "symbol": "CUMMINSIND.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.711086"
+      },
+      "DABUR.NS": {
+        "checked_at_utc": 1798822536.4585502,
+        "symbol": "DABUR.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.458526"
+      },
+      "DIXON.NS": {
+        "checked_at_utc": 1798822530.7941492,
+        "symbol": "DIXON.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:30.794115"
+      },
+      "DLF.NS": {
+        "checked_at_utc": 1798822536.7782547,
+        "symbol": "DLF.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.778232"
+      },
+      "DMART.NS": {
+        "checked_at_utc": 1798822536.6335607,
+        "symbol": "DMART.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.633533"
+      },
+      "DRREDDY.NS": {
+        "checked_at_utc": 1798822536.3815575,
+        "symbol": "DRREDDY.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.381520"
+      },
+      "EICHERMOT.NS": {
+        "checked_at_utc": 1798822531.0981991,
+        "symbol": "EICHERMOT.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:31.098175"
+      },
+      "ENRIN.NS": {
+        "checked_at_utc": 1798822536.9386582,
+        "symbol": "ENRIN.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.938634"
+      },
+      "ETERNAL.NS": {
+        "checked_at_utc": 1798822536.477187,
+        "symbol": "ETERNAL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.477156"
+      },
+      "EXIDEIND.NS": {
+        "checked_at_utc": 1798822536.8592882,
+        "symbol": "EXIDEIND.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.859258"
+      },
+      "FEDERALBNK.NS": {
+        "checked_at_utc": 1798822536.437808,
+        "symbol": "FEDERALBNK.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.437778"
+      },
+      "FORTIS.NS": {
+        "checked_at_utc": 1798822530.8590066,
+        "symbol": "FORTIS.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:30.858973"
+      },
+      "GAIL.NS": {
+        "checked_at_utc": 1798822536.7195113,
+        "symbol": "GAIL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.719489"
+      },
+      "GLENMARK.NS": {
+        "checked_at_utc": 1798822536.8112466,
+        "symbol": "GLENMARK.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.811225"
+      },
+      "GMRAIRPORT.NS": {
+        "checked_at_utc": 1798822531.1629577,
+        "symbol": "GMRAIRPORT.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:31.162930"
+      },
+      "GODFRYPHLP.NS": {
+        "checked_at_utc": 1798822530.8689735,
+        "symbol": "GODFRYPHLP.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:30.868949"
+      },
+      "GODREJCP.NS": {
+        "checked_at_utc": 1798822536.827971,
+        "symbol": "GODREJCP.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.827943"
+      },
+      "GODREJPROP.NS": {
+        "checked_at_utc": 1798822531.1139138,
+        "symbol": "GODREJPROP.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:31.113884"
+      },
+      "GROWW.NS": {
+        "checked_at_utc": 1798822531.1549883,
+        "symbol": "GROWW.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:31.154964"
+      },
+      "GVT&D.NS": {
+        "checked_at_utc": 1798822531.0384843,
+        "symbol": "GVT&D.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:31.038460"
+      },
+      "HAL.NS": {
+        "checked_at_utc": 1798822530.7749941,
+        "symbol": "HAL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:30.774969"
+      },
+      "HAVELLS.NS": {
+        "checked_at_utc": 1798822536.930111,
+        "symbol": "HAVELLS.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.930077"
+      },
+      "HCLTECH.NS": {
+        "checked_at_utc": 1798822530.9394746,
+        "symbol": "HCLTECH.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:30.939450"
+      },
+      "HDFCAMC.NS": {
+        "checked_at_utc": 1798822536.5776286,
+        "symbol": "HDFCAMC.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.577606"
+      },
+      "HDFCBANK.NS": {
+        "checked_at_utc": 1798822536.7867424,
+        "symbol": "HDFCBANK.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.786714"
+      },
+      "HDFCLIFE.NS": {
+        "checked_at_utc": 1798822531.0462227,
+        "symbol": "HDFCLIFE.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:31.046200"
+      },
+      "HEROMOTOCO.NS": {
+        "checked_at_utc": 1798822536.6596658,
+        "symbol": "HEROMOTOCO.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.659643"
+      },
+      "HINDALCO.NS": {
+        "checked_at_utc": 1798822531.0876365,
+        "symbol": "HINDALCO.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:31.087606"
+      },
+      "HINDCOPPER.NS": {
+        "checked_at_utc": 1798822536.4892452,
+        "symbol": "HINDCOPPER.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.489214"
+      },
+      "HINDPETRO.NS": {
+        "checked_at_utc": 1798822530.7540903,
+        "symbol": "HINDPETRO.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:30.754052"
+      },
+      "HINDUNILVR.NS": {
+        "checked_at_utc": 1798822536.8955266,
+        "symbol": "HINDUNILVR.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.895499"
+      },
+      "HINDZINC.NS": {
+        "checked_at_utc": 1798822531.1711824,
+        "symbol": "HINDZINC.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:31.171160"
+      },
+      "HYUNDAI.NS": {
+        "checked_at_utc": 1798822530.9298131,
+        "symbol": "HYUNDAI.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:30.929784"
+      },
+      "ICICIAMC.NS": {
+        "checked_at_utc": 1798822530.8037395,
+        "symbol": "ICICIAMC.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:30.803716"
+      },
+      "ICICIGI.NS": {
+        "checked_at_utc": 1798822536.9212537,
+        "symbol": "ICICIGI.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.921229"
+      },
+      "IDEA.NS": {
+        "checked_at_utc": 1798822530.83528,
+        "symbol": "IDEA.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:30.835251"
+      },
+      "IDFCFIRSTB.NS": {
+        "checked_at_utc": 1798822536.7942533,
+        "symbol": "IDFCFIRSTB.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.794227"
+      },
+      "INDHOTEL.NS": {
+        "checked_at_utc": 1798822530.8512874,
+        "symbol": "INDHOTEL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:30.851265"
+      },
+      "INDIANB.NS": {
+        "checked_at_utc": 1798822536.523815,
+        "symbol": "INDIANB.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.523791"
+      },
+      "INDIGO.NS": {
+        "checked_at_utc": 1798822536.8189034,
+        "symbol": "INDIGO.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.818878"
+      },
+      "INDUSINDBK.NS": {
+        "checked_at_utc": 1798822536.6520946,
+        "symbol": "INDUSINDBK.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.652070"
+      },
+      "INDUSTOWER.NS": {
+        "checked_at_utc": 1798822531.1304524,
+        "symbol": "INDUSTOWER.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:31.130420"
+      },
+      "IOC.NS": {
+        "checked_at_utc": 1798822536.595855,
+        "symbol": "IOC.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.595831"
+      },
+      "IRCTC.NS": {
+        "checked_at_utc": 1798822536.6145277,
+        "symbol": "IRCTC.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.614504"
+      },
+      "IREDA.NS": {
+        "checked_at_utc": 1798822531.0539517,
+        "symbol": "IREDA.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:31.053921"
+      },
+      "IRFC.NS": {
+        "checked_at_utc": 1798822536.4042265,
+        "symbol": "IRFC.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.404196"
+      },
+      "ITC.NS": {
+        "checked_at_utc": 1798822536.5599267,
+        "symbol": "ITC.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.559898"
+      },
+      "JINDALSTEL.NS": {
+        "checked_at_utc": 1798822536.625279,
+        "symbol": "JINDALSTEL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.625248"
+      },
+      "JIOFIN.NS": {
+        "checked_at_utc": 1798822536.8879642,
+        "symbol": "JIOFIN.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.887941"
+      },
+      "JSWENERGY.NS": {
+        "checked_at_utc": 1798822536.904227,
+        "symbol": "JSWENERGY.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.904200"
+      },
+      "JSWSTEEL.NS": {
+        "checked_at_utc": 1798822530.9848764,
+        "symbol": "JSWSTEEL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:30.984845"
+      },
+      "JUBLFOOD.NS": {
+        "checked_at_utc": 1798822531.0115604,
+        "symbol": "JUBLFOOD.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:31.011538"
+      },
+      "KALYANKJIL.NS": {
+        "checked_at_utc": 1798822530.7633092,
+        "symbol": "KALYANKJIL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:30.763271"
+      },
+      "KEI.NS": {
+        "checked_at_utc": 1798822536.5863495,
+        "symbol": "KEI.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.586323"
+      },
+      "KOTAKBANK.NS": {
+        "checked_at_utc": 1798822531.1213632,
+        "symbol": "KOTAKBANK.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:31.121340"
+      },
+      "LAURUSLABS.NS": {
+        "checked_at_utc": 1798822536.7273984,
+        "symbol": "LAURUSLABS.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.727375"
+      },
+      "LENSKART.NS": {
+        "checked_at_utc": 1798822531.1467767,
+        "symbol": "LENSKART.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:31.146754"
+      },
+      "LGEINDIA.NS": {
+        "checked_at_utc": 1798822531.1387613,
+        "symbol": "LGEINDIA.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:31.138738"
+      },
+      "LICHSGFIN.NS": {
+        "checked_at_utc": 1798822536.75372,
+        "symbol": "LICHSGFIN.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.753696"
+      },
+      "LICI.NS": {
+        "checked_at_utc": 1798822530.893821,
+        "symbol": "LICI.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:30.893797"
+      },
+      "LODHA.NS": {
+        "checked_at_utc": 1798822536.5139756,
+        "symbol": "LODHA.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.513951"
+      },
+      "LT.NS": {
+        "checked_at_utc": 1798822536.4175196,
+        "symbol": "LT.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.417491"
+      },
+      "LTF.NS": {
+        "checked_at_utc": 1798822536.9121385,
+        "symbol": "LTF.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.912110"
+      },
+      "LTM.NS": {
+        "checked_at_utc": 1798822536.3531222,
+        "symbol": "LTM.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.353080"
+      },
+      "LUPIN.NS": {
+        "checked_at_utc": 1798822536.4272246,
+        "symbol": "LUPIN.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.427194"
+      },
+      "M&M.NS": {
+        "checked_at_utc": 1798822536.5053072,
+        "symbol": "M&M.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.505284"
+      },
+      "M&MFIN.NS": {
+        "checked_at_utc": 1798822536.6689816,
+        "symbol": "M&MFIN.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.668958"
+      },
+      "MAHABANK.NS": {
+        "checked_at_utc": 1798822536.3695521,
+        "symbol": "MAHABANK.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.369503"
+      },
+      "MANKIND.NS": {
+        "checked_at_utc": 1798822530.9645371,
+        "symbol": "MANKIND.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:30.964513"
+      },
+      "MARICO.NS": {
+        "checked_at_utc": 1798822536.466822,
+        "symbol": "MARICO.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.466793"
+      },
+      "MAXHEALTH.NS": {
+        "checked_at_utc": 1798822530.7835999,
+        "symbol": "MAXHEALTH.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:30.783567"
+      },
+      "MAZDOCK.NS": {
+        "checked_at_utc": 1798822536.4477816,
+        "symbol": "MAZDOCK.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.447752"
+      },
+      "MCX.NS": {
+        "checked_at_utc": 1798822536.6435552,
+        "symbol": "MCX.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.643527"
+      },
+      "MEESHO.NS": {
+        "checked_at_utc": 1798822536.8383183,
+        "symbol": "MEESHO.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.838285"
+      },
+      "MFSL.NS": {
+        "checked_at_utc": 1798822536.3951542,
+        "symbol": "MFSL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.395125"
+      },
+      "MOTHERSON.NS": {
+        "checked_at_utc": 1798822536.6774957,
+        "symbol": "MOTHERSON.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.677469"
+      },
+      "MOTILALOFS.NS": {
+        "checked_at_utc": 1798822536.8028004,
+        "symbol": "MOTILALOFS.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.802773"
+      },
+      "MPHASIS.NS": {
+        "checked_at_utc": 1798822536.8789651,
+        "symbol": "MPHASIS.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:36.878941"
+      },
+      "MRF.NS": {
+        "checked_at_utc": 1798822530.8127127,
+        "symbol": "MRF.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:25:30.812684"
+      },
+      "MUTHOOTFIN.NS": {
+        "checked_at_utc": 1798823113.9862611,
+        "symbol": "MUTHOOTFIN.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.986236"
+      },
+      "NATIONALUM.NS": {
+        "checked_at_utc": 1798823113.6666462,
+        "symbol": "NATIONALUM.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.666611"
+      },
+      "NAUKRI.NS": {
+        "checked_at_utc": 1798823113.8871262,
+        "symbol": "NAUKRI.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.887103"
+      },
+      "NESTLEIND.NS": {
+        "checked_at_utc": 1798823113.8306227,
+        "symbol": "NESTLEIND.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.830602"
+      },
+      "NHPC.NS": {
+        "checked_at_utc": 1798823118.6051123,
+        "symbol": "NHPC.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.605089"
+      },
+      "NLCINDIA.NS": {
+        "checked_at_utc": 1798823113.9355707,
+        "symbol": "NLCINDIA.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.935548"
+      },
+      "NMDC.NS": {
+        "checked_at_utc": 1798823113.711369,
+        "symbol": "NMDC.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.711344"
+      },
+      "NTPC.NS": {
+        "checked_at_utc": 1798823118.4891818,
+        "symbol": "NTPC.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.489159"
+      },
+      "NYKAA.NS": {
+        "checked_at_utc": 1798823118.3302171,
+        "symbol": "NYKAA.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.330181"
+      },
+      "OBEROIRLTY.NS": {
+        "checked_at_utc": 1798823113.780796,
+        "symbol": "OBEROIRLTY.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.780767"
+      },
+      "OFSS.NS": {
+        "checked_at_utc": 1798823113.7557967,
+        "symbol": "OFSS.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.755762"
+      },
+      "OIL.NS": {
+        "checked_at_utc": 1798823113.8229144,
+        "symbol": "OIL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.822892"
+      },
+      "ONGC.NS": {
+        "checked_at_utc": 1798823113.6584704,
+        "symbol": "ONGC.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.658438"
+      },
+      "PAGEIND.NS": {
+        "checked_at_utc": 1798823118.3864965,
+        "symbol": "PAGEIND.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.386473"
+      },
+      "PATANJALI.NS": {
+        "checked_at_utc": 1798823113.8379722,
+        "symbol": "PATANJALI.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.837944"
+      },
+      "PAYTM.NS": {
+        "checked_at_utc": 1798823118.6295905,
+        "symbol": "PAYTM.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.629550"
+      },
+      "PERSISTENT.NS": {
+        "checked_at_utc": 1798823118.3942397,
+        "symbol": "PERSISTENT.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.394217"
+      },
+      "PFC.NS": {
+        "checked_at_utc": 1798823118.8019304,
+        "symbol": "PFC.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.801901"
+      },
+      "PHOENIXLTD.NS": {
+        "checked_at_utc": 1798823118.369712,
+        "symbol": "PHOENIXLTD.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.369684"
+      },
+      "PIDILITIND.NS": {
+        "checked_at_utc": 1798823118.5451164,
+        "symbol": "PIDILITIND.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.545094"
+      },
+      "PIIND.NS": {
+        "checked_at_utc": 1798823113.854591,
+        "symbol": "PIIND.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.854563"
+      },
+      "PNB.NS": {
+        "checked_at_utc": 1798823118.589706,
+        "symbol": "PNB.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.589679"
+      },
+      "POLICYBZR.NS": {
+        "checked_at_utc": 1798823118.7542922,
+        "symbol": "POLICYBZR.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.754270"
+      },
+      "POLYCAB.NS": {
+        "checked_at_utc": 1798823113.6948128,
+        "symbol": "POLYCAB.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.694785"
+      },
+      "POWERGRID.NS": {
+        "checked_at_utc": 1798823118.6126978,
+        "symbol": "POWERGRID.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.612676"
+      },
+      "POWERINDIA.NS": {
+        "checked_at_utc": 1798823113.789515,
+        "symbol": "POWERINDIA.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.789491"
+      },
+      "PREMIERENE.NS": {
+        "checked_at_utc": 1798823118.829907,
+        "symbol": "PREMIERENE.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.829872"
+      },
+      "PRESTIGE.NS": {
+        "checked_at_utc": 1798823113.8701391,
+        "symbol": "PRESTIGE.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.870117"
+      },
+      "RADICO.NS": {
+        "checked_at_utc": 1798823118.5673845,
+        "symbol": "RADICO.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.567357"
+      },
+      "RECLTD.NS": {
+        "checked_at_utc": 1798823118.7135475,
+        "symbol": "RECLTD.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.713516"
+      },
+      "RVNL.NS": {
+        "checked_at_utc": 1798823118.3781466,
+        "symbol": "RVNL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.378118"
+      },
+      "SAIL.NS": {
+        "checked_at_utc": 1798823113.7033336,
+        "symbol": "SAIL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.703311"
+      },
+      "SBICARD.NS": {
+        "checked_at_utc": 1798823118.746567,
+        "symbol": "SBICARD.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.746540"
+      },
+      "SBILIFE.NS": {
+        "checked_at_utc": 1798823114.0256703,
+        "symbol": "SBILIFE.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:14.025642"
+      },
+      "SBIN.NS": {
+        "checked_at_utc": 1798823118.6982205,
+        "symbol": "SBIN.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.698193"
+      },
+      "SHRIRAMFIN.NS": {
+        "checked_at_utc": 1798823114.010287,
+        "symbol": "SHRIRAMFIN.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:14.010264"
+      },
+      "FINNIFTY27JAN27800CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798782274.0656154,
+        "action_taken": "no_setup"
+      },
+      "SIEMENS.NS": {
+        "checked_at_utc": 1798823118.5601172,
+        "symbol": "SIEMENS.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.560081"
+      },
+      "FINNIFTY27JAN27950CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SOLARINDS.NS": {
+        "checked_at_utc": 1798823118.7371633,
+        "symbol": "SOLARINDS.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.737130"
+      },
+      "SRF.NS": {
+        "checked_at_utc": 1798823114.0951493,
+        "symbol": "SRF.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:14.095126"
+      },
+      "SUNPHARMA.NS": {
+        "checked_at_utc": 1798823114.0877411,
+        "symbol": "SUNPHARMA.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:14.087719"
+      },
+      "FINNIFTY27JAN28350CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SUPREMEIND.NS": {
+        "checked_at_utc": 1798823118.4097912,
+        "symbol": "SUPREMEIND.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.409759"
+      },
+      "SUZLON.NS": {
+        "checked_at_utc": 1798823113.9772727,
+        "symbol": "SUZLON.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.977245"
+      },
+      "FINNIFTY27JAN27800PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798782274.0656154,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN27850PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SWIGGY.NS": {
+        "checked_at_utc": 1798823114.055691,
+        "symbol": "SWIGGY.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:14.055669"
+      },
+      "TATACAP.NS": {
+        "checked_at_utc": 1798823118.5118508,
+        "symbol": "TATACAP.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.511811"
+      },
+      "TATACOMM.NS": {
+        "checked_at_utc": 1798823113.9940786,
+        "symbol": "TATACOMM.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.994022"
+      },
+      "FINNIFTY27JAN28350PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28550PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "TATACONSUM.NS": {
+        "checked_at_utc": 1798823113.8624213,
+        "symbol": "TATACONSUM.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.862393"
+      },
+      "FINNIFTY27JAN28650PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "TATAPOWER.NS": {
+        "checked_at_utc": 1798823118.8105247,
+        "symbol": "TATAPOWER.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.810500"
+      },
+      "TATASTEEL.NS": {
+        "checked_at_utc": 1798823118.653501,
+        "symbol": "TATASTEEL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.653474"
+      },
+      "TECHM.NS": {
+        "checked_at_utc": 1798823118.6905704,
+        "symbol": "TECHM.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.690545"
+      },
+      "TIINDIA.NS": {
+        "checked_at_utc": 1798823118.4277997,
+        "symbol": "TIINDIA.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.427774"
+      },
+      "TMCV.NS": {
+        "checked_at_utc": 1798823114.063495,
+        "symbol": "TMCV.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:14.063469"
+      },
+      "TMPV.NS": {
+        "checked_at_utc": 1798823118.5370584,
+        "symbol": "TMPV.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.537009"
+      },
+      "TORNTPHARM.NS": {
+        "checked_at_utc": 1798823118.6609108,
+        "symbol": "TORNTPHARM.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.660884"
+      },
+      "TRENT.NS": {
+        "checked_at_utc": 1798823113.763649,
+        "symbol": "TRENT.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.763627"
+      },
+      "TVSMOTOR.NS": {
+        "checked_at_utc": 1798823114.0715702,
+        "symbol": "TVSMOTOR.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:14.071547"
+      },
+      "ULTRACEMCO.NS": {
+        "checked_at_utc": 1798823113.9436324,
+        "symbol": "ULTRACEMCO.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.943605"
+      },
+      "UNIONBANK.NS": {
+        "checked_at_utc": 1798823118.5284612,
+        "symbol": "UNIONBANK.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.528425"
+      },
+      "UNITDSPR.NS": {
+        "checked_at_utc": 1798823118.3617322,
+        "symbol": "UNITDSPR.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.361706"
+      },
+      "UPL.NS": {
+        "checked_at_utc": 1798823118.784474,
+        "symbol": "UPL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.784450"
+      },
+      "VAML.NS": {
+        "checked_at_utc": 1798823118.4361475,
+        "symbol": "VAML.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.436124"
+      },
+      "VBL.NS": {
+        "checked_at_utc": 1798823118.4965017,
+        "symbol": "VBL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.496474"
+      },
+      "VEDL.NS": {
+        "checked_at_utc": 1798823114.0329602,
+        "symbol": "VEDL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:14.032939"
+      },
+      "VMM.NS": {
+        "checked_at_utc": 1798823118.7923892,
+        "symbol": "VMM.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.792367"
+      },
+      "VOLTAS.NS": {
+        "checked_at_utc": 1798823118.7685506,
+        "symbol": "VOLTAS.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.768528"
+      },
+      "WAAREEENER.NS": {
+        "checked_at_utc": 1798823118.4673433,
+        "symbol": "WAAREEENER.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.467310"
+      },
+      "WIPRO.NS": {
+        "checked_at_utc": 1798823118.6824574,
+        "symbol": "WIPRO.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.682436"
+      },
+      "YESBANK.NS": {
+        "checked_at_utc": 1798823113.814891,
+        "symbol": "YESBANK.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.814869"
+      },
+      "ZYDUSLIFE.NS": {
+        "checked_at_utc": 1798823118.4527063,
+        "symbol": "ZYDUSLIFE.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.452678"
+      },
+      "LLOYDSME.NS": {
+        "checked_at_utc": 1798823118.418577,
+        "symbol": "LLOYDSME.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.418553"
+      },
+      "IDBI.NS": {
+        "checked_at_utc": 1798823118.318904,
+        "symbol": "IDBI.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.318855"
+      },
+      "SHREECEM.NS": {
+        "checked_at_utc": 1798823114.079619,
+        "symbol": "SHREECEM.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:14.079595"
+      },
+      "BHARTIHEXA.NS": {
+        "checked_at_utc": 1798823113.9617198,
+        "symbol": "BHARTIHEXA.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.961698"
+      },
+      "JSWINFRA.NS": {
+        "checked_at_utc": 1798823113.8461056,
+        "symbol": "JSWINFRA.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.846074"
+      },
+      "NTPCGREEN.NS": {
+        "checked_at_utc": 1798823113.7991426,
+        "symbol": "NTPCGREEN.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.799120"
+      },
+      "UNOMINDA.NS": {
+        "checked_at_utc": 1798823118.5826523,
+        "symbol": "UNOMINDA.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.582631"
+      },
+      "NAM-INDIA.NS": {
+        "checked_at_utc": 1798823113.7717137,
+        "symbol": "NAM-INDIA.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.771686"
+      },
+      "BAJAJHFL.NS": {
+        "checked_at_utc": 1798823118.5526087,
+        "symbol": "BAJAJHFL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.552586"
+      },
+      "ICICILIFE.NS": {
+        "checked_at_utc": 1798823114.0179343,
+        "symbol": "ICICILIFE.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:14.017912"
+      },
+      "TORNTPOWER.NS": {
+        "checked_at_utc": 1798823114.0021856,
+        "symbol": "TORNTPOWER.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:14.002158"
+      },
+      "ALKEM.NS": {
+        "checked_at_utc": 1798823114.0480776,
+        "symbol": "ALKEM.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:14.048018"
+      },
+      "ATHERENERG.NS": {
+        "checked_at_utc": 1798823113.738497,
+        "symbol": "ATHERENERG.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.738457"
+      },
+      "IOB.NS": {
+        "checked_at_utc": 1798823118.402024,
+        "symbol": "IOB.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.402002"
+      },
+      "SCHAEFFLER.NS": {
+        "checked_at_utc": 1798823118.5196815,
+        "symbol": "SCHAEFFLER.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.519649"
+      },
+      "GICRE.NS": {
+        "checked_at_utc": 1798823118.4439921,
+        "symbol": "GICRE.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.443954"
+      },
+      "JSL.NS": {
+        "checked_at_utc": 1798823118.4807255,
+        "symbol": "JSL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.480701"
+      },
+      "WELCORP.NS": {
+        "checked_at_utc": 1798823113.9034073,
+        "symbol": "WELCORP.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.903384"
+      },
+      "COROMANDEL.NS": {
+        "checked_at_utc": 1798823118.7061899,
+        "symbol": "COROMANDEL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.706168"
+      },
+      "ASTERDM.NS": {
+        "checked_at_utc": 1798823113.675388,
+        "symbol": "ASTERDM.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.675356"
+      },
+      "ABBOTINDIA.NS": {
+        "checked_at_utc": 1798823118.6390269,
+        "symbol": "ABBOTINDIA.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.638992"
+      },
+      "BERGEPAINT.NS": {
+        "checked_at_utc": 1798823118.7761228,
+        "symbol": "BERGEPAINT.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.776100"
+      },
+      "LINDEINDIA.NS": {
+        "checked_at_utc": 1798823113.927056,
+        "symbol": "LINDEINDIA.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.927010"
+      },
+      "RBLBANK.NS": {
+        "checked_at_utc": 1798823113.968859,
+        "symbol": "RBLBANK.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.968837"
+      },
+      "HDBFS.NS": {
+        "checked_at_utc": 1798823118.5753791,
+        "symbol": "HDBFS.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.575353"
+      },
+      "FACT.NS": {
+        "checked_at_utc": 1798823118.4602277,
+        "symbol": "FACT.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.460205"
+      },
+      "SONACOMS.NS": {
+        "checked_at_utc": 1798823118.3514934,
+        "symbol": "SONACOMS.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.351459"
+      },
+      "FLUOROCHEM.NS": {
+        "checked_at_utc": 1798823118.6686637,
+        "symbol": "FLUOROCHEM.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.668637"
+      },
+      "ANTHEM.NS": {
+        "checked_at_utc": 1798823118.7209942,
+        "symbol": "ANTHEM.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.720968"
+      },
+      "SUNDARMFIN.NS": {
+        "checked_at_utc": 1798823118.8195143,
+        "symbol": "SUNDARMFIN.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.819491"
+      },
+      "GLAND.NS": {
+        "checked_at_utc": 1798823118.5036557,
+        "symbol": "GLAND.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:18.503634"
+      },
+      "PIRAMALFIN.NS": {
+        "checked_at_utc": 1798823113.8954687,
+        "symbol": "PIRAMALFIN.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:35:13.895439"
+      },
+      "IPCALAB.NS": {
+        "checked_at_utc": 1798821933.331487,
+        "symbol": "IPCALAB.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:33.331458"
+      },
+      "AEGISLOG.NS": {
+        "checked_at_utc": 1798821944.3177745,
+        "symbol": "AEGISLOG.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:44.317751"
+      },
+      "AIIL.NS": {
+        "checked_at_utc": 1798821938.7588022,
+        "symbol": "AIIL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:38.758775"
+      },
+      "GLAXO.NS": {
+        "checked_at_utc": 1798821933.039294,
+        "symbol": "GLAXO.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:33.039263"
+      },
+      "CPPLUS.NS": {
+        "checked_at_utc": 1798821944.244541,
+        "symbol": "CPPLUS.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:44.244499"
+      },
+      "NAVINFLUOR.NS": {
+        "checked_at_utc": 1798821933.475904,
+        "symbol": "NAVINFLUOR.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:33.475882"
+      },
+      "PETRONET.NS": {
+        "checked_at_utc": 1798821933.23871,
+        "symbol": "PETRONET.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:33.238675"
+      },
+      "BALKRISIND.NS": {
+        "checked_at_utc": 1798821944.3910103,
+        "symbol": "BALKRISIND.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:44.390986"
+      },
+      "AJANTPHARM.NS": {
+        "checked_at_utc": 1798821941.2916467,
+        "symbol": "AJANTPHARM.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:41.291611"
+      },
+      "THERMAX.NS": {
+        "checked_at_utc": 1798821944.084483,
+        "symbol": "THERMAX.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:44.084461"
+      },
+      "POONAWALLA.NS": {
+        "checked_at_utc": 1798821938.7145195,
+        "symbol": "POONAWALLA.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:38.714482"
+      },
+      "CUPID.NS": {
+        "checked_at_utc": 1798821938.768076,
+        "symbol": "CUPID.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:38.768025"
+      },
+      "JKCEMENT.NS": {
+        "checked_at_utc": 1798821933.4062266,
+        "symbol": "JKCEMENT.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:33.406190"
+      },
+      "LTTS.NS": {
+        "checked_at_utc": 1798821944.2999601,
+        "symbol": "LTTS.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:44.299935"
+      },
+      "NH.NS": {
+        "checked_at_utc": 1798821933.3761826,
+        "symbol": "NH.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:33.376160"
+      },
+      "KPRMILL.NS": {
+        "checked_at_utc": 1798821938.6642337,
+        "symbol": "KPRMILL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:38.664195"
+      },
+      "PWL.NS": {
+        "checked_at_utc": 1798821944.2727497,
+        "symbol": "PWL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:44.272726"
+      },
+      "GODREJIND.NS": {
+        "checked_at_utc": 1798821933.2637837,
+        "symbol": "GODREJIND.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 22:15:33.263754"
+      },
+      "MIDCPNIFTY27JAN13975CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN13975PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN63800PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28700CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14400CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14400PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525700CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525750CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25700CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25750CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525700PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525750PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25700PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25750PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN61800CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN63800CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "BANKNIFTY27JAN61800PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710781300CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710781400CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710781500CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710781600CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710781700CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710781800CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710781900CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710782000CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710782100CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710782200CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710782300CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710782400CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710782500CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710782600CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710782700CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710782800CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710782900CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710783000CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710783100CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN81500CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN81800CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN81900CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN82000CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN82100CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN82200CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN82300CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN82400CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN82500CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN82600CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN82700CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN82800CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN82900CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN83000CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN83100CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710781300PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710781400PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710781500PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710781600PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710781700PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710781800PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710781900PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710782000PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710782100PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710782200PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710782300PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710782400PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710782500PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710782600PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710782700PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710782800PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710782900PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710783000PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710783100PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN81300PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN81400PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN81500PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN81600PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN81700PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN81800PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN81900PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN82000PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN82100PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN82200PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN82300PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN82400PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN82500PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN82600PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN82700PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN82800PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN82900PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN83000PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN83100PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28750CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN13950CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14425CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14450CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN13950PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14425PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "MIDCPNIFTY27JAN14450PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28800CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN81300CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN81400CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN81600CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN81700CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710783200CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710783300CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN83200CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN83300CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710783200PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX2710783300PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN83200PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "SENSEX27JAN83300PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525800CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25800CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY2710525800PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "NIFTY27JAN25800PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28850CE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798797532.9026787,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28700PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798796220.068993,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28750PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798796220.068993,
+        "action_taken": "no_setup"
+      },
+      "FINNIFTY27JAN28800PE:STRIKE": {
+        "status": "checked",
+        "checked_at_utc": 1798796220.068993,
+        "action_taken": "no_setup"
+      }
+    }
   }
 ]
