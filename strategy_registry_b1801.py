@@ -1,5 +1,9 @@
 """B-1801 View 7 multi-leg index options, PAPER forward test (user 2026-12-01). One StrategyDef per fno_multileg
 variant. No backtest exists (no free intraday option-premium history); judged on the paper record net of 0.8%."""
+import json
+import os
+
+import fno_book_paper
 import fno_multileg as fml
 import strategy_registry as sr
 
@@ -30,9 +34,55 @@ _OSALE_EV = ("Backtest on NSE/BSE index options 2021 to 28-Dec-2026, stop checke
 _OSALE_PF = {"nifty_call3": "1.36 (308 trades)", "sensex_call5": "1.75 (150)", "nifty_put2": "1.42 (308)"}
 
 
-def build():
+_BOOK_SHAPE = {"putladder": "put ladder: buys the put at the index, sells one half a straddle below and one a whole straddle below",
+               "put1x2": "put ratio: buys the put at the index, sells two a whole straddle below",
+               "ironfly": "iron butterfly: sells the call and put at the index, buys the wings a whole straddle out",
+               "strangle05": "sells the call and the put half a straddle out", "straddle": "sells the call and the put at the index",
+               "collar": "collar: future bought, put half a straddle below bought, call half a straddle above sold",
+               "covcall": "covered call: future bought, call half a straddle above sold",
+               "put05": "sells the put half a straddle below", "put1": "sells the put a whole straddle below",
+               "jade": "sells the put and the call half a straddle out and buys the call a whole straddle out",
+               "covcallitm": "covered call: future bought, call half a straddle below the index sold",
+               "callspreadput": "buys the call at the index, sells the call and the put a whole straddle out",
+               "callratioput": "buys the call at the index, sells two calls and one put a whole straddle out",
+               "futput": "future bought with a put half a straddle below", "riskrev": "buys the call and sells the put half a straddle out"}
+_BOOK_FILTER = {None: "every time", "ivmad": "only while the options' implied volatility is above the index's own", "up": "only while the index is rising",
+                "pop5": "only when the index rose over 2% in 5 sessions", "dip5": "only when the index fell over 2% in 5 sessions"}
+_BOOK_TIME = {"half": "out after half the sessions", "tm3": "out 3 sessions before expiry"}
+
+
+def _book_defs():
+    """B-2352: the cells of books 13, 15 and 16, with the replay of the shipped functions as their backtest."""
+    bt = {}
+    for ref, f in (("B-2352", "b2352_books_20270101.json"), ("B-2360", "b2360_books_20270102.json")):
+        try:
+            path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "backtest_data", f)
+            bt.update({r["tag"]: dict(r, ref=ref) for r in json.load(open(path))["options"]})
+        except Exception:  # noqa: BLE001 - a missing file leaves the rows without numbers, never without rows
+            continue
     out = []
+    for v in fno_book_paper.variants():
+        r = bt.get(v["tag"])
+        ex = ", ".join(x for x in (v["tp"] and f"profit at {v['tp']:.0%} of the base", v["sl"] and f"stop at a loss of {v['sl']:.0%} of the base", _BOOK_TIME.get(v["time"]),
+                                   v["hedge"] and f"defence: a future when the index is {v['hedge']:g} straddle from its entry level, dropped when it is back", "else the expiry day") if x)
+        out.append(sr.StrategyDef(
+            name=v["tag"], asset_class=sr.AssetClass.OPTIONS, categories=(sr.TradeCategory.OPTIONS_MULTI,), timeframe="1d",
+            status=sr.StrategyStatus.RESEARCH, entry_fn=None,
+            metrics=None if r is None else sr.Metrics(
+                pfnet=float(r["pfnet"]), pfgross=None, win_rate_pct=float(r["win_pct"]), n_trades=int(r["n"]), avg_held_hrs=r["avg_hold_days"] * sr.TRADING_HOURS_PER_DAY,
+                avg_held_bars=r["avg_hold_days"], avg_held_raw_unit="1d bars", universe="NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY options, exchange settlement 2021-2026", run_ref=r["ref"]),
+            source="docs/research/books_17_25/wired.py (B-2360)" if r and r["ref"] == "B-2360" else "docs/research/books_13_16/wired.py (B-2352)",
+            evidence="no backtest file" if r is None else (f"{r['ref']}: PFnet {r['pfnet']} after 0.8% of every premium, 2021-23 {r['pf_2123']}, 2024-26 {r['pf_2426']} (n {r['n_2426']}), "
+                                                           f"win {r['win_pct']}%, n={r['n']}, worst trade {r['worst_index_pct']}% of the index; no crash year in the data"),
+            notes=f"ACTIVE paper plan in View 7, PAPER ONLY, never a real entry. {_BOOK_SHAPE[v['shape']]}, {v['dte']} days before expiry, {_BOOK_FILTER[v['filter']]}. Exit: {ex}."))
+    return out
+
+
+def build():
+    out = _book_defs()
     for v in fml.VARIANTS:
+        if v["structure"] == fno_book_paper.STRUCTURE:
+            continue
         if v.get("iv"):
             continue  # B-2078 / B-2079 cells: registered with their research metrics by strategy_registry_b2022
         d = _DESC[v["structure"]].format(k=v["k"])

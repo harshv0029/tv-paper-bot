@@ -6,11 +6,12 @@ the bot. Never delete a row. Never write account numbers, client code, IP addres
 - SDK in use: kotakneoapi 3.0.13 (live since 2026-12-26 15:48 IST)
 - Newest on PyPI: 3.0.15 (2026-12-31); 3.0.13 is still on its list of supported versions (B-2342)
 - Withdrawn by Kotak ("Older Release"): 3.0.0, 3.0.1, 3.0.6, 3.0.7
-- Last checked: 2027-01-01 16:05 IST (no new Kotak API email; no new fund transfer; 2 rows open)
+- Last checked: 2027-01-01 16:05 IST (one policy email of 10:15 IST was missed then and added at 23:50 IST, B-2356; no new fund transfer; 3 rows open)
 
 ## Open
 | Notice (IST date) | What Kotak says | Deadline | Effect on the bot | Who | Status |
 |---|---|---|---|---|---|
+| 2027-01-01 (email 10:15 IST) | Revised Risk Management Policy, 7 pages, in force from 2027-01-01 | 2027-01-01 | Not verified: the site is blocked from the cloud session and search engines only have older text. Known from older pages: forced square-off of same-day trades from about 15:20 IST, a fee per order the broker closes itself. Our trades close before that. Read the PDF when the user shares it (B-2356) | user + Claude | OPEN |
 | 2026-12-31 (PyPI) | SDK 3.0.15: new web library, price-feed reconnect leak fixed, closing-auction fields | none | None now: 3.0.13 is supported. Upgrade only after the 7-step check (B-2342) | Claude | OPEN |
 | 2026-12-04 to 2026-12-25 (11 emails) | Tech-Savvy Retail Client undertaking for static IP access (NSE circular of 2026-11-20) | 2026-12-25, passed | Not accepted = static IP removed. Not verified whether the user accepted it. 27-Dec: user could not find it; it is only a button in Kotak's emails (latest 25-Dec), told the user where . Orders still work on 28-Dec | User | OPEN |
 

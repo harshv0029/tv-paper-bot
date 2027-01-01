@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import datetime as dt
 
+import fno_book_paper
 import fno_iv_families
 import fno_optsale_paper
 import fno_ratio_paper
@@ -98,7 +99,7 @@ def _grid() -> tuple:
     return tuple(out)
 
 
-VARIANTS = _grid() + fno_iv_families.v7_variants() + fno_strangle_paper.variants() + fno_ratio_paper.variants() + fno_optsale_paper.variants() + fno_stkstrangle_paper.variants()  # B-2252, B-2257, B-2258, B-2259 last; B-2078 / B-2079: expiry_condor (condor), trend_debit (tdebit)
+VARIANTS = _grid() + fno_iv_families.v7_variants() + fno_strangle_paper.variants() + fno_ratio_paper.variants() + fno_optsale_paper.variants() + fno_stkstrangle_paper.variants() + fno_book_paper.variants()  # B-2352 books; B-2252, B-2257, B-2258, B-2259 last; B-2078 / B-2079: expiry_condor (condor), trend_debit (tdebit)
 CREDIT = ("ifly", "condor", "sstrang", "stkstr")  # structures opened for a net credit
 BY_TAG = {v["tag"]: v for v in VARIANTS}
 
@@ -195,6 +196,8 @@ def capital_pts(var: dict, legs) -> float:
         return round(fno_stkstrangle_paper.CAPITAL_PCT * _num(legs[0].get("spot")), 4) if legs else 0.0
     if var["structure"] == "ratio3":  # B-2257: the same, for one set
         return round(fno_ratio_paper.CAPITAL_PCT * _num(legs[0].get("spot")), 4) if legs else 0.0
+    if var["structure"] == fno_book_paper.STRUCTURE:  # B-2352: an estimated margin too, per shape
+        return round(var.get("margin_pct", 0.15) * _num(legs[0].get("spot")), 4) if legs else 0.0
     m0 = mark(legs, "entry")
     if var["structure"] not in CREDIT:
         return round(m0, 4)
@@ -204,7 +207,8 @@ def capital_pts(var: dict, legs) -> float:
 
 
 def cost_pts(legs) -> float:
-    return round(sum(_num(lg["entry"]) * abs(lg["side"]) for lg in legs) * ROUND_TRIP_COST_PCT / 100.0, 4)
+    fut = sum(_num(lg.get("ref")) for lg in legs if lg.get("option_type") == "FUT") * fno_book_paper.FUT_COST  # B-2352: a future has no premium
+    return round(sum(_num(lg["entry"]) * abs(lg["side"]) for lg in legs) * ROUND_TRIP_COST_PCT / 100.0 + fut, 4)
 
 
 def cost_share(var: dict, legs) -> float:

@@ -57194,6 +57194,7 @@ import fno_multileg as _fml
 import fno_iv_paper as _ivp  # B-2076..B-2081: IV / VIX family cells for Views 7-9, PAPER ONLY
 import fno_optsale_paper as _osale  # B-2258: one weekly option sold, View 7
 import fno_ratio_paper as _ratio  # B-2257: buy 1, sell 1, sell 3, View 7
+import fno_book_paper as _bookopt  # B-2352: option structures of books 13, 15 and 16, View 7
 import fno_stkstrangle_paper as _stkstr  # B-2259: a stock's call and put sold, View 7
 import fno_strangle_paper as _strg  # B-2252: sold strangles with the 3x adjustment, View 7, PAPER ONLY
 
@@ -57354,7 +57355,7 @@ def _fno_ml_step(conn, now=None, now_ts=None, chains=None, pct=None) -> list:
     mins, day, acts = now.hour * 60 + now.minute, now.strftime("%Y-%m-%d"), []
     _fno_ml_void_overheld(conn)
     for row in conn.execute("SELECT * FROM fno_ml_paper_trades WHERE status = 'open' "
-                            "AND structure NOT IN ('sstrang', 'ratio3', 'osale', 'stkstr')").fetchall():  # B-2252 / B-2257 / B-2258 / B-2259: held over days, own modules
+                            "AND structure NOT IN ('sstrang', 'ratio3', 'osale', 'stkstr', 'bookopt')").fetchall():  # B-2252 / B-2257 / B-2258 / B-2259: held over days, own modules
         acts += _fno_ml_manage(conn, row, now, now_ts, chains)
     straddle = {}
     for u, (rows, atm) in ((u, (w or ([], None))) for u, w in chains.items()):
@@ -57367,7 +57368,7 @@ def _fno_ml_step(conn, now=None, now_ts=None, chains=None, pct=None) -> list:
             _fml.hist_add(_FNO_ML_PREM_HIST.setdefault(u, []), now_ts, v)
     for var in _fml.VARIANTS:
         _remark(var["tag"], "view7", _srm.SCANNED)  # B-2200
-        if var["structure"] in ("dspread", "sstrang", "ratio3", "osale", "stkstr") or var.get("iv") or _fno_ml_open_row(conn, var["tag"]) is not None:
+        if var["structure"] in ("dspread", "sstrang", "ratio3", "osale", "stkstr", "bookopt") or var.get("iv") or _fno_ml_open_row(conn, var["tag"]) is not None:
             continue
         tag = var["tag"]
         if var["structure"] == "ifly":
@@ -57463,7 +57464,7 @@ def _fno_ml_eod_sweep(conn, now=None, now_ts=None) -> list:
     now_ts = time.time() if now_ts is None else now_ts
     mins, day, acts = now.hour * 60 + now.minute, now.strftime("%Y-%m-%d"), []
     for row in conn.execute("SELECT * FROM fno_ml_paper_trades WHERE status = 'open' "
-                            "AND structure NOT IN ('sstrang', 'ratio3', 'osale', 'stkstr')").fetchall():  # B-2252 / B-2257 / B-2258 / B-2259: held over days, own modules
+                            "AND structure NOT IN ('sstrang', 'ratio3', 'osale', 'stkstr', 'bookopt')").fetchall():  # B-2252 / B-2257 / B-2258 / B-2259: held over days, own modules
         if row["day"] != day or mins >= _fml.FORCE_EXIT_MIN:
             var = _fml.BY_TAG.get(row["tag"]) or {"structure": row["structure"], "k": 0}
             acts.append(_fno_ml_close(conn, row, var, json.loads(row["legs"]), row["last_value"],
@@ -57491,6 +57492,7 @@ def _fno_ml_tick(conn, snap=None, due=True) -> None:
         _ratio.tick(sys.modules[__name__], conn)  # B-2257, every minute (never raises)
         _osale.tick(sys.modules[__name__], conn)  # B-2258, every minute (never raises)
         _stkstr.tick(sys.modules[__name__], conn)  # B-2259, every minute (never raises)
+        _bookopt.tick(sys.modules[__name__], conn)  # B-2352, every minute (never raises)
     except Exception as e:  # noqa: BLE001
         _FNO_ML_HEALTH["last_error"] = str(e)[:200]
         _remark_error(None, "view7", "paper pass", e)

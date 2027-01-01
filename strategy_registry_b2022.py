@@ -30,6 +30,8 @@ _FNS = ("b2022_secshock_5m_20261216.json",  # run 1: sector-shock proxy
         "b2265_breadth_20261230.json",  # run 7 (2026-12-30): days on which most F&O stocks moved the same way; two cells in View 8
         "b2314_events_20261231.json",  # run 8 (2026-12-31, also for 18, 23 and 29-Dec): world, VIX, streak and holiday events, Views 6, 7 and 8
         "b2343_sector_shock_20270101.json",  # run 9 (2027-01-01): a sector falls far more than NIFTY in a day, Views 6 to 9
+        "b2352_books_20270101.json",  # books 13 to 16 (user 2027-01-01): two candle rules in View 8 (the option cells are in strategy_registry_b1801)
+        "b2360_books_20270102.json",  # books 17 to 25 (user 2027-01-01): four candle rules of book 24 in View 8 (the option cells are in strategy_registry_b1801)
         "b2075_iv_families_20261221.json")  # B-2075..B-2081 (user 2026-12-21): IV / VIX / Greeks families, Views 5-9, not wired
 
 

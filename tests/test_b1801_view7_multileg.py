@@ -50,14 +50,14 @@ def db(monkeypatch):
 
 
 def test_grid_tags_parents_rolls_and_registry():
-    assert len(fml.VARIANTS) == 60  # +1 stock strangle (B-2259), +10 IV cells (B-2078 / B-2079), +4 sold strangles (B-2252), +3 ratio spreads (B-2257), +3 option sales (B-2258)
+    assert len(fml.VARIANTS) == 87  # +15 book cells (B-2360), +12 book cells (B-2352), +1 stock strangle (B-2259), +10 IV cells (B-2078 / B-2079), +4 sold strangles (B-2252), +3 ratio spreads (B-2257), +3 option sales (B-2258)
     tags = [v["tag"] for v in fml.VARIANTS if not v.get("iv")]
-    assert len(tags) == 48 and len(set(tags)) == 48  # B-2259: +1  # B-2258: +3  # B-2257: +3  # B-2252: +4  # B-1926: +8  # B-1891: +8  # B-1866: +6
+    assert len(tags) == 75 and len(set(tags)) == 75  # B-2360: +15  # B-2352: +12  # B-2259: +1  # B-2258: +3  # B-2257: +3  # B-2252: +4  # B-1926: +8  # B-1891: +8  # B-1866: +6
     assert all(t.startswith("fno_multileg__") and t.endswith("__v1") and t.count("__") == 5 for t in tags)
     v6 = {v["tag"] for v in main.FNO_MOMO_VARIANTS}
     assert all(v["parent"] in v6 for v in fml.VARIANTS if v["structure"] == "dspread")
     rolls = json.load(open("docs/view7_rolls.json"))["rolls"]
-    assert sorted(rolls.values()) == list(range(1, 61)) and set(rolls) == {v["tag"] for v in fml.VARIANTS}
+    assert sorted(rolls.values()) == list(range(1, 88)) and set(rolls) == {v["tag"] for v in fml.VARIANTS}
     assert main._fno_ml_name(tags[0]) == f"{rolls[tags[0]]}_MULTI_{tags[0]}"
     import strategy_registry as sr
     reg = {d.name: d for d in sr.REGISTRY}

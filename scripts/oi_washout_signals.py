@@ -107,6 +107,14 @@ def main(argv=None):
         p.update(W.shock_lists(by_sym, far, n, p["signal_date"], index_row(fno, "BANKNIFTY", p["signal_date"])))
     except Exception as e:  # noqa: BLE001
         p["shock_note"] = f"{type(e).__name__}: {str(e)[:150]}"
+    try:  # B-2353 / B-2354; B-2361 to B-2364
+        bars = fill_from_exchange(fno[fno["typ"] == "STF"], cash.assign(sym=cash["sym"].str.replace(".NS", "", regex=False)))[0]
+        p.update(W.bar_lists(by_sym, bars, p["signal_date"]))
+        p.update(W.setup_lists(by_sym, bars, p["signal_date"]))
+    except Exception as e:  # noqa: BLE001
+        p["bar_note"] = f"{type(e).__name__}: {str(e)[:150]}"
+    print(f"candle rules: short {[s['sym'] for s in p.get('spike_short') or []]}, buy {[s['sym'] for s in p.get('twobar_long') or []]} {p.get('bar_note') or ''}")
+    print(f"book 24 setups: {({v[0]: [s['sym'] for s in p.get(v[0]) or []] for v in W.SETUP_RULES.values()})}")
     print(f"sector shock: {[s['sym'] for s in p.get('shock_long') or []]} {p.get('shock_note') or ''}")
     try:  # B-2314: a failure here never holds back the other lists
         ix = mh.load("idx1d", ["^NSEI", "^INDIAVIX"], start, f"{end}")

@@ -344,7 +344,7 @@ def test_no_real_order_path_from_views_7_8_9():
     block = "\n".join(s for n, s in fns.items() if n.startswith(("_fno_ml_", "_fno_fut_")))
     block += "".join(open(os.path.join(ROOT, f)).read() for f in ("fno_iv_paper.py", "fno_iv_families.py", "fno_multileg.py",
                                                                   "fno_futhedge.py", "fno_strangle_paper.py", "fno_ratio_paper.py",
-                                                                  "fno_optsale_paper.py", "fno_stkstrangle_paper.py"))
+                                                                  "fno_optsale_paper.py", "fno_stkstrangle_paper.py", "fno_book_paper.py"))
     bad = r"_real_entry|_real_exit|_real_close|_real_open|place_\w*order|modify_order|cancel_order|kotak_real|_log_real|_close_real|" \
           r"real_fo_positions|real_positions|is_real_"
     one = "real = m._fno_v6_real_entry(conn, tag, variant, cand, why, now=now)"   # B-2317: View 6's holiday put, behind _fno_v6_parked

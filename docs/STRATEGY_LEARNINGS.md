@@ -3916,3 +3916,19 @@ Profit-booking / exit takeaway: on a share with opposite big news on one day, st
 CUPID short 4 at 184.33 cost Rs 181, more than the other real trades of the day lost together: every stop order was refused as outside the band, and the exchange widened the band three times. Fixed the same day (B-2329, B-2332).
 The user sold IRFC, BAJFINANCE and AMBUJACEM by hand at 15:16 for +Rs 481; by 16:00 those shares were worth Rs 45 less in all.
 Profit-booking / exit takeaway: the hand exits kept the day's gain; a short needs a stop that is valid inside today's price band.
+
+## 2027-01-01 books 13 to 16: option structures and candle patterns (B-2351 to B-2355)
+Index options 2021-2026, 37 structures x 6 expiries x 18 market filters x 14 exits, one position at a time: what made money is the put side. Buying the put at the index and selling two further
+puts (ladder or 1x2) gave 1.24 to 2.63, a collar 1.53, a covered call 1.39. Sold straddles lose alone (0.82) and make 1.28 with Gallacher's defence: take a future once the index is one straddle
+away, drop it when it is back. Calendars, condors, butterflies, bought straddles and backspreads lost after costs. Selling only when options look dear helped the put spreads and little else.
+Book 14's candles fail inside the day on every candle size. On daily candles two hold: the failed spike at the 5-day high, short (1.30), and the two-bar reversal at the 5-day low, long (1.56).
+A good-looking 15-minute short (1.44 on 59 days) was contradicted by three years of hourly candles (0.78): never wire a pattern from one quarter.
+Risk not in the data: no 2020-type fall. A ladder or 1x2 is short one extra put, so a crash costs far more than the worst trade seen (3.75% of the index).
+Profit-booking / exit takeaway: leave a put ladder after half its life; take 50% of the premium on collars and iron flies; the failed-spike short needs its 3R target, the two-bar buy needs room (4 ATR) and 20 days.
+
+## 2027-01-01 IST: books 17 to 25 (B-2359 to B-2366)
+Selling options after the index has already moved over 2% in a week beat selling them every day: a put one straddle below, 15 days to expiry, 2.43 after a rise; with a call spread sold too, 2.54. After a 2% fall the 4-day put made 1.68. Nearly all of it is the rising market: the index future alone made 1.25 to 1.58 on those days.
+In-the-money covered calls (1.88 to 2.01) beat out-of-the-money ones (1.39), because the call pays for more of a fall. The bear versions lost.
+Book 24's candles on daily bars: a wide day that opens and closes at one end works both ways (1.58 long, 1.52 short in a falling share), a failed new low in a falling share 1.55. Inside bars, key reversals and islands only look good until other shares on the same days are checked: an island bottom made 1.63, the other shares 1.64.
+Inside the day none held over three years of hourly candles.
+Profit-booking / exit takeaway: take half the premium or leave after half the life; a stop at twice the premium cost little (2.64 to 2.43). Scaling out in thirds did not beat one exit. Longs need 4 ATR and 20 days, shorts a 0.5 ATR stop with a 3R target.

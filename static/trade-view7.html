@@ -41,7 +41,7 @@
 <h1>View 7 · Multi-leg index options <span class="mode">paper only</span></h1>
 <div class="sub">Debit spreads triggered by View 6's signals, long straddles and strangles on a 15-minute premium
 breakout, iron butterflies on quiet mornings, and sold strangles with the 3x adjustment, held to expiry (B-2252; their capital is
-an estimated margin, 13% of the contract value), and ratio spreads (buy 1, sell 1, sell 3; B-2257; capital 32% of the contract value), and single weekly options sold (B-2258; 13%), and sold strangles on the 60 most traded stock options, out 4 sessions before expiry (B-2259; 20%). Other legs are priced from View 6's ATM ±10 chain window. Every P&amp;L is net
+an estimated margin, 13% of the contract value), and ratio spreads (buy 1, sell 1, sell 3; B-2257; capital 32% of the contract value), and single weekly options sold (B-2258; 13%), and sold strangles on the 60 most traded stock options, out 4 sessions before expiry (B-2259; 20%), and the option structures of books 13, 15, 16, 17 and 19 (B-2352, B-2360; 6% to 17%; a future in a structure shows the index level it was taken at). Other legs are priced from View 6's ATM ±10 chain window. Every P&amp;L is net
 of the 0.8% cost on each leg. No real order is ever placed from this view. Design: docs/VIEW7_MULTILEG_DESIGN.md (B-1801).</div>
 <div id="health" class="sub mono"></div>
 
@@ -123,7 +123,7 @@ let SORT = {k: "total", d: -1}, LASTP = null, STRAT = "";
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const pc = x => x == null ? "–" : `<span class="${x > 0 ? "up" : x < 0 ? "down" : ""}">${(+x).toFixed(2)}</span>`;
 const short = n => String(n || "").replace("fno_multileg__", "");
-const legs = ls => (ls || []).map(l => `${l.side > 0 ? "B" : "S"}${Math.abs(l.side) > 1 ? " " + Math.abs(l.side) + "x" : ""} ${esc(l.contract)} @ ${(+l.entry).toFixed(2)}→${(+l.last).toFixed(2)}${l.out ? " (booked)" : ""}`).join("<br>");
+const legs = ls => (ls || []).map(l => `${l.side > 0 ? "B" : "S"}${Math.abs(l.side) > 1 ? " " + Math.abs(l.side) + "x" : ""} ${esc(l.contract)} @ ${(+l.entry + (+l.ref || 0)).toFixed(2)}→${(+l.last + (+l.ref || 0)).toFixed(2)}${l.out ? " (booked)" : ""}`).join("<br>");
 
 function load() {
   fetch("/fno-ml-paper?limit=200").then(r => r.json()).then(render)
