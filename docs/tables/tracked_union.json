@@ -1,22 +1,6 @@
 {
  "rows": [
   {
-   "day": "2027-01-01",
-   "entry_order_id": "270101000024323",
-   "entry_price": 319.35,
-   "first_seen_day": "2027-01-01",
-   "is_short": 0,
-   "kotak_trading_symbol": "AMBUJACEM-EQ",
-   "opened_at": 1798775371.310886,
-   "owner": "swing",
-   "qty": 62,
-   "sl_trigger_price": 313.9,
-   "source": "position",
-   "stop_loss": 313.64,
-   "strategy": "dp_index_lead__lag__long__1d__atr0d5_exittrail1r_hold20_z1d5__v1",
-   "symbol": "AMBUJACEM.NS"
-  },
-  {
    "day": "2026-12-31",
    "entry_order_id": "261231000795102",
    "entry_price": 1099.9,
@@ -31,22 +15,6 @@
    "stop_loss": 1077.300698618461,
    "strategy": "afml_sadf__rev__long__4h__atr1d0_c1d0_exitfixed_hold30__v1",
    "symbol": "ASTRAL.NS"
-  },
-  {
-   "day": "2027-01-01",
-   "entry_order_id": "270101000027305",
-   "entry_price": 1093.6,
-   "first_seen_day": "2027-01-01",
-   "is_short": 0,
-   "kotak_trading_symbol": "BAJFINANCE-EQ",
-   "opened_at": 1798775442.897013,
-   "owner": "swing",
-   "qty": 17,
-   "sl_trigger_price": 1079.2,
-   "source": "position",
-   "stop_loss": 1078.78,
-   "strategy": "dp_index_lead__lag__long__1d__atr0d5_exittrail1r_hold20_z1d5__v1",
-   "symbol": "BAJFINANCE.NS"
   },
   {
    "day": "2026-12-30",
@@ -111,22 +79,6 @@
    "stop_loss": 815.866493336462,
    "strategy": "ltcm_relval__converge__long__1d__atr1d5_exittgt2r_hold20_z2d5__v1",
    "symbol": "INDIANB.NS"
-  },
-  {
-   "day": "2027-01-01",
-   "entry_order_id": "270101000034086",
-   "entry_price": 74.05,
-   "first_seen_day": "2027-01-01",
-   "is_short": 0,
-   "kotak_trading_symbol": "IRFC-EQ",
-   "opened_at": 1798775652.3212113,
-   "owner": "swing",
-   "qty": 145,
-   "sl_trigger_price": 73.25,
-   "source": "position",
-   "stop_loss": 73.05,
-   "strategy": "dp_index_lead__lag__long__1d__atr0d5_exittrail1r_hold20_z1d5__v1",
-   "symbol": "IRFC.NS"
   },
   {
    "day": "2026-12-30",
