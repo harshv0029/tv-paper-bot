@@ -186059,7 +186059,31 @@
    "prev_state": "long 3 @ Rs287.15",
    "new_state": "closed, 3 @ Rs291.70",
    "detail": "reason: intraday paper exit: exited_daily_loss_cap_hit"
+  },
+  {
+   "id": 15506,
+   "ts": 1798780689.3647206,
+   "symbol": "CUPID.NS",
+   "kotak_trading_symbol": "CUPID-EQ",
+   "leg": "short_cover",
+   "event": "stale_row_cleared",
+   "order_id": null,
+   "prev_state": "short 4 (app row)",
+   "new_state": "no short at Kotak; row removed, no order sent",
+   "detail": "reason: short paper exit: exited_short_daily_loss_cap_hit"
+  },
+  {
+   "id": 15507,
+   "ts": 1798780764.5986922,
+   "symbol": "CUPID.NS",
+   "kotak_trading_symbol": "CUPID-EQ",
+   "leg": "sl",
+   "event": "filled",
+   "order_id": "270101000157318",
+   "prev_state": "resting",
+   "new_state": "filled @ Rs229.66",
+   "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=B qty=4"
   }
  ],
- "synced_at_utc": "2027-01-01T05:18:09Z"
+ "synced_at_utc": "2027-01-01T05:20:29Z"
 }
