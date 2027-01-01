@@ -7435,5 +7435,47 @@
       "scan-prefetch_2: _prefetch_one_frame:30394 > fetch_ohlc:170",
       "scan-prefetch_1: _prefetch_one_frame:30394 > fetch_ohlc:165"
     ]
+  },
+  {
+    "boot_ts": 1798773429.2111588,
+    "boot_ist": "2027-01-01 08:47:09 IST",
+    "logged_ist": "2027-01-01 09:10:18 IST",
+    "commit": "b2f105e5c3b7",
+    "cause_guess": "deploy",
+    "in_market_hours": false,
+    "prev_commit": "6673ddbf661a",
+    "prev_boot_ist": "2026-12-31 16:22:41 IST",
+    "prev_last_alive_ist": "2026-12-31 23:45:58 IST",
+    "prev_uptime_min": 443.3,
+    "downtime_s_max": 32471.2,
+    "prev_rss_now_mb": 1014.5,
+    "prev_peak_rss_mb": 1481.7,
+    "prev_loop_lag_s": 0.3,
+    "prev_watchdog_alarms": 0,
+    "prev_threadpool": "0/80",
+    "prev_last_alarm": null,
+    "prev_first_alarm_threads": [],
+    "prev_last_alarm_threads": []
+  },
+  {
+    "boot_ts": 1798780880.638104,
+    "boot_ist": "2027-01-01 10:51:20 IST",
+    "logged_ist": "2027-01-01 10:52:07 IST",
+    "commit": "7c62bf152a1f",
+    "cause_guess": "deploy",
+    "in_market_hours": true,
+    "prev_commit": "b2f105e5c3b7",
+    "prev_boot_ist": "2027-01-01 08:47:09 IST",
+    "prev_last_alive_ist": "2027-01-01 10:51:46 IST",
+    "prev_uptime_min": 124.6,
+    "downtime_s_max": -26.0,
+    "prev_rss_now_mb": 1241.4,
+    "prev_peak_rss_mb": 1579.7,
+    "prev_loop_lag_s": 0.5,
+    "prev_watchdog_alarms": 0,
+    "prev_threadpool": "1/80",
+    "prev_last_alarm": null,
+    "prev_first_alarm_threads": [],
+    "prev_last_alarm_threads": []
   }
 ]
