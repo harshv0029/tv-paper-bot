@@ -186107,7 +186107,31 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band_mr__short__5m__atr1d5_hold40_ve10d0e4_z1d0_fl1515__v2\", \"opened_at\": 1798776423.8852649, \"day\": \"2027-01-01\", \"entry_price\": 184.33, \"stop_loss\": null, \"qty\": 4}}"
+  },
+  {
+   "id": 15510,
+   "ts": 1798781907.6587856,
+   "symbol": "MEESHO.NS",
+   "kotak_trading_symbol": "MEESHO-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"top3_flow__volmove0945_bigvolbreak__long__5m__sl1d0_eod__v1\", \"opened_at\": 1798777464.981459, \"day\": \"2027-01-01\", \"entry_price\": 287.15, \"stop_loss\": null, \"qty\": 3}}"
+  },
+  {
+   "id": 15511,
+   "ts": 1798781907.6652193,
+   "symbol": "PATANJALI.NS",
+   "kotak_trading_symbol": "PATANJALI-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band_mr__short__5m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2\", \"opened_at\": 1798776739.2595406, \"day\": \"2027-01-01\", \"entry_price\": 250.6, \"stop_loss\": null, \"qty\": 3}}"
   }
  ],
- "synced_at_utc": "2027-01-01T05:39:07Z"
+ "synced_at_utc": "2027-01-01T05:41:17Z"
 }
