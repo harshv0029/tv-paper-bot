@@ -71,6 +71,20 @@ def _dist(kind, side, close, atr, entry):
     return min(INDEX_STOP * close if kind == "index" else I.STOP_ATR[I.T_BUY if side == "BUY" else I.T_MCX if kind == "commodity" else I.T_SELL] * atr, .05 * entry)
 
 
+def _last(kind, side) -> int:
+    """Start minute of the candle at whose close a trade is out at the latest."""
+    return {"index": 900, "commodity": 1365}.get(kind, 885 if side == "BUY" else 870)
+
+
+def levels(kind, side, entry, dist, m0) -> dict:
+    """B-2348 (user 2027-01-01 "I want SL and target both and max hold time to be mentioned below each buy or sell signal"): what is written
+    under a signal whose candle started at minute m0. An index and a commodity rule have no target of their own: theirs is a guide at the same
+    distance as the stop, marked as such, and neither the bot nor the results below use it."""
+    g, out = 1 if side == "BUY" else -1, _last(kind, side) + 15
+    return {"entry": entry, "stop": entry - g * dist, "target": entry + g * dist if kind == "share" else None, "goal": entry + g * dist,
+            "guide": kind != "share", "out_by": _hm(out), "hold_min": out - (m0 + 15)}
+
+
 def trades(symbol, d, x, sig, now) -> list:
     """What each signal did: in at the next candle's open, the stop checked before the target in every candle, out the same day (as the backtest).
     A signal while the one before is still open is a repeat; an index and a commodity trade the first signal of a day only."""
@@ -89,11 +103,16 @@ def trades(symbol, d, x, sig, now) -> list:
         used.add(day[i - 1])
         if i >= len(d) or day[i] != day[i - 1]:
             a["result"] = "waiting" if i >= len(d) else "no next candle"
+            if i >= len(d):
+                e = float(C[i - 1])
+                lv = levels(kind, side, e, _dist(kind, side, e, float(x["atr"].iloc[i - 1]), e), int(mins[i - 1]))
+                a.update({k: lv[k] for k in ("stop", "goal", "guide", "out_by", "hold_min")}, about=e)
             continue
-        g, last = 1 if side == "BUY" else -1, {"index": 900, "commodity": 1365}.get(kind, 885 if side == "BUY" else 870)
+        g, last = 1 if side == "BUY" else -1, _last(kind, side)
         e, atr = float(O[i]), float(x["atr"].iloc[i - 1])
         dist = _dist(kind, side, float(C[i - 1]), atr, e)
-        st, tg, px, why = e - g * dist, e + g * dist if kind == "share" else None, None, None
+        lv = levels(kind, side, e, dist, int(mins[i - 1]))
+        st, tg, px, why = lv["stop"], lv["target"], None, None
         k = i
         for k in range(i, len(d)):
             if day[k] != day[i]:
@@ -109,7 +128,7 @@ def trades(symbol, d, x, sig, now) -> list:
             if mins[k] >= last and (now - d.index[k]).total_seconds() >= 900:
                 px, why = C[k], "day end"
                 break
-        a.update(entry=e, stop=st, target=tg, end=k, result=why or "open", exit=float(px if px is not None else C[k]))
+        a.update(lv, end=k, result=why or "open", exit=float(px if px is not None else C[k]))
         a["pct"] = round(100 * g * (a["exit"] / e - 1), 2)
         free = k if why else len(d)
     return out
@@ -146,14 +165,15 @@ def verdict(symbol, d, x, rows, market, now) -> dict:
     last = next((q for q in rows if q["t"] == j), None)
     run = next((q for q in reversed(rows) if q["t"] in at and not q["repeat"] and q.get("result") in ("open", "waiting")), None)
     if run and run["t"] == j and age <= I.LATE_MIN:
-        g, e = 1 if run["side"] == "BUY" else -1, run.get("entry") or float(d["Close"].iloc[-1])
+        e = run.get("entry") or float(d["Close"].iloc[-1])
         dist = _dist(kind, run["side"], float(d["Close"].iloc[j]), float(r["atr"]), e)
-        return {**out, "say": run["side"], "entry": _r(e), "stop": _r(e - g * dist), "target": _r(e + g * dist) if kind == "share" else None,
+        lv = levels(kind, run["side"], e, dist, m0)
+        return {**out, "say": run["side"], **{k: _r(lv[k]) for k in ("entry", "stop", "target", "goal")}, **{k: lv[k] for k in ("guide", "out_by", "hold_min")},
                 "why": f"New signal at the {_hm(m0 + 15)} close. The bot takes it until {_hm(m0 + 15 + I.LATE_MIN)}, not later."}
     if run:
         side, since = run["side"].capitalize(), _hm(int(x["min"].iloc[run["t"]]) + 15)
         tg = f", target {run['target']:,.2f}" if run.get("target") else ""
-        lv = f" from {run['entry']:,.2f}: stop {run['stop']:,.2f}{tg}" if run.get("entry") else ""
+        lv = f" from {run['entry']:,.2f}: stop {run['stop']:,.2f}{tg}, out by {run['out_by']}" if run.get("entry") else ""
         return {**out, "say": "HOLD", "running": run["side"], "why": f"The {since} {side} is still running{lv}. Too late for a new entry."}
     if last and last["side"] == "SELL?":
         return {**out, "say": "CANNOT JUDGE", "why": "This symbol meets its own Sell conditions, but the market check (NIFTY, falling stocks) of this candle is not saved."}
@@ -210,7 +230,7 @@ def chart(m, conn, symbol, now=None) -> dict:
         a["t"] = ts[a["t"]]
         if "end" in a:
             a["end"] = ts[a["end"]]
-        for k in ("entry", "stop", "target", "exit"):
+        for k in ("entry", "stop", "target", "goal", "about", "exit"):
             if k in a:
                 a[k] = _r(a[k])
     today = f"{now:%Y-%m-%d}"

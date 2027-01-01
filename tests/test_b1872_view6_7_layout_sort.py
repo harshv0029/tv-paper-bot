@@ -7,10 +7,10 @@ V7 = open("static/trade-view7.html").read()
 
 
 def test_view7_every_matrix_column_sortable():
-    m = V7[V7.index("function matrix("):V7.index("function renderViab(")]
+    m = V7[V7.index("function matrix("):V7.index("async function loadReal(")]
     head = m[m.index("tb.tHead.innerHTML"):m.index("tb.tBodies[0]")]
     assert "<th>" not in head  # every header goes through th(key, label)
-    for k in ("roll", "viable", "rank", "n", "total", "cw", "mincap", "maxcap", "pnl", "skip", '"d:" + d'):
+    for k in ("roll", "viable", "rank", "n", "held", "total", "cw", "mincap", "maxcap", "pnl", "skip", '"d:" + d'):
         assert k in head
     assert 'k.startsWith("d:")' in m
 

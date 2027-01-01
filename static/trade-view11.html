@@ -26,6 +26,10 @@
   #now b{font-size:28px;line-height:1.2;margin-right:10px;} #now .lv{font-size:14px;font-weight:600;margin:4px 0;} #now .sub{margin:4px 0 0;}
   details summary{cursor:pointer;font-size:13px;font-weight:700;margin:16px 0 6px;}
   .up{color:var(--up);} .down{color:var(--down);} .muted{color:var(--muted);} #err{color:var(--warn);}
+  /* B-2348: stop, target and longest hold written under each signal */
+  #chartbox{position:relative;} #tags{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3;}
+  #tags div{position:absolute;transform:translateX(-50%);white-space:nowrap;font-size:10px;line-height:1.35;padding:3px 6px;border-radius:6px;background:rgba(18,24,31,.92);border:1px solid var(--border);color:var(--text);font-variant-numeric:tabular-nums;}
+  #tags div.s{border-left:3px solid var(--down);} #tags div.b{border-left:3px solid var(--up);}
 </style>
 </head>
 <body>
@@ -40,19 +44,38 @@
 <div id="now" role="status" aria-live="polite"></div>
 <div id="today" class="sub"></div>
 <div id="err" class="sub" role="status"></div>
-<div id="chart"></div>
+<div id="chartbox"><div id="chart"></div><div id="tags" aria-hidden="true"></div></div>
+<div id="taghint" class="sub"></div>
 <div class="key"><span class="down">▼ Sell</span><span class="up">▲ Buy</span><span class="muted">● repeat, no new trade</span><span style="color:var(--warn)">▼ Sell? market not saved for that candle</span>
   <span class="ln"><i style="background:#f59e0b"></i>VWAP</span><span class="ln"><i style="background:#a78bfa"></i>EMA 9</span><span class="ln"><i style="background:#38bdf8"></i>EMA 21</span><span class="ln"><i style="background:#64748b"></i>Low band (Buy)</span></div>
 <div id="note" class="sub"></div>
 <details><summary>Past signals: <span id="hit"></span></summary>
-<div class="sub">Result as in the backtest: in at the next candle's open, stop checked first, out the same day, before charges. These are not the bot's real trades.</div>
-<div class="wrap"><table><thead><tr><th>Time (IST)</th><th>Signal</th><th class="n">Entry</th><th class="n">Stop</th><th class="n">Target</th><th class="n">Exit</th><th>Result</th><th class="n">Move %</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="sub">Result as in the backtest: in at the next candle's open, stop checked first, out the same day, before charges. These are not the bot's real trades. "Guide" = the rule has no target of its own (indexes, commodities): the level is as far away as the stop and the results do not use it.</div>
+<div class="wrap"><table><thead><tr><th>Time (IST)</th><th>Signal</th><th class="n">Entry</th><th class="n">Stop</th><th class="n">Target</th><th>Max hold</th><th class="n">Exit</th><th>Result</th><th class="n">Move %</th></tr></thead><tbody id="rows"></tbody></table></div>
 </details>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=x=>x==null?'–':Number(x).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const fmt=o=>{const f=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour12:false,...o});return t=>f.format(new Date(t*1000));};
 const full=fmt({day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}),hm=fmt({hour:'2-digit',minute:'2-digit'}),dm=fmt({day:'2-digit',month:'short'});
+const goal=a=>a.goal==null?'No target':(a.guide?'Target (guide) ':'Target ')+num(a.goal);
+const hold=a=>a.out_by?`Hold max ${Math.floor(a.hold_min/60)} h ${String(a.hold_min%60).padStart(2,'0')} min, till ${a.out_by}`:'';
+const MAXTAGS=12;
+function tags(){  // under the candle of every signal in view, when there is room for them
+  const box=$('#tags');box.innerHTML='';$('#taghint').textContent='';
+  if(!C||!D)return;
+  const r=C.timeScale().getVisibleLogicalRange(),low={};if(!r)return;
+  D.bars.forEach((b,i)=>{low[b[0]]=[b[3],i];});
+  const all=D.signals.filter(a=>!a.repeat&&a.goal!=null&&low[a.t]&&low[a.t][1]>=r.from&&low[a.t][1]<=r.to);
+  if(all.length>MAXTAGS){$('#taghint').textContent=`${all.length} signals in view: zoom in, or choose Today or 5 days, to read stop, target and hold under each one. The table below has them all.`;return;}
+  const W=$('#chart').clientWidth-C.priceScale('right').width(),H=$('#chart').clientHeight-C.timeScale().height(),put=[];
+  all.forEach(a=>{
+    const x=C.timeScale().timeToCoordinate(a.t),y=S.c.priceToCoordinate(low[a.t][0]);if(x==null||y==null)return;
+    const el=document.createElement('div');el.className=a.side==='BUY'?'b':'s';
+    el.innerHTML=`SL ${num(a.stop)}<br>${goal(a)}<br>${hold(a).replace(', till','<br>till')}`;box.appendChild(el);
+    const w=el.offsetWidth,h=el.offsetHeight,X=Math.min(Math.max(x,w/2+2),W-w/2-2);let Y=Math.min(y+(a.side==='BUY'?30:8),H-h-2);
+    for(let n=0;n<8;n++){const hit=put.find(p=>Math.abs(p.X-X)<(p.w+w)/2+2&&Y<p.Y+p.h+2&&Y+h+2>p.Y);if(!hit)break;Y=hit.Y+hit.h+3;if(Y+h>H)Y=Math.max(2,hit.Y-h-3);}
+    el.style.left=X+'px';el.style.top=Y+'px';put.push({X,Y,w,h});});}
 let L=null,D=null,cur=null,span=1,want=0,C=null,S={},PL=[],lines=true;
 try{cur=localStorage.getItem('v11sym');}catch(e){}
 function build(){
@@ -62,6 +85,8 @@ function build(){
     timeScale:{borderColor:'#232d3a',timeVisible:true,secondsVisible:false,tickMarkFormatter:(t,k)=>k<3?dm(t):hm(t)}});
   S.c=C.addCandlestickSeries({upColor:'#22c55e',downColor:'#ef4444',borderVisible:false,wickUpColor:'#22c55e',wickDownColor:'#ef4444'});
   [['a','#a78bfa'],['b','#38bdf8'],['w','#f59e0b'],['z','#64748b']].forEach(([k,color])=>{S[k]=C.addLineSeries({color,lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});});
+  C.timeScale().subscribeVisibleLogicalRangeChange(()=>requestAnimationFrame(tags));
+  new ResizeObserver(()=>requestAnimationFrame(tags)).observe($('#chart'));
   return true;}
 function options(){
   const q=$('#q').value.trim().toUpperCase(),g=(t,a)=>{const r=a.filter(o=>!q||(o.n+' '+o.s).toUpperCase().includes(q));return r.length?`<optgroup label="${t}">`+r.map(o=>`<option value="${esc(o.s)}">${esc(o.n)}</option>`).join('')+'</optgroup>':'';};
@@ -77,7 +102,7 @@ function now(){
   const w=D.now||{say:'CANNOT JUDGE',why:''},c={SELL:'--down',BUY:'--up',HOLD:'--accent'}[w.say]||'--warn',paper=D.kind==='commodity'||w.say==='BUY';
   $('#now').style.borderLeftColor=`var(${c})`;
   $('#now').innerHTML=`<b style="color:var(${c})">${esc(w.say==='CLOSED'?'MARKET CLOSED':w.say)}</b><span>${esc(D.name)}${w.price!=null?' '+num(w.price):''}</span>`
-    +(w.entry!=null?`<div class="lv">Entry about ${num(w.entry)} · Stop ${num(w.stop)} · ${w.target!=null?'Target '+num(w.target):'No target, out at day end'}</div>`:'')
+    +(w.entry!=null?`<div class="lv">Entry about ${num(w.entry)} · Stop ${num(w.stop)} · ${goal(w)} · ${hold(w)}</div>`:'')
     +`<div class="sub">${esc(w.why)}${w.entry!=null&&paper?' Paper only'+(w.say==='BUY'?': this Buy lost money in the backtest (PFnet 0.84).':'.'):''}</div>`
     +`<div class="sub">${w.candle?'Judged on the '+esc(w.candle)+' IST candle. ':''}Updated ${full(D.made)} IST, every minute in market hours.</div>`;
   const t=D.signals.filter(a=>a.pct!=null&&!a.repeat&&a.result!=='open'),k=t.filter(a=>a.pct>0).length;
@@ -94,6 +119,7 @@ function draw(fit){
   const o=[...D.signals].reverse().find(a=>a.result==='open');
   if(o)[['entry','#3b82f6','Entry'],['stop','#ef4444','Stop'],['target','#22c55e','Target']].forEach(([k,color,title])=>{if(o[k]!=null)PL.push(S.c.createPriceLine({price:o[k],color,title,lineStyle:2,lineWidth:1}));});
   if(fit)zoom();
+  requestAnimationFrame(tags);
   const last=D.bars[D.bars.length-1];
   $('#note').innerHTML=(last?`${esc(D.name)} ${num(px)}, candle of ${full(last[0])}${D.forming?' (still forming)':''}. `:'No candles. ')
     +(D.kind==='commodity'?'World price from Yahoo in dollars, not the MCX rupee price. Sell only, on paper. '
@@ -102,8 +128,8 @@ function draw(fit){
   const t=D.today||[];
   $('#today').innerHTML=t.length?'The bot\'s signals today: '+t.map(x=>`<button class="chip ${x.side==='BUY'?'up':'down'}" data-s="${esc(x.s)}">${x.side==='BUY'?'▲':'▼'} ${esc(x.n)} ${esc(x.ist)}</button>`).join(''):'The bot has raised no Buy or Sell signal today (since its last restart).';
   const R={stop:'Stop hit',target:'Target hit','day end':'Closed at day end',open:'Still open',waiting:'Next candle not here yet','no next candle':'No next candle'};
-  $('#rows').innerHTML=[...D.signals].reverse().map(a=>`<tr data-t="${a.t}"><td>${full(a.t+900)}</td><td class="${a.side==='BUY'?'up':a.side==='SELL'?'down':'muted'}">${a.side==='BUY'?'▲ Buy':a.side==='SELL'?'▼ Sell':'▼ Sell?'}</td><td class="n">${num(a.entry)}</td><td class="n">${num(a.stop)}</td><td class="n">${a.entry!=null&&a.target==null?'none':num(a.target)}</td><td class="n">${a.result==='open'?'–':num(a.exit)}</td><td>${a.repeat?'<span class="muted">Repeat, no new trade</span>':a.side==='SELL?'?'<span class="muted">Market not saved, cannot say</span>':R[a.result]||''}</td><td class="n ${a.pct>0?'up':a.pct<0?'down':''}">${a.pct==null?'–':num(a.pct)}</td></tr>`).join('')
-    ||'<tr><td colspan="8" class="muted">No signal on these candles.</td></tr>';}
+  $('#rows').innerHTML=[...D.signals].reverse().map(a=>`<tr data-t="${a.t}"><td>${full(a.t+900)}</td><td class="${a.side==='BUY'?'up':a.side==='SELL'?'down':'muted'}">${a.side==='BUY'?'▲ Buy':a.side==='SELL'?'▼ Sell':'▼ Sell?'}</td><td class="n">${num(a.entry)}</td><td class="n">${num(a.stop)}</td><td class="n">${num(a.goal)}${a.guide&&a.goal!=null?'<br><span class="muted">guide</span>':''}</td><td>${a.out_by?hold(a).replace('Hold max ',''):'–'}</td><td class="n">${a.result==='open'?'–':num(a.exit)}</td><td>${a.repeat?'<span class="muted">Repeat, no new trade</span>':a.side==='SELL?'?'<span class="muted">Market not saved, cannot say</span>':R[a.result]||''}</td><td class="n ${a.pct>0?'up':a.pct<0?'down':''}">${a.pct==null?'–':num(a.pct)}</td></tr>`).join('')
+    ||'<tr><td colspan="9" class="muted">No signal on these candles.</td></tr>';}
 async function load(fit){
   const id=++want,s=cur;if(!s)return;
   if(fit)$('#err').textContent='Loading '+s.replace('.NS','')+'…';

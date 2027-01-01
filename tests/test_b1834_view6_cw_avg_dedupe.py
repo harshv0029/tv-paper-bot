@@ -83,4 +83,4 @@ def test_pages_ask_cw_and_show_distinct():
     d = os.path.join(os.path.dirname(main.__file__), "static")
     h6 = open(os.path.join(d, "trade-view6.html"), encoding="utf-8").read()
     assert "n_distinct" in h6 and '"cw_avg_min"' not in h6  # B-2291: View 6 asks PFnet, trades and hold
-    assert '"cw_avg_min"' in open(os.path.join(d, "trade-view7.html"), encoding="utf-8").read()
+    assert '"cw_avg_min"' not in open(os.path.join(d, "trade-view7.html"), encoding="utf-8").read()

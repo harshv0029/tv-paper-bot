@@ -29244,12 +29244,19 @@ def _news_variant_stats(rows: list) -> list:
     by = {}
     for r in rows:
         b = by.setdefault(r["tag"], {"tag": r["tag"], "direction": r["direction"], "n": 0, "wins": 0, "sum": 0.0,
-                                     "open": 0, "gw": 0.0, "gl": 0.0})
+                                     "open": 0, "gw": 0.0, "gl": 0.0, "daily": {}, "first": None})
+        if r.get("opened_ts"):
+            b["first"] = min(b["first"] or 9e12, float(r["opened_ts"]))
         if r["status"] == "closed" and r.get("pnl_pct") is not None:
             b["n"] += 1
             b["wins"] += 1 if float(r["pnl_pct"]) > 0 else 0
             b["sum"] += float(r["pnl_pct"])
             b["gw" if float(r["pnl_pct"]) > 0 else "gl"] += abs(float(r["pnl_pct"]))
+            if r.get("close_ts"):  # B-2341: net % booked on each IST day, as in View 6
+                d = b["daily"].setdefault(_news_ist_day(r["close_ts"]), {"n": 0, "wins": 0, "net_pct": 0.0})
+                d["n"] += 1
+                d["wins"] += 1 if float(r["pnl_pct"]) > 0 else 0
+                d["net_pct"] = round(d["net_pct"] + float(r["pnl_pct"]), 3)
         elif r["status"] == "open":
             b["open"] += 1
     out = []
@@ -29257,8 +29264,26 @@ def _news_variant_stats(rows: list) -> list:
         out.append({"tag": b["tag"], "direction": b["direction"], "closed": b["n"], "open": b["open"],
                     "win_pct": round(100.0 * b["wins"] / b["n"], 1) if b["n"] else None,
                     "pf_net": round(b["gw"] / b["gl"], 3) if b["gl"] > 0 else None,  # B-2103: overall, all closed trades
-                    "avg_net_pct": round(b["sum"] / b["n"], 3) if b["n"] else None, "total_net_pct": round(b["sum"], 3)})
+                    "avg_net_pct": round(b["sum"] / b["n"], 3) if b["n"] else None, "total_net_pct": round(b["sum"], 3),
+                    "first_day": _news_ist_day(b["first"]) if b["first"] else None, "daily": b["daily"]})
     return sorted(out, key=lambda x: -x["total_net_pct"])
+
+
+def _news_ist_day(ts) -> str:
+    return (dt.datetime.utcfromtimestamp(float(ts)) + dt.timedelta(hours=5, minutes=30)).strftime("%Y-%m-%d")
+
+
+def _news_variant_days(stats: list, today: dt.date) -> list:
+    """B-2341: the day columns of View 5's table 5b, newest first: every NSE trading day from the first variant trade to today, plus any other
+    day on which a trade was closed. A day without a trade keeps its column, so the table grows by itself each day."""
+    first = min((s["first_day"] for s in stats if s.get("first_day")), default=None)
+    days = {d for s in stats for d in s["daily"]}
+    d = dt.date.fromisoformat(first) if first else today
+    while d <= today:
+        if _nse_regular_trading_day(d):
+            days.add(d.isoformat())
+        d += dt.timedelta(days=1)
+    return sorted(days, reverse=True)
 
 
 _NEWS_EXIT_ENGINES = (("real_positions", "long", "buy", "_maybe_place_real_exit"),
@@ -29868,7 +29893,7 @@ def news_monitor_view(days: int = 30):
                 vtrades = [dict(r) for r in conn.execute(
                     "SELECT * FROM news_paper_variants ORDER BY opened_ts DESC LIMIT 300").fetchall()]
                 vstats = _news_variant_stats([dict(r) for r in conn.execute(  # B-2103: every row = overall PFnet
-                    "SELECT tag, direction, status, pnl_pct FROM news_paper_variants").fetchall()])
+                    "SELECT tag, direction, status, pnl_pct, opened_ts, close_ts FROM news_paper_variants").fetchall()])
             except Exception:
                 vtrades, vstats = [], []
             for t in trades:  # B-1656: what happened to the real 1-share attempt, so View 5 never reads as a real holding
@@ -29894,7 +29919,8 @@ def news_monitor_view(days: int = 30):
         out = {"as_of_ist": ist_now().strftime("%Y-%m-%d %H:%M:%S IST"), "days": days, "stats": _news_monitor_stats(rows),
                "paused": [{"symbol": s, "until": u} for s, u in sorted(paused.items())], "pause_days": NEWS_PAUSE_DAYS,  # B-2187
                "hydrated": not _pending, "restore_pending": _pending,  # B-1832: False = empty may only mean "not restored yet"
-               "news_variant_stats": vstats, "news_variant_trades": vtrades[:300],  # B-1867
+               "news_variant_stats": vstats, "news_variant_days": _news_variant_days(vstats, ist_now().date()),
+               "news_variant_trades": vtrades[:300],  # B-1867
                "news_trades": trades, "news_trade_stats": {d: _news_trade_stats([t for t in trades if t["direction"] == d]) for d in ("long", "short")},
                "live_rules": ["exit: a real holding is closed by its own engine when news against it is confirmed by 2+ trusted "
                               "publishers, the stock score agrees, and a live tick exists",
@@ -59600,10 +59626,10 @@ def _fno_ml_ist(ts):
 def _fno_ml_variants(conn) -> dict:
     out = {}
     for v in _fml.VARIANTS:
-        rows = conn.execute("SELECT status, day, net_pct, net_pts, capital_pts, close_reason, underlying, legs, close_ts "
+        rows = conn.execute("SELECT status, day, net_pct, net_pts, capital_pts, close_reason, underlying, legs, close_ts, opened_ts "
                             "FROM fno_ml_paper_trades WHERE tag = ?", (v["tag"],)).fetchall()
-        nets, daily, caps, pnl, cap_used = [], {}, [], 0.0, 0.0
-        for st, day, npct, npts, cap, why, u, legs_js, cts in rows:
+        nets, daily, caps, pnl, cap_used, held = [], {}, [], 0.0, 0.0, []
+        for st, day, npct, npts, cap, why, u, legs_js, cts, ots in rows:
             if cts:  # B-1922 (user 2026-12-08 "stamp the trade against exit date only"): daily P&L by IST exit date
                 day = (dt.datetime.utcfromtimestamp(float(cts)) + dt.timedelta(minutes=IST_OFFSET_MIN)).strftime("%Y-%m-%d")
             lot = _fno_lot_for(u, legs_js)  # B-1876: lot of the legs' expiry (first dd-Mon-YYYY in the legs JSON)
@@ -59612,6 +59638,7 @@ def _fno_ml_variants(conn) -> dict:
             if st != "closed" or str(why or "").startswith("stale_"):
                 continue
             nets.append(npct or 0.0)
+            held.append((ots, cts))
             pnl += (npts or 0.0) * (lot or 0)
             cap_used += (cap or 0.0) * (lot or 0)  # B-1826
             d = daily.setdefault(day, {"net_pct": 0.0, "n": 0, "wins": 0})
@@ -59623,7 +59650,7 @@ def _fno_ml_variants(conn) -> dict:
                          "name": _fno_ml_name(v["tag"]), "roll": FNO_V7_ROLLS.get(v["tag"]), "bt": _backtest_kpi(v["tag"]),  # B-2331
                          "n": len(nets), "wins": sum(1 for x in nets if x > 0), "net_pct_sum": round(sum(nets), 4),
                          "avg_pct_per_trade": round(sum(nets) / len(nets), 4) if nets else None,  # B-1815
-                         "pf_net": round(gw / gl, 3) if gl > 0 else None, "daily": daily,
+                         "pf_net": round(gw / gl, 3) if gl > 0 else None, "daily": daily, "avg_held_hrs": _avg_session_hours(held),  # B-2347
                          "min_capital_inr": min(caps) if caps else None, "max_capital_inr": max(caps) if caps else None,
                          "net_pnl_inr": round(pnl, 2), "cap_weighted_pct": _fno_cap_weighted_pct(pnl, cap_used),  # B-1826
                          "last_skip": _FNO_ML_STATE.get(v["tag"], {}).get("last_skip"),
@@ -59677,31 +59704,109 @@ def fno_ml_paper_export():
     return {"count": len(rows), "rows": rows}
 
 
-def _fno_ml_viab_slots(conn) -> tuple:
+# B-2347 (user 2027-01-01 "Make view 7 viability rule same as view 6", "Do the same for view 8 and 9 too"): Views 7, 8 and 9 ask View 6's
+# three numbers (min PFnet, min trades, max hold hrs), each with its own saved slots in fno_ml_viability (saved_by = the view). Until a view has
+# saved slots of its own it uses View 6's. Shown on the page only: the real orders of View 7 and View 8 keep the gate they have (View 1's rule).
+def _fno_ml_viab_slots(conn, view: int = 7) -> tuple:
+    """(slots, saved_at, whose) of View 7, 8 or 9; whose = the view whose slots these are (6 = taken over from View 6)."""
     _viab_ensure_restored("fno_ml_viability")  # B-1809
-    r = conn.execute("SELECT slots, saved_at FROM fno_ml_viability ORDER BY saved_at DESC, id DESC LIMIT 1").fetchone()
-    if r is None:
-        return [], None
+    r = conn.execute("SELECT slots, saved_at FROM fno_ml_viability WHERE " +
+                     ("COALESCE(saved_by, '') NOT IN ('view8', 'view9')" if view == 7 else f"saved_by = 'view{int(view)}'") +
+                     " ORDER BY saved_at DESC, id DESC LIMIT 1").fetchone()
     try:
-        raw = json.loads(r[0])
+        raw = json.loads(r[0]) if r else []
     except (TypeError, ValueError):
         raw = []
-    slots = [s for s in (_fno_opt_viab_v6(_fno_opt_viab_slot(d, i))  # B-1812: View 7 asks the same 4 bounds
-                         for i, d in enumerate(raw if isinstance(raw, list) else [], 1)
-                         if isinstance(d, dict)) if s is not None]
-    return slots, r[1]
+    slots = [s for s in (_fno_v6_slot(d, i) for i, d in enumerate(raw if isinstance(raw, list) else [], 1) if isinstance(d, dict))
+             if s is not None and _fno_v6_slot_set(s)]  # a slot of the form before B-2347 has no PFnet and never counts
+    return (slots, r[1], view) if slots else (*_fno_opt_viab_slots(conn), 6)
+
+
+@functools.lru_cache(maxsize=4096)
+def _session_hours_on(day: str, lo: int, hi: int) -> float:
+    return max(0, min(hi, 930) - max(lo, 555)) / 60.0 if _nse_regular_trading_day(dt.date.fromisoformat(day)) else 0.0
+
+
+def _session_hours(t0, t1) -> float:
+    """Hours of the NSE session (09:15 to 15:30 IST on trading days) between two times: the unit of every backtest's hold."""
+    a, b = (dt.datetime.utcfromtimestamp(float(t)) + dt.timedelta(minutes=IST_OFFSET_MIN) for t in (t0, t1))
+    out, d = 0.0, a.date()
+    while d <= b.date():
+        out += _session_hours_on(d.isoformat(), a.hour * 60 + a.minute if d == a.date() else 0, b.hour * 60 + b.minute if d == b.date() else 1440)
+        d += dt.timedelta(days=1)
+    return out
+
+
+def _avg_session_hours(pairs) -> float | None:
+    h = [_session_hours(a, b) for a, b in pairs if a and b]
+    return round(sum(h) / len(h), 2) if h else None
+
+
+def _fno_view_backtest_stats(view: int) -> dict:
+    """tag -> (PFnet, trades, hold in session hours) of the rules that trade real money in View 7 and 8: judged on their backtest, as the
+    holiday put of View 6 is."""
+    out = {}
+    if view == 7:
+        import fo_optsale_real
+        import fo_ratio_real
+        import fo_strangle_real
+        for x in (fo_strangle_real, fo_ratio_real, fo_optsale_real):
+            out.update({t: x.STATS[k] for t, k in x.KIND.items()})
+    elif view == 8:
+        for t, r in _mkd.INDEX.items():
+            d = None if r.get("paper") else _registry_entry(t)
+            if d is not None and d.metrics is not None:
+                out[t] = (d.metrics.pfnet, d.metrics.n_trades, min(d.metrics.avg_held_hrs or 1e9, 6.25 * max(1, r["hold"])))
+    return out
+
+
+def _fno_fut_viab_variants(closed: list, tags: list) -> dict:
+    """The numbers Views 8 / 9 are judged on: every closed paper trade of each rule."""
+    summ, by = _ffh.summarize(closed), {}
+    for r in closed:
+        by.setdefault(r["tag"], []).append((r.get("opened_ts"), r.get("close_ts")))
+    return {t: {"n": (summ.get(t) or {}).get("trades", 0), "pf_net": (summ.get(t) or {}).get("pf_net"),
+                "avg_pct_per_trade": (summ.get(t) or {}).get("avg_pct"), "avg_held_hrs": _avg_session_hours(by.get(t, []))} for t in tags}
+
+
+def _fno_view_viab_eval(conn, view: int, slots: list, variants: dict | None = None) -> dict:
+    """tag -> {"rank", "admitted_by", "fails", "on_backtest"} of View 7, 8 or 9."""
+    if variants is None and view == 7:
+        variants = _fno_ml_variants(conn)
+    elif variants is None:
+        closed = [dict(r) for r in conn.execute("SELECT tag, status, net_inr, net_pct, opened_ts, close_ts FROM fno_fut_paper_trades "
+                                                "WHERE view = ? AND status = 'closed'", (view,))]
+        variants = _fno_fut_viab_variants(closed, _fno_fut_tags(view, {r["tag"] for r in closed}))
+    bt = {t: x for t, x in _fno_view_backtest_stats(view).items() if t in variants}
+    variants = {**variants, **{t: dict(variants[t], pf_net=pf, n=n, avg_held_hrs=h) for t, (pf, n, h) in bt.items()}}
+    ev = _fno_opt_viab_eval(slots, variants, _fno_v6_slot_fails)
+    return {t: dict(e, on_backtest=t in bt) for t, e in ev.items()}
+
+
+def _fno_fut_tags(view: int, more=()) -> list:
+    tags = [v["tag"] for v in _ffh.VARIANTS + _oiw.VARIANTS + _mkd.VARIANTS + _utb.VARIANTS + _ivp.F.V8 + _ivp.F.V9 if v["view"] == view]
+    return tags + sorted(set(more) - set(tags))  # a retired tag keeps its row
+
+
+def _fno_viab_view(view) -> int:
+    if int(view) not in (7, 8, 9):
+        raise HTTPException(status_code=400, detail="view must be 7, 8 or 9")
+    return int(view)
 
 
 @app.get("/fno-ml-viability")
-def fno_ml_viability_get():
-    """B-1801: View 7's own viability slots (same 5 KPIs as View 6). Definition only: View 7 is paper, nothing real."""
+def fno_ml_viability_get(view: int = 7):
+    """B-1801 / B-2347: the viability slots of View 7, 8 or 9 (View 6's three numbers) and which slot admits each rule. Display only."""
+    view = _fno_viab_view(view)
     with closing(get_db()) as c:
-        slots, saved = _fno_ml_viab_slots(c)
-        ev = _fno_opt_viab_eval(slots, _fno_ml_variants(c))
+        slots, saved, whose = _fno_ml_viab_slots(c, view)
+        ev = _fno_view_viab_eval(c, view, slots)
     counts = {s["name"]: sum(1 for e in ev.values() if not e["fails"].get(s["name"], ["off"])) for s in slots}
-    return {"slots": [dict(s, count=counts.get(s["name"])) for s in slots], "saved_ist": _fno_ml_ist(saved),
-            "variants": ev, "viable_n": sum(1 for e in ev.values() if e["admitted_by"]),
-            "mode": "definition only (B-1801): View 7 is paper; no real order follows from this rule"}
+    return {"view": view, "slots_from_view": whose, "slots": [dict(s, count=counts.get(s["name"]),
+                                                                   admits_first=sum(1 for e in ev.values() if e["admitted_by"] == s["name"])) for s in slots],
+            "saved_ist": _fno_ml_ist(saved), "variants": ev, "viable_n": sum(1 for e in ev.values() if e["admitted_by"]),
+            "restore_pending": _fno_viab_restore_pending("fno_ml_viability"),
+            "mode": "definition only: no real order follows from this rule; the real trades of Views 7 and 8 keep View 1's rule"}
 
 
 # ---- B-1822 (user 2026-12-02 "viability rejection reasons as made for view 4, in view 6 and view 7") ----
@@ -59756,8 +59861,8 @@ def fno_option_rejects(view: int = 6, mode: str = "rolling"):
     rows = {}
     if int(view) == 7:
         with closing(get_db()) as c:
-            slots, _ = _fno_ml_viab_slots(c)
-            ev = _fno_opt_viab_eval(slots, _fno_ml_variants(c))
+            slots = _fno_ml_viab_slots(c)[0]
+            ev = _fno_view_viab_eval(c, 7, slots)
             trades = c.execute("SELECT tag, underlying FROM fno_ml_paper_trades WHERE opened_ts >= ?",
                                (since,)).fetchall()
         for tag, u in trades:
@@ -59841,32 +59946,33 @@ def fno_option_rejects(view: int = 6, mode: str = "rolling"):
 
 
 @app.post("/fno-ml-viability")
-async def fno_ml_viability_set(request: Request):
-    """B-1801: body {"slots": [...]} as View 6's POST /fno-option-viability; saves a new View 7 definition."""
+async def fno_ml_viability_set(request: Request, view: int = 7):
+    """B-1801 / B-2347: body {"slots": [...]} as View 6's POST /fno-option-viability; saves a new definition of View 7, 8 or 9."""
+    view = _fno_viab_view(view)
     body = await request.json()
     raw = body.get("slots")
     if not isinstance(raw, list) or not raw or len(raw) > FNO_OPT_VIAB_SLOTS_MAX:
         raise HTTPException(status_code=400, detail=f"slots must be a list of 1 to {FNO_OPT_VIAB_SLOTS_MAX}")
     slots = []
     for i, d in enumerate(raw, start=1):
-        s = _fno_opt_viab_v6(_fno_opt_viab_slot(d, i)) if isinstance(d, dict) else None  # B-1812
-        if s is None:
-            raise HTTPException(status_code=400, detail=f"slot {i}: a bound is not a number, a range is inverted, "
-                                                        "or the rank is not a whole number >= 1")
+        s = _fno_v6_slot(d, i) if isinstance(d, dict) else None
+        if s is None or not _fno_v6_slot_set(s):
+            raise HTTPException(status_code=400, detail=f"slot {i}: Min PFnet (above 0) and Min trades (a whole number, 1 or more) are "
+                                                        "needed; Max hold hrs is a number or blank for any")
         slots.append(s)
     if len({s["name"].lower() for s in slots}) != len(slots):
         raise HTTPException(status_code=400, detail="slot names must be unique")
     if not any(s["enabled"] for s in slots):
         raise HTTPException(status_code=400, detail="keep at least one slot enabled")
     with closing(get_db()) as c:
-        c.execute("INSERT INTO fno_ml_viability (slots, saved_at, saved_by) VALUES (?, ?, 'view7')",
-                  (json.dumps(slots, separators=(",", ":")), time.time()))
+        c.execute("INSERT INTO fno_ml_viability (slots, saved_at, saved_by) VALUES (?, ?, ?)",
+                  (json.dumps(slots, separators=(",", ":")), time.time(), f"view{view}"))
         c.commit()
     try:
         sync_generic_tables_external(only=("fno_ml_viability",))
     except Exception as e:  # noqa: BLE001
         print(f"[fno_ml_viability] mirror push failed (non-fatal, the 5-min sync retries): {e}")
-    return fno_ml_viability_get()
+    return fno_ml_viability_get(view)
 
 
 @app.get("/trade-view7")
@@ -59911,7 +60017,7 @@ def fno_fut_paper(view: int = 8, limit: int = 200):
             rows = [dict(r) for r in conn.execute(
                 "SELECT * FROM fno_fut_paper_trades WHERE view = ? ORDER BY opened_ts DESC LIMIT ?", (view, limit))]
             allc = [dict(r) for r in conn.execute(
-                "SELECT tag, status, net_inr, net_pct, close_ts FROM fno_fut_paper_trades WHERE view = ? AND status = 'closed'",
+                "SELECT tag, status, net_inr, net_pct, opened_ts, close_ts FROM fno_fut_paper_trades WHERE view = ? AND status = 'closed'",
                 (view,))]
             allo = [dict(r) for r in conn.execute(  # B-2092: every open row, not only the `limit` newest
                 "SELECT tag, direction, lot_size, fut_entry, fut_last, opt_entry, opt_last FROM fno_fut_paper_trades "
@@ -59930,11 +60036,11 @@ def fno_fut_paper(view: int = 8, limit: int = 200):
                                               extra_cost=_oiw.roll_cost(r) if r["src_engine"] == _oiw.ENGINE else 0.0)
         for k in ("fut_token", "opt_token"):
             r.pop(k, None)
-    tags = [v["tag"] for v in _ffh.VARIANTS + _oiw.VARIANTS + _mkd.VARIANTS + _utb.VARIANTS + _ivp.F.V8 + _ivp.F.V9 if v["view"] == view]
     summ = _ffh.summarize(allc)
     _day = lambda ts: (dt.datetime.utcfromtimestamp(ts) + dt.timedelta(minutes=IST_OFFSET_MIN)).strftime("%Y-%m-%d")
     daily, opn = _ffh.daily_by_tag(allc, _day), _ffh.open_by_tag(allo)
-    tags += sorted((set(daily) | set(opn)) - set(tags))  # a retired tag keeps its row in the daily table
+    tags = _fno_fut_tags(view, set(daily) | set(opn))
+    held = _fno_fut_viab_variants(allc, tags)  # B-2347
     return {"view": view, "paper_only": True, "since_ist": _ist(FNO_FUT_SINCE_TS),
             "first_day": _day(FNO_FUT_SINCE_TS), "today": _day(time.time()),  # B-2092 daily table bounds
             "rule": "opens when a buy / short / swing / swing-short PAPER entry passes the View 1 viability rule on a "
@@ -59945,7 +60051,7 @@ def fno_fut_paper(view: int = 8, limit: int = 200):
                        "10 trading days; fno_oi_brk: stock future bought after the first close under the 55-day low while open "
                        "interest fell 5%, stop 1.5 ATR, 3 trading days; rollreturn: the 10 stock futures with the highest roll return, bought after "
                        "the first session of a month, stop 4 ATR, 20 trading days" if view == 8 else ""),
-            "variants": [dict(tag=t, bt=_backtest_kpi(t), daily=daily.get(t, {}), **opn.get(t, {"open_n": 0, "open_inr": 0.0}),
+            "variants": [dict(tag=t, bt=_backtest_kpi(t), avg_held_hrs=held[t]["avg_held_hrs"], daily=daily.get(t, {}), **opn.get(t, {"open_n": 0, "open_inr": 0.0}),
                               **summ.get(t, {"trades": 0})) for t in tags],
             "open": [r for r in rows if r["status"] == "open"],
             "closed": [r for r in rows if r["status"] == "closed"][:100],

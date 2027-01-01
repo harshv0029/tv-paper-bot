@@ -24,7 +24,7 @@ def test_news_variant_pfnet_is_overall_net_wins_over_net_losses():
 
 def test_view5_stats_read_every_variant_row_not_the_newest_rows():
     src = open(os.path.join(ROOT, "main.py"), encoding="utf-8").read()
-    assert "SELECT tag, direction, status, pnl_pct FROM news_paper_variants\")" in src
+    assert "SELECT tag, direction, status, pnl_pct, opened_ts, close_ts FROM news_paper_variants\")" in src
     assert "_news_variant_stats(vtrades)" not in src
 
 

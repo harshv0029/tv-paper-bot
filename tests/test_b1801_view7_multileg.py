@@ -184,7 +184,7 @@ def test_endpoints_and_viability_definition():
         row = main._fno_ml_open_row(c, STRAD["tag"])
         main._fno_ml_close(c, row, STRAD, legs, 230.0, "target", T0 + 60)
         c.execute("INSERT INTO fno_ml_viability (slots, saved_at, saved_by) VALUES (?, ?, 'view7')",
-                  (json.dumps([{"name": "A", "enabled": True, "avg_min": 1}]), T0))
+                  (json.dumps([{"name": "A", "enabled": True, "pf_min": 1.2, "min_trades": 1}]), T0))
         c.commit()
     p = main.fno_ml_paper()
     v = p["variants"][STRAD["tag"]]
@@ -193,7 +193,7 @@ def test_endpoints_and_viability_definition():
     assert p["trades"][0]["legs"][0]["contract"].startswith("NIFTY")
     assert p["trades"][0]["capital_inr"] == 200.0 * 75  # B-1874: positions table Capital required
     g = main.fno_ml_viability_get()
-    assert g["variants"][STRAD["tag"]]["admitted_by"] == "A" and g["viable_n"] == 1
+    assert g["variants"][STRAD["tag"]]["fails"] == {"A": ["pfnet"]} and g["slots_from_view"] == 7  # one winner, no loser: PFnet not known yet
     assert "definition only" in g["mode"]
     assert main.fno_ml_paper_export()["count"] == 1
 

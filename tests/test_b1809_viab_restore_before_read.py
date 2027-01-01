@@ -41,13 +41,13 @@ def test_read_before_boot_restore_still_sees_saved_definition(wiped, table, read
     main._generic_mirror_hydrated.add(table)
     with closing(main.get_db()) as c:
         c.execute(f"INSERT INTO {table} (slots, saved_at, saved_by) VALUES (?, ?, ?)",
-                  ('[{"name":"Keep","enabled":true,"rank_from":1,"rank_to":5}]', 1000.0, by))
+                  ('[{"name":"Keep","enabled":true,"pf_min":1.5,"min_trades":30}]', 1000.0, by))
         c.commit()
     main.sync_generic_tables_external(only=(table,))
     wiped()  # restart: empty disk, the boot restore has not reached this table yet
     assert table not in main._generic_mirror_hydrated
     with closing(main.get_db()) as c:
-        slots, saved = getattr(main, reader)(c)
+        slots, saved = getattr(main, reader)(c)[:2]
     assert slots and slots[0]["name"] == "Keep" and saved == 1000.0
     assert table in main._generic_mirror_hydrated
 

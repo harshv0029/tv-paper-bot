@@ -60,7 +60,7 @@ def test_view6_per_index_flags_and_factors(monkeypatch):
 def test_view7_paper_viability(monkeypatch):
     tag = main._fml.VARIANTS[0]["tag"]
     monkeypatch.setattr(main, "_fno_opt_viab_eval",
-                        lambda slots, variants: {tag: {"admitted_by": None, "fails": {"S1": ["profit"]}}})
+                        lambda slots, variants, fails_of=None: {tag: {"admitted_by": None, "fails": {"S1": ["pfnet"]}}})
     with closing(main.get_db()) as c:
         c.execute("INSERT INTO fno_ml_paper_trades (tag, day, structure, underlying, legs, opened_ts, entry_value, "
                   "peak_value, trough_value) VALUES (?, '2026-12-02', 'x', 'BANKNIFTY', '[]', ?, 1, 1, 1)",
@@ -69,7 +69,7 @@ def test_view7_paper_viability(monkeypatch):
     d = main.fno_option_rejects(view=7, mode="today")
     b = d["indices"]["BANKNIFTY"]
     assert d["paper_only"] and b["fired"] == 1 and b["placed"] == 0
-    assert b["reject_flags"]["viability"] == 1 and b["viability_factors"] == {"profit": 1}
+    assert b["reject_flags"]["viability"] == 1 and b["viability_factors"] == {"pfnet": 1}
 
 
 def test_pages_have_rejects_box():

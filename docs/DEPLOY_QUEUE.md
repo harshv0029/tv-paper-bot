@@ -6,6 +6,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
+| B-2341 View 5 table 5b day columns; B-2347 Views 7, 8 and 9 slots (min PFnet, min trades, max hold hrs), shown only; B-2348 View 11 stop, target and max hold under each signal. Check after deploy: View 5 has a column per trading day, /fno-ml-viability?view=7, 8 and 9 answer with View 6's slot, View 11 shows the labels, views under 10 s | this commit (full suite 6,747 passed) | 2027-01-01 "Commit and queue views" | No, display only |
 | B-2343 to B-2346 four PAPER rules after a sector shock (Views 6 to 9). Check after deploy: View 6 shows 190 rules, View 7 60, the nightly list prints 'sector shock' | this commit (full suite green) | standing grant B-2022 (daily discovery, paper only) | No, paper only |
 | B-2331 backtest PFnet and trades beside each rule in Views 4 to 9. Check after deploy: View 6 rule 189 shows 1.64 and 81 trades, views under 10 s | this commit (full suite 6,721 passed) | 2027-01-01 "Yes, commit and queue the PFnet display" | No, display only |
 | B-2333 share scan: no full trade replay per share, View 6 mirror encodes only what changed. Check after deploy: /scan-sla equity_5m_bar_sweep misses, push:fno_momo_paper_trades seconds | this commit | 2027-01-01 watchdog task (tested speed fix) | No, same results |

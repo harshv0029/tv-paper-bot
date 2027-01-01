@@ -49,13 +49,13 @@ def test_post_drops_hidden_bounds():
         assert "cap_min" not in c.execute("SELECT slots FROM fno_option_viability").fetchone()[0]
 
 
-def test_view7_now_asks_the_same_four():  # B-1812 (user "Means remove the rest")
+def test_view7_old_form_counts_for_nothing():  # B-2347: it asks View 6's three numbers now
     with closing(main.get_db()) as c:
         c.execute("INSERT INTO fno_ml_viability (slots, saved_at, saved_by) VALUES (?, 1.0, 'view7')",
                   ('[{"name":"M","enabled":true,"cap_min":1000,"rank_from":2,"rank_to":5}]',))
         c.commit()
-        slots, _ = main._fno_ml_viab_slots(c)
-    assert "cap_min" not in slots[0] and "rank_from" not in slots[0] and slots[0]["rank_to"] == 5
+        slots, _, whose = main._fno_ml_viab_slots(c)
+    assert whose == 6 and not any("rank_to" in s for s in slots)
 
 
 def test_page_asks_the_view1_factors():

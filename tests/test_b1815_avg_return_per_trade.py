@@ -34,7 +34,7 @@ def test_pages_show_avg_return_per_trade():
     d = os.path.join(os.path.dirname(main.__file__), "static")
     for f in ("trade-view6.html", "trade-view7.html"):
         html = open(os.path.join(d, f), encoding="utf-8").read()
-        assert "Avg return/trade" in html and ("Min avg return/trade %" in html) == (f == "trade-view7.html")  # B-2291
+        assert "Avg return/trade" in html and "Min avg return/trade %" not in html  # B-2291, B-2347
         assert ">Total %<" not in html and "Total %\")" not in html and "Min total %" not in html
 
 
@@ -46,5 +46,5 @@ def test_min_trades_bound():  # B-1816
     assert main._fno_opt_viab_slot({"n_min": 2.5}, 1) is None and main._fno_opt_viab_slot({"n_min": 0}, 1) is None
     assert main._fno_opt_viab_slot({"n_min": "4"}, 1)["n_min"] == 4
     d = os.path.join(os.path.dirname(main.__file__), "static")
-    for f in ("trade-view6.html", "trade-view7.html"):
+    for f in ("trade-view6.html", "viab-slots.js"):
         assert "Min trades &ge;" in open(os.path.join(d, f), encoding="utf-8").read()
