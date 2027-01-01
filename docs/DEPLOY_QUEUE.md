@@ -6,11 +6,11 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
-| B-2329 / B-2332 a close Kotak refuses at the circuit is sent again as a waiting limit; open real shorts are looked at on every tick and an undone cover is tried again. Check after deploy: CUPID covered, or a limit waiting at the circuit; /real-protection-status | this commit | 2027-01-01 "Fix and deploy issue related to Cupid" | Yes, exits only |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
 |---|---|---|---|
+| B-2329 / B-2332 a close Kotak refuses at the circuit is sent again as a waiting limit; open real shorts are looked at on every tick and an undone cover is tried again (2027-01-01 "Fix and deploy issue related to Cupid"; real entry/exit: exits only). B-2327 night share-paper job (paper records only) | b6c202aec, 8e8f490b0 (full suite 6,711 passed) | 53093054315 | 2027-01-01 10:51:20 |
 | B-2308 UT Bot / linear-regression candle rules, all with PFnet above 1: 58 index rules (View 8 future, or a bought put for a refused same-day Sell) and 3 daily share Buys through every existing gate; 33 share 1h/4h, commodity and currency rules paper only. Check after deploy: /utbot, View 8 `skips`, /strategy-remarks shows utbot tags scanned, view-speed, memory (2026-12-31 13:45 "Commit if pfnet >1 for that category"; real entry/exit: Yes, entry and exit) | 8ae467620 (full suite 6691 passed, 8 skipped) (live b2f105e5c3b7) | 53080232776 | 01-Jan-2027 08:47:09 |
 | B-2314 / B-2315 / B-2316 / B-2317 eleven new rules, paper (the NIFTY holiday short and the holiday put became real, see B-2315 / B-2317 below): 7 sector futures and 2 index shorts in View 8, a NIFTY put in View 6, a NIFTY put spread in View 7. Check after deploy: release list has us15_auto, /fno-fut-paper?view=8 oi_washout without last_error, View 6 has 189 and View 7 59 rules (standing grant B-2022 (daily research); real entry/exit: No) | dc2b7a51e (full suite 6691 passed, 8 skipped) (live b2f105e5c3b7) | 53080232776 | 01-Jan-2027 08:47:09 |
 | B-2318 the 30-second scan keeps its own candles, so nothing is downloaded twice. Check after deploy: /scan-sla equity_5m_bar_sweep misses, equity_scan_seconds per symbol under 0.5 s, memory peak against 84.5% (daily review bug fix (speed only); real entry/exit: No rule changed) | dc2b7a51e (full suite 6691 passed, 8 skipped) (live b2f105e5c3b7) | 53080232776 | 01-Jan-2027 08:47:09 |
