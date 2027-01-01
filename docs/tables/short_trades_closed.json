@@ -779,7 +779,67 @@
       "pnl_inr": 74.19990234375018,
       "exit_reason": "state_exit",
       "strategy": "chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2"
+    },
+    {
+      "id": 66,
+      "ts": 1798777023.4961133,
+      "symbol": "CUPID.NS",
+      "qty": 8.0,
+      "entry_price": 192.8300018310547,
+      "exit_price": 208.06,
+      "fx_to_inr": 1.0,
+      "pnl_inr": -121.83998535156252,
+      "exit_reason": "stop_hit",
+      "strategy": "chan_kalman__band_mr__short__5m__atr1d5_hold40_ve10d0e4_z1d0_fl1515__v2"
+    },
+    {
+      "id": 67,
+      "ts": 1798777656.729974,
+      "symbol": "CUPID.NS",
+      "qty": 4.0,
+      "entry_price": 184.33,
+      "exit_price": 217.96,
+      "fx_to_inr": 1.0,
+      "pnl_inr": -134.51999999999998,
+      "exit_reason": "stop_hit",
+      "strategy": "chan_kalman__band_mr__short__5m__atr1d5_hold40_ve10d0e4_z1d0_fl1515__v2"
+    },
+    {
+      "id": 68,
+      "ts": 1798777948.5320466,
+      "symbol": "CUPID.NS",
+      "qty": 4.0,
+      "entry_price": 184.33,
+      "exit_price": 217.96,
+      "fx_to_inr": 1.0,
+      "pnl_inr": -134.51999999999998,
+      "exit_reason": "stop_hit",
+      "strategy": "chan_kalman__band_mr__short__5m__atr1d5_hold40_ve10d0e4_z1d0_fl1515__v2"
+    },
+    {
+      "id": 69,
+      "ts": 1798778259.5368392,
+      "symbol": "CUPID.NS",
+      "qty": 4.0,
+      "entry_price": 184.33,
+      "exit_price": 217.96,
+      "fx_to_inr": 1.0,
+      "pnl_inr": -134.51999999999998,
+      "exit_reason": "stop_hit",
+      "strategy": "chan_kalman__band_mr__short__5m__atr1d5_hold40_ve10d0e4_z1d0_fl1515__v2"
+    },
+    {
+      "id": 70,
+      "ts": 1798779569.5352886,
+      "symbol": "CUPID.NS",
+      "qty": 4.0,
+      "entry_price": 184.33,
+      "exit_price": 227.86,
+      "fx_to_inr": 1.0,
+      "pnl_inr": -174.12,
+      "exit_reason": "stop_hit",
+      "strategy": "chan_kalman__band_mr__short__5m__atr1d5_hold40_ve10d0e4_z1d0_fl1515__v2"
     }
   ],
-  "synced_at_utc": "2026-12-31T06:17:51Z"
+  "synced_at_utc": "2027-01-01T05:01:44Z"
 }

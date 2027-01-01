@@ -2,34 +2,6 @@
   "rows": [
     {
       "underlying": "NIFTY",
-      "day": "2026-12-16",
-      "boundary": "12:15",
-      "ts": 1797403532.4001725,
-      "cum_volume": 1516385.0
-    },
-    {
-      "underlying": "NIFTY",
-      "day": "2026-12-16",
-      "boundary": "13:15",
-      "ts": 1797407188.2333953,
-      "cum_volume": 1808625.0
-    },
-    {
-      "underlying": "NIFTY",
-      "day": "2026-12-16",
-      "boundary": "14:15",
-      "ts": 1797410876.7477918,
-      "cum_volume": 1969240.0
-    },
-    {
-      "underlying": "NIFTY",
-      "day": "2026-12-16",
-      "boundary": "15:15",
-      "ts": 1797414312.181731,
-      "cum_volume": 2193945.0
-    },
-    {
-      "underlying": "NIFTY",
       "day": "2026-12-17",
       "boundary": "13:15",
       "ts": 1797493565.2707927,
@@ -258,7 +230,14 @@
       "boundary": "15:15",
       "ts": 1798710307.9274466,
       "cum_volume": 2714790.0
+    },
+    {
+      "underlying": "NIFTY",
+      "day": "2027-01-01",
+      "boundary": "10:15",
+      "ts": 1798778778.7126932,
+      "cum_volume": 477880.0
     }
   ],
-  "synced_at_utc": "2026-12-31T09:58:41Z"
+  "synced_at_utc": "2027-01-01T05:02:05Z"
 }

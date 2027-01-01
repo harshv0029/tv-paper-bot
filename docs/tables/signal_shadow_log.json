@@ -483,7 +483,271 @@
       "taken": 1,
       "reason": "real swing entry placed",
       "hard_gate": 0
+    },
+    {
+      "id": 45,
+      "ts": 1798775133.7912169,
+      "day": "2027-01-01",
+      "strategy_tag": "afml_cusum__mom__long__1d__atr2d5_exitfixed_h2d0_hold20__v1",
+      "symbol": "TRENT.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 46,
+      "ts": 1798775142.7751982,
+      "day": "2027-01-01",
+      "strategy_tag": "afml_cusum__rev__long__1d__atr2d5_exitbe05r_h3d0_hold20__v1",
+      "symbol": "GODREJIND.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 47,
+      "ts": 1798775143.479127,
+      "day": "2027-01-01",
+      "strategy_tag": "afml_cusum__rev__long__1d__atr2d5_exitbe05r_h3d0_hold20__v1",
+      "symbol": "LICI.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 48,
+      "ts": 1798775144.1196926,
+      "day": "2027-01-01",
+      "strategy_tag": "dp_sweep_reclaim__swp__long__1d__atr4d0_exitbe05r_hold20_n10__v1",
+      "symbol": "NAM-INDIA.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 49,
+      "ts": 1798775144.882143,
+      "day": "2027-01-01",
+      "strategy_tag": "afml_cusum__rev__long__1d__atr2d5_exitbe1r_h2d0_hold20__v1",
+      "symbol": "SUZLON.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 50,
+      "ts": 1798775145.8049831,
+      "day": "2027-01-01",
+      "strategy_tag": "combo__envelope_0d03_fade_x_donchian_2wk_fade_pool__long__1d__atr6_h20__v1",
+      "symbol": "GICRE.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 51,
+      "ts": 1798775177.080074,
+      "day": "2027-01-01",
+      "strategy_tag": "afml_cusum__rev__long__1d__atr2d5_exitbe05r_h3d0_hold20__v1",
+      "symbol": "LINDEINDIA.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 52,
+      "ts": 1798775196.9891891,
+      "day": "2027-01-01",
+      "strategy_tag": "volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1",
+      "symbol": "GLAXO.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 53,
+      "ts": 1798775371.419348,
+      "day": "2027-01-01",
+      "strategy_tag": "dp_index_lead__lag__long__1d__atr0d5_exittrail1r_hold20_z1d5__v1",
+      "symbol": "AMBUJACEM.NS",
+      "direction": "long",
+      "taken": 1,
+      "reason": "real swing entry placed",
+      "hard_gate": 0
+    },
+    {
+      "id": 54,
+      "ts": 1798775401.807629,
+      "day": "2027-01-01",
+      "strategy_tag": "dp_sweep_reclaim__swp__long__1d__atr4d0_exitbe05r_hold20_n10__v1",
+      "symbol": "ATHERENERG.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 55,
+      "ts": 1798775442.974476,
+      "day": "2027-01-01",
+      "strategy_tag": "dp_index_lead__lag__long__1d__atr0d5_exittrail1r_hold20_z1d5__v1",
+      "symbol": "BAJFINANCE.NS",
+      "direction": "long",
+      "taken": 1,
+      "reason": "real swing entry placed",
+      "hard_gate": 0
+    },
+    {
+      "id": 56,
+      "ts": 1798775652.407932,
+      "day": "2027-01-01",
+      "strategy_tag": "dp_index_lead__lag__long__1d__atr0d5_exittrail1r_hold20_z1d5__v1",
+      "symbol": "IRFC.NS",
+      "direction": "long",
+      "taken": 1,
+      "reason": "real swing entry placed",
+      "hard_gate": 0
+    },
+    {
+      "id": 57,
+      "ts": 1798775699.2773545,
+      "day": "2027-01-01",
+      "strategy_tag": "dp_sweep_reclaim__swp__long__1d__atr4d0_exitbe05r_hold20_n10__v1",
+      "symbol": "LT.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 58,
+      "ts": 1798775761.4300501,
+      "day": "2027-01-01",
+      "strategy_tag": "dp_sweep_reclaim__swp__long__1d__atr4d0_exitbe05r_hold20_n10__v1",
+      "symbol": "NTPCGREEN.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 59,
+      "ts": 1798775850.0066445,
+      "day": "2027-01-01",
+      "strategy_tag": "dp_index_lead__lag__long__1d__atr0d5_exittrail1r_hold20_z1d5__v1",
+      "symbol": "SBICARD.NS",
+      "direction": "long",
+      "taken": 1,
+      "reason": "real swing entry placed",
+      "hard_gate": 0
+    },
+    {
+      "id": 60,
+      "ts": 1798775930.9889445,
+      "day": "2027-01-01",
+      "strategy_tag": "afml_cusum__rev__long__1d__atr2d5_exitbe1r_h2d0_hold20__v1",
+      "symbol": "ULTRACEMCO.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 61,
+      "ts": 1798776144.9786818,
+      "day": "2027-01-01",
+      "strategy_tag": "combo__envelope_0d03_break_x_pnf_box2pct_pool__long__1d__atr6_h20__v1",
+      "symbol": "POLICYBZR.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 62,
+      "ts": 1798776145.718957,
+      "day": "2027-01-01",
+      "strategy_tag": "main__bollinger_mean_reversion__long__1d__atr6_h20__v1",
+      "symbol": "RECLTD.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 63,
+      "ts": 1798776150.2305093,
+      "day": "2027-01-01",
+      "strategy_tag": "harami__base__long__1d__atr6_h20__v1",
+      "symbol": "RBLBANK.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 64,
+      "ts": 1798776317.3353465,
+      "day": "2027-01-01",
+      "strategy_tag": "chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve10d0e4_z2d0__v1",
+      "symbol": "CUPID.NS",
+      "direction": "long",
+      "taken": 1,
+      "reason": "real long entry placed",
+      "hard_gate": 0
+    },
+    {
+      "id": 65,
+      "ts": 1798776425.118657,
+      "day": "2027-01-01",
+      "strategy_tag": "chan_kalman__band_mr__short__5m__atr1d5_hold40_ve10d0e4_z1d0_fl1515__v2",
+      "symbol": "CUPID.NS",
+      "direction": "short",
+      "taken": 1,
+      "reason": "real short entry placed",
+      "hard_gate": 0
+    },
+    {
+      "id": 66,
+      "ts": 1798776556.4901175,
+      "day": "2027-01-01",
+      "strategy_tag": "dp_sweep_reclaim__swp__long__4h__atr4d0_exittgt1d5r_hold30_n20__v1",
+      "symbol": "BALKRISIND.NS",
+      "direction": "long",
+      "taken": 0,
+      "reason": "real entry: strategy below PFnet floor",
+      "hard_gate": 1
+    },
+    {
+      "id": 67,
+      "ts": 1798776740.483246,
+      "day": "2027-01-01",
+      "strategy_tag": "chan_kalman__band_mr__short__5m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2",
+      "symbol": "PATANJALI.NS",
+      "direction": "short",
+      "taken": 1,
+      "reason": "real short entry placed",
+      "hard_gate": 0
+    },
+    {
+      "id": 68,
+      "ts": 1798777465.0463753,
+      "day": "2027-01-01",
+      "strategy_tag": "top3_flow__volmove0945_bigvolbreak__long__5m__sl1d0_eod__v1",
+      "symbol": "MEESHO.NS",
+      "direction": "long",
+      "taken": 1,
+      "reason": "real long entry placed",
+      "hard_gate": 0
     }
   ],
-  "synced_at_utc": "2026-12-31T09:57:27Z"
+  "synced_at_utc": "2027-01-01T05:01:12Z"
 }
