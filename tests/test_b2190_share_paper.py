@@ -296,3 +296,11 @@ def test_triangle_slope_equals_polyfit():
     sh, sl = old(df["High"]), old(df["Low"])
     want = (sl.abs() < 0.02) & (sh < -0.02) & (df["Close"] > df["High"].shift(1).rolling(20).max())
     assert (E.d_triangle(df, "desc")[0].to_numpy() == want.to_numpy()).all()
+
+
+def test_a_tag_without_a_candle_size_does_not_stop_the_night_run():
+    """B-2327: idea4_no_target has no "__"; the run of 31-Dec-2026 stopped on it before the first rule."""
+    tags = [t for v in json.load(open(B.TAGS_FILE))["adapters"].values() for t in v]
+    assert "idea4_no_target" in tags
+    assert set(B.fast_sizes(tags)) == {p[3] for p in (t.split("__") for t in tags) if len(p) > 3 and p[3] in B.FAST} != set()
+    assert B.fast_sizes(["idea4_no_target"]) == []
