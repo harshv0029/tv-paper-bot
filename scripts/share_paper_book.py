@@ -1961,6 +1961,11 @@ def last_session(m, now):
     return f"{d:%Y-%m-%d}"
 
 
+def fast_sizes(tags):
+    """The candle sizes under a day in these tags. B-2327: a tag without four parts (idea4_no_target) trades daily candles."""
+    return sorted({p[3] for p in (t.split("__") for t in tags) if len(p) > 3} & set(FAST))
+
+
 def main_cli(argv=None):
     global _RUN
     ap = argparse.ArgumentParser()
@@ -1988,7 +1993,7 @@ def main_cli(argv=None):
     if a.publish:
         from market_history_collect import ReleaseStore
         ctx.store = ReleaseStore()
-    for tf in sorted({t.split("__")[3] for n in names for t in by[n]} & set(FAST)):   # read once, before the processes split
+    for tf in fast_sizes(t for n in names for t in by[n]):   # read once, before the processes split
         try:
             ctx.fast(tf)
         except ValueError as e:

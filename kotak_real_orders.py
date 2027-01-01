@@ -299,6 +299,9 @@ def _report_send(leg: str, purpose: str, trdsym, res, order_id_hint=None) -> Non
                 extra.append("ack lost; adopted the live order from Kotak's order book")
             info = " ".join(extra) or None
             immediate = False
+        elif res.get("waiting_at_circuit") and res.get("order_id"):  # B-2329
+            oid, event, state, immediate = str(res["order_id"]), "kotak_placed", "accepted, waiting at the circuit", False
+            reason, info = f"{purpose}; the market order was refused, a limit at the circuit waits at Kotak", f"limit_price={res['waiting_at_circuit']}"
         elif rej_oid:
             oid, event, state = str(rej_oid), "kotak_rejected", "rejected"
             rej = detail.split("rejected:", 1)[-1].strip() if "rejected:" in detail else detail
@@ -706,12 +709,12 @@ def place_real_short_entry(kotak_trading_symbol: str, qty: int, ltp: float, prod
     }
 
 
-def _place_day_limit(kotak_trading_symbol: str, qty: int, limit_price: float, side: str, product: str) -> dict:
+def _place_day_limit(kotak_trading_symbol: str, qty: int, limit_price: float, side: str, product: str, closing: bool = False) -> dict:
     """B-1949: one DAY LIMIT order at `limit_price` (tick-rounded here, at the Kotak boundary). Same never-raises /
     rejection-confirmed discipline as place_real_entry. Returns ok, order_id, limit_price and the first status read;
     a resting (unfilled) order is ok=True - the caller's poller reads the fresh order report for the fill."""
     try:
-        client = kotak_neo.login()
+        client = close_client() if closing else kotak_neo.login()  # B-2329: a closing order survives a refused login (B-2088)
     except Exception as e:
         return {"ok": False, "detail": f"login failed: {e}"}
     limit = _round_to_tick(float(limit_price), _tick_size_for(kotak_trading_symbol))
@@ -768,6 +771,82 @@ def cancel_limit_entry(order_id: str) -> dict:
 def round_limit_price(kotak_trading_symbol: str, price: float) -> float:
     """B-1949: the signal entry price rounded to the symbol's tick, so sizing uses the price the order rests at."""
     return _round_to_tick(float(price), _tick_size_for(kotak_trading_symbol))
+
+
+# B-2329 (CUPID 1-Jan-2027 09:47-10:07 IST): Kotak sends a market order as a limit 1% past the last price. Near a circuit that
+# price is outside the day's range, so every close was refused and the short stood with no stop (none can rest past the circuit
+# either). The refusal names the range: the close is sent again at once as a DAY limit at the circuit itself, the best price a
+# close can offer today, and stays in the queue. Until Kotak shows it filled the close is NOT confirmed (ok=False): the callers
+# keep their row, and the next pass leaves the waiting order alone (_waiting_circuit_close) so it keeps its place.
+CIRCUIT_CLOSE_CONFIRM_TRIES = 3
+CIRCUIT_CLOSE_CONFIRM_SLEEP_S = 1.0
+CIRCUIT_CLOSE_NO_PRICE_S = 300.0  # no live price for this long: cancel and send afresh rather than trust an old limit
+_CIRCUIT_CLOSES: dict = {}  # (trdSym, close side) -> {"order_id", "price", "qty", "product", "ts", "day"}
+
+
+def _close_at_circuit(kotak_trading_symbol: str, qty: int, side: str, product: str, refused: dict) -> dict:
+    """`refused` = the market close Kotak just rejected. Anything but a refusal that names the price range comes back as it is."""
+    import math
+    if not refused.get("rejected_order_id") or not _KOTAK_BAND_RE.search(str(refused.get("detail") or "")):
+        return refused
+    band = _kotak_band(kotak_trading_symbol, refused["detail"])
+    if not band:
+        return refused
+    tick = _tick_size_for(kotak_trading_symbol) or 0.05
+    price = round((math.floor(band[1] / tick + 1e-6) if side == "B" else math.ceil(band[0] / tick - 1e-6)) * tick, 2)
+    _note_rejected(refused, f"market close refused outside the day's range Rs{band[0]:.2f}-{band[1]:.2f}; sent again as a limit at Rs{price:.2f} (B-2329)")
+    res = _place_day_limit(kotak_trading_symbol, qty, price, side, product, closing=True)
+    if not res.get("ok"):
+        return dict(res, detail=f"{refused['detail']} | limit at the circuit Rs{price:.2f} (B-2329) also failed: {res.get('detail')}")
+    oid, st = res["order_id"], {"status": res.get("status"), "filled_qty": res.get("filled_qty"), "avg_price": res.get("avg_price"), "detail": None}
+    for _ in range(CIRCUIT_CLOSE_CONFIRM_TRIES - 1):
+        if st["status"] in _TERMINAL_ORDER_STATUSES:
+            break
+        time.sleep(CIRCUIT_CLOSE_CONFIRM_SLEEP_S)
+        st = _confirm_order_status(oid)
+    filled = int(st.get("filled_qty") or 0)
+    if st["status"] == "rejected":
+        return _rejected_result(oid, st, res.get("raw_response"))
+    if st["status"] == "complete" and filled >= int(qty):
+        return {"ok": True, "order_id": oid, "raw_response": res.get("raw_response"), "qty": st["filled_qty"], "fill_price": st["avg_price"],
+                "fill_price_confirmed": st["avg_price"] is not None, "requested_qty": qty, "limit_price": price}
+    _CIRCUIT_CLOSES[(kotak_trading_symbol, side)] = {"order_id": oid, "price": price, "qty": int(qty), "product": product, "ts": time.time(), "day": _ist_day()}
+    _order_reason_put(oid, f"close waiting as a limit at the circuit Rs{price:.2f} after the market order was refused (B-2329)")
+    return {"ok": False, "order_id": oid, "waiting_at_circuit": price, "filled_qty": filled, "raw_response": res.get("raw_response"),
+            "detail": f"market close refused outside the day's range; limit order {oid} for {qty} at the circuit Rs{price:.2f} is with Kotak, "
+                      f"{filled} filled so far (B-2329)"}
+
+
+def _is_circuit_close_row(row) -> bool:
+    """This order-book row is a close of ours that waits at the circuit (_close_at_circuit)."""
+    e = _CIRCUIT_CLOSES.get((row.get("trdSym"), str(row.get("trnsTp", "")).upper()))
+    return bool(e) and e["day"] == _ist_day() and str(row.get("nOrdNo")) == e["order_id"]
+
+
+def _waiting_circuit_close(kotak_trading_symbol: str, side: str, exit_qty: int):
+    """B-2329: called before a new close cancels the open orders. A "not ok" answer (the caller then sends nothing) while our own
+    limit at the circuit still waits for at least this quantity and can still fill; else None. Once the price has passed the limit
+    (the exchange widened the circuit) the order is out of reach: None, so it is cancelled and a new close is sent."""
+    e = _CIRCUIT_CLOSES.get((kotak_trading_symbol, side))
+    if not e:
+        return None
+    if e["day"] == _ist_day() and e["qty"] >= int(exit_qty):
+        ltp = _fresh_ltp(kotak_trading_symbol)
+        reach = (time.time() - e["ts"] < CIRCUIT_CLOSE_NO_PRICE_S if ltp is None
+                 else ltp <= e["price"] + 1e-6 if side == "B" else ltp >= e["price"] - 1e-6)
+        if reach:
+            try:
+                rows = order_rows_from_report(_kotak_read("order_report"))
+            except Exception:  # noqa: BLE001
+                rows = None
+            if rows is None:
+                return {"ok": False, "cancelled": [], "remaining": None, "detail": "could not read order book while a close waits at the circuit (B-2329)"}
+            if any(isinstance(r, dict) and _is_circuit_close_row(r) and r.get("trdSym") == kotak_trading_symbol
+                   and str(r.get("ordSt", "")).strip().lower() not in _TERMINAL_ORDER_STATUSES for r in rows):
+                return {"ok": False, "cancelled": [], "remaining": [e["order_id"]], "waiting_at_circuit": e["price"],
+                        "detail": f"the close already waits at Kotak as a limit at the circuit Rs{e['price']:.2f}; left in the queue (B-2329)"}
+    _CIRCUIT_CLOSES.pop((kotak_trading_symbol, side), None)
+    return None
 
 
 def _close_with_in_flight_note(kotak_trading_symbol: str, close_side: str, qty: int, send) -> dict:
@@ -835,7 +914,7 @@ def place_real_short_cover(kotak_trading_symbol: str, qty: int, product: str = "
 
     status = _confirm_order_status(order_id)
     if status["status"] == "rejected":
-        return _rejected_result(order_id, status, resp)
+        return _close_at_circuit(kotak_trading_symbol, qty, "B", product, _rejected_result(order_id, status, resp))  # B-2329
 
     fill_confirmed = status["avg_price"] is not None and status["filled_qty"] is not None
     return {
@@ -888,7 +967,7 @@ def place_real_exit(kotak_trading_symbol: str, qty: int, product: str = "CNC") -
 
     status = _confirm_order_status(order_id)
     if status["status"] == "rejected":
-        return _rejected_result(order_id, status, resp)
+        return _close_at_circuit(kotak_trading_symbol, qty, "S", _long_product(product), _rejected_result(order_id, status, resp))  # B-2329
 
     fill_confirmed = status["avg_price"] is not None and status["filled_qty"] is not None
     return {
@@ -1007,6 +1086,9 @@ def cancel_all_open_sells(kotak_trading_symbol: str, exit_qty: int = 0, product:
     if not exit_qty:
         return _cancel_all_open_sells(kotak_trading_symbol, product) if product else _cancel_all_open_sells(kotak_trading_symbol)
     with _sl_symbol_lock(kotak_trading_symbol):
+        waiting = _waiting_circuit_close(kotak_trading_symbol, "S", exit_qty)  # B-2329
+        if waiting is not None:
+            return waiting
         note_exit_in_flight(kotak_trading_symbol, "S", exit_qty, cancel_mark=True)  # B-1782
         res = (_cancel_all_open_sells(kotak_trading_symbol, product) if product
                else _cancel_all_open_sells(kotak_trading_symbol))
@@ -1022,6 +1104,9 @@ def cancel_all_open_buys(kotak_trading_symbol: str, exit_qty: int = 0, product: 
     if not exit_qty:
         return _cancel_all_open_orders(kotak_trading_symbol, "B", product)
     with _sl_symbol_lock(kotak_trading_symbol):
+        waiting = _waiting_circuit_close(kotak_trading_symbol, "B", exit_qty)  # B-2329
+        if waiting is not None:
+            return waiting
         note_exit_in_flight(kotak_trading_symbol, "B", exit_qty, cancel_mark=True)
         res = _cancel_all_open_orders(kotak_trading_symbol, "B", product)
         if not res.get("ok"):
@@ -1813,7 +1898,7 @@ def today_open_close_qty(rows, kotak_trading_symbol: str, close_side: str = "S",
             elif side == close_side:
                 closed += filled
         elif (side == close_side and st not in _TERMINAL_ORDER_STATUSES
-              and str(r.get("prcTp", "")).upper() in ("MKT", "MARKET")):
+              and (str(r.get("prcTp", "")).upper() in ("MKT", "MARKET") or _is_circuit_close_row(r))):  # B-2329: a stop on top could fill twice
             closed += max(q, filled)
     return opened, closed
 
