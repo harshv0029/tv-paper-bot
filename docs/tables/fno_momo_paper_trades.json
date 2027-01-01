@@ -391121,7 +391121,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 85312.0, \"oi_change\": null, \"oi_build\": null, \"oi_change_basis\": null, \"iv_pct\": 13.35, \"delta\": -0.1177, \"gamma\": 0.000543, \"theta_per_day\": -7.8909, \"vega_per_vol_pt\": 5.3735, \"theta_frac\": 0.374, \"days_to_expiry\": 4.26}, \"index_pct\": -0.41, \"nifty_pct\": -0.41, \"rank\": 6, \"gate\": \"basic\"}",
    "trough_price": 19.75,
    "price_path": "[[1798775223.0,21.1],[1798775314.0,20.9],[1798775376.4,19.75]]"
+  },
+  {
+   "tag": "fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1",
+   "day": "2027-01-01",
+   "status": "open",
+   "contract": "NIFTY 24900 PE 05-Jan-2027",
+   "underlying": "NIFTY",
+   "option_type": "PE",
+   "opened_ts": 1798775511.2542949,
+   "entry_price": 31.75,
+   "peak_price": 31.75,
+   "stop_price": 31.115,
+   "last_price": 31.75,
+   "last_ts": 1798775511.2542949,
+   "entry_pchange": 32.29,
+   "open_reason": "NIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 116531 contracts, index -0.42% / NIFTY -0.42%, gate basic on atm10_top5; OI long_buildup, IV 12.63%, delta -0.1714, theta -9.4981/day (29.9% of premium)",
+   "close_ts": null,
+   "close_price": null,
+   "close_reason": null,
+   "gross_pct": null,
+   "net_pct": null,
+   "stop_at_exit": null,
+   "observed_exit_price": null,
+   "observed_net_pct": null,
+   "entry_meta": "{\"metrics\": {\"oi\": 85072.0, \"oi_change\": 6009.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:18 IST\", \"iv_pct\": 12.63, \"delta\": -0.1714, \"gamma\": 0.00074, \"theta_per_day\": -9.4981, \"vega_per_vol_pt\": 6.9232, \"theta_frac\": 0.2992, \"days_to_expiry\": 4.26}, \"index_pct\": -0.42, \"nifty_pct\": -0.42, \"rank\": 10, \"gate\": \"basic\"}",
+   "trough_price": 31.75,
+   "price_path": "[[1798775511.3, 31.75]]"
   }
  ],
- "synced_at_utc": "2027-01-01T03:50:37Z"
+ "synced_at_utc": "2027-01-01T03:52:25Z"
 }
