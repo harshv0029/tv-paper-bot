@@ -1,5 +1,5 @@
 {"day": "2027-01-01", "rows": [
-{"count":53322,"engine":"buy","first_ts":1798742141,"last_symbol":"DIVISLAB.NS","last_ts":1798828190,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-universal-score"},
+{"count":53271,"engine":"buy","first_ts":1798742141,"last_symbol":"TITAN.NS","last_ts":1798827467,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-universal-score"},
 {"count":3,"engine":"buy","first_ts":1798776196,"last_symbol":"CUPID.NS","last_ts":1798776329,"reason":"paper_opened","symbols":1,"tag":"chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve10d0e4_z2d0__v1"},
 {"count":10,"engine":"buy","first_ts":1798790459,"last_symbol":"TECHM.NS","last_ts":1798793331,"reason":"paper_opened","symbols":10,"tag":"ind15__lowband2sd__long__15m__atr2d0_t1r__v1"},
 {"engine":"buy","first_ts":1798777481,"last_symbol":"MEESHO.NS","last_ts":1798777481,"reason":"paper_opened","symbols":1,"tag":"top3_flow__volmove0945_bigvolbreak__long__5m__sl1d0_eod__v1"},
@@ -213,8 +213,8 @@
 {"detail":"B-# strategy_tag=weekly__reversal_sensex__long__1d__atr6_h20__v1; paper trade goes on","engine":"index","first_ts":1798776292,"last_symbol":"SENSEX:CALL","last_ts":1798776292,"reason":"skipped_index_paper_only","symbols":1,"tag":"weekly__reversal_sensex__long__1d__atr6_h20__v1"},
 {"count":4,"detail":"eNqrVspMqcgvKInPzc/Nj49PzU20rDAyjE8rLSnLz4mPL87ILyqJB8nHG2YAuYam8YmGBvElQJyanxIfX2aoZKVgYmKgo4DdnLx8iozJL0oyhrslJz8vHdkMg/hE0/gS0/iM/JwUMwMChkAdQqwZtQDiWGJn","engine":"index_swing_options","reason":"scanned_packed","tag":"*"},
 {"count":60,"detail":"eNqllMFugzAQRH8l4pxDiDWNlJ9ZJcENlQhG4CSHqv9eciNqAXvmBhJPzzNe9rto/XMw//BtNLuE9vOrej0OoQlmTWivZmVlNuwtlt3O6v348iiL4+YD200q7CzuOlh9YGC8zCPskuGhDn2kzz2l8w8+pRNP3t98NU28+unEsfbtqWmYa1xkHctC8ILzQsgLIS+EvMjNS8z7MsyboZjZzFAyQ8kMJXPOPXf3s6N/5FmYN0Mxs5kTt/H/MJTCoBQGpbD8IWG3wTwtuCG56dz5k8Luk3na8TQkd2JrvT9dIr1T5mnBDclN586Zlr80pNYgtQapNWJa2OWygCt2aHY+OzEy7IZZwJ2AQ7O/V/fzC1YmEcY=","engine":"news","reason":"scanned_packed","tag":"*"},
-{"count":53322,"engine":"short","first_ts":1798742141,"last_symbol":"DIVISLAB.NS","last_ts":1798828190,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-range-short"},
-{"count":53322,"engine":"short","first_ts":1798742141,"last_symbol":"DIVISLAB.NS","last_ts":1798828190,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-trend-short"},
+{"count":53271,"engine":"short","first_ts":1798742141,"last_symbol":"TITAN.NS","last_ts":1798827467,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-range-short"},
+{"count":53271,"engine":"short","first_ts":1798742141,"last_symbol":"TITAN.NS","last_ts":1798827467,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-trend-short"},
 {"engine":"short","first_ts":1798781644,"last_symbol":"CUPID.NS","last_ts":1798781644,"reason":"paper_opened","symbols":1,"tag":"chan_kalman__band_mr__short__15m__atr4d0_hold40_ve10d0e4_z1d0_fl1515__v2"},
 {"engine":"short","first_ts":1798776437,"last_symbol":"CUPID.NS","last_ts":1798776437,"reason":"paper_opened","symbols":1,"tag":"chan_kalman__band_mr__short__5m__atr1d5_hold40_ve10d0e4_z1d0_fl1515__v2"},
 {"engine":"short","first_ts":1798776873,"last_symbol":"PATANJALI.NS","last_ts":1798776873,"reason":"paper_opened","symbols":1,"tag":"chan_kalman__band_mr__short__5m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2"},
