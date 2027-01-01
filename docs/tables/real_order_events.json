@@ -185759,7 +185759,19 @@
    "prev_state": "sent to Kotak",
    "new_state": "rejected",
    "detail": "reason: resting BUY stop-loss to protect an open short position; Kotak rejected it | repeat #2 within 300s: RMS:Rule: Check circuit limit including square off order exc"
+  },
+  {
+   "id": 15481,
+   "ts": 1798778165.121152,
+   "symbol": "CUPID.NS",
+   "kotak_trading_symbol": "CUPID-EQ",
+   "leg": "sl",
+   "event": "failed",
+   "order_id": null,
+   "prev_state": "none",
+   "new_state": "none (placement failed)",
+   "detail": "reason: stop-loss placement was rejected or failed; position stays unprotected and is retried | order 270101000103244 rejected: RMS:Rule: Check circuit limit including square off order exceeds : Circuit breach, Order Price :219.05,  Low Price Range:178.34 High Price Range:217.96  for entity account-*** across exchange across segment across product "
   }
  ],
- "synced_at_utc": "2027-01-01T04:36:12Z"
+ "synced_at_utc": "2027-01-01T04:37:20Z"
 }
