@@ -185195,7 +185195,91 @@
    "prev_state": "queued at open",
    "new_state": "dropped",
    "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_dp_min_notional | swing sector_rotation__momentum_n200_main1p__long__1d__atr6d0_flclose_h20_l1_n3__v1: skipped_dp_min_notional: position Rs2620.80 < Rs4,720 minimum: DP charge Rs23.60 would be 0.90% (max 0.5%)"
+  },
+  {
+   "id": 15434,
+   "ts": 1798775175.683862,
+   "symbol": "BEL.NS",
+   "kotak_trading_symbol": "BEL-EQ",
+   "leg": "reroute",
+   "event": "swing_1d_state_restored",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "afml_ffd__revert__long__1d__atr4d0_d0d5_exitbe05r_hold20__v1: entry 2026-12-30 @ Rs402.75, stop Rs364.80, ATR14 Rs9.04, peak close Rs406.30",
+   "detail": "reason: B-1615: paper swing exit state was lost; rebuilt from the real row and daily bars so the daily engine evaluates this position's own exit rule again (no order placed by the rebuild)"
+  },
+  {
+   "id": 15435,
+   "ts": 1798775176.0036187,
+   "symbol": "APARINDS.NS",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "queued_trigger_dropped",
+   "order_id": null,
+   "prev_state": "queued at open",
+   "new_state": "dropped",
+   "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_insufficient_real_qty | swing chan_kalman__band_srcmain__long__1d__atr4d0_hold40_ve10d0e4_z2d0__v1: skipped_insufficient_real_qty: paper qty 1, real risk qty 0, 1 share = Rs13947.00 - capped to 0 by remaining daily cap Rs68395.85 (max 4) and/or real capital Rs68395.85 (max 4)"
+  },
+  {
+   "id": 15436,
+   "ts": 1798775177.0892997,
+   "symbol": "LINDEINDIA.NS",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "queued_trigger_dropped",
+   "order_id": null,
+   "prev_state": "queued at open",
+   "new_state": "dropped",
+   "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing afml_cusum__rev__long__1d__atr2d5_exitbe05r_h3d0_hold20__v1: skipped_strategy_not_viable: strategy 'afml_cusum__rev__long__1d__atr2d5_exitbe05r_h3d0_hold20__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
+  },
+  {
+   "id": 15437,
+   "ts": 1798775185.0832105,
+   "symbol": "CUPID.NS",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "queued_trigger_dropped",
+   "order_id": null,
+   "prev_state": "queued at open",
+   "new_state": "dropped",
+   "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_stop_not_below_price | swing starc__fade_full__long__1d__atr2d5_h20__v1: skipped_stop_not_below_price: strategy stop Rs216.28 is not below live price Rs178.34 - a stop there cannot protect the position"
+  },
+  {
+   "id": 15438,
+   "ts": 1798775196.316625,
+   "symbol": "PATANJALI.NS",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "queued_trigger_dropped",
+   "order_id": null,
+   "prev_state": "queued at open",
+   "new_state": "dropped",
+   "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_dp_min_notional | swing starc__fade_full__long__1d__atr2d5_h20__v1: skipped_dp_min_notional: position Rs1142.25 < Rs4,720 minimum: DP charge Rs23.60 would be 2.07% (max 0.5%)"
+  },
+  {
+   "id": 15439,
+   "ts": 1798775197.0018692,
+   "symbol": "GLAXO.NS",
+   "kotak_trading_symbol": null,
+   "leg": "entry",
+   "event": "queued_trigger_dropped",
+   "order_id": null,
+   "prev_state": "queued at open",
+   "new_state": "dropped",
+   "detail": "reason: queued trigger failed fresh re-validation at the open: skipped_strategy_not_viable | swing volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1: skipped_strategy_not_viable: strategy 'volume_profile_poc__exitinval__long__1d__atr6d0_hold30_sigema13w__v1' does not clear the PFnet >= 1 real-money floor (or has no validated metrics) - see strategy_registry.py viability_reason=below_floor"
+  },
+  {
+   "id": 15440,
+   "ts": 1798775197.026951,
+   "symbol": "MARKET:NSE",
+   "kotak_trading_symbol": null,
+   "leg": "market",
+   "event": "market_open_event",
+   "order_id": null,
+   "prev_state": "closed",
+   "new_state": "open",
+   "detail": "reason: NSE market opened (calendar session window): protection pass, then queued-entry replay | {\"segment\": \"nse\", \"calendar_open\": true, \"ticks\": {\"open\": true, \"reason\": \"5 nse symbols printed new trades today within 120s\", \"symbols\": [\"LICI.NS\", \"MCX.NS\", \"NMDC.NS\", \"ONGC.NS\", \"PNB.NS\"], \"count\": 5, \"segment\": \"nse\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 15.4}, \"replay\": {\"placed\": 0, \"dropped\": 15, \"requeued\": 0, \"considered\": 15}}"
   }
  ],
- "synced_at_utc": "2027-01-01T03:46:24Z"
+ "synced_at_utc": "2027-01-01T03:48:13Z"
 }
