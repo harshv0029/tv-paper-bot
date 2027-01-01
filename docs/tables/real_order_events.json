@@ -185543,7 +185543,19 @@
    "prev_state": "none",
    "new_state": "resting BUY trigger Rs187.19",
    "detail": "reason: resting buy-stop placed so the open short is protected"
+  },
+  {
+   "id": 15463,
+   "ts": 1798776740.4764166,
+   "symbol": "PATANJALI.NS",
+   "kotak_trading_symbol": "PATANJALI-EQ",
+   "leg": "short_entry",
+   "event": "confirmed",
+   "order_id": "270101000065616",
+   "prev_state": "no position",
+   "new_state": "short 3 @ Rs250.60",
+   "detail": "reason: paper short entry signal from strategy chan_kalman__band_mr__short__5m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2 passed the PFnet gate"
   }
  ],
- "synced_at_utc": "2027-01-01T04:07:41Z"
+ "synced_at_utc": "2027-01-01T04:12:28Z"
 }
