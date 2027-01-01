@@ -185651,7 +185651,19 @@
    "prev_state": "none",
    "new_state": "resting SELL trigger Rs284.25",
    "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+   "id": 15472,
+   "ts": 1798777657.400999,
+   "symbol": "CUPID.NS",
+   "kotak_trading_symbol": "CUPID-EQ",
+   "leg": "short_cover",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "short 4",
+   "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+   "detail": "reason: short paper exit: exited_short_stop_hit"
   }
  ],
- "synced_at_utc": "2027-01-01T04:25:10Z"
+ "synced_at_utc": "2027-01-01T04:27:50Z"
 }
