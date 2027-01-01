@@ -186155,7 +186155,19 @@
    "prev_state": null,
    "new_state": "no real short row in this app; no order sent",
    "detail": "reason: short paper exit: exited_short_state_exit"
+  },
+  {
+   "id": 15514,
+   "ts": 1798789984.26668,
+   "symbol": "BOSCHLTD.NS",
+   "kotak_trading_symbol": null,
+   "leg": "sl",
+   "event": "corporate_action_rebased",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "prices x0.2500, paper qty /0.2500",
+   "detail": "reason: B-1765 Bonus 3:1 (ex 2026-12-23, nse): stored entry/stop/trail re-based so the stop is not falsely breached | {\"changed\": {\"positions\": 1}, \"voided_paper_stop_exits\": 0, \"live\": 2822.7}"
   }
  ],
- "synced_at_utc": "2027-01-01T06:27:44Z"
+ "synced_at_utc": "2027-01-01T07:53:44Z"
 }
