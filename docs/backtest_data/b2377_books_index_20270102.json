@@ -1,0 +1,464 @@
+{
+"ref": "B-2374, B-2377",
+"cost_pct": 0.05,
+"results": {
+"book64_idx__turndown_bull_nifty__short__1d__atr1_sameday__v1": {
+"n": 544,
+"pfnet": 1.357,
+"pf_to2017": 1.518,
+"pf_2018_26": 1.197,
+"without_3_best": 1.271,
+"win_pct": 52.0,
+"avg_net_pct": 0.077,
+"worst_pct": -3.19,
+"avg_held_hrs": 6.2,
+"late": {
+"n": 76,
+"pfnet": 1.067
+},
+"put": {
+"n": 177,
+"pfnet": 1.066,
+"avg_pct": 2.0
+},
+"first_day": "2008-07-08",
+"last_day": "2027-01-01"
+},
+"book60_idx__falsehigh_bull_nifty__short__1d__atr1_sameday__v1": {
+"n": 347,
+"pfnet": 1.308,
+"pf_to2017": 1.264,
+"pf_2018_26": 1.367,
+"without_3_best": 1.222,
+"win_pct": 53.3,
+"avg_net_pct": 0.077,
+"worst_pct": -2.82,
+"avg_held_hrs": 6.2,
+"late": {
+"n": 44,
+"pfnet": 0.55
+},
+"put": {
+"n": 108,
+"pfnet": 1.136,
+"avg_pct": 3.7
+},
+"first_day": "2008-07-08",
+"last_day": "2027-01-01"
+},
+"book67_idx__beforenewmoon_bull_nifty__short__1d__atr1d5_sameday__v1": {
+"n": 139,
+"pfnet": 1.767,
+"pf_to2017": 1.268,
+"pf_2018_26": 2.284,
+"without_3_best": 1.426,
+"win_pct": 64.0,
+"avg_net_pct": 0.171,
+"worst_pct": -1.63,
+"avg_held_hrs": 6.2,
+"late": {
+"n": 21,
+"pfnet": 3.498
+},
+"put": {
+"n": 49,
+"pfnet": 1.576,
+"avg_pct": 16.2
+},
+"first_day": "2008-07-08",
+"last_day": "2027-01-01"
+},
+"book33_idx__stochdown80_bear_nifty__short__1d__atr1d5_sameday__v1": {
+"n": 34,
+"pfnet": 2.149,
+"pf_to2017": 2.0,
+"pf_2018_26": 2.488,
+"without_3_best": 1.237,
+"win_pct": 67.6,
+"avg_net_pct": 0.312,
+"worst_pct": -1.88,
+"avg_held_hrs": 6.2,
+"late": {
+"n": 5,
+"pfnet": 19.005
+},
+"put": {
+"n": 11,
+"pfnet": 2.125,
+"avg_pct": 22.5
+},
+"first_day": "2008-07-08",
+"last_day": "2027-01-01"
+},
+"book68_idx__low2atema_bull_nifty__short__1d__atr1_sameday__v1": {
+"n": 42,
+"pfnet": 2.446,
+"pf_to2017": 1.764,
+"pf_2018_26": 3.515,
+"without_3_best": 1.846,
+"win_pct": 66.7,
+"avg_net_pct": 0.338,
+"worst_pct": -1.88,
+"avg_held_hrs": 6.2,
+"late": {
+"n": 5,
+"pfnet": 0.303
+},
+"put": {
+"n": 15,
+"pfnet": 2.425,
+"avg_pct": 25.7
+},
+"first_day": "2008-07-08",
+"last_day": "2027-01-01"
+},
+"book58_idx__gapover3dhigh_wed_nifty__short__1d__atr1_sameday__v1": {
+"n": 148,
+"pfnet": 1.561,
+"pf_to2017": 1.369,
+"pf_2018_26": 1.741,
+"without_3_best": 1.233,
+"win_pct": 53.4,
+"avg_net_pct": 0.107,
+"worst_pct": -1.59,
+"avg_held_hrs": 6.2,
+"late": {
+"n": 15,
+"pfnet": 1.764
+},
+"put": {
+"n": 50,
+"pfnet": 0.792,
+"avg_pct": -6.6
+},
+"first_day": "2008-07-08",
+"last_day": "2027-01-01"
+},
+"book67_idx__beforenewmoon_bear_nifty__long__1d__atr2d5_h3__v1": {
+"n": 56,
+"pfnet": 3.64,
+"pf_to2017": 5.176,
+"pf_2018_26": 1.644,
+"without_3_best": 2.535,
+"win_pct": 64.3,
+"avg_net_pct": 1.07,
+"worst_pct": -3.95,
+"avg_held_hrs": 18.8,
+"late": {
+"n": 11,
+"pfnet": 0.648
+},
+"put": null,
+"first_day": "2008-07-08",
+"last_day": "2027-01-01"
+},
+"book66_idx__fall2d5pct_bull_nifty__long__1d__atr4_h10__v1": {
+"n": 19,
+"pfnet": 11.945,
+"pf_to2017": 7.477,
+"pf_2018_26": 37.349,
+"without_3_best": 7.206,
+"win_pct": 73.7,
+"avg_net_pct": 3.362,
+"worst_pct": -2.23,
+"avg_held_hrs": 62.5,
+"late": {
+"n": 2,
+"pfnet": 111434212.909
+},
+"put": null,
+"first_day": "2008-07-08",
+"last_day": "2027-01-01"
+},
+"book46_idx__macddivergence_nifty__long__1d__atr1_h10__v1": {
+"n": 28,
+"pfnet": 3.957,
+"pf_to2017": 5.489,
+"pf_2018_26": 3.165,
+"without_3_best": 2.503,
+"win_pct": 57.1,
+"avg_net_pct": 1.679,
+"worst_pct": -2.4,
+"avg_held_hrs": 46.7,
+"late": {
+"n": 7,
+"pfnet": 2.379
+},
+"put": null,
+"first_day": "2008-07-08",
+"last_day": "2027-01-01"
+},
+"book33_idx__stochup20_bull_nifty__long__1d__atr2d5_h5__v1": {
+"n": 54,
+"pfnet": 3.265,
+"pf_to2017": 4.675,
+"pf_2018_26": 2.26,
+"without_3_best": 2.501,
+"win_pct": 66.7,
+"avg_net_pct": 0.97,
+"worst_pct": -3.46,
+"avg_held_hrs": 30.4,
+"late": {
+"n": 10,
+"pfnet": 1.369
+},
+"put": null,
+"first_day": "2008-07-08",
+"last_day": "2027-01-01"
+},
+"book58_idx__sixdayreversal_nifty__long__1d__atr4_h10__v1": {
+"n": 158,
+"pfnet": 1.615,
+"pf_to2017": 1.368,
+"pf_2018_26": 2.094,
+"without_3_best": 1.415,
+"win_pct": 56.3,
+"avg_net_pct": 0.627,
+"worst_pct": -21.42,
+"avg_held_hrs": 61.7,
+"late": {
+"n": 27,
+"pfnet": 1.667
+},
+"put": null,
+"first_day": "2008-07-08",
+"last_day": "2027-01-01"
+},
+"book58_idx__rsi8up40_yieldfalling_nifty__long__1d__atr4_h20__v1": {
+"n": 58,
+"pfnet": 2.074,
+"pf_to2017": 2.077,
+"pf_2018_26": 2.069,
+"without_3_best": 1.69,
+"win_pct": 62.1,
+"avg_net_pct": 1.606,
+"worst_pct": -14.64,
+"avg_held_hrs": 117.0,
+"late": {
+"n": 7,
+"pfnet": 3.08
+},
+"put": null,
+"first_day": "2008-07-08",
+"last_day": "2027-01-01"
+},
+"book64_idx__turndown_bull_banknifty__short__1d__atr1_sameday__v1": {
+"n": 549,
+"pfnet": 1.393,
+"pf_to2017": 1.451,
+"pf_2018_26": 1.32,
+"without_3_best": 1.313,
+"win_pct": 51.9,
+"avg_net_pct": 0.122,
+"worst_pct": -4.14,
+"avg_held_hrs": 6.2,
+"late": {
+"n": 89,
+"pfnet": 1.166
+},
+"put": {
+"n": 192,
+"pfnet": 1.373,
+"avg_pct": 8.2
+},
+"first_day": "2008-07-08",
+"last_day": "2027-01-01"
+},
+"book60_idx__falsehigh_bull_banknifty__short__1d__atr1_sameday__v1": {
+"n": 292,
+"pfnet": 1.287,
+"pf_to2017": 1.302,
+"pf_2018_26": 1.267,
+"without_3_best": 1.178,
+"win_pct": 49.0,
+"avg_net_pct": 0.091,
+"worst_pct": -2.52,
+"avg_held_hrs": 6.2,
+"late": {
+"n": 42,
+"pfnet": 0.72
+},
+"put": {
+"n": 97,
+"pfnet": 0.831,
+"avg_pct": -4.5
+},
+"first_day": "2008-07-08",
+"last_day": "2027-01-01"
+},
+"book67_idx__beforenewmoon_bull_banknifty__short__1d__atr1d5_sameday__v1": {
+"n": 137,
+"pfnet": 1.696,
+"pf_to2017": 1.125,
+"pf_2018_26": 2.582,
+"without_3_best": 1.376,
+"win_pct": 60.6,
+"avg_net_pct": 0.22,
+"worst_pct": -2.67,
+"avg_held_hrs": 6.2,
+"late": {
+"n": 24,
+"pfnet": 3.041
+},
+"put": {
+"n": 50,
+"pfnet": 2.287,
+"avg_pct": 29.4
+},
+"first_day": "2008-07-08",
+"last_day": "2027-01-01"
+},
+"book33_idx__stochdown80_bear_banknifty__short__1d__atr1d5_sameday__v1": {
+"n": 38,
+"pfnet": 3.572,
+"pf_to2017": 5.254,
+"pf_2018_26": 1.746,
+"without_3_best": 2.186,
+"win_pct": 63.2,
+"avg_net_pct": 0.559,
+"worst_pct": -1.36,
+"avg_held_hrs": 6.2,
+"late": {
+"n": 7,
+"pfnet": 0.17
+},
+"put": {
+"n": 13,
+"pfnet": 0.319,
+"avg_pct": -14.5
+},
+"first_day": "2008-07-08",
+"last_day": "2027-01-01"
+},
+"book68_idx__low2atema_bull_banknifty__short__1d__atr1_sameday__v1": {
+"n": 38,
+"pfnet": 1.572,
+"pf_to2017": 1.945,
+"pf_2018_26": 1.206,
+"without_3_best": 1.074,
+"win_pct": 44.7,
+"avg_net_pct": 0.228,
+"worst_pct": -2.13,
+"avg_held_hrs": 6.2,
+"late": {
+"n": 6,
+"pfnet": 0.056
+},
+"put": {
+"n": 14,
+"pfnet": 0.432,
+"avg_pct": -23.4
+},
+"first_day": "2008-07-08",
+"last_day": "2027-01-01"
+},
+"book67_idx__beforenewmoon_bear_banknifty__long__1d__atr2d5_h3__v1": {
+"n": 58,
+"pfnet": 3.102,
+"pf_to2017": 4.205,
+"pf_2018_26": 1.706,
+"without_3_best": 2.249,
+"win_pct": 62.1,
+"avg_net_pct": 1.226,
+"worst_pct": -4.11,
+"avg_held_hrs": 18.8,
+"late": {
+"n": 8,
+"pfnet": 0.648
+},
+"put": null,
+"first_day": "2008-07-08",
+"last_day": "2027-01-01"
+},
+"book66_idx__fall2d5pct_bull_banknifty__long__1d__atr4_h10__v1": {
+"n": 53,
+"pfnet": 2.075,
+"pf_to2017": 1.899,
+"pf_2018_26": 2.623,
+"without_3_best": 1.425,
+"win_pct": 58.5,
+"avg_net_pct": 1.61,
+"worst_pct": -8.32,
+"avg_held_hrs": 61.4,
+"late": {
+"n": 3,
+"pfnet": 35.611
+},
+"put": null,
+"first_day": "2008-07-08",
+"last_day": "2027-01-01"
+},
+"book46_idx__macddivergence_banknifty__long__1d__atr1_h10__v1": {
+"n": 31,
+"pfnet": 2.911,
+"pf_to2017": 2.108,
+"pf_2018_26": 4.493,
+"without_3_best": 1.644,
+"win_pct": 51.6,
+"avg_net_pct": 2.181,
+"worst_pct": -4.16,
+"avg_held_hrs": 42.1,
+"late": {
+"n": 6,
+"pfnet": 13.838
+},
+"put": null,
+"first_day": "2008-07-08",
+"last_day": "2027-01-01"
+},
+"book33_idx__stochup20_bull_banknifty__long__1d__atr2d5_h5__v1": {
+"n": 43,
+"pfnet": 1.733,
+"pf_to2017": 1.418,
+"pf_2018_26": 2.486,
+"without_3_best": 1.083,
+"win_pct": 46.5,
+"avg_net_pct": 0.546,
+"worst_pct": -4.53,
+"avg_held_hrs": 30.8,
+"late": {
+"n": 5,
+"pfnet": 0.908
+},
+"put": null,
+"first_day": "2008-07-08",
+"last_day": "2027-01-01"
+},
+"book58_idx__sixdayreversal_banknifty__long__1d__atr4_h10__v1": {
+"n": 159,
+"pfnet": 1.339,
+"pf_to2017": 1.295,
+"pf_2018_26": 1.407,
+"without_3_best": 1.197,
+"win_pct": 54.1,
+"avg_net_pct": 0.528,
+"worst_pct": -12.5,
+"avg_held_hrs": 60.5,
+"late": {
+"n": 24,
+"pfnet": 1.797
+},
+"put": null,
+"first_day": "2008-07-08",
+"last_day": "2027-01-01"
+},
+"book58_idx__rsi8up40_yieldfalling_banknifty__long__1d__atr4_h20__v1": {
+"n": 54,
+"pfnet": 2.175,
+"pf_to2017": 2.322,
+"pf_2018_26": 1.758,
+"without_3_best": 1.375,
+"win_pct": 53.7,
+"avg_net_pct": 2.025,
+"worst_pct": -11.43,
+"avg_held_hrs": 119.3,
+"late": {
+"n": 8,
+"pfnet": 7.005
+},
+"put": null,
+"first_day": "2008-07-08",
+"last_day": "2027-01-01"
+}
+}
+}

@@ -60,6 +60,7 @@ import json
 import math
 import time
 
+import book_rules
 import fut_combos
 
 ENGINE = "oi_washout"
@@ -105,10 +106,10 @@ SETUP_RULES = {   # B-2361 to B-2364: tag -> (list, stop x ATR, sessions, target
     "book24_fut__rejectionday_downtrend__short__1d__atr0d5_tp3R_h5__v1": ("rejection_short", 0.5, 5, 3, -1),
     "book24_fut__failednewlow_downtrend__long__1d__atr4d0_tp1d5R_h20__v1": ("newlow_long", 4.0, 20, 1.5, 1),
     "book24_fut__popgun_downtrend__short__1d__atr0d5_tp3R_h20__v1": ("popgun_short", 0.5, 20, 3, -1)}
-VARIANTS = tuple({"view": 8, "tag": t, "hedge": None} for t in (TAG, TAG_BRK, TAG_ROLL, TAG_EXP_L, TAG_EXP_S, TAG_MON_L, TAG_MON_S, TAG_WASH, TAG_THRUST, *SECTOR_RULES, TAG_SHOCK, TAG_SPIKE, TAG_TWOBAR, *SETUP_RULES)) + (
+VARIANTS = tuple({"view": 8, "tag": t, "hedge": None} for t in (TAG, TAG_BRK, TAG_ROLL, TAG_EXP_L, TAG_EXP_S, TAG_MON_L, TAG_MON_S, TAG_WASH, TAG_THRUST, *SECTOR_RULES, TAG_SHOCK, TAG_SPIKE, TAG_TWOBAR, *SETUP_RULES, *book_rules.FUT)) + (
     {"view": 9, "tag": TAG_SHOCK_IDX, "hedge": 0.0},) + tuple(
     {"view": r["view"], "tag": t, "hedge": r["hedge"]} for t, r in fut_combos.RULES.items())  # B-2194: Views 8 and 9
-BOOK_TAGS = (TAG_SPIKE, TAG_TWOBAR, *SETUP_RULES)   # B-2369: real through fo_bookfut_real.py
+BOOK_TAGS = (TAG_SPIKE, TAG_TWOBAR, *SETUP_RULES, *book_rules.FUT)   # B-2369, B-2375: real through fo_bookfut_real.py
 WINDOW, OI_DROP, PX_ATR = 5, 0.10, 0.5
 BRK_DAYS, BRK_OI_DROP = 55, 0.05
 ROLL_TOP, ROLL_MIN_LEFT, ROLL_MAX = 10, 3, 1.0  # stocks bought; days the near contract must have left (more than); yearly return seen as a bad print
@@ -130,6 +131,7 @@ RULES = {TAG: {"key": "signals", "atr_k": ATR_K, "hold": HOLD_DAYS, "src": "oi_w
          TAG_SPIKE: {"key": "spike_short", "atr_k": 0.5, "hold": 10, "src": "book14_failed_spike", "be": None, "side": -1, "target_r": 3},
          TAG_TWOBAR: {"key": "twobar_long", "atr_k": 4.0, "hold": 20, "src": "book14_two_bar", "be": None},
          **{t: {"key": k, "atr_k": a, "hold": h, "src": "book24_" + k, "be": None, "side": sd, "target_r": tr} for t, (k, a, h, tr, sd) in SETUP_RULES.items()},
+         **{t: {"key": k, "atr_k": a, "hold": h, "src": "book_" + k, "be": None, "side": sd, "target_r": tr} for t, (k, a, h, tr, sd) in book_rules.FUT.items()},
          TAG_SHOCK_IDX: {"key": "shock_index", "atr_k": 4.0, "hold": 10, "src": "sector_shock_banknifty", "be": None, "view": 9, "hedge": 0.0},
          **{t: {"key": k, "atr_k": 4.0, "hold": h, "src": k, "be": None, "side": sd, "world": w.get("world")} for t, (k, _s, sd, h, w) in SECTOR_RULES.items()},
          **fut_combos.RULES}

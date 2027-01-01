@@ -30,26 +30,49 @@ def build():
             evidence=(f"PFnet {r['pfnet']} at 0.8%, {r['pfnet_traded']} at {r['traded_cost_pct']}%; {r['n']} trades on {r['days']} days, "
                       f"{r['pfnet_without_3_best_days']} without the 3 best days. Today's stock list, so past results look better than they were."),
             notes=_SAY[side]))
-    return out + _market_day() + _freefall() + _book_shares()
+    return out + _market_day() + _freefall() + _book_shares() + _book_index()
 
 
 _BK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "backtest_data", "b2367_books_real_20270102.json")
+_BK2 = os.path.join(os.path.dirname(_BK), "b2376_books_shares_20270102.json")
+_BIX = os.path.join(os.path.dirname(_BK), "b2377_books_index_20270102.json")
 BOOK_SOURCE = "docs/research/books_17_25/sharerep.py (B-2368)"
+BOOK2_SOURCE = "docs/research/books_26_68/stock_rules.py (B-2376)"
+BOOK_INDEX_SOURCE = "docs/research/books_26_68/index_rules.py (B-2374, B-2377)"
 
 
 def _book_shares():
-    """B-2368: the buy rules of books 14 and 24 on shares (book_shares.py)."""
+    """B-2368: the buy rules of books 14 and 24 on shares (book_shares.py); B-2376: those of books 26 to 68."""
     import book_shares as K
     out = []
-    for tag, r in json.load(open(_BK))["shares"].items():
+    for fn, src, first, tag, r in [(f, s, d, t, r) for f, s, d in ((_BK, BOOK_SOURCE, "2020-08"), (_BK2, BOOK2_SOURCE, "2016-01")) for t, r in json.load(open(f))["shares"].items()]:
         out.append(sr.StrategyDef(
             name=tag, asset_class=sr.AssetClass.EQUITY_SWING, categories=(sr.TradeCategory.SWING,), timeframe="1d", status=sr.StrategyStatus.RESEARCH, entry_fn=None,
             metrics=sr.Metrics(pfnet=r["pf80"], pfgross=None, win_rate_pct=100 * r["win80"], n_trades=r["n"], avg_held_hrs=round(24 * 1.45 * r["hold"] + 3, 1),
-                               universe="250 real-money stocks", run_ref=f"{os.path.basename(_BK)}, 2020-08 to 2026-12"),
-            source=BOOK_SOURCE,
+                               universe="250 real-money stocks", run_ref=f"{os.path.basename(fn)}, {first} to 2026-12"),
+            source=src,
             evidence=(f"{K.SAY[K.SWING[tag]]}. PFnet {r['pf80']:.2f} at 0.8%, {r['pf35']:.2f} at 0.35%, {r['n']} trades; bought at 10:15 instead of the open "
                       f"{r['late']['pf80']:.2f} since 2024. Today's stock list, so past results look better than they were."),
             notes="4 x ATR stop, sold after 20 sessions. docs/STRATEGY_LEARNINGS.md 2027-01-01 and 2027-01-02."))
+    return out
+
+
+def _book_index():
+    """B-2374 / B-2377: the daily index rules of books 46 to 68 (book_index.py), one lot of the index future, PFnet at its own 0.05% cost."""
+    import book_index as K
+    out = []
+    for tag, r in json.load(open(_BIX))["results"].items():
+        x, p = K.INDEX[tag], r.get("put")
+        put = f" The at-the-money put on the same days 2021-26: {p['pfnet']:.2f} on {p['n']} trades{', so it stands in when the future is refused' if x['put'] else ', too few or under 1.23, so no put stands in'}." if p else ""
+        out.append(sr.StrategyDef(
+            name=tag, asset_class=sr.AssetClass.FUTURES, categories=(sr.TradeCategory.FUTURES, sr.TradeCategory.OPTIONS) if x["put"] else (sr.TradeCategory.FUTURES,),
+            timeframe="1d", status=sr.StrategyStatus.RESEARCH, entry_fn=None,
+            metrics=sr.Metrics(pfnet=r["pfnet"], pfgross=None, win_rate_pct=r["win_pct"], n_trades=r["n"], avg_held_hrs=r["avg_held_hrs"], universe=x["u"],
+                               run_ref=f"{os.path.basename(_BIX)}, {r['first_day']} to {r['last_day']}"),
+            source=BOOK_INDEX_SOURCE,
+            evidence=(f"{x['say']}. PFnet {r['pfnet']:.2f} at 0.05%, {r['n']} trades; to 2017 {r['pf_to2017']:.2f}, since 2018 {r['pf_2018_26']:.2f}, "
+                      f"without the 3 best {r['without_3_best']:.2f}, worst trade {r['worst_pct']}%."),
+            notes=f"{x['atr_k']:g} x ATR stop, out {'the same day' if not x['hold'] else 'after %d sessions' % x['hold']}.{put} docs/STRATEGY_LEARNINGS.md 2027-01-02."))
     return out
 
 

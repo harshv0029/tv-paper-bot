@@ -11,6 +11,7 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import market_history as mh  # noqa: E402
+import book_rules as BR  # noqa: E402
 import fut_combos as FC  # noqa: E402
 import oi_washout as W  # noqa: E402
 
@@ -27,7 +28,7 @@ def fill_from_exchange(f, cash):
     k = x["und"] / x["c"]
     add = pd.DataFrame({"sym": x["sym"], "ts": x["date"], "o": x["o"] * k, "h": x["h"] * k, "l": x["l"] * k, "c": x["und"],
                         "adj": x["und"]})
-    return pd.concat([cash[["sym", "ts", "o", "h", "l", "c", "adj"]], add], ignore_index=True), len(add)
+    return pd.concat([cash[[k for k in ("sym", "ts", "o", "h", "l", "c", "adj", "v") if k in cash]], add], ignore_index=True), len(add)
 
 
 def build(fno, cash, day=None, cash_long=None):
@@ -113,6 +114,12 @@ def main(argv=None):
         p.update(W.setup_lists(by_sym, bars, p["signal_date"]))
     except Exception as e:  # noqa: BLE001
         p["bar_note"] = f"{type(e).__name__}: {str(e)[:150]}"
+    try:  # B-2375: books 26 to 68, on the long frame (a 250-day high and a 200-day mean)
+        long_ = fill_from_exchange(fno_long[fno_long["typ"] == "STF"], cash_long.assign(sym=cash_long["sym"].str.replace(".NS", "", regex=False)))[0]
+        p.update(BR.lists(by_sym, long_, p["signal_date"], {x[0] for x in BR.FUT.values()}))
+    except Exception as e:  # noqa: BLE001
+        p["book_note"] = f"{type(e).__name__}: {str(e)[:150]}"
+    print(f"books 26 to 68: {({k: [s['sym'] for s in p.get(k) or []] for k in (x[0] for x in BR.FUT.values())})} {p.get('book_note') or ''}")
     print(f"candle rules: short {[s['sym'] for s in p.get('spike_short') or []]}, buy {[s['sym'] for s in p.get('twobar_long') or []]} {p.get('bar_note') or ''}")
     print(f"book 24 setups: {({v[0]: [s['sym'] for s in p.get(v[0]) or []] for v in W.SETUP_RULES.values()})}")
     print(f"sector shock: {[s['sym'] for s in p.get('shock_long') or []]} {p.get('shock_note') or ''}")

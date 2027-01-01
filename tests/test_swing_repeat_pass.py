@@ -50,6 +50,7 @@ def test_entered_symbol_marked_done_and_counts_persist(monkeypatch):
     _setup(monkeypatch, True)
     c = _conn()
     monkeypatch.setattr(main, "_run_swing_scan_pass", lambda cc: cc.execute("INSERT INTO signal_state_swing VALUES ('TCS.NS')"))
+    monkeypatch.setattr(main, "_strategy_scan_counts_day", main.ist_now().strftime("%Y-%m-%d"))   # another test may have left its own day
     main._strategy_scan_counts["gap_and_go"] = 7
     main._run_swing_scan(c)
     assert c.execute("SELECT symbol FROM swing_done_today").fetchone()[0] == "TCS.NS"

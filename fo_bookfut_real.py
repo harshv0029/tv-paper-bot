@@ -1,4 +1,4 @@
-"""B-2369 (user 2027-01-02: "if pfnet greater than 1 then it must be wired for respective category too"): the REAL side of the six book candle rules
+"""B-2369 (user 2027-01-02: "if pfnet greater than 1 then it must be wired for respective category too"): the REAL side of the book candle rules
 of View 8 (oi_washout.py: BOOK_TAGS), one lot of the stock future, buy or sell. It follows the paper trade, as fo_book_real.py does for View 7.
 
 Orders, fills, the stop at Kotak and restarts are fo_directional.py's (table real_fo_dir_positions, src "bookfut"). Limits: F&O switch and ALL TRADING on,

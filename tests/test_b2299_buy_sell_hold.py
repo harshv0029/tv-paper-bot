@@ -25,7 +25,10 @@ def test_the_rules_are_the_nifty_rules_of_the_bot_with_their_tested_pfnet():
     res = json.load(open(os.path.join(ROOT, "docs", "backtest_data", "market_day_replay_20261230.json")))["results"]
     for t, (side, _why, pf, score) in nc.RULES.items():
         assert side == ("BUY" if M.INDEX[t]["side"] > 0 else "SELL") and pf > 1
-        if t == M.T_HOLN:
+        if t in M.K.INDEX:
+            r = json.load(open(os.path.join(ROOT, "docs", "backtest_data", "b2377_books_index_20270102.json")))["results"][t]
+            assert round(r["pfnet"], 2) == pytest.approx(pf, abs=.011) and round(r["win_pct"]) == score
+        elif t == M.T_HOLN:
             r = next(x for x in json.load(open(os.path.join(ROOT, "docs", "backtest_data", "b2314_events_20261231.json")))["rows"] if x["tag"] == t)
             assert round(r["pfnet"], 2) == pf and round(r["win_pct"]) == score
         elif t != M.T_I15N:

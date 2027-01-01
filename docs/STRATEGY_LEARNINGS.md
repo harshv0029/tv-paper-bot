@@ -3938,3 +3938,11 @@ A stop that watches the set all day instead of once at 15:00 costs the option ru
 Three errors were found by the dry run, none by the tests before it: an iron butterfly built the wrong way round, a stop on bought wings that time decay would have hit, and a planned loss blind to time. Always compare the built shape with the tested one, and ask what a set loses if nothing moves.
 On shares only the buys survive 0.8% cost; the shorts need stock futures.
 Profit-booking / exit takeaway: the set's own loss is the stop, each leg's stop at Kotak is the backstop; stops never loosen after a defence.
+
+## 2027-01-02 IST: books 21 and 26 to 68 (B-2373 to B-2379)
+105 coded rules. Nine in ten look profitable on daily candles until they are compared with other shares bought the same day: holding any share for 20 sessions made 1.15 to 1.23 after 0.8%. 15 rules on stock futures, 8 on
+shares and 12 on the indices passed and were built. The best are buys into weakness: third gap down in 8 sessions (1.97), a 5% fall in a falling share (2.02), a gap down that is filled (1.84), a close back over the 100-day average (1.84).
+Breakouts, candle patterns, Fibonacci pullbacks, boxes and bases were no better than other shares. Inside the day almost nothing is above 1.
+A new check: PFnet without the 5 best days and with one trade a day. It turned down "buy after a 5% fall in an hour" (2.34, and 0.86 to 1.03 without five crash days); all 23 stock rules built pass it.
+A put in place of a refused index short is allowed only where the put itself made 1.23 or more on exchange prices: before the new moon on both indices and the slope turn on BANKNIFTY. The future's own number says little about its put (1.56 against 0.79).
+Profit-booking / exit takeaway: buys need 4 ATR of room; a target of 1 to 1.5 ATR-stops suits the crash buys, the 5-session rules take 1 to 3; shorts live on tight stops (0.5 to 1.5 ATR) and quick exits.

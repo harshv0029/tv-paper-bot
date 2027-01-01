@@ -615,6 +615,19 @@ RULES = {
     "niftyvix__vixdn8_nifty__long__1d__sl4d0_h10__v1": ("BUY", "India VIX had fallen 8% or more the day before", 1.40, 55),
     "ind15__fivevote_nifty__short__15m__sl0d45_eod__v1": ("SELL", "the 15-minute indicator said Sell", 2.60, 66),
     "postholiday__nifty__short__1d__sl0d45_sameday__v1": ("SELL", "it was the first session after a market holiday", 1.50, 41),   # B-2315
+    # B-2374 / B-2377: the daily rules of the books, book_index.py
+    "book64_idx__turndown_bull_nifty__short__1d__atr1_sameday__v1": ("SELL", "the 10-day average of the daily moves turned down in a rising market", 1.36, 52),
+    "book60_idx__falsehigh_bull_nifty__short__1d__atr1_sameday__v1": ("SELL", "a new 10-day high of under 2% failed in a rising market", 1.31, 53),
+    "book67_idx__beforenewmoon_bull_nifty__short__1d__atr1d5_sameday__v1": ("SELL", "three to four days before the new moon in a rising market", 1.77, 64),
+    "book33_idx__stochdown80_bear_nifty__short__1d__atr1d5_sameday__v1": ("SELL", "stochastic fell through 80 under the 50-day average", 2.15, 68),
+    "book68_idx__low2atema_bull_nifty__short__1d__atr1_sameday__v1": ("SELL", "second lower low at a falling 20-day average", 2.45, 67),
+    "book58_idx__gapover3dhigh_wed_nifty__short__1d__atr1_sameday__v1": ("SELL", "Tuesday closed up and today opened over the 3-day high", 1.56, 53),
+    "book67_idx__beforenewmoon_bear_nifty__long__1d__atr2d5_h3__v1": ("BUY", "three to four days before the new moon in a falling market", 3.64, 64),
+    "book66_idx__fall2d5pct_bull_nifty__long__1d__atr4_h10__v1": ("BUY", "fell 2.5% or more in a day in a rising market", 11.95, 74),
+    "book46_idx__macddivergence_nifty__long__1d__atr1_h10__v1": ("BUY", "MACD turned up at a higher low while the index made a lower one", 3.96, 57),
+    "book33_idx__stochup20_bull_nifty__long__1d__atr2d5_h5__v1": ("BUY", "stochastic rose through 20 over the 50-day average", 3.27, 67),
+    "book58_idx__sixdayreversal_nifty__long__1d__atr4_h10__v1": ("BUY", "closed over the last 3 closes within 3 days of a close under the 6-day low", 1.61, 56),
+    "book58_idx__rsi8up40_yieldfalling_nifty__long__1d__atr4_h20__v1": ("BUY", "RSI 8 rose through 40 while the US 10-year yield is under its 200-day average", 2.07, 62),
 }
 HOLD_SCORE = 50
 RULES_LIVE_FROM = "2027-01-01"      # the first full session with all the rules and a live Nifty price
@@ -637,8 +650,8 @@ def verdict(day, trades, prev=None, mins=None) -> dict:
     if sides:
         return {"call": "HOLD", "score": HOLD_SCORE, "why": "the tested rules disagree, one says buy and one says sell."}
     held = [t for t in trades if t["day"] < day and t["tag"] in RULES and (t["status"] == "open" or (t.get("closed_day") or "") > day)]
-    why = f"keep the {RULES[held[0]['tag']][0].lower()} of {_day(held[0]['day'])}" if held else "none of the six tested Nifty rules has fired" if mins is not None else \
-        "none of the six tested Nifty rules fired"
+    why = f"keep the {RULES[held[0]['tag']][0].lower()} of {_day(held[0]['day'])}" if held else "none of the tested Nifty rules has fired" if mins is not None else \
+        "none of the tested Nifty rules fired"
     if day < RULES_LIVE_FROM and not held:
         why += " (they were not all live yet)"
     left = [x for x in (615, 675, 735, 795) if mins is not None and x >= mins]
@@ -668,7 +681,7 @@ def next_verdict(d, trades, live=False, holiday=False) -> dict:
     if "vix_drop" in ev and "both_up3" not in ev:
         return {"call": "BUY", "score": 55, "why": f"from 9:20, held up to 10 sessions: India VIX fell 8% or more (PFnet 1.40){tail}."}
     held = [t for t in trades if t["tag"] in RULES and t["status"] == "open" and RULES[t["tag"]][0] == "BUY"]
-    why = f"keep the buy of {_day(held[0]['day'])}" if held else f"no tested rule trades the open{tail}"
+    why = f"keep the buy of {_day(held[0]['day'])}" if held else f"no rule on the last four closes trades the open{tail}; the book rules are judged at 9:15"
     if d.get("h"):
         why += ". " + _if_then(d["c"], d["h"], "at 10:15, 11:15, 12:15 or 13:15")
     return {"call": "HOLD", "score": RULES[held[0]["tag"]][3] if held else HOLD_SCORE, "why": why + "."}

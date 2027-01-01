@@ -15,6 +15,7 @@ import json
 import threading
 import time
 
+import book_index as K
 import breadth_shares as B
 import indicator15
 
@@ -69,6 +70,7 @@ INDEX = {    # hold 0 = the same day; stop in % of the price; put = a bought put
     T_I15B: {"u": "BANKNIFTY", "side": -1, "event": IND15, "stop": 0.45, "hold": 0, "put": True},
     T_HOLN: {"u": "NIFTY", "side": -1, "event": HOLIDAY, "stop": 0.45, "hold": 0},    # no put stands in: the holiday put is its own rule in View 6
     T_HOLB: {"u": "BANKNIFTY", "side": -1, "event": HOLIDAY, "stop": 0.45, "hold": 0, "paper": True},
+    **K.INDEX,      # B-2374 / B-2377: books 46 to 68; stop None = atr_k x yesterday's ATR
 }
 LONG_TAGS = frozenset(t for t, r in SHARES.items() if r["side"] == "long")
 SHORT_TAGS = frozenset(t for t, r in SHARES.items() if r["side"] == "short")
@@ -79,7 +81,7 @@ SAY = {HOLIDAY: "first session after a market holiday", IND15: "the 15-minute in
        "nifty_down1": "NIFTY is 1% under yesterday's close", "higher_high70": "NIFTY is over yesterday's high and 70% of the stocks are up",
        "both_up": "NIFTY and India VIX both rose yesterday", "vix_spike": "India VIX rose 10% or more yesterday",
        "both_up3": "India VIX rose three days running while NIFTY rose", "vix_drop": "India VIX fell 8% or more yesterday",
-       "vix_drop_nifty_up": "India VIX fell 8% or more and NIFTY rose 1% yesterday"}
+       "vix_drop_nifty_up": "India VIX fell 8% or more and NIFTY rose 1% yesterday", **{r["event"]: r["say"] for r in K.INDEX.values()}}
 
 
 # ------------------------------------------------------------------------------------------------------------------- rules
@@ -168,6 +170,42 @@ def daily(m, today):
                 STATE["note"] = f"{type(e).__name__}: {e}"
                 m._remark(None, "market_day", "skipped_daily_candle_missing", None, STATE["note"][:160])
         return STATE["daily"]
+
+
+def book_daily(m, today):
+    """B-2374 / B-2377: yesterday's candles of NIFTY and BANKNIFTY judged by book_index.py, once a day; None = not there yet (asked again after a minute).
+    Kept apart from daily(): a missing BANKNIFTY candle never holds back the older rules."""
+    import pandas as pd
+    with _LOCK:
+        _roll(today)
+        b = STATE.setdefault("book", {"got": None, "tries": 0, "next": 0.0, "note": ""})
+        if b["got"] is None and time.time() >= b["next"] and b["tries"] < FAST_TRIES * 3:
+            b["tries"] += 1
+            b["next"] = time.time() + RETRY_S
+            try:
+                prev, fr = m._prev_regular_session(today), {}
+                for u, s in (*INDEX_OF.items(), ("US10Y", "^TNX")):
+                    try:
+                        d = m.fetch_ohlc(s, "2y", "1d")
+                    except Exception as e:  # noqa: BLE001
+                        if u != "US10Y":
+                            raise
+                        b["note"] = f"no US yield, that rule is not judged: {type(e).__name__}"
+                        continue
+                    day = d["Date"].astype(str).str[:10]
+                    d = d[(day < today).to_numpy()].dropna(subset=["Close"])
+                    d = pd.DataFrame({k: d[n].to_numpy(float) for k, n in zip("ohlc", ("Open", "High", "Low", "Close"))}, pd.to_datetime(d["Date"].astype(str).str[:10]))
+                    d = d[~d.index.duplicated(keep="last")]
+                    if u != "US10Y" and (not len(d) or f"{d.index[-1]:%Y-%m-%d}" != prev):
+                        raise ValueError(f"{s}: last daily candle {d.index[-1] if len(d) else 'none'}, wanted {prev}")
+                    fr[u] = d
+                us = fr.pop("US10Y", None)
+                b["got"] = K.today(fr, None if us is None else us["c"])
+                print(f"[MARKET DAY] {today}: books {sorted(b['got']['events']) or 'no event'} {b['note']}")
+            except Exception as e:  # noqa: BLE001
+                b["note"] = f"{type(e).__name__}: {e}"
+                m._remark(None, "market_day", "skipped_daily_candle_missing", None, f"books: {b['note']}"[:160])
+        return b["got"]
 
 
 def base(m, today):
@@ -286,12 +324,14 @@ def enter(m, conn, now=None, now_ts=None) -> int:
             return 0
         live = judge(m, today, mins, now_ts) if in_live else {}
         d = daily(m, today) if in_daily or in_live else None
+        bk = book_daily(m, today) if in_daily else None
         with _LOCK:
             _roll(today)
         for tag, r in INDEX.items():
             on = r["event"] in LIVE_EVENTS and r["event"] in live and live[r["event"]]["hour"] < mins <= live[r["event"]]["hour"] + WINDOW_MIN \
                 or r["event"] not in LIVE_EVENTS and in_daily and d and r["event"] in d["events"] \
                 or r["event"] == HOLIDAY and in_daily and after_holiday(m, today) \
+                or "atr_k" in r and bk and r["event"] in bk["events"] \
                 or r["event"] == IND15 and in_ind and tag not in STATE["done"] and indicator15.index_sell(m, INDEX_OF[r["u"]], now, now_ts)
             m._remark(tag, "view8_9", m._srm.SCANNED)
             if on and tag not in STATE["done"]:
@@ -306,6 +346,18 @@ def _open(m, conn, tag, r, now, now_ts, today) -> int:
     def note(why, detail=""):
         m._FNO_FUT_SKIPS.append({"ts": now_ts, "engine": ENGINE, "symbol": r["u"], "src_entry_ts": None, "reason": why, "detail": f"{tag} {detail}".strip()})
         del m._FNO_FUT_SKIPS[:-300]
+    if "atr_k" in r:
+        bk = STATE["book"]["got"]
+        r = dict(r, stop=round(r["atr_k"] * bk["atr_pct"][r["u"]], 2))
+        if r["event"].startswith("gap_tuesday") and tag not in STATE["done"]:
+            import kotak_live_feed
+            spot = indicator15.index_px(m, kotak_live_feed.get_live_ticks(), INDEX_OF[r["u"]], now_ts)
+            if not spot:
+                return 0                # asked again until the window ends
+            if spot <= bk["high3"][r["u"]]:
+                STATE["done"].add(tag)
+                note("skipped_not_over_the_3_day_high", f"{spot:.0f} against {bk['high3'][r['u']]:.0f}")
+                return 0
     if conn.execute(f"SELECT 1 FROM {m._FNO_FUT_TABLE} WHERE tag = ? AND (status = 'open' OR day = ?) LIMIT 1", (tag, today)).fetchone():
         STATE["done"].add(tag)      # one position a rule, one entry a day (a restart included)
         return 0
@@ -349,7 +401,7 @@ def exit_reason(m, row, fpx, now):
     except Exception:  # noqa: BLE001
         return "state_lost_close"    # never carried without a stop, even on paper
     if fpx and (float(fpx) - stop) * r["side"] <= 0:
-        return f"stop_{r['stop']:g}pct"
+        return f"stop_{r['stop']:g}pct" if r["stop"] else f"stop_{r['atr_k']:g}atr"
     if row["fut_expiry"] <= today and mins >= DAY_OUT_MIN:
         return "expiry_day_close"
     if not r["hold"]:
@@ -440,5 +492,6 @@ def status() -> dict:
     d = STATE.get("daily") or {}
     return {"day": STATE.get("day"), "yesterday": sorted(d.get("events") or []), "judged": {f"{h // 60}:{h % 60:02d}": v for h, v in (STATE.get("judged") or {}).items()},
             "note": STATE.get("note") or None,
+            "books": {"events": sorted(((STATE.get("book") or {}).get("got") or {}).get("events") or []), "note": (STATE.get("book") or {}).get("note") or None},
             "stock_list": {"ready": bool(B.STATE["ready"] and B.STATE["day"] == STATE.get("day")), "tries": B.STATE["tries"], "note": B.STATE["note"] or None,
                            "stocks": len(B.STATE["lists"].get("base") or {})}}

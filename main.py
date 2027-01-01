@@ -45989,7 +45989,8 @@ def _strategy_scan_activity_compute(include_unwired: bool = False):
         elif tag in _utb.RULES:
             rule = _utb.sl_text(tag)
         elif tag in _mkd.INDEX:
-            rule = f"{_mkd.INDEX[tag]['stop']:g}% stop on the future, fixed"
+            _ix = _mkd.INDEX[tag]
+            rule = f"{_ix['stop']:g}% stop on the future, fixed" if _ix["stop"] else f"{_ix['atr_k']:g}xATR stop on the index future, fixed"
         elif _cg == "fit5":
             rule = "first ATR stop (4.0/2.5/1.5x) within 5%, else no entry"
         return {"sl_pct": round(sum(pcts) / len(pcts), 2) if pcts else None, "sl_open_n": len(pcts), "sl_rule": rule}
