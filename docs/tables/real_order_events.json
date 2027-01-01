@@ -185375,7 +185375,19 @@
    "prev_state": "no position",
    "new_state": "long 17 @ Rs1093.60",
    "detail": "reason: swing entry signal from strategy dp_index_lead__lag__long__1d__atr0d5_exittrail1r_hold20_z1d5__v1 passed the PFnet gate"
+  },
+  {
+   "id": 15449,
+   "ts": 1798775451.6705718,
+   "symbol": "BAJFINANCE.NS",
+   "kotak_trading_symbol": "BAJFINANCE-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "270101000027537",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs1079.20",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
   }
  ],
- "synced_at_utc": "2027-01-01T03:51:05Z"
+ "synced_at_utc": "2027-01-01T03:53:16Z"
 }
