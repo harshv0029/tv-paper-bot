@@ -3946,3 +3946,11 @@ Breakouts, candle patterns, Fibonacci pullbacks, boxes and bases were no better 
 A new check: PFnet without the 5 best days and with one trade a day. It turned down "buy after a 5% fall in an hour" (2.34, and 0.86 to 1.03 without five crash days); all 23 stock rules built pass it.
 A put in place of a refused index short is allowed only where the put itself made 1.23 or more on exchange prices: before the new moon on both indices and the slope turn on BANKNIFTY. The future's own number says little about its put (1.56 against 0.79).
 Profit-booking / exit takeaway: buys need 4 ATR of room; a target of 1 to 1.5 ATR-stops suits the crash buys, the 5-session rules take 1 to 3; shorts live on tight stops (0.5 to 1.5 ATR) and quick exits.
+
+## 2027-01-02 IST: second pass over the 68 books, and India VIX against stops (B-2381 to B-2392)
+PFnet above 1 alone says little on shares held for weeks: 52 of 60 coin-toss rules reached it at their best setting. View 1's limits are the better filter: 1 of 60 random rules passes them, 19 of 545 book versions do.
+Of 1,294 rule versions on stock futures 662 show a cell above 1 and 409 are different trades; 30 beat other shares bought the same day by more than 19 of 20 random rules do. As a group that is not much above luck. 25 were built.
+The books' own exits do not help: a stop under each bar 1.02, half out at the first target 1.15, held to plan 1.21.
+India VIX tells how far prices will move (0.69 with NIFTY's next-day range), not which way. Fixed-percent stops are hit two to five times as often when it is high; ATR stops about equally often. Buys made in high VIX earned more, not less.
+A nightly job that checks out a fixed list of files breaks when a new module is added: a test now follows its imports.
+Profit-booking / exit takeaway: size the stop in ATR, not percent; do not trail a stop under each bar; selling options is the one trade where VIX under 11 or over 25 has cost money.
