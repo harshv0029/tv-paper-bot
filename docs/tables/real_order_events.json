@@ -185411,7 +185411,19 @@
    "prev_state": "none",
    "new_state": "resting SELL trigger Rs73.25",
    "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+   "id": 15452,
+   "ts": 1798775849.9981363,
+   "symbol": "SBICARD.NS",
+   "kotak_trading_symbol": "SBICARD-EQ",
+   "leg": "entry",
+   "event": "confirmed",
+   "order_id": "270101000039222",
+   "prev_state": "no position",
+   "new_state": "long 14 @ Rs521.54",
+   "detail": "reason: swing entry signal from strategy dp_index_lead__lag__long__1d__atr0d5_exittrail1r_hold20_z1d5__v1 passed the PFnet gate"
   }
  ],
- "synced_at_utc": "2027-01-01T03:55:42Z"
+ "synced_at_utc": "2027-01-01T03:57:43Z"
 }
