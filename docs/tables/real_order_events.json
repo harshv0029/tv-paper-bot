@@ -185771,7 +185771,43 @@
    "prev_state": "none",
    "new_state": "none (placement failed)",
    "detail": "reason: stop-loss placement was rejected or failed; position stays unprotected and is retried | order 270101000103244 rejected: RMS:Rule: Check circuit limit including square off order exceeds : Circuit breach, Order Price :219.05,  Low Price Range:178.34 High Price Range:217.96  for entity account-*** across exchange across segment across product "
+  },
+  {
+   "id": 15482,
+   "ts": 1798778260.0152168,
+   "symbol": "CUPID.NS",
+   "kotak_trading_symbol": "CUPID-EQ",
+   "leg": "short_cover",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "short 4",
+   "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+   "detail": "reason: short paper exit: exited_short_stop_hit"
+  },
+  {
+   "id": 15483,
+   "ts": 1798778265.5543935,
+   "symbol": "CUPID.NS",
+   "kotak_trading_symbol": "CUPID-EQ",
+   "leg": "short_cover",
+   "event": "kotak_rejected",
+   "order_id": "270101000105183",
+   "prev_state": "sent to Kotak",
+   "new_state": "rejected",
+   "detail": "reason: real market BUY-to-cover short exit; Kotak rejected it | Kotak rejRsn: RMS:Rule: Check circuit limit including square off order exceeds : Circuit breach, Order Price :220.13,  Low Price Range:178.34 High Price Range:217.96  for entity account-*** across exchange across"
+  },
+  {
+   "id": 15484,
+   "ts": 1798778265.5643365,
+   "symbol": "CUPID.NS",
+   "kotak_trading_symbol": "CUPID-EQ",
+   "leg": "short_cover",
+   "event": "failed",
+   "order_id": null,
+   "prev_state": "short 4",
+   "new_state": "short 4 (cover failed)",
+   "detail": "reason: short paper exit: exited_short_stop_hit | order 270101000105183 rejected: RMS:Rule: Check circuit limit including square off order exceeds : Circuit breach, Order Price :220.13,  Low Price Range:178.34 High Price Range:217.96  for entity account-*** across exchange across segment across product "
   }
  ],
- "synced_at_utc": "2027-01-01T04:37:20Z"
+ "synced_at_utc": "2027-01-01T04:38:46Z"
 }
