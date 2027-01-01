@@ -294759,5 +294759,21 @@
     "detail": "no new real swing entries from 15:14 IST (user: allowed through 15:13) paper_qty_forced_1",
     "raw_response": null,
     "strategy": "dp_index_lead__lag__long__1d__atr0d5_exittrail1r_hold20_z1d5__v1"
+  },
+  {
+    "id": 1,
+    "ts": 1798823367.1867564,
+    "day": "2027-01-01",
+    "symbol": "__reconciled__",
+    "kotak_trading_symbol": null,
+    "side": "B",
+    "qty": null,
+    "price_est": null,
+    "notional_inr": 62891.47,
+    "status": "confirmed",
+    "order_id": null,
+    "detail": "restored today's already-spent Rs62891.47 from journal after a restart",
+    "raw_response": null,
+    "strategy": null
   }
 ]
