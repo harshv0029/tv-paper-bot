@@ -1,6 +1,22 @@
 {
  "rows": [
   {
+   "day": "2027-01-01",
+   "entry_order_id": "270101000024323",
+   "entry_price": 319.35,
+   "first_seen_day": "2027-01-01",
+   "is_short": 0,
+   "kotak_trading_symbol": "AMBUJACEM-EQ",
+   "opened_at": 1798775371.310886,
+   "owner": "swing",
+   "qty": 62,
+   "sl_trigger_price": 313.9,
+   "source": "position",
+   "stop_loss": 313.64,
+   "strategy": "dp_index_lead__lag__long__1d__atr0d5_exittrail1r_hold20_z1d5__v1",
+   "symbol": "AMBUJACEM.NS"
+  },
+  {
    "day": "2026-12-31",
    "entry_order_id": "261231000795102",
    "entry_price": 1099.9,
