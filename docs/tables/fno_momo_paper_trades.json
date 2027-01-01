@@ -391040,7 +391040,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 69522.0, \"oi_change\": 7334.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 13:20 IST\", \"iv_pct\": 11.67, \"delta\": 0.5109, \"gamma\": 0.001156, \"theta_per_day\": -15.9931, \"vega_per_vol_pt\": 11.7953, \"theta_frac\": 0.1133, \"days_to_expiry\": 5.01, \"chg15_pct\": 9.71, \"chg5_pct\": 5.22, \"chg60_pct\": null}, \"index_pct\": 0.62, \"nifty_pct\": 0.62, \"rank\": 21, \"gate\": \"mtf_v2\"}",
    "trough_price": 141.2,
    "price_path": "[[1798709957.0,141.2],[1798709963.9,142.1],[1798710013.2,142.1],[1798710068.6,141.3],[1798710088.3,143.1],[1798710140.0,143.1],[1798710147.5,143.1],[1798710176.7,142.25],[1798710226.6,143.8],[1798710238.8,143.8],[1798710240.7,143.8],[1798710285.9,143.8],[1798710361.9,145.6]]"
+  },
+  {
+   "tag": "fno_mostactive_momo__top3_max_gain__long_opt__5m__trail2__v1",
+   "day": "2027-01-01",
+   "status": "open",
+   "contract": "NIFTY 24800 PE 05-Jan-2027",
+   "underlying": "NIFTY",
+   "option_type": "PE",
+   "opened_ts": 1798775213.5535088,
+   "entry_price": 21.1,
+   "peak_price": 21.1,
+   "stop_price": 20.678,
+   "last_price": 21.1,
+   "last_ts": 1798775213.5535088,
+   "entry_pchange": 47.04,
+   "open_reason": "NIFTY ATM +-10 leg (best None% 5-min rise of the passing legs), 65752 contracts, index -0.41% / NIFTY -0.41%, gate basic on atm10_top5; OI n/a, IV 13.35%, delta -0.1177, theta -7.8909/day (37.4% of premium)",
+   "close_ts": null,
+   "close_price": null,
+   "close_reason": null,
+   "gross_pct": null,
+   "net_pct": null,
+   "stop_at_exit": null,
+   "observed_exit_price": null,
+   "observed_net_pct": null,
+   "entry_meta": "{\"metrics\": {\"oi\": 85312.0, \"oi_change\": null, \"oi_build\": null, \"oi_change_basis\": null, \"iv_pct\": 13.35, \"delta\": -0.1177, \"gamma\": 0.000543, \"theta_per_day\": -7.8909, \"vega_per_vol_pt\": 5.3735, \"theta_frac\": 0.374, \"days_to_expiry\": 4.26}, \"index_pct\": -0.41, \"nifty_pct\": -0.41, \"rank\": 6, \"gate\": \"basic\"}",
+   "trough_price": 21.1,
+   "price_path": "[[1798775213.6, 21.1]]"
   }
  ],
- "synced_at_utc": "2027-01-01T03:41:28Z"
+ "synced_at_utc": "2027-01-01T03:47:35Z"
 }
