@@ -42,3 +42,7 @@ Caution
 - The sky has no known reason to move NIFTY. The moon rules passed the same tests as the others, and the days next to the chosen ones are good too, but some rules pass such tests by luck.
 - Several index rules rest on 19 to 60 trades in 18 years. The bot's own limit of 30 trades refuses two of them for real money.
 - Today's stock list was used for all years, so the share numbers look better than they were.
+
+## Still open (B-2381, 2027-01-02)
+Not every possible variant has been tested. First looks at 4-hour and weekly candles and at commodities are in B-2382 and B-2383 and need their controls. Not tested yet: the books' own ways out (half at a
+target, a stop under each bar, the opposite signal), neighbouring indicator lengths, and patterns drawn by eye. No data: tick charts, past company results, more than four months of 5- and 15-minute candles.
