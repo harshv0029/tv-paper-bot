@@ -737169,5 +737169,46 @@
         "time_local": "2027-01-01 23:59:49.563635"
       }
     }
+  },
+  {
+    "synced_at_utc": "2027-01-01T18:35:51Z",
+    "attempts": {
+      "^NSEI": {
+        "checked_at_utc": 1798828345.6096156,
+        "symbol": "^NSEI",
+        "status": "closed_weekend",
+        "time_local": "2027-01-02 00:02:25.609498"
+      },
+      "^NSEBANK": {
+        "checked_at_utc": 1798828345.647026,
+        "symbol": "^NSEBANK",
+        "status": "closed_weekend",
+        "time_local": "2027-01-02 00:02:25.646941"
+      },
+      "CL=F": {
+        "checked_at_utc": 1798828348.024229,
+        "symbol": "CL=F",
+        "status": "data_error",
+        "detail": "404: No data for symbol='CL=F' period='5d' interval='5m'."
+      },
+      "^BSESN": {
+        "checked_at_utc": 1798828348.9214883,
+        "symbol": "^BSESN",
+        "status": "closed_weekend",
+        "time_local": "2027-01-02 00:02:28.921400"
+      },
+      "SI=F": {
+        "checked_at_utc": 1798828351.3493733,
+        "symbol": "SI=F",
+        "status": "data_error",
+        "detail": "404: No data for symbol='SI=F' period='5d' interval='5m'."
+      },
+      "GC=F": {
+        "checked_at_utc": 1798828353.1458223,
+        "symbol": "GC=F",
+        "status": "data_error",
+        "detail": "404: No data for symbol='GC=F' period='5d' interval='5m'."
+      }
+    }
   }
 ]
