@@ -22671,14 +22671,15 @@ REAL_EXIT_RETRY_S = 60.0
 REAL_EXIT_RETRY_PREFIX = "retry of a decided exit that failed: "
 
 
-def _owed_real_exit(conn, real_row, leg: str, now_ts: float | None = None):
+def _owed_real_exit(conn, real_row, leg: str, now_ts: float | None = None, retry_s: float | None = None):
     """The reason of a decided real exit that was never completed and is due for a retry, else None. Never raises."""
+    retry_s = REAL_EXIT_RETRY_S if retry_s is None else retry_s
     try:
         now_ts = time.time() if now_ts is None else now_ts
         e = conn.execute("SELECT ts, event, detail FROM real_order_events WHERE symbol = ? AND leg = ? AND ts >= ? AND "
                          "event NOT IN ('intent') ORDER BY ts DESC, id DESC LIMIT 1",
                          (real_row["symbol"], leg, float(real_row["opened_at"] or 0))).fetchone()
-        if not e or e["event"] not in ("failed", "exit_deferred", "cover_deferred") or now_ts - float(e["ts"]) < REAL_EXIT_RETRY_S:
+        if not e or e["event"] not in ("failed", "exit_deferred", "cover_deferred") or now_ts - float(e["ts"]) < retry_s:
             return None
         why = str(e["detail"] or "").split(";")[0].replace("reason: ", "", 1).replace(REAL_EXIT_RETRY_PREFIX, "").strip()
         return REAL_EXIT_RETRY_PREFIX + (why or _REASON_UNSTATED)
@@ -23031,6 +23032,23 @@ def _maybe_sync_real_stop_loss(conn, symbol: str):
         # beyond retrying happens here; the next tick's stop_hit check is
         # the real backstop, same as it always was for target/trend/
         # stale-timeout/squareoff exits too.
+
+
+def _retry_owed_short_cover(conn, symbol: str) -> bool:
+    """B-2332 (CUPID 1-Jan-2027): True when this symbol's real short has a cover that was decided but is not done. The cover is
+    tried again (at most every REAL_EXIT_RETRY_S) and the stop kept up by the normal sync; the caller then skips the paper short
+    engine, which would book the same paper loss again on every pass while the cover waits at Kotak."""
+    row = conn.execute("SELECT * FROM real_positions_short WHERE symbol = ?", (symbol,)).fetchone()
+    if not row or not _real_swing_exit_session_open() or not _owed_real_exit(conn, row, "short_cover", retry_s=0):
+        return False
+    _maybe_sync_real_stop_loss_short(conn, symbol)
+    return True
+
+
+def _open_real_short_symbols(conn) -> set:
+    """B-2332: symbols with an open real intraday short. Until 1-Jan-2027 only real longs were looked at on every tick; a short
+    waited for the 5-minute sweep to reach it, so a breached stop or a refused cover stood for 5 to 15 minutes."""
+    return {r["symbol"] for r in conn.execute("SELECT symbol FROM real_positions_short").fetchall()}
 
 
 def _maybe_sync_real_stop_loss_short(conn, symbol: str):
@@ -42369,7 +42387,10 @@ def _scan_equity_symbol_sync(symbol: str, cfg, scheduler_capital_inr, live_daily
                     max_hold_minutes=live_max_hold_minutes, ma_type=cfg.get("ma_type", "ema"),
                     require_real_tradability=cfg["symbol"].endswith(".NS"),
                 )
-                short_result = _timed_call("short_engine", _short_signal_core, **_short_kw)
+                if _real_on_thread(_retry_owed_short_cover, cfg["symbol"]):  # B-2332
+                    short_result = {"action_taken": "exited_short_cover_owed"}
+                else:
+                    short_result = _timed_call("short_engine", _short_signal_core, **_short_kw)
                 short_action = short_result.get("action_taken", "")
                 if short_action == "holding_short" or short_action.startswith("exited_short_"):
                     _scan_only_intraday_cells(cfg["symbol"], "short")  # B-1274 stage 2: entry chain was skipped for a held symbol
@@ -42379,6 +42400,8 @@ def _scan_equity_symbol_sync(symbol: str, cfg, scheduler_capital_inr, live_daily
                     if cfg["symbol"] in _REAL_OPTION_UNDERLYING:
                         _e = short_result.get("entry") or {}
                         _real_on_thread(_maybe_place_real_fo_put_entry, cfg["symbol"], _e.get("price"), _e.get("strategy"))
+                elif short_action == "exited_short_cover_owed":
+                    pass  # B-2332: the retry ran above
                 elif short_action.startswith("exited_short_"):
                     _real_on_thread(_maybe_place_real_short_exit, cfg["symbol"], reason=f"short paper exit: {short_action}")
                     if cfg["symbol"] in _REAL_OPTION_UNDERLYING:
@@ -42783,7 +42806,7 @@ async def _scheduler_tick():
         # already have, closing that gap at its source instead of only at
         # the one call site that happened to get fixed already.
         real_position_rows = conn.execute("SELECT * FROM real_positions").fetchall()
-        open_real_symbols = {r["symbol"] for r in real_position_rows}
+        open_real_symbols = {r["symbol"] for r in real_position_rows} | _open_real_short_symbols(conn)  # B-2332
         # Backfill BEFORE _auto_signal_core runs this tick, not only
         # reactively inside _maybe_sync_real_stop_loss afterward - a real
         # position with no signal_state row would otherwise look FLAT to

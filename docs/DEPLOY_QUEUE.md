@@ -6,6 +6,7 @@ deploy-gate run, verifies /health, then moves them to Deployed. Rules: CLAUDE.md
 ## Pending
 | Item | Commit(s) | Approved (IST) | Real entry/exit? |
 |---|---|---|---|
+| B-2329 / B-2332 a close Kotak refuses at the circuit is sent again as a waiting limit; open real shorts are looked at on every tick and an undone cover is tried again. Check after deploy: CUPID covered, or a limit waiting at the circuit; /real-protection-status | this commit | 2027-01-01 "Fix and deploy issue related to Cupid" | Yes, exits only |
 
 ## Deployed
 | Item | Commit(s) | Deploy run | Boot (IST) |
