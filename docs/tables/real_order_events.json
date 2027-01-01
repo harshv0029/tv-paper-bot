@@ -185279,7 +185279,55 @@
    "prev_state": "closed",
    "new_state": "open",
    "detail": "reason: NSE market opened (calendar session window): protection pass, then queued-entry replay | {\"segment\": \"nse\", \"calendar_open\": true, \"ticks\": {\"open\": true, \"reason\": \"5 nse symbols printed new trades today within 120s\", \"symbols\": [\"LICI.NS\", \"MCX.NS\", \"NMDC.NS\", \"ONGC.NS\", \"PNB.NS\"], \"count\": 5, \"segment\": \"nse\"}, \"protection\": {\"ok\": true, \"ran\": \"reconcile adopt=*\", \"seconds\": 15.4}, \"replay\": {\"placed\": 0, \"dropped\": 15, \"requeued\": 0, \"considered\": 15}}"
+  },
+  {
+   "id": 15441,
+   "ts": 1798775314.897827,
+   "symbol": "BEL.NS",
+   "kotak_trading_symbol": "BEL-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "270101000008582",
+   "prev_state": "resting @ Rs366.8",
+   "new_state": "cancelled (position exiting)",
+   "detail": "reason: afml_ffd__revert__long__1d__atr4d0_d0d5_exitbe05r_hold20__v1 paper swing exit: book_state_exit"
+  },
+  {
+   "id": 15442,
+   "ts": 1798775317.837204,
+   "symbol": "BEL.NS",
+   "kotak_trading_symbol": "BEL-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 12 @ Rs402.75",
+   "new_state": "market SELL about to be sent to Kotak",
+   "detail": "reason: afml_ffd__revert__long__1d__atr4d0_d0d5_exitbe05r_hold20__v1 paper swing exit: book_state_exit"
+  },
+  {
+   "id": 15443,
+   "ts": 1798775322.691691,
+   "symbol": "BEL.NS",
+   "kotak_trading_symbol": "BEL-EQ",
+   "leg": "exit",
+   "event": "confirmed",
+   "order_id": "270101000022082",
+   "prev_state": "long 12 @ Rs402.75",
+   "new_state": "closed, 12 @ Rs402.20",
+   "detail": "reason: afml_ffd__revert__long__1d__atr4d0_d0d5_exitbe05r_hold20__v1 paper swing exit: book_state_exit"
+  },
+  {
+   "id": 15444,
+   "ts": 1798775325.5931423,
+   "symbol": "BEL.NS",
+   "kotak_trading_symbol": "BEL-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"afml_ffd__revert__long__1d__atr4d0_d0d5_exitbe05r_hold20__v1\", \"opened_at\": 1798608584.1132834, \"day\": \"2026-12-30\", \"entry_price\": 402.75, \"stop_loss\": 364.8, \"qty\": 12}}"
   }
  ],
- "synced_at_utc": "2027-01-01T03:48:13Z"
+ "synced_at_utc": "2027-01-01T03:49:29Z"
 }
