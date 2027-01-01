@@ -139,7 +139,7 @@
    "owner": "swing",
    "qty": 14,
    "sl_trigger_price": 514.6,
-   "source": "position",
+   "source": "holding",
    "stop_loss": 514.5742018019035,
    "strategy": "dp_index_lead__lag__long__1d__atr0d5_exittrail1r_hold20_z1d5__v1",
    "symbol": "SBICARD.NS"
@@ -155,7 +155,7 @@
    "owner": "swing",
    "qty": 3,
    "sl_trigger_price": 1659.3,
-   "source": "position",
+   "source": "holding",
    "stop_loss": 1658.66,
    "strategy": "dp_index_lead__lag__long__1d__atr0d5_exittrail1r_hold20_z1d5__v1",
    "symbol": "SBILIFE.NS"
