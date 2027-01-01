@@ -33,6 +33,22 @@
    "symbol": "ASTRAL.NS"
   },
   {
+   "day": "2027-01-01",
+   "entry_order_id": "270101000027305",
+   "entry_price": 1093.6,
+   "first_seen_day": "2027-01-01",
+   "is_short": 0,
+   "kotak_trading_symbol": "BAJFINANCE-EQ",
+   "opened_at": 1798775442.897013,
+   "owner": "swing",
+   "qty": 17,
+   "sl_trigger_price": 1079.2,
+   "source": "position",
+   "stop_loss": 1078.78,
+   "strategy": "dp_index_lead__lag__long__1d__atr0d5_exittrail1r_hold20_z1d5__v1",
+   "symbol": "BAJFINANCE.NS"
+  },
+  {
    "day": "2026-12-30",
    "entry_order_id": "261230000236227",
    "entry_price": 121.91,
