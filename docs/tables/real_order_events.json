@@ -185987,7 +185987,31 @@
    "prev_state": "short 4",
    "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
    "detail": "reason: short paper exit: exited_short_stop_hit"
+  },
+  {
+   "id": 15500,
+   "ts": 1798780334.9059296,
+   "symbol": "CUPID.NS",
+   "kotak_trading_symbol": "CUPID-EQ",
+   "leg": "short_cover",
+   "event": "kotak_rejected",
+   "order_id": "270101000154587",
+   "prev_state": "sent to Kotak",
+   "new_state": "rejected",
+   "detail": "reason: real market BUY-to-cover short exit; Kotak rejected it | Kotak rejRsn: RMS:Rule: Check circuit limit including square off order exceeds : Circuit breach, Order Price :230.13,  Low Price Range:188.25 High Price Range:227.86  for entity account-*** across exchange across"
+  },
+  {
+   "id": 15501,
+   "ts": 1798780340.7884386,
+   "symbol": "CUPID.NS",
+   "kotak_trading_symbol": "CUPID-EQ",
+   "leg": "short_cover",
+   "event": "failed",
+   "order_id": null,
+   "prev_state": "short 4",
+   "new_state": "short 4 (cover failed)",
+   "detail": "reason: short paper exit: exited_short_stop_hit | order 270101000154587 rejected: RMS:Rule: Check circuit limit including square off order exceeds : Circuit breach, Order Price :230.13,  Low Price Range:188.25 High Price Range:227.86  for entity account-*** across exchange across segment across product "
   }
  ],
- "synced_at_utc": "2027-01-01T05:12:30Z"
+ "synced_at_utc": "2027-01-01T05:14:01Z"
 }
