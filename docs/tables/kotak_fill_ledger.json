@@ -3286,7 +3286,7 @@
    "buy_amt": 19799.7,
    "sell_qty": 0.0,
    "sell_amt": 0.0,
-   "updated_at": 1798775728.027831
+   "updated_at": 1798776056.8103724
   },
   {
    "day": "2027-01-01",
@@ -3298,7 +3298,7 @@
    "buy_amt": 18591.2,
    "sell_qty": 0.0,
    "sell_amt": 0.0,
-   "updated_at": 1798775728.027831
+   "updated_at": 1798776056.8103724
   },
   {
    "day": "2027-01-01",
@@ -3310,7 +3310,7 @@
    "buy_amt": 0.0,
    "sell_qty": 12.0,
    "sell_amt": 4826.4,
-   "updated_at": 1798775728.027831
+   "updated_at": 1798776056.8103724
   },
   {
    "day": "2027-01-01",
@@ -3322,8 +3322,20 @@
    "buy_amt": 10737.25,
    "sell_qty": 0.0,
    "sell_amt": 0.0,
-   "updated_at": 1798775728.027831
+   "updated_at": 1798776056.8103724
+  },
+  {
+   "day": "2027-01-01",
+   "trdsym": "SBICARD-EQ",
+   "prod": "CNC",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 14.0,
+   "buy_amt": 7301.55,
+   "sell_qty": 0.0,
+   "sell_amt": 0.0,
+   "updated_at": 1798776056.8103724
   }
  ],
- "synced_at_utc": "2027-01-01T03:56:19Z"
+ "synced_at_utc": "2027-01-01T04:02:55Z"
 }
