@@ -185615,7 +185615,19 @@
    "prev_state": "short 4",
    "new_state": "short 4 (cover failed)",
    "detail": "reason: short paper exit: exited_short_stop_hit | order 270101000072398 rejected: RMS:Rule: Check circuit limit including square off order exceeds : Circuit breach, Order Price :210.14,  Low Price Range:168.43 High Price Range:208.06  for entity account-*** across exchange across segment across product "
+  },
+  {
+   "id": 15469,
+   "ts": 1798777263.5700994,
+   "symbol": "CUPID.NS",
+   "kotak_trading_symbol": null,
+   "leg": "sl",
+   "event": "cleared_sl_terminal_at_kotak",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": "none",
+   "detail": "reason: Kotak order book is ground truth; this app's intraday SL record was rewritten to match it"
   }
  ],
- "synced_at_utc": "2027-01-01T04:18:05Z"
+ "synced_at_utc": "2027-01-01T04:21:13Z"
 }
