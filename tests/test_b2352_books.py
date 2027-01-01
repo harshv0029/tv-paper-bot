@@ -72,7 +72,7 @@ def test_opens_every_structure_once_with_strikes_in_straddles(k):
     assert [g[:2] for g in got] == [(1, "PE"), (-1, "PE"), (-1, "PE")]
     assert abs(got[0][2] - 25300) <= 50 and abs(got[1][2] - near(25300 - s / 2)) <= 50 and abs(got[2][2] - near(25300 - s)) <= 50
     assert [g[:2] for g in legs("collar30")] == [(1, "FUT"), (1, "PE"), (-1, "CE")] and [g[0] for g in legs("put1x2_30")] == [1, -2]
-    assert json.loads(row("putladder4")["entry_meta"])["expiry"] == "2027-01-05" and json.loads(row("ironfly15")["entry_meta"])["expiry"] == "2027-01-14"
+    assert json.loads(row("putladder4")["entry_meta"])["expiry"] == "2027-01-05" and json.loads(row("revironfly15")["entry_meta"])["expiry"] == "2027-01-14"
     r = row("covcall30")
     lg = json.loads(r["legs"])
     assert r["entry_value"] == pytest.approx(-lg[1]["entry"]) and r["capital_pts"] == pytest.approx(0.16 * 25300)
@@ -83,7 +83,7 @@ def test_filters(k):
     k["iv"] = 0.02                                                   # options cheaper than the index's own moves
     k["closes"] = [30000 - 12.0 * i + (150 if i % 2 else -150) for i in range(100)]  # and a falling index
     run(k)
-    assert {x for x in VAR if row(x)} <= {"putladder4", "hedstrangle4", "ironfly15", "hedstraddle30", "collar30", "covcall30",
+    assert {x for x in VAR if row(x)} <= {"putladder4", "hedstrangle4", "revironfly15", "hedstraddle30", "collar30", "covcall30",
                                           "callspreadput30", "callratioput4", "futput30", "put4dip", "jade4dip", "covcallitm4", "riskrev4"}
     why = lambda kind: main._FNO_ML_STATE[VAR[kind]["tag"]]["last_skip"]  # noqa: E731
     assert why("putladder30") == "NIFTY skipped_implied_volatility_not_above_market" and why("strangle30") == "NIFTY skipped_index_not_rising"
@@ -111,7 +111,7 @@ def test_market_state():
 def test_daily_exits():
     m = {"base": 100.0, "sessions": 20}
     f = lambda kind, pnl, held: B.daily_exit(VAR[kind], m, pnl, held)  # noqa: E731
-    assert f("ironfly15", 50, 1) == "profit_50pct" and f("ironfly15", -50, 1) == "stop_50pct" and f("ironfly15", 49, 5) is None and f("ironfly15", 90, 0) is None
+    assert f("revironfly15", 50, 1) == "profit_50pct" and f("revironfly15", -50, 1) == "stop_50pct" and f("revironfly15", 49, 5) is None and f("revironfly15", 90, 0) is None
     assert f("putladder30", 0, 9) is None and f("putladder30", 0, 10) == "time_10_sessions" and f("putladder15", 0, 17) == "time_17_sessions"
     assert f("put1x2_30", -100, 2) == "stop_100pct" and f("putladder4", -500, 2) is None
 
@@ -168,7 +168,7 @@ def test_missing_quotes_never_invent_a_price(k):
 def test_registered_with_numbers_and_shown():
     for v in VAR.values():
         d = main._registry_entry(v["tag"])
-        assert d.metrics.pfnet > 1 and "PAPER ONLY" in d.notes and main._backtest_kpi(v["tag"])["n"] == d.metrics.n_trades
+        assert d.metrics.pfnet > 1 and "fo_book_real.py inside every limit" in d.notes and main._backtest_kpi(v["tag"])["n"] == d.metrics.n_trades
     for t, s in ((W.TAG_SPIKE, "short"), (W.TAG_TWOBAR, "long")):
         assert main._registry_entry(t).metrics.pfnet > 1 and f"__{s}__" in t and next(v for v in W.VARIANTS if v["tag"] == t)["view"] == 8
     assert len({d.name for d in sr.REGISTRY}) == len(sr.REGISTRY)

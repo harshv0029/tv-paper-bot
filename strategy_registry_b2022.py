@@ -115,6 +115,8 @@ def _b2123_def(r, ref):
            if r["tag"] in _PAPER_TAGS else "paper research only, not wired.")
     if r["tag"] in REAL:
         use = "ACTIVE paper plan in View 8 and real money inside every limit (B-2315, user 2026-12-31)."
+    if r["tag"] in oi_washout.BOOK_TAGS:
+        use = "ACTIVE paper plan in View 8 and real money, one lot of the stock future inside every limit (B-2369, user 2027-01-02)."
     return sr.StrategyDef(
         name=r["tag"], asset_class=sr.AssetClass.FUTURES, categories=(sr.TradeCategory.FUTURES,), timeframe="1d",
         status=sr.StrategyStatus.RESEARCH, entry_fn=None,

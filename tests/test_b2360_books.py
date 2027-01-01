@@ -19,7 +19,7 @@ def test_every_new_cell_has_a_stop_and_numbers():
     assert len(NEW) == 15
     for x in NEW:
         d = main._registry_entry(VAR[x]["tag"])
-        assert VAR[x]["sl"] and "stop at a loss" in d.notes and "PAPER ONLY" in d.notes and d.metrics.pfnet > 1 and "B-2360" in d.evidence
+        assert VAR[x]["sl"] and "stop at a loss" in d.notes and "fo_book_real.py inside every limit" in d.notes and d.metrics.pfnet > 1 and "B-2360" in d.evidence
         assert B.daily_exit(VAR[x], {"base": 100.0, "sessions": 20}, -100 * VAR[x]["sl"], 1).startswith("stop_")
 
 

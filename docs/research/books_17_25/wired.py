@@ -11,8 +11,8 @@ sys.path.insert(0, ".")
 import fno_book_paper as B  # noqa: E402
 
 D, OUT = sys.argv[1], sys.argv[2]
-NM = {"putladder": "putladder", "put1x2": "put1x2", "ironfly": "ironfly1", "strangle05": "strangle0.5", "straddle": "straddle", "collar": "collar", "covcall": "covcall"}
-CR = {"ironfly", "strangle05", "straddle"}  # stored from the buyer's side
+NM = {"putladder": "putladder", "put1x2": "put1x2", "revironfly": "ironfly1", "strangle05": "strangle0.5", "straddle": "straddle", "collar": "collar", "covcall": "covcall"}
+CR = {"revironfly", "strangle05", "straddle"}  # stored from the buyer's side
 
 
 def pf(x):

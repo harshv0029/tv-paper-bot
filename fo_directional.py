@@ -3,7 +3,7 @@ a time, each with a stop at Kotak from the fill on. fo_choice.choose() decides; 
 
 Both switches in main (FO_SELL_OPTION_REAL, FO_FUTURE_REAL) ship OFF: then no function here opens anything. Protection, exits and
 records of legs that exist run whatever the switches say. fo_strangle_real.py (B-2252, sold strangles) opens its legs here too, under
-its own limits, as do fo_ratio_real.py (B-2257) and fo_optsale_real.py (B-2258); only those three keep sold options overnight. The legs live in their own table, so no function written for bought options
+its own limits, as do fo_ratio_real.py (B-2257), fo_optsale_real.py (B-2258) and fo_book_real.py (B-2367); only those four keep sold options overnight. The legs live in their own table, so no function written for bought options
 (where SELL means close) can ever touch them.
 
 Order of an entry: the row is written BEFORE the order ("opening"), so a restart between the order and the stop still finds the leg;
@@ -300,6 +300,12 @@ def _must_close(m, r):
     if r["src"] == "ratio":  # B-2257 (user 2026-12-29): the same for the ratio spreads
         import fo_ratio_real
         return fo_ratio_real.must_close(m, r)
+    if r["src"] == "book":  # B-2367: the option structures of the books, kept overnight
+        import fo_book_real
+        return fo_book_real.must_close(m, r)
+    if r["src"] == "bookfut":  # B-2369: stock futures of the books' candle rules
+        import fo_bookfut_real
+        return fo_bookfut_real.must_close(m, r)
     if r["src"] == "sale":  # B-2258: and for the weekly option sales
         import fo_optsale_real
         return fo_optsale_real.must_close(m, r)

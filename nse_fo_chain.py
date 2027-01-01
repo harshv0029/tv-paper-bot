@@ -334,8 +334,9 @@ def _fo_rows_uncached(underlying: str, option_type: str | None = None):
     return exact, None
 
 
-def select_nse_future(underlying: str):
-    """Nearest-expiry future contract for `underlying`. Returns
+def select_nse_future(underlying: str, not_before: str | None = None):
+    """`not_before` (B-2367, NSE only): the nearest contract that expires on or after this day (YYYY-MM-DD).
+    Nearest-expiry future contract for `underlying`. Returns
     (contract_dict, None) or (None, reason_str) - never invents a
     contract. contract_dict: {underlying, kotak_trading_symbol,
     instrument_token, exchange_segment, lot_size, expiry (YYYY-MM-DD), dte}.
@@ -403,6 +404,10 @@ def select_nse_future(underlying: str):
         exp = next(e for _d, e, r in with_dte if r is row)
         dte = (exp - ist_today()).days
     else:
+        if not_before:
+            with_dte = [t for t in with_dte if t[1].strftime("%Y-%m-%d") >= str(not_before)[:10]]
+            if not with_dte:
+                return None, f"no_future_that_lasts_to_{str(not_before)[:10]}"
         dte, exp, row = min(with_dte, key=lambda t: t[0])
     return {
         "underlying": underlying, "kotak_trading_symbol": row["pTrdSymbol"],

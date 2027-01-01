@@ -36,7 +36,7 @@ _OSALE_PF = {"nifty_call3": "1.36 (308 trades)", "sensex_call5": "1.75 (150)", "
 
 _BOOK_SHAPE = {"putladder": "put ladder: buys the put at the index, sells one half a straddle below and one a whole straddle below",
                "put1x2": "put ratio: buys the put at the index, sells two a whole straddle below",
-               "ironfly": "iron butterfly: sells the call and put at the index, buys the wings a whole straddle out",
+               "revironfly": "reverse iron butterfly: buys the call and put at the index, sells the wings a whole straddle out",
                "strangle05": "sells the call and the put half a straddle out", "straddle": "sells the call and the put at the index",
                "collar": "collar: future bought, put half a straddle below bought, call half a straddle above sold",
                "covcall": "covered call: future bought, call half a straddle above sold",
@@ -60,6 +60,10 @@ def _book_defs():
             bt.update({r["tag"]: dict(r, ref=ref) for r in json.load(open(path))["options"]})
         except Exception:  # noqa: BLE001 - a missing file leaves the rows without numbers, never without rows
             continue
+    try:
+        real = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "backtest_data", "b2367_books_real_20270102.json")))["options_real_stop_1x"]
+    except Exception:  # noqa: BLE001
+        real = {}
     out = []
     for v in fno_book_paper.variants():
         r = bt.get(v["tag"])
@@ -74,7 +78,7 @@ def _book_defs():
             source="docs/research/books_17_25/wired.py (B-2360)" if r and r["ref"] == "B-2360" else "docs/research/books_13_16/wired.py (B-2352)",
             evidence="no backtest file" if r is None else (f"{r['ref']}: PFnet {r['pfnet']} after 0.8% of every premium, 2021-23 {r['pf_2123']}, 2024-26 {r['pf_2426']} (n {r['n_2426']}), "
                                                            f"win {r['win_pct']}%, n={r['n']}, worst trade {r['worst_index_pct']}% of the index; no crash year in the data"),
-            notes=f"ACTIVE paper plan in View 7, PAPER ONLY, never a real entry. {_BOOK_SHAPE[v['shape']]}, {v['dte']} days before expiry, {_BOOK_FILTER[v['filter']]}. Exit: {ex}."))
+            notes=f"ACTIVE in View 7; real through fo_book_real.py inside every limit (B-2367), PFnet {real.get(v['kind'], {}).get('pfnet')} with the real side's all-day stop. {_BOOK_SHAPE[v['shape']]}, {v['dte']} days before expiry, {_BOOK_FILTER[v['filter']]}. Exit: {ex}."))
     return out
 
 

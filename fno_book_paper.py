@@ -4,7 +4,7 @@ Fontanills (Trade Options Online), Jordan (FT Guide to Options) and Gallacher (T
 Backtest: docs/research/books_13_16_options_20270101.py (exchange settlement prices 2021-2026, one position at a time per index, 0.8% of every
 leg's premium, 0.05% a future). S = the at-the-money straddle's price at entry: every strike distance, stop and trigger is a share of it.
   putladder  buy the put at the index, sell one 0.5 S and one 1 S below        put1x2   buy the put at the index, sell two 1 S below
-  ironfly    sell the straddle, buy the wings 1 S out                          strangle sell the call and put 0.5 S out
+  revironfly buy the straddle, sell the wings 1 S out (sold the other way round: 0.71)  strangle sell the call and put 0.5 S out
   hedged     Gallacher: sell it, hold to expiry; index past entry -/+ trigger x S at a daily check = take a future that way, drop it when the
              index is back at its entry level                                   straddle / strangle05
   books 17 (Wolfinger, Create Your Own Hedge Fund) and 19 (Garner / Brittain, Commodity Options), B-2360, docs/research/books_17_25: put1 / put05 sell
@@ -31,13 +31,13 @@ UNDERLYINGS = ("NIFTY", "BANKNIFTY", "FINNIFTY", "MIDCPNIFTY")
 DAILY = {"NIFTY": "^NSEI", "BANKNIFTY": "^NSEBANK", "FINNIFTY": "NIFTY_FIN_SERVICE.NS", "MIDCPNIFTY": "NIFTY_MID_SELECT.NS"}
 SHAPES = {   # (right, distance from the index in S, lots); FUT = the future
     "putladder": (("PE", 0, 1), ("PE", 0.5, -1), ("PE", 1, -1)), "put1x2": (("PE", 0, 1), ("PE", 1, -2)),
-    "ironfly": (("CE", 0, -1), ("PE", 0, -1), ("CE", 1, 1), ("PE", 1, 1)), "strangle05": (("CE", 0.5, -1), ("PE", 0.5, -1)),
+    "revironfly": (("CE", 0, 1), ("PE", 0, 1), ("CE", 1, -1), ("PE", 1, -1)), "strangle05": (("CE", 0.5, -1), ("PE", 0.5, -1)),
     "straddle": (("CE", 0, -1), ("PE", 0, -1)), "collar": (("FUT", 0, 1), ("PE", 0.5, 1), ("CE", 0.5, -1)), "covcall": (("FUT", 0, 1), ("CE", 0.5, -1)),
     # B-2360, books 17 (Wolfinger) and 19 (Garner / Brittain)
     "put05": (("PE", 0.5, -1),), "put1": (("PE", 1, -1),), "jade": (("PE", 0.5, -1), ("CE", 0.5, -1), ("CE", 1, 1)),
     "covcallitm": (("FUT", 0, 1), ("CE", -0.5, -1)), "callspreadput": (("CE", 0, 1), ("CE", 1, -1), ("PE", 1, -1)),
     "callratioput": (("CE", 0, 1), ("CE", 1, -2), ("PE", 1, -1)), "futput": (("FUT", 0, 1), ("PE", 0.5, 1)), "riskrev": (("CE", 0.5, 1), ("PE", 0.5, -1))}
-MARGIN = {"putladder": 0.14, "put1x2": 0.15, "ironfly": 0.06, "strangle05": 0.16, "straddle": 0.17, "collar": 0.13, "covcall": 0.16,
+MARGIN = {"putladder": 0.14, "put1x2": 0.15, "revironfly": 0.06, "strangle05": 0.16, "straddle": 0.17, "collar": 0.13, "covcall": 0.16,
           "put05": 0.13, "put1": 0.12, "jade": 0.16, "covcallitm": 0.16, "callspreadput": 0.13, "callratioput": 0.16, "futput": 0.12, "riskrev": 0.14}  # estimate, share of the contract value
 #        kind: shape, days to expiry, filter, profit, stop (share of the base), time exit, hedge trigger (x S), bias, tag params
 CELLS = {
@@ -46,7 +46,7 @@ CELLS = {
     "putladder4": ("putladder", 4, None, None, None, None, None, "bearish", "all_expiry"),
     "put1x2_30": ("put1x2", 30, "ivmad", None, 1.0, None, None, "bearish", "ivmad_sl1x_expiry"),
     "put1x2_15": ("put1x2", 15, "ivmad", 0.5, None, None, None, "bearish", "ivmad_tp50_expiry"),
-    "ironfly15": ("ironfly", 15, None, 0.5, 0.5, None, None, "neutral_short", "all_tp50_sl50"),
+    "revironfly15": ("revironfly", 15, None, 0.5, 0.5, None, None, "neutral_long", "all_tp50_sl50"),
     "strangle30": ("strangle05", 30, "up", 0.5, 0.5, None, None, "neutral_short", "up_tp50_sl50"),
     "hedstrangle4": ("strangle05", 4, None, None, None, None, 0.5, "neutral_short", "all_futhedge0d5_expiry"),
     "hedstrangle30": ("strangle05", 30, "up", None, None, None, 1.0, "neutral_short", "up_futhedge1d0_expiry"),

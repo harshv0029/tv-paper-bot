@@ -101,6 +101,7 @@ import indicator15 as _i15  # B-2281: the 15-minute Buy / Sell indicator
 import utbot as _utb  # B-2308: UT Bot and LinReg candles
 import indicator15_chart as _i15c  # B-2297 View 11 (read only)
 import market_day as _mkd  # B-2267/8/9: freefall days, NIFTY higher-high days, NIFTY with India VIX
+import book_shares as _bks  # B-2368: three buy rules of books 14 and 24, 20 sessions
 import breadth_shares as _brd  # B-2266: buy after two broad falls (same day) and after a broad rise (10-session swing)
 import top3_break as _top3  # B-2256: top 3 of the morning's buying and selling, same-day buy and short engines
 import book_paper as _bkp  # B-1896 A2: books 7-12 same-day cells and multi-day shorts, PAPER ONLY, own tables, no order path
@@ -1235,7 +1236,7 @@ def _init_real_closed_trades(conn) -> None:
                 "kotak_trading_symbol, qty, entry_price, entry_order_id, opened_at, entry_day, deleted_ts, src_key) "
                 f"VALUES ('{t}', {repr(d) if d else _RCT_SIDE_SQL}, OLD.{tag}, OLD.{sym}, OLD.kotak_trading_symbol, OLD.qty, OLD.entry_price, "
                 "OLD.entry_order_id, OLD.opened_at, OLD.day, CAST(strftime('%s','now') AS REAL), "
-                + ("CASE WHEN OLD.src IN ('strangle', 'ratio', 'sale') THEN OLD.src_key END" if dir_t else "NULL") + "); END")
+                + ("CASE WHEN OLD.src IN ('strangle', 'ratio', 'sale', 'book') THEN OLD.src_key END" if dir_t else "NULL") + "); END")
         except Exception as e:  # noqa: BLE001 - a missing table must never stop init_db
             print(f"[B-2036] trigger on {t} not created: {e}")
 
@@ -18069,7 +18070,7 @@ _STRATEGY_TAG_TO_REGISTRY_NAME = {
     **{_t: _t for _t in CHAN_SHORT_CELLS},
     **{_t: _t for _t in CHAN_LONG_CELLS},
     **{_t: _t for _t in _top3.TAGS.values()},
-    **{_t: _t for _t in (*_brd.TAGS.values(), *_mkd.ALL_TAGS, _i15.T_SELL, *_i15.PAPER, *_utb.RULES)},
+    **{_t: _t for _t in (*_brd.TAGS.values(), *_bks.SWING, *_bks.W.BOOK_TAGS, *_mkd.ALL_TAGS, _i15.T_SELL, *_i15.PAPER, *_utb.RULES)},
     **{_t: CHAN_GAP_REGISTRY_NAME.get(_t, _t) for _t in CHAN_GAP_LONG_CELLS},
     # Swing's own real-entry call sites pass a plain label (see
     # _maybe_place_real_swing_entry's call sites), not an ORB-prefixed
@@ -36720,6 +36721,9 @@ def _run_swing_scan_pass(conn):
             elif pos["strategy"] == _brd.TAG_RISE or pos["strategy"] in _mkd.SWINGS:  # B-2266 / B-2269: the fixed stop, or the end of its last session
                 reason = _brd.rise_exit(df["Date"].astype(str).tolist(), df["Low"].to_numpy(float), df["Close"].iloc[-1], pos["entry_day"], pos["initial_stop_loss"],
                                         (_mkd.SWINGS.get(pos["strategy"]) or {"hold": _brd.HOLD})["hold"])
+            elif pos["strategy"] in _bks.SWING:  # B-2368: the fixed stop, or the end of its 20th session
+                reason = _brd.rise_exit(df["Date"].astype(str).tolist(), df["Low"].to_numpy(float), df["Close"].iloc[-1], pos["entry_day"], pos["initial_stop_loss"],
+                                        _bks.HOLD)
             elif pos["strategy"] in _utb.SWING:  # B-2308: the fixed stop, or UT Bot says Sell on a finished daily candle
                 reason = _utb.swing_exit(pos["strategy"], _utb.finished(df, "1d", ist_now()), pos["entry_day"], pos["initial_stop_loss"])
             elif pos["strategy"] in NEWS_TRADE_TAGS.values():
@@ -37115,6 +37119,10 @@ def _run_swing_scan_pass(conn):
     except Exception as e:
         print(f"[BREADTH] rise entry pass failed (non-fatal): {e}")
         _remark_error(_brd.TAG_RISE, "swing", "entry pass", e)
+    try:
+        _run_book_swing_entries(conn, dfs, capital, today)  # B-2368
+    except Exception as e:
+        _remark_error(None, "swing", "book candle entry pass", e)
     try:
         _run_utbot_swing_entries(conn, dfs, capital, today)  # B-2308
     except Exception as e:
@@ -40032,6 +40040,19 @@ def _run_breadth_rise_entries(conn, dfs: dict, capital, today: str) -> int:
     return n
 
 
+def _run_book_swing_entries(conn, dfs: dict, capital, today: str) -> int:
+    """B-2368: shares on which a book's buy pattern was complete on yesterday's daily candle, bought at today's live price through the shared list entry."""
+    for tag in _bks.SWING:
+        _record_strategy_scan(tag)
+    if not _nse_equity_market_open_now():
+        return 0
+    prev, n = _prev_regular_session(today), 0
+    li = _bks.todays({s: dfs[s] for s in _breadth_symbols() if s in dfs}, prev, today)
+    for tag, rows in li.items():
+        n += _list_swing_enter(conn, tag, rows, _bks.stop_price, _bks.SAY[_bks.SWING[tag]], prev, capital, today)
+    return n
+
+
 def _run_utbot_swing_entries(conn, dfs: dict, capital, today: str) -> int:
     """B-2308: shares on which UT Bot said Buy on yesterday's daily candle, bought at today's live price through the shared list entry."""
     for tag in _utb.SWING:
@@ -42083,6 +42104,15 @@ def _fo_ratio_tick(conn):
     return fo_ratio_real.tick(sys.modules[__name__], conn)
 
 
+def _fo_book_tick(conn):
+    """B-2367 / B-2369 (user 2027-01-02 "if pfnet greater than 1 then it must be wired for respective category too"): the real side of the books' option
+    structures (View 7) and candle rules on stock futures (View 8), inside every limit."""
+    import fo_book_real
+    import fo_bookfut_real
+    fo_book_real.tick(sys.modules[__name__], conn)
+    return fo_bookfut_real.tick(sys.modules[__name__], conn)
+
+
 def _fo_optsale_tick(conn):
     """B-2258 (user 2026-12-29 "wire it for real money"): real weekly option sales follow View 7's paper ones, inside every limit."""
     import fo_optsale_real
@@ -42137,6 +42167,7 @@ def _fo_tick_steps():
     steps.append(_fo_strangle_tick)  # B-2252: after the stops of the open legs
     steps.append(_fo_ratio_tick)  # B-2257
     steps.append(_fo_optsale_tick)  # B-2258
+    steps.append(_fo_book_tick)  # B-2367 / B-2369
     steps.append(_run_mcx_daily_scan)  # B-1282: first, so the slow strike scan can never starve it (futures counted 1 scan/day); entries gated inside
     # B-2023 MCX intraday/swing engine (_mcx_ip_tick) runs on its own mcx-ip thread since B-2038, not here
     steps.append(_updated_pfnet_tick)  # B-2036: price closed real trades, refresh updated_pfnet (every 5 min)
@@ -45229,6 +45260,7 @@ _SWING_SL_RULES = {
        for _t in GAPFADE_TAGS},
     **{_t: f"entry - {_r['k']:g}xATR14(simple mean), frozen (exit also after session {_r['hold']}, the entry day being the first)" for _t, _r in _mkd.SWINGS.items()},
     **{_t: f"entry - {_r['stop_atr']:g}xATR10(Wilder), frozen (exit also when UT Bot says Sell on a daily candle)" for _t, _r in _utb.SWING.items()},
+    **{_t: f"entry - {_bks.ATR_K:g}xATR14(simple mean), frozen (exit also after session {_bks.HOLD}, the entry day being the first)" for _t in _bks.SWING},
     _brd.TAG_RISE: f"entry - {_brd.ATR_K:g}xATR14(simple mean), frozen (exit also after session {_brd.HOLD}, the entry day being the first)",
     **{_t: f"entry - {a:g}xATR14(simple mean), frozen (exit also on the close of bar {h} after entry)"
        for _t, (a, h) in CHAN_SHAPE_CELLS.items()},
@@ -45358,6 +45390,8 @@ def _strategy_hold_spec(tag):
         return SECTOR_ROT_HOLD_DAYS, "1d"
     if tag == _brd.TAG_RISE:
         return _brd.HOLD, "1d"
+    if tag in _bks.SWING:
+        return _bks.HOLD, "1d"
     if tag in _mkd.SWINGS:
         return _mkd.SWINGS[tag]["hold"], "1d"
     if tag in ONEIL_DAILY_CELLS:
@@ -59749,16 +59783,21 @@ def _fno_view_backtest_stats(view: int) -> dict:
     holiday put of View 6 is."""
     out = {}
     if view == 7:
+        import fo_book_real
         import fo_optsale_real
         import fo_ratio_real
         import fo_strangle_real
-        for x in (fo_strangle_real, fo_ratio_real, fo_optsale_real):
+        for x in (fo_strangle_real, fo_ratio_real, fo_optsale_real, fo_book_real):
             out.update({t: x.STATS[k] for t, k in x.KIND.items()})
     elif view == 8:
         for t, r in _mkd.INDEX.items():
             d = None if r.get("paper") else _registry_entry(t)
             if d is not None and d.metrics is not None:
                 out[t] = (d.metrics.pfnet, d.metrics.n_trades, min(d.metrics.avg_held_hrs or 1e9, 6.25 * max(1, r["hold"])))
+        for t in _oiw.BOOK_TAGS:  # B-2369
+            d = _registry_entry(t)
+            if d is not None and d.metrics is not None:
+                out[t] = (d.metrics.pfnet, d.metrics.n_trades, min(d.metrics.avg_held_hrs or 1e9, 6.25 * _oiw.RULES[t]["hold"]))
     return out
 
 

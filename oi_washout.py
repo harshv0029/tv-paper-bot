@@ -108,6 +108,7 @@ SETUP_RULES = {   # B-2361 to B-2364: tag -> (list, stop x ATR, sessions, target
 VARIANTS = tuple({"view": 8, "tag": t, "hedge": None} for t in (TAG, TAG_BRK, TAG_ROLL, TAG_EXP_L, TAG_EXP_S, TAG_MON_L, TAG_MON_S, TAG_WASH, TAG_THRUST, *SECTOR_RULES, TAG_SHOCK, TAG_SPIKE, TAG_TWOBAR, *SETUP_RULES)) + (
     {"view": 9, "tag": TAG_SHOCK_IDX, "hedge": 0.0},) + tuple(
     {"view": r["view"], "tag": t, "hedge": r["hedge"]} for t, r in fut_combos.RULES.items())  # B-2194: Views 8 and 9
+BOOK_TAGS = (TAG_SPIKE, TAG_TWOBAR, *SETUP_RULES)   # B-2369: real through fo_bookfut_real.py
 WINDOW, OI_DROP, PX_ATR = 5, 0.10, 0.5
 BRK_DAYS, BRK_OI_DROP = 55, 0.05
 ROLL_TOP, ROLL_MIN_LEFT, ROLL_MAX = 10, 3, 1.0  # stocks bought; days the near contract must have left (more than); yearly return seen as a bad print

@@ -30,7 +30,27 @@ def build():
             evidence=(f"PFnet {r['pfnet']} at 0.8%, {r['pfnet_traded']} at {r['traded_cost_pct']}%; {r['n']} trades on {r['days']} days, "
                       f"{r['pfnet_without_3_best_days']} without the 3 best days. Today's stock list, so past results look better than they were."),
             notes=_SAY[side]))
-    return out + _market_day() + _freefall()
+    return out + _market_day() + _freefall() + _book_shares()
+
+
+_BK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "backtest_data", "b2367_books_real_20270102.json")
+BOOK_SOURCE = "docs/research/books_17_25/sharerep.py (B-2368)"
+
+
+def _book_shares():
+    """B-2368: the buy rules of books 14 and 24 on shares (book_shares.py)."""
+    import book_shares as K
+    out = []
+    for tag, r in json.load(open(_BK))["shares"].items():
+        out.append(sr.StrategyDef(
+            name=tag, asset_class=sr.AssetClass.EQUITY_SWING, categories=(sr.TradeCategory.SWING,), timeframe="1d", status=sr.StrategyStatus.RESEARCH, entry_fn=None,
+            metrics=sr.Metrics(pfnet=r["pf80"], pfgross=None, win_rate_pct=100 * r["win80"], n_trades=r["n"], avg_held_hrs=round(24 * 1.45 * r["hold"] + 3, 1),
+                               universe="250 real-money stocks", run_ref=f"{os.path.basename(_BK)}, 2020-08 to 2026-12"),
+            source=BOOK_SOURCE,
+            evidence=(f"{K.SAY[K.SWING[tag]]}. PFnet {r['pf80']:.2f} at 0.8%, {r['pf35']:.2f} at 0.35%, {r['n']} trades; bought at 10:15 instead of the open "
+                      f"{r['late']['pf80']:.2f} since 2024. Today's stock list, so past results look better than they were."),
+            notes="4 x ATR stop, sold after 20 sessions. docs/STRATEGY_LEARNINGS.md 2027-01-01 and 2027-01-02."))
+    return out
 
 
 _MD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "backtest_data", "market_day_replay_20261230.json")
