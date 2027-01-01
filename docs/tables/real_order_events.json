@@ -186023,7 +186023,43 @@
    "prev_state": "none",
    "new_state": "resting BUY trigger Rs229.66",
    "detail": "reason: resting stop-loss placed so the open position is protected | placed synchronously during short governance backfill"
+  },
+  {
+   "id": 15503,
+   "ts": 1798780658.6486828,
+   "symbol": "MEESHO.NS",
+   "kotak_trading_symbol": "MEESHO-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 3 @ Rs287.15",
+   "new_state": "cancel resting SL/target, then market SELL to be sent to Kotak",
+   "detail": "reason: intraday paper exit: exited_daily_loss_cap_hit"
+  },
+  {
+   "id": 15504,
+   "ts": 1798780662.334511,
+   "symbol": "MEESHO.NS",
+   "kotak_trading_symbol": "MEESHO-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "270101000089193",
+   "prev_state": "resting",
+   "new_state": "cancelled (position exiting)",
+   "detail": "reason: intraday paper exit: exited_daily_loss_cap_hit"
+  },
+  {
+   "id": 15505,
+   "ts": 1798780669.1650455,
+   "symbol": "MEESHO.NS",
+   "kotak_trading_symbol": "MEESHO-EQ",
+   "leg": "exit",
+   "event": "confirmed",
+   "order_id": "270101000160592",
+   "prev_state": "long 3 @ Rs287.15",
+   "new_state": "closed, 3 @ Rs291.70",
+   "detail": "reason: intraday paper exit: exited_daily_loss_cap_hit"
   }
  ],
- "synced_at_utc": "2027-01-01T05:15:08Z"
+ "synced_at_utc": "2027-01-01T05:18:09Z"
 }
