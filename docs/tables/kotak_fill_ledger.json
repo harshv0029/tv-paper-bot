@@ -3275,7 +3275,31 @@
    "sell_qty": 12.0,
    "sell_amt": 5652.6,
    "updated_at": 1798741512.6559515
+  },
+  {
+   "day": "2027-01-01",
+   "trdsym": "AMBUJACEM-EQ",
+   "prod": "CNC",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 62.0,
+   "buy_amt": 19799.7,
+   "sell_qty": 0.0,
+   "sell_amt": 0.0,
+   "updated_at": 1798775423.288998
+  },
+  {
+   "day": "2027-01-01",
+   "trdsym": "BEL-EQ",
+   "prod": "CNC",
+   "source": "kotak_positions",
+   "seg": "nse_cm",
+   "buy_qty": 0.0,
+   "buy_amt": 0.0,
+   "sell_qty": 12.0,
+   "sell_amt": 4826.4,
+   "updated_at": 1798775423.288998
   }
  ],
- "synced_at_utc": "2027-01-01T03:34:10Z"
+ "synced_at_utc": "2027-01-01T03:51:48Z"
 }
