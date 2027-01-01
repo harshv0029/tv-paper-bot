@@ -294887,5 +294887,21 @@
     "detail": "restored today's already-spent Rs62891.47 from journal after a restart",
     "raw_response": null,
     "strategy": null
+  },
+  {
+    "id": 1,
+    "ts": 1798827429.1049047,
+    "day": "2027-01-01",
+    "symbol": "__reconciled__",
+    "kotak_trading_symbol": null,
+    "side": "B",
+    "qty": null,
+    "price_est": null,
+    "notional_inr": 62891.47,
+    "status": "confirmed",
+    "order_id": null,
+    "detail": "restored today's already-spent Rs62891.47 from journal after a restart",
+    "raw_response": null,
+    "strategy": null
   }
 ]
