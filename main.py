@@ -18808,6 +18808,19 @@ def _registry_entry(registry_name: str):
 _REGISTRY_INDEX: dict = {}
 
 
+def _backtest_kpi(tag) -> dict | None:
+    """B-2331 (user 2027-01-01 "if it's backtested then at least mention the value of pfnet against it, in all views"): {"pfnet",
+    "n"} of a rule's own backtest from the registry, at the cost the viability judge uses; None = not backtested. Display only."""
+    try:
+        import strategy_registry as sr
+        d = _registry_entry(tag) or _registry_entry(_registry_name_for_real_tag(tag))
+        pf = sr.effective_pfnet(d) if d is not None else None
+        return None if pf is None else {"pfnet": round(float(pf), 3), "n": d.metrics.n_trades}
+    except Exception as e:  # noqa: BLE001 - a display value never breaks a page
+        print(f"[B-2331] backtest value of {tag} not shown (non-fatal): {e}")
+        return None
+
+
 # ---- B-2036 updated_pfnet: price closed real trades (Kotak fills), then pool them with each strategy's backtest ----
 UPDATED_PFNET_PASS_SECONDS = 300
 UPDATED_PFNET_UNPRICED_AFTER_S = 26 * 3600  # no closing fill in Kotak's ledger by then -> 'unpriced' (never counted)
@@ -28572,6 +28585,7 @@ def _real_open_positions_build():
     except Exception as e:  # noqa: BLE001 - display only
         print(f"[B-397] at-entry facts not shown (non-fatal): {e}")
     for r in result:
+        r["bt"] = _backtest_kpi(r["strategy"]) if r.get("strategy") else None  # B-2331
         r["entry_thesis"] = _build_trade_thesis(
             r.get("strategy"), r["entry_price"], r.get("sl_trigger_price"),
             r.get("target_price"), tracked=(r.get("source") == "bot_tracked"),
@@ -29859,6 +29873,8 @@ def news_monitor_view(days: int = 30):
                 vtrades, vstats = [], []
             for t in trades:  # B-1656: what happened to the real 1-share attempt, so View 5 never reads as a real holding
                 t.update(_news_real_attempt_for(conn, t))
+        for _v in vstats:
+            _v["bt"] = _backtest_kpi(_v["tag"])  # B-2331
         _ist = lambda t: (dt.datetime.utcfromtimestamp(float(t)) + dt.timedelta(hours=5, minutes=30)).strftime("%d-%b %H:%M") if t else None
         def _ev(x):
             try:
@@ -58440,10 +58456,15 @@ def fno_momo_paper(limit: int = 100, tag: str = "", before_id: int = 0):
     for _t, _pv in per_var.items():  # B-1800
         if isinstance(_pv, dict):
             _pv["roll"], _pv["name"] = FNO_V6_ROLLS.get(_t), _fno_v6_name(_t)
+            _pv["bt"], _pv["judged_on_backtest"] = _backtest_kpi(_t), _t in FNO_V6_BACKTEST_JUDGED  # B-2331
+    _bt = _backtest_kpi(tag)
     return {"tag": tag, "name": _fno_v6_name(tag), "roll": FNO_V6_ROLLS.get(tag),
             "gate": next(v["gate"] for v in FNO_MOMO_ALL_VARIANTS if v["tag"] == tag), "variants": per_var,
             # B-1681 (user: "What backtesting showed"): stated plainly, from the registry entry, never invented
-            "backtest": {"status": "none", "why": ("No backtest exists: NSE and BSE publish no free intraday option-"
+            "backtest": {"status": "done" if _bt else "none", "why": (
+                f"PFnet {_bt['pfnet']:.2f} over {_bt['n']} trades on past data." + (
+                    " This rule is judged on that backtest, not on its paper record." if tag in FNO_V6_BACKTEST_JUDGED else "")) if _bt else (
+                                                   "No backtest exists: NSE and BSE publish no free intraday option-"
                                                    "premium history, so this strategy is judged on its PAPER forward "
                                                    "record below (net of the 0.8% cost). Real-money wiring needs pooled "
                                                    "PFnet > 1.00 over enough trades plus your explicit yes."),
@@ -59599,7 +59620,7 @@ def _fno_ml_variants(conn) -> dict:
             d["wins"] += (npct or 0.0) > 0
         gw, gl = sum(x for x in nets if x > 0), -sum(x for x in nets if x < 0)
         out[v["tag"]] = {"structure": v["structure"], "exit": v["exit"], "parent": v.get("parent"),
-                         "name": _fno_ml_name(v["tag"]), "roll": FNO_V7_ROLLS.get(v["tag"]),
+                         "name": _fno_ml_name(v["tag"]), "roll": FNO_V7_ROLLS.get(v["tag"]), "bt": _backtest_kpi(v["tag"]),  # B-2331
                          "n": len(nets), "wins": sum(1 for x in nets if x > 0), "net_pct_sum": round(sum(nets), 4),
                          "avg_pct_per_trade": round(sum(nets) / len(nets), 4) if nets else None,  # B-1815
                          "pf_net": round(gw / gl, 3) if gl > 0 else None, "daily": daily,
@@ -59924,7 +59945,7 @@ def fno_fut_paper(view: int = 8, limit: int = 200):
                        "10 trading days; fno_oi_brk: stock future bought after the first close under the 55-day low while open "
                        "interest fell 5%, stop 1.5 ATR, 3 trading days; rollreturn: the 10 stock futures with the highest roll return, bought after "
                        "the first session of a month, stop 4 ATR, 20 trading days" if view == 8 else ""),
-            "variants": [dict(tag=t, daily=daily.get(t, {}), **opn.get(t, {"open_n": 0, "open_inr": 0.0}),
+            "variants": [dict(tag=t, bt=_backtest_kpi(t), daily=daily.get(t, {}), **opn.get(t, {"open_n": 0, "open_inr": 0.0}),
                               **summ.get(t, {"trades": 0})) for t in tags],
             "open": [r for r in rows if r["status"] == "open"],
             "closed": [r for r in rows if r["status"] == "closed"][:100],
