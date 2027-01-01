@@ -185423,7 +185423,43 @@
    "prev_state": "no position",
    "new_state": "long 14 @ Rs521.54",
    "detail": "reason: swing entry signal from strategy dp_index_lead__lag__long__1d__atr0d5_exittrail1r_hold20_z1d5__v1 passed the PFnet gate"
+  },
+  {
+   "id": 15453,
+   "ts": 1798775861.8390732,
+   "symbol": "SBICARD.NS",
+   "kotak_trading_symbol": "SBICARD-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "270101000039536",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs514.60",
+   "detail": "reason: swing position had no resting stop-loss (5-min governance backfill); a live SELL SL at Rs514.60 already covers the position (target stop Rs514.57), adopted, nothing placed"
+  },
+  {
+   "id": 15454,
+   "ts": 1798775862.7607582,
+   "symbol": "SBICARD.NS",
+   "kotak_trading_symbol": "SBICARD-EQ",
+   "leg": "sl",
+   "event": "adopted",
+   "order_id": "270101000039536",
+   "prev_state": "live SL at Kotak",
+   "new_state": "resting SELL trigger Rs514.60",
+   "detail": "reason: swing position had no resting stop-loss in the app's row (retry); a live SELL SL at Rs514.60 already covers the position (target stop Rs514.57), adopted, nothing placed"
+  },
+  {
+   "id": 15455,
+   "ts": 1798775865.2111578,
+   "symbol": "SBICARD.NS",
+   "kotak_trading_symbol": "SBICARD-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "270101000039536",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs514.60",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
   }
  ],
- "synced_at_utc": "2027-01-01T03:57:43Z"
+ "synced_at_utc": "2027-01-01T03:59:33Z"
 }
