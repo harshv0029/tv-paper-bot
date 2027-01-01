@@ -178,6 +178,22 @@
   },
   {
    "day": "2027-01-01",
+   "entry_order_id": "270101000065616",
+   "entry_price": 250.6,
+   "first_seen_day": "2027-01-01",
+   "is_short": 1,
+   "kotak_trading_symbol": "PATANJALI-EQ",
+   "opened_at": 1798776739.2595406,
+   "owner": "short",
+   "qty": 3,
+   "sl_trigger_price": 264.1,
+   "source": "position",
+   "stop_loss": null,
+   "strategy": "chan_kalman__band_mr__short__5m__atr4d0_hold40_ve1d0e4_z2d0_fl1515__v2",
+   "symbol": "PATANJALI.NS"
+  },
+  {
+   "day": "2027-01-01",
    "entry_order_id": "270101000039222",
    "entry_price": 521.54,
    "first_seen_day": "2027-01-01",
