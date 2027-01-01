@@ -185975,7 +185975,19 @@
    "prev_state": "resting",
    "new_state": "filled @ Rs264.10",
    "detail": "reason: stop-loss executed at Kotak (counted in win %) | trnsTp=B qty=3"
+  },
+  {
+   "id": 15499,
+   "ts": 1798780328.2507064,
+   "symbol": "CUPID.NS",
+   "kotak_trading_symbol": "CUPID-EQ",
+   "leg": "short_cover",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "short 4",
+   "new_state": "cancel resting SL, then market BUY-to-cover to be sent to Kotak",
+   "detail": "reason: short paper exit: exited_short_stop_hit"
   }
  ],
- "synced_at_utc": "2027-01-01T05:10:51Z"
+ "synced_at_utc": "2027-01-01T05:12:30Z"
 }
