@@ -391715,7 +391715,34 @@
    "entry_meta": "{\"metrics\": {\"oi\": 258395.0, \"oi_change\": 124170.0, \"oi_build\": \"long_buildup\", \"oi_change_basis\": \"since 09:18 IST\", \"iv_pct\": 11.43, \"delta\": -0.4392, \"gamma\": 0.001269, \"theta_per_day\": -12.4701, \"vega_per_vol_pt\": 10.7157, \"theta_frac\": 0.1218, \"days_to_expiry\": 4.24, \"chg15_pct\": -13.95, \"chg5_pct\": -14.35, \"atm_iv\": 11.43, \"direction\": \"PE\", \"direction_detail\": {\"votes\": [\"PE\", \"PE\", \"PE\"]}, \"factors\": {\"pcr_oi\": 0.8611, \"oi_ce\": 1755773.0, \"oi_pe\": 1511843.0, \"oi_ce_atm2\": 658030.0, \"oi_pe_atm2\": 567952.0, \"atm_ce_iv\": 11.23, \"atm_pe_iv\": 11.43, \"skew\": 0.2, \"atm_ce_px\": 119.6, \"atm_pe_px\": 126.1, \"max_oi_ce_strike\": 25500.0, \"max_oi_pe_strike\": 25200.0, \"atm\": 25250.0}, \"leverage\": 108.2, \"score\": -0.0108}, \"index_pct\": -0.33, \"nifty_pct\": -0.33, \"rank\": 0, \"gate\": \"optlead_v6\"}",
    "trough_price": 98.4,
    "price_path": "[[1798777213.4,102.4],[1798777259.4,98.4]]"
+  },
+  {
+   "tag": "ivrv_gamma__orb_vixlt15_c1330__long_opt__5m__atr2d5_r2__v1",
+   "day": "2027-01-01",
+   "status": "open",
+   "contract": "NIFTY 25200 CE 05-Jan-2027",
+   "underlying": "NIFTY",
+   "option_type": "CE",
+   "opened_ts": 1798777420.541742,
+   "entry_price": 155.65,
+   "peak_price": 155.65,
+   "stop_price": 93.39,
+   "last_price": 155.65,
+   "last_ts": 1798777420.541742,
+   "entry_pchange": -10.14,
+   "open_reason": "NIFTY 5m orb up on the bar ending 09:50 IST at 25224.55; index stop 25136.29, exit r2; gate vixlt15, prior-day VIX 13.37 (-0.1%); premium SL trails 40%",
+   "close_ts": null,
+   "close_price": null,
+   "close_reason": null,
+   "gross_pct": null,
+   "net_pct": null,
+   "stop_at_exit": null,
+   "observed_exit_price": null,
+   "observed_net_pct": null,
+   "entry_meta": "{\"side\": 1, \"bar\": \"2027-01-01T09:45:00\", \"c0\": 25224.55078125, \"risk\": 88.2593, \"vix\": [13.37, -0.0014936519790890168]}",
+   "trough_price": 155.65,
+   "price_path": "[[1798777420.5, 155.65]]"
   }
  ],
- "synced_at_utc": "2027-01-01T04:21:53Z"
+ "synced_at_utc": "2027-01-01T04:24:45Z"
 }
