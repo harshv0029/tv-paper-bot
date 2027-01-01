@@ -186095,7 +186095,19 @@
    "prev_state": null,
    "new_state": null,
    "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"afml_ffd__revert__long__1d__atr4d0_d0d5_exitbe05r_hold20__v1\", \"opened_at\": 1798608584.1132834, \"day\": \"2026-12-30\", \"entry_price\": 402.75, \"stop_loss\": 364.8, \"qty\": 12}}"
+  },
+  {
+   "id": 15509,
+   "ts": 1798781888.8609073,
+   "symbol": "CUPID.NS",
+   "kotak_trading_symbol": "CUPID-EQ",
+   "leg": "tracking",
+   "event": "ghost_removed",
+   "order_id": null,
+   "prev_state": null,
+   "new_state": null,
+   "detail": "reason: B-1909 tracked_union row removed: absent from Kotak positions and holdings | {\"table\": \"tracked_union\", \"row\": {\"strategy\": \"chan_kalman__band_mr__short__5m__atr1d5_hold40_ve10d0e4_z1d0_fl1515__v2\", \"opened_at\": 1798776423.8852649, \"day\": \"2027-01-01\", \"entry_price\": 184.33, \"stop_loss\": null, \"qty\": 4}}"
   }
  ],
- "synced_at_utc": "2027-01-01T05:22:42Z"
+ "synced_at_utc": "2027-01-01T05:39:07Z"
 }
