@@ -734471,5 +734471,316 @@
         "time_local": "2027-01-01 23:13:20.645095"
       }
     }
+  },
+  {
+    "synced_at_utc": "2027-01-01T17:49:15Z",
+    "attempts": {
+      "DABUR.NS": {
+        "checked_at_utc": 1798825740.2155292,
+        "symbol": "DABUR.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.215467"
+      },
+      "BHARTIARTL.NS": {
+        "checked_at_utc": 1798825740.2793074,
+        "symbol": "BHARTIARTL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.279265"
+      },
+      "^NSEI": {
+        "checked_at_utc": 1798825740.293226,
+        "symbol": "^NSEI",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.293182"
+      },
+      "RELIANCE.NS": {
+        "checked_at_utc": 1798825740.2982357,
+        "symbol": "RELIANCE.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.298193"
+      },
+      "CIPLA.NS": {
+        "checked_at_utc": 1798825740.3735645,
+        "symbol": "CIPLA.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.373524"
+      },
+      "DIXON.NS": {
+        "checked_at_utc": 1798825740.3867571,
+        "symbol": "DIXON.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.386721"
+      },
+      "BPCL.NS": {
+        "checked_at_utc": 1798825740.3923833,
+        "symbol": "BPCL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.392357"
+      },
+      "COLPAL.NS": {
+        "checked_at_utc": 1798825740.397782,
+        "symbol": "COLPAL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.397752"
+      },
+      "COCHINSHIP.NS": {
+        "checked_at_utc": 1798825740.4034414,
+        "symbol": "COCHINSHIP.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.403411"
+      },
+      "MARUTI.NS": {
+        "checked_at_utc": 1798825740.4088857,
+        "symbol": "MARUTI.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.408856"
+      },
+      "BAJAJ-AUTO.NS": {
+        "checked_at_utc": 1798825740.4167924,
+        "symbol": "BAJAJ-AUTO.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.416768"
+      },
+      "BOSCHLTD.NS": {
+        "checked_at_utc": 1798825740.4266496,
+        "symbol": "BOSCHLTD.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.426620"
+      },
+      "CONCOR.NS": {
+        "checked_at_utc": 1798825740.432127,
+        "symbol": "CONCOR.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.432099"
+      },
+      "COFORGE.NS": {
+        "checked_at_utc": 1798825740.4375477,
+        "symbol": "COFORGE.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.437519"
+      },
+      "TCS.NS": {
+        "checked_at_utc": 1798825740.469392,
+        "symbol": "TCS.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.469359"
+      },
+      "BAJAJFINSV.NS": {
+        "checked_at_utc": 1798825740.475411,
+        "symbol": "BAJAJFINSV.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.475385"
+      },
+      "BRITANNIA.NS": {
+        "checked_at_utc": 1798825740.4806046,
+        "symbol": "BRITANNIA.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.480562"
+      },
+      "ETERNAL.NS": {
+        "checked_at_utc": 1798825740.4980762,
+        "symbol": "ETERNAL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.498037"
+      },
+      "EICHERMOT.NS": {
+        "checked_at_utc": 1798825740.5056694,
+        "symbol": "EICHERMOT.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.505631"
+      },
+      "ADANIPORTS.NS": {
+        "checked_at_utc": 1798825740.514335,
+        "symbol": "ADANIPORTS.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.514302"
+      },
+      "TITAN.NS": {
+        "checked_at_utc": 1798825740.5203328,
+        "symbol": "TITAN.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.520295"
+      },
+      "GRASIM.NS": {
+        "checked_at_utc": 1798825740.5824316,
+        "symbol": "GRASIM.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.582345"
+      },
+      "ADANIENT.NS": {
+        "checked_at_utc": 1798825740.5921006,
+        "symbol": "ADANIENT.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.592067"
+      },
+      "ENRIN.NS": {
+        "checked_at_utc": 1798825740.599039,
+        "symbol": "ENRIN.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.599010"
+      },
+      "^BSESN": {
+        "checked_at_utc": 1798825740.6205862,
+        "symbol": "^BSESN",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.620541"
+      },
+      "BSE.NS": {
+        "checked_at_utc": 1798825740.628523,
+        "symbol": "BSE.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.628500"
+      },
+      "CANBK.NS": {
+        "checked_at_utc": 1798825740.635776,
+        "symbol": "CANBK.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.635741"
+      },
+      "BHEL.NS": {
+        "checked_at_utc": 1798825740.642156,
+        "symbol": "BHEL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.642132"
+      },
+      "BANKBARODA.NS": {
+        "checked_at_utc": 1798825740.6650822,
+        "symbol": "BANKBARODA.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.665054"
+      },
+      "BANKINDIA.NS": {
+        "checked_at_utc": 1798825740.6710093,
+        "symbol": "BANKINDIA.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.670977"
+      },
+      "BAJFINANCE.NS": {
+        "checked_at_utc": 1798825740.7084024,
+        "symbol": "BAJFINANCE.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.708367"
+      },
+      "DIVISLAB.NS": {
+        "checked_at_utc": 1798825740.7302814,
+        "symbol": "DIVISLAB.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.730252"
+      },
+      "APOLLOHOSP.NS": {
+        "checked_at_utc": 1798825740.7762678,
+        "symbol": "APOLLOHOSP.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.776227"
+      },
+      "BLUESTARCO.NS": {
+        "checked_at_utc": 1798825740.8120484,
+        "symbol": "BLUESTARCO.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.812000"
+      },
+      "CHOLAFIN.NS": {
+        "checked_at_utc": 1798825740.8223984,
+        "symbol": "CHOLAFIN.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.822352"
+      },
+      "DRREDDY.NS": {
+        "checked_at_utc": 1798825740.8318913,
+        "symbol": "DRREDDY.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:00.831847"
+      },
+      "GC=F": {
+        "checked_at_utc": 1798825744.526512,
+        "symbol": "GC=F",
+        "status": "data_error",
+        "detail": "404: No data for symbol='GC=F' period='5d' interval='5m'."
+      },
+      "BAJAJHLDNG.NS": {
+        "checked_at_utc": 1798825745.5274265,
+        "symbol": "BAJAJHLDNG.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:05.527380"
+      },
+      "CUMMINSIND.NS": {
+        "checked_at_utc": 1798825745.533031,
+        "symbol": "CUMMINSIND.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:05.532997"
+      },
+      "COALINDIA.NS": {
+        "checked_at_utc": 1798825745.5386558,
+        "symbol": "COALINDIA.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:05.538623"
+      },
+      "BIOCON.NS": {
+        "checked_at_utc": 1798825745.567386,
+        "symbol": "BIOCON.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:05.567355"
+      },
+      "ICICIBANK.NS": {
+        "checked_at_utc": 1798825745.5743814,
+        "symbol": "ICICIBANK.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:05.574352"
+      },
+      "BEL.NS": {
+        "checked_at_utc": 1798825745.5804067,
+        "symbol": "BEL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:05.580372"
+      },
+      "BDL.NS": {
+        "checked_at_utc": 1798825745.588741,
+        "symbol": "BDL.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:05.588710"
+      },
+      "DLF.NS": {
+        "checked_at_utc": 1798825745.595721,
+        "symbol": "DLF.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:05.595691"
+      },
+      "BHARATFORG.NS": {
+        "checked_at_utc": 1798825745.6010451,
+        "symbol": "BHARATFORG.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:05.601022"
+      },
+      "DMART.NS": {
+        "checked_at_utc": 1798825745.6062558,
+        "symbol": "DMART.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:05.606229"
+      },
+      "^NSEBANK": {
+        "checked_at_utc": 1798825745.663695,
+        "symbol": "^NSEBANK",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:05.663659"
+      },
+      "INFY.NS": {
+        "checked_at_utc": 1798825745.6698463,
+        "symbol": "INFY.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:05.669808"
+      },
+      "CGPOWER.NS": {
+        "checked_at_utc": 1798825745.6782916,
+        "symbol": "CGPOWER.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:05.678250"
+      },
+      "AXISBANK.NS": {
+        "checked_at_utc": 1798825745.6867037,
+        "symbol": "AXISBANK.NS",
+        "status": "closed",
+        "time_local": "2027-01-01 23:19:05.686655"
+      }
+    }
   }
 ]
