@@ -185483,7 +185483,67 @@
    "prev_state": "none",
    "new_state": "resting SELL trigger Rs184.38",
    "detail": "reason: resting stop-loss placed so the open position is protected"
+  },
+  {
+   "id": 15458,
+   "ts": 1798776410.699709,
+   "symbol": "CUPID.NS",
+   "kotak_trading_symbol": "CUPID-EQ",
+   "leg": "exit",
+   "event": "intent",
+   "order_id": null,
+   "prev_state": "long 3 @ Rs188.97",
+   "new_state": "cancel resting SL/target, then market SELL to be sent to Kotak",
+   "detail": "reason: intraday paper exit: exited_stop"
+  },
+  {
+   "id": 15459,
+   "ts": 1798776415.3385646,
+   "symbol": "CUPID.NS",
+   "kotak_trading_symbol": "CUPID-EQ",
+   "leg": "sl",
+   "event": "cancelled",
+   "order_id": "270101000053104",
+   "prev_state": "resting",
+   "new_state": "cancelled (position exiting)",
+   "detail": "reason: intraday paper exit: exited_stop"
+  },
+  {
+   "id": 15460,
+   "ts": 1798776419.8566604,
+   "symbol": "CUPID.NS",
+   "kotak_trading_symbol": "CUPID-EQ",
+   "leg": "exit",
+   "event": "confirmed",
+   "order_id": "270101000055579",
+   "prev_state": "long 3 @ Rs188.97",
+   "new_state": "closed, 3 @ Rs185.72",
+   "detail": "reason: intraday paper exit: exited_stop"
+  },
+  {
+   "id": 15461,
+   "ts": 1798776425.080743,
+   "symbol": "CUPID.NS",
+   "kotak_trading_symbol": "CUPID-EQ",
+   "leg": "short_entry",
+   "event": "confirmed",
+   "order_id": "270101000055768",
+   "prev_state": "no position",
+   "new_state": "short 4 @ Rs184.33",
+   "detail": "reason: paper short entry signal from strategy chan_kalman__band_mr__short__5m__atr1d5_hold40_ve10d0e4_z1d0_fl1515__v2 passed the PFnet gate"
+  },
+  {
+   "id": 15462,
+   "ts": 1798776437.136854,
+   "symbol": "CUPID.NS",
+   "kotak_trading_symbol": "CUPID-EQ",
+   "leg": "short_sl",
+   "event": "placed",
+   "order_id": "270101000056203",
+   "prev_state": "none",
+   "new_state": "resting BUY trigger Rs187.19",
+   "detail": "reason: resting buy-stop placed so the open short is protected"
   }
  ],
- "synced_at_utc": "2027-01-01T04:06:34Z"
+ "synced_at_utc": "2027-01-01T04:07:41Z"
 }
