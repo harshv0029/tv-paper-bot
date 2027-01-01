@@ -185471,7 +185471,19 @@
    "prev_state": "no position",
    "new_state": "long 3 @ Rs188.97",
    "detail": "reason: paper long entry signal from strategy chan_kalman__band_srcmain__long__15m__atr4d0_hold40_ve10d0e4_z2d0__v1 passed the PFnet gate"
+  },
+  {
+   "id": 15457,
+   "ts": 1798776327.6212618,
+   "symbol": "CUPID.NS",
+   "kotak_trading_symbol": "CUPID-EQ",
+   "leg": "sl",
+   "event": "placed",
+   "order_id": "270101000053104",
+   "prev_state": "none",
+   "new_state": "resting SELL trigger Rs184.38",
+   "detail": "reason: resting stop-loss placed so the open position is protected"
   }
  ],
- "synced_at_utc": "2027-01-01T04:05:24Z"
+ "synced_at_utc": "2027-01-01T04:06:34Z"
 }
