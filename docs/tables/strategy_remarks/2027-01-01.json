@@ -1,8 +1,8 @@
 {"day": "2027-01-01", "rows": [
-{"count":5800,"engine":"buy","first_ts":1798742141,"last_symbol":"HDFCAMC.NS","last_ts":1798771512,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-universal-score"},
+{"count":6106,"engine":"buy","first_ts":1798742141,"last_symbol":"APOLLOHOSP.NS","last_ts":1798773660,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-universal-score"},
 {"count":60,"detail":"eNqllMFuwjAQRH8FceZAsEZI/ZkVJS6plMZR4sIB8e+FWxBN8M7cEilPzzPe7HXdxcto8Ry7bHZM3dd3/XgcU5vM2tSdzKrabNxZrvqtNbv7y7laf6ywWZWywfK2hzV7gsXDe2dDKTs2acjsoaew+9RTuOzYw0+sp2nffTkxvPn00LbE9S2igUTBW0FZwWcFnxV8Vjiz+kd8maW9ELxkXgh5IeSFkNdxv/3vZ2B/3FmW9kLwknnLtu7/LISuIHQFoSv3bJA//zzMm6GY2czuASG3xzwcaBiKuaywIR6Omd0g8zBvhmJmMzuG5BWGUhiUwqAU5h8ScpUs0IIbkpvO7Z8Ucp8s0IGnIbmfWrv9AUScBR4=","engine":"news","reason":"scanned_packed","tag":"*"},
-{"count":5800,"engine":"short","first_ts":1798742141,"last_symbol":"HDFCAMC.NS","last_ts":1798771512,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-range-short"},
-{"count":5800,"engine":"short","first_ts":1798742141,"last_symbol":"HDFCAMC.NS","last_ts":1798771512,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-trend-short"},
+{"count":6106,"engine":"short","first_ts":1798742141,"last_symbol":"APOLLOHOSP.NS","last_ts":1798773660,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-range-short"},
+{"count":6106,"engine":"short","first_ts":1798742141,"last_symbol":"APOLLOHOSP.NS","last_ts":1798773660,"reason":"not_scanned_viability_gate_closed","symbols":256,"tag":"orb-trend-short"},
 {"count":10,"engine":"swing","first_ts":1798742206,"last_symbol":"SAIL.NS","last_ts":1798742293,"reason":"blocked_by_position","symbols":10,"tag":"chan_kalman__band_srcmain__long__1d__atr4d0_hold40_ve10d0e4_z2d0__v1"},
 {"engine":"swing","first_ts":1798742793,"last_symbol":"CUPID.NS","last_ts":1798742793,"reason":"blocked_by_position","symbols":1,"tag":"chan_kalman__band_srcmain__long__1h__atr4d0_hold40_ve10d0e4_z2d0__v1"},
 {"count":69,"engine":"swing","first_ts":1798742206,"last_symbol":"VOLTAS.NS","last_ts":1798742310,"reason":"blocked_by_position","symbols":69,"tag":"chan_shape__mom_mr__long__1d__atr1d5_hold10__nonovl__v2"},
