@@ -185927,7 +185927,31 @@
    "prev_state": "short 4",
    "new_state": "short 4 (cover failed)",
    "detail": "reason: short paper exit: exited_short_stop_hit | order 270101000144167 rejected: RMS:Rule: Check circuit limit including square off order exceeds : Circuit breach, Order Price :230.13,  Low Price Range:188.25 High Price Range:227.86  for entity account-*** across exchange across segment across product "
+  },
+  {
+   "id": 15495,
+   "ts": 1798780112.8930826,
+   "symbol": "PATANJALI.NS",
+   "kotak_trading_symbol": "PATANJALI-EQ",
+   "leg": "short_cover",
+   "event": "stale_row_cleared",
+   "order_id": null,
+   "prev_state": "short 3 (app row)",
+   "new_state": "no short at Kotak; row removed, no order sent",
+   "detail": "reason: short paper exit: exited_short_stop_hit"
+  },
+  {
+   "id": 15496,
+   "ts": 1798780132.4579592,
+   "symbol": "CUPID.NS",
+   "kotak_trading_symbol": "CUPID-EQ",
+   "leg": "short_sl",
+   "event": "kotak_rejected",
+   "order_id": "270101000150519",
+   "prev_state": "sent to Kotak",
+   "new_state": "rejected",
+   "detail": "reason: resting BUY stop-loss to protect an open short position; Kotak rejected it | Kotak rejRsn: RMS:Rule: Check circuit limit including square off order exceeds : Circuit breach, Order Price :229.00,  Low Price Range:188.25 High Price Range:227.86  for entity account-*** across exchange across"
   }
  ],
- "synced_at_utc": "2027-01-01T05:05:12Z"
+ "synced_at_utc": "2027-01-01T05:09:02Z"
 }
