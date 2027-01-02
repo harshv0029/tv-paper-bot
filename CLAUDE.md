@@ -142,7 +142,7 @@ full file wins.
   sold options kept overnight (user 2026-12-29): sold strangles (B-2252, `fo_strangle_real.py`), ratio spreads (B-2257, `fo_ratio_real.py`),
   weekly option sales (B-2258, `fo_optsale_real.py`), book structures (B-2367, `fo_book_real.py`), stock strangles (B-2259, `fo_strangle_real.py`; out 4 sessions before expiry). Names, files and pages: full file, "Options views detail".
 - View 8's index futures of `market_day.py` (B-2267/8/9, user 2026-12-30: freefall, NIFTY higher-high and NIFTY + India VIX days) are real inside
-  every limit; a bought put stands in for a refused same-day short. The books' 21 stock-future rules (B-2369, B-2375, `fo_bookfut_real.py`) and 12 index rules (B-2374, B-2377, `book_index.py`) too. All other futures stay paper.
+  every limit; a bought put stands in for a refused same-day short. The books' 46 stock-future rules (B-2369, B-2375, B-2386, `fo_bookfut_real.py`) and 12 index rules (B-2374, B-2377, `book_index.py`) too. All other futures stay paper.
 - **Thumb rule (user 2026-12-18, B-2047): never assume, always fetch before replying.** Every factual claim is read from its
   source (Kotak/Render endpoints, code, git, Gmail, NSE MCP) first; no guessed causes. Unfetchable = say "not verified" + what is needed.
   Confirmed again 2026-12-31 ("Always validate rather than assuming and reply to me directly"): validate first, then give the direct answer in the first line.

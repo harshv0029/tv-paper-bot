@@ -35,9 +35,11 @@ def build():
 
 _BK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "backtest_data", "b2367_books_real_20270102.json")
 _BK2 = os.path.join(os.path.dirname(_BK), "b2376_books_shares_20270102.json")
+_BK3 = os.path.join(os.path.dirname(_BK), "b2387_books_shares_20270102.json")
 _BIX = os.path.join(os.path.dirname(_BK), "b2377_books_index_20270102.json")
 BOOK_SOURCE = "docs/research/books_17_25/sharerep.py (B-2368)"
 BOOK2_SOURCE = "docs/research/books_26_68/stock_rules.py (B-2376)"
+BOOK3_SOURCE = "docs/research/books_second_pass/stock_rules2.py (B-2387)"
 BOOK_INDEX_SOURCE = "docs/research/books_26_68/index_rules.py (B-2374, B-2377)"
 
 
@@ -45,15 +47,15 @@ def _book_shares():
     """B-2368: the buy rules of books 14 and 24 on shares (book_shares.py); B-2376: those of books 26 to 68."""
     import book_shares as K
     out = []
-    for fn, src, first, tag, r in [(f, s, d, t, r) for f, s, d in ((_BK, BOOK_SOURCE, "2020-08"), (_BK2, BOOK2_SOURCE, "2016-01")) for t, r in json.load(open(f))["shares"].items()]:
+    for fn, src, first, tag, r in [(f, s, d, t, r) for f, s, d in ((_BK, BOOK_SOURCE, "2020-08"), (_BK2, BOOK2_SOURCE, "2016-01"), (_BK3, BOOK3_SOURCE, "2016-01")) for t, r in json.load(open(f))["shares"].items()]:
         out.append(sr.StrategyDef(
             name=tag, asset_class=sr.AssetClass.EQUITY_SWING, categories=(sr.TradeCategory.SWING,), timeframe="1d", status=sr.StrategyStatus.RESEARCH, entry_fn=None,
             metrics=sr.Metrics(pfnet=r["pf80"], pfgross=None, win_rate_pct=100 * r["win80"], n_trades=r["n"], avg_held_hrs=round(24 * 1.45 * r["hold"] + 3, 1),
                                universe="250 real-money stocks", run_ref=f"{os.path.basename(fn)}, {first} to 2026-12"),
             source=src,
             evidence=(f"{K.SAY[K.SWING[tag]]}. PFnet {r['pf80']:.2f} at 0.8%, {r['pf35']:.2f} at 0.35%, {r['n']} trades; bought at 10:15 instead of the open "
-                      f"{r['late']['pf80']:.2f} since 2024. Today's stock list, so past results look better than they were."),
-            notes="4 x ATR stop, sold after 20 sessions. docs/STRATEGY_LEARNINGS.md 2027-01-01 and 2027-01-02."))
+                      f"{'not measured' if r['late']['pf80'] is None else format(r['late']['pf80'], '.2f')} since 2024. Today's stock list, so past results look better than they were."),
+            notes=f"{K.PLAN[tag][0]:g} x ATR stop, sold after {K.PLAN[tag][1]} sessions. docs/STRATEGY_LEARNINGS.md 2027-01-01 and 2027-01-02."))
     return out
 
 

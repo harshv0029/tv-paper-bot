@@ -12,6 +12,7 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import market_history as mh  # noqa: E402
 import book_rules as BR  # noqa: E402
+import book_rules2 as BR2  # noqa: E402
 import fut_combos as FC  # noqa: E402
 import oi_washout as W  # noqa: E402
 
@@ -119,6 +120,17 @@ def main(argv=None):
         p.update(BR.lists(by_sym, long_, p["signal_date"], {x[0] for x in BR.FUT.values()}))
     except Exception as e:  # noqa: BLE001
         p["book_note"] = f"{type(e).__name__}: {str(e)[:150]}"
+    try:  # B-2386: the second pass, with weekly candles (a 5-year high) and 4-hour ones
+        want = [x[0] for x in BR2.FUT.values()]
+        past = mh.load("1d", [s + ".NS" for s in names], f"{end - dt.timedelta(days=2200)}", f"{end}")
+        past = fill_from_exchange(fno_long[fno_long["typ"] == "STF"], past.assign(sym=past["sym"].str.replace(".NS", "", regex=False)))[0]
+        hours = mh.load("1h", [s + ".NS" for s in names], f"{end - dt.timedelta(days=300)}", f"{end}")
+        got = BR2.lists(by_sym, past, p["signal_date"], want, hours.assign(sym=hours["sym"].str.replace(".NS", "", regex=False)))
+        p.update(got)
+        print(f"books, second pass: {({k: [s['sym'] for s in v] for k, v in got.items() if v})} of {len(want)} lists; 1h candles {len(hours)}")
+    except Exception as e:  # noqa: BLE001
+        p["book2_note"] = f"{type(e).__name__}: {str(e)[:150]}"
+        print(f"::warning::books, second pass: {p['book2_note']}")
     print(f"books 26 to 68: {({k: [s['sym'] for s in p.get(k) or []] for k in (x[0] for x in BR.FUT.values())})} {p.get('book_note') or ''}")
     print(f"candle rules: short {[s['sym'] for s in p.get('spike_short') or []]}, buy {[s['sym'] for s in p.get('twobar_long') or []]} {p.get('bar_note') or ''}")
     print(f"book 24 setups: {({v[0]: [s['sym'] for s in p.get(v[0]) or []] for v in W.SETUP_RULES.values()})}")

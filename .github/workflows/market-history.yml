@@ -188,6 +188,8 @@ jobs:
           sparse-checkout: |
             /market_history.py
             /oi_washout.py
+            /book_rules.py
+            /book_rules2.py
             /fut_combos.py
             /unwired_rules.py
             /book789.py

@@ -36721,9 +36721,9 @@ def _run_swing_scan_pass(conn):
             elif pos["strategy"] == _brd.TAG_RISE or pos["strategy"] in _mkd.SWINGS:  # B-2266 / B-2269: the fixed stop, or the end of its last session
                 reason = _brd.rise_exit(df["Date"].astype(str).tolist(), df["Low"].to_numpy(float), df["Close"].iloc[-1], pos["entry_day"], pos["initial_stop_loss"],
                                         (_mkd.SWINGS.get(pos["strategy"]) or {"hold": _brd.HOLD})["hold"])
-            elif pos["strategy"] in _bks.SWING:  # B-2368: the fixed stop, or the end of its 20th session
+            elif pos["strategy"] in _bks.SWING:  # B-2368: the fixed stop, or the end of its last session
                 reason = _brd.rise_exit(df["Date"].astype(str).tolist(), df["Low"].to_numpy(float), df["Close"].iloc[-1], pos["entry_day"], pos["initial_stop_loss"],
-                                        _bks.HOLD)
+                                        _bks.PLAN[pos["strategy"]][1])
             elif pos["strategy"] in _utb.SWING:  # B-2308: the fixed stop, or UT Bot says Sell on a finished daily candle
                 reason = _utb.swing_exit(pos["strategy"], _utb.finished(df, "1d", ist_now()), pos["entry_day"], pos["initial_stop_loss"])
             elif pos["strategy"] in NEWS_TRADE_TAGS.values():
@@ -40049,7 +40049,8 @@ def _run_book_swing_entries(conn, dfs: dict, capital, today: str) -> int:
     prev, n = _prev_regular_session(today), 0
     li = _bks.todays({s: dfs[s] for s in _breadth_symbols() if s in dfs}, prev, today)
     for tag, rows in li.items():
-        n += _list_swing_enter(conn, tag, rows, _bks.stop_price, _bks.SAY[_bks.SWING[tag]], prev, capital, today)
+        if _bks.due(tag, prev, today):  # B-2387: a weekly rule only after the week's last session
+            n += _list_swing_enter(conn, tag, rows, lambda px, a, t=tag: _bks.stop_price(px, a, t), _bks.SAY[_bks.SWING[tag]], prev, capital, today)
     return n
 
 
@@ -45260,7 +45261,7 @@ _SWING_SL_RULES = {
        for _t in GAPFADE_TAGS},
     **{_t: f"entry - {_r['k']:g}xATR14(simple mean), frozen (exit also after session {_r['hold']}, the entry day being the first)" for _t, _r in _mkd.SWINGS.items()},
     **{_t: f"entry - {_r['stop_atr']:g}xATR10(Wilder), frozen (exit also when UT Bot says Sell on a daily candle)" for _t, _r in _utb.SWING.items()},
-    **{_t: f"entry - {_bks.ATR_K:g}xATR14(simple mean), frozen (exit also after session {_bks.HOLD}, the entry day being the first)" for _t in _bks.SWING},
+    **{_t: f"entry - {_k:g}xATR14(simple mean), frozen (exit also after session {_h}, the entry day being the first)" for _t, (_k, _h) in _bks.PLAN.items()},
     _brd.TAG_RISE: f"entry - {_brd.ATR_K:g}xATR14(simple mean), frozen (exit also after session {_brd.HOLD}, the entry day being the first)",
     **{_t: f"entry - {a:g}xATR14(simple mean), frozen (exit also on the close of bar {h} after entry)"
        for _t, (a, h) in CHAN_SHAPE_CELLS.items()},
@@ -45391,7 +45392,7 @@ def _strategy_hold_spec(tag):
     if tag == _brd.TAG_RISE:
         return _brd.HOLD, "1d"
     if tag in _bks.SWING:
-        return _bks.HOLD, "1d"
+        return _bks.PLAN[tag][1], "1d"
     if tag in _mkd.SWINGS:
         return _mkd.SWINGS[tag]["hold"], "1d"
     if tag in ONEIL_DAILY_CELLS:

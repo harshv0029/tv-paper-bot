@@ -392,7 +392,7 @@ def test_share_lists_and_live_entry(monkeypatch):
     monkeypatch.setattr(K, "STATE", {"key": None, "lists": {}})
     li = K.todays(f, "2027-01-01", "2027-01-04")
     by = {K.SWING[t]: [r[0] for r in v] for t, v in li.items()}
-    assert {k: v for k, v in by.items() if v or k[0] != "b"} == {"rejection_long": ["AAA.NS"], "newlow_long": [], "twobar_long": ["BBB.NS"]}                # DDD's candle of yesterday is missing
+    assert {k: v for k, v in by.items() if v or k in ("rejection_long", "newlow_long", "twobar_long")} == {"rejection_long": ["AAA.NS"], "newlow_long": [], "twobar_long": ["BBB.NS"]}                # DDD's candle of yesterday is missing
     a = next(r[1] for r in li["book24_share__rejectionday__long__1d__atr4d0_h20__v1"])
     assert a == pytest.approx((13 * 2 + 4.3) / 14) and K.stop_price(100, a) == pytest.approx(100 - 4 * a)
     seen = []
