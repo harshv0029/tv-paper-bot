@@ -130,6 +130,12 @@
       "type": "deposit",
       "amount_inr": 60000.0,
       "detail": "Gmail payment-successful 12:33 IST"
+    },
+    {
+      "date": "2027-01-01",
+      "type": "payout",
+      "amount_inr": 60887.3,
+      "detail": "Gmail bank credit intimation (NEFT from Kotak Securities) 19:05 IST"
     }
   ]
 }

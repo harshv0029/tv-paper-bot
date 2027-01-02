@@ -125,7 +125,8 @@ Why: 11 Kotak emails about the static IP undertaking (04 to 25-Dec-2026) and thr
 4. The final message carries a "Kotak updates" line every day: SDK in use vs newest, new notices, open rows with their deadlines.
    Anything that can stop orders or needs the user goes FIRST in the message and is repeated every day until it is closed.
 5. Fund transfers (B-2223, user 2026-12-27 "It should be done automatically"; every day, also while paused): Gmail search
-   `from:kotak (subject:"payout calculation processed" OR subject:"payment successful") newer_than:7d`. Add each transfer missing from
+   `from:kotak (subject:"payout calculation processed" OR subject:"payment successful") newer_than:7d` and
+   `from:CMSAlerts@kotak.bank.in newer_than:7d` (bank credit of a payout; some payouts send only this one, B-2398; count a payout with both once). Add each transfer missing from
    `docs/real_fund_flows.json` (IST date, `payout` or `deposit`, amount, "Gmail ... HH:MM IST"). A row with the same date, type and
    amount from the same email is already recorded; two equal transfers on one day are two rows. No account number, bank name or
    client code. Then compare: View 4 gain must equal account value minus net deposits; say in one line what was added, or "no new transfer".

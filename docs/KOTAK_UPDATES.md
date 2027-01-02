@@ -6,7 +6,7 @@ the bot. Never delete a row. Never write account numbers, client code, IP addres
 - SDK in use: kotakneoapi 3.0.13 (live since 2026-12-26 15:48 IST)
 - Newest on PyPI: 3.0.15 (2026-12-31); 3.0.13 is still on its list of supported versions (B-2342)
 - Withdrawn by Kotak ("Older Release"): 3.0.0, 3.0.1, 3.0.6, 3.0.7
-- Last checked: 2027-01-01 16:05 IST (one policy email of 10:15 IST was missed then and added at 23:50 IST, B-2356; no new fund transfer; 3 rows open)
+- Last checked: 2027-01-02 16:00 IST (SDK unchanged, 3.0.13 not withdrawn; no new API notice; one payout of 2027-01-01 added to the fund flows, B-2398; 3 rows open)
 
 ## Open
 | Notice (IST date) | What Kotak says | Deadline | Effect on the bot | Who | Status |
