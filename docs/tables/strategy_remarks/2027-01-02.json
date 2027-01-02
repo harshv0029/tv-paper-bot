@@ -1,7 +1,7 @@
 {"day": "2027-01-02", "rows": [
-{"count":264,"engine":"buy","first_ts":1798828346,"last_symbol":"^NSEBANK","last_ts":1798853636,"reason":"not_scanned_viability_gate_closed","symbols":6,"tag":"orb-universal-score"},
+{"count":282,"engine":"buy","first_ts":1798828346,"last_symbol":"^NSEBANK","last_ts":1798855436,"reason":"not_scanned_viability_gate_closed","symbols":6,"tag":"orb-universal-score"},
 {"count":60,"detail":"eNqllMFuwjAQRH8Fce6B4I6Q+jMrSkxTKcRR4sIB8e+FW1Cb4J25JVKenme82eu6i5fR4jl22eyQuuN3/XgcU5vM2tR9mVW12bi1XPUba7b3l3O1/li9v61K2WB508OaHcHi4b2zoZQdmzRk9tBT2H3qKVx27OEU62naV19ODC8+3bctcX2LaCBR8FZQVvBZwWcFnxXOrP4RX2ZpLwQvmRdCXgh5IeR13G//8xnYH3eWpb0QvGTesq37PwuhKwhdQejKPRvkzz8P82YoZjaze0DI7TEPBxqGYi4rbIj7Q2Y3yDzMm6GY2cyOIfkLQykMSmFQCvMPCblKFmjBDclN5/ZPCrlPFujA05DcT63dfgGfmATi","engine":"news","reason":"scanned_packed","tag":"*"},
-{"count":264,"engine":"short","first_ts":1798828346,"last_symbol":"^NSEBANK","last_ts":1798853636,"reason":"not_scanned_viability_gate_closed","symbols":6,"tag":"orb-range-short"},
-{"count":264,"engine":"short","first_ts":1798828346,"last_symbol":"^NSEBANK","last_ts":1798853636,"reason":"not_scanned_viability_gate_closed","symbols":6,"tag":"orb-trend-short"},
-{"count":44,"engine":"swing","first_ts":1798828338,"last_ts":1798853633,"reason":"market_closed","tag":"*"}
+{"count":282,"engine":"short","first_ts":1798828346,"last_symbol":"^NSEBANK","last_ts":1798855436,"reason":"not_scanned_viability_gate_closed","symbols":6,"tag":"orb-range-short"},
+{"count":282,"engine":"short","first_ts":1798828346,"last_symbol":"^NSEBANK","last_ts":1798855436,"reason":"not_scanned_viability_gate_closed","symbols":6,"tag":"orb-trend-short"},
+{"count":47,"engine":"swing","first_ts":1798828338,"last_ts":1798855433,"reason":"market_closed","tag":"*"}
 ]}
